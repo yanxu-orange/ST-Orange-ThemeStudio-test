@@ -7,6 +7,7 @@ import { imageKey, syncRegionOrder } from './region-layers.mjs';
 import { createFloralWindow, FLORAL_WINDOW_ID, FLORAL_WINDOW_MOBILE_ID } from './reading-floral-window.mjs';
 import { createDesktopPortrait, DESKTOP_PORTRAIT_ID, DESKTOP_PORTRAIT_BANNER } from './reading-desktop-portrait.mjs';
 import { createFloralWindowPc, FLORAL_WINDOW_PC_ID } from './reading-floral-window-pc.mjs';
+import { createDesktopPortraitMobile, DESKTOP_PORTRAIT_MOBILE_ID } from './reading-desktop-portrait-mobile.mjs';
 
 export const READING_WORKS = Object.freeze([
   { id: 'reading-flat', name: '窗边读札 · 平铺头像', variant: 'flat', listed: false },
@@ -15,6 +16,7 @@ export const READING_WORKS = Object.freeze([
   { id: FLORAL_WINDOW_MOBILE_ID, name: '少女之书（一）- 移动', variant: 'floral-mobile', cover: 'reading-floral-mobile-header-home', description: '平铺大头像+各页面标题区插图' },
   { id: FLORAL_WINDOW_PC_ID, name: '少女之书（一）- PC', variant: 'floral-pc', cover: 'reading-floral-mobile-header-home', description: '平铺大头像+各页面标题区插图' },
   { id: DESKTOP_PORTRAIT_ID, name: '少女之书（二）- PC', variant: 'desktop-portrait', cover: DESKTOP_PORTRAIT_BANNER, description: '小头像+头像区插画+各页面美化文字标题' },
+  { id: DESKTOP_PORTRAIT_MOBILE_ID, name: '少女之书（二）- 移动', variant: 'desktop-portrait-mobile', cover: DESKTOP_PORTRAIT_BANNER, description: '小头像+头像区插画+各页面美化文字标题' },
 ]);
 export const READING_HEADER_ASSET = 'reading-page-header';
 export const READING_MAT_ASSET = 'reading-avatar-mat';
@@ -75,10 +77,23 @@ function addFlatDesign(c, caption) {
   });
 }
 
+function applyMaidenFooterStars(config) {
+  const { stats } = config.nativeStyle;
+  Object.assign(stats.floor, { prefix: 'NO.', suffix: '' });
+  delete stats.tokens.label;
+  delete stats.time.label;
+  for (const key of ['floor', 'tokens', 'time']) {
+    stats[key].leadingArt.source = { kind: 'asset', asset: 'reading-maiden-star-' + key, image: '' };
+  }
+  return config;
+}
+
 export function createReadingTemplate(source, work) {
-  if (work.id === DESKTOP_PORTRAIT_ID) return createDesktopPortrait(source);
-  if (work.id === FLORAL_WINDOW_PC_ID) return createFloralWindowPc(source);
-  if (work.id === FLORAL_WINDOW_ID || work.id === FLORAL_WINDOW_MOBILE_ID) return createFloralWindow(source,work.id===FLORAL_WINDOW_MOBILE_ID);
+  if (work.id === DESKTOP_PORTRAIT_ID) return applyMaidenFooterStars(createDesktopPortrait(source));
+  if (work.id === DESKTOP_PORTRAIT_MOBILE_ID) return applyMaidenFooterStars(createDesktopPortraitMobile(source));
+  if (work.id === FLORAL_WINDOW_PC_ID) return applyMaidenFooterStars(createFloralWindowPc(source));
+  if (work.id === FLORAL_WINDOW_MOBILE_ID) return applyMaidenFooterStars(createFloralWindow(source, true));
+  if (work.id === FLORAL_WINDOW_ID) return createFloralWindow(source);
   const flat = work.variant === 'flat';
   const c = avatarCombinationScheme(source, flat ? 'flat' : 'rectangle');
   Object.assign(c, {

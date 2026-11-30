@@ -151,6 +151,9 @@ const springEntries = [
   ]
 ];
 const readingEntries = [
+  ...[
+    ['floor', '四角星'], ['tokens', '五角星'], ['time', '六芒星'],
+  ].map(([id, name]) => ['reading-maiden-star-' + id, '少女之书 · ' + name, 'reading/maiden-footer/' + id + '.svg']),
   ['reading-page-header','窗边读札 · 页头插画','reading/header.jpg'],
   ['reading-flat-window-blue','窗边读札 · 晴窗花茶','reading/flat/window-blue.jpg'],
   ...[
@@ -188,6 +191,7 @@ const readingEntries = [
     ['connection-sailboat','帆船灯塔'], ['personas-coast','海岸飞鸟'], ['characters-snow-lake','雪山映湖'],
     ['worldbook-moonlit-meadow','月下花坡'],
     ['presets-sunny-windmill','晴日风车'], ['formatting-reading-tea','书页与茶'], ['settings-snow-cottage','雪屋暖窗'],
+    ['formatting-reed-lake','芦苇与湖面'],
   ].map(([page,name])=>['reading-floral-mobile-header-'+page,'手机花窗 · '+name,'reading/floral-mobile/header-'+page+'.png']),
   ...[
     ['ai-config-button','生成参数'], ['sys-settings-button','API连接'],

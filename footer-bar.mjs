@@ -47,6 +47,7 @@ const paperFooterButtonHeight=paperLength(PAPER_FOOTER_BAR.height,FOOTER_BAR_HEI
 export const paperFooterSpacingEnabled=c=>c.lowerPanel?.referenceSpacing===true&&footerBarEnabled(c.nativeStyle);
 export const paperFooterStatsEnabled=c=>c.lowerPanel?.referenceStats===true&&footerBarEnabled(c.nativeStyle);
 export const desktopFooterOutlineEnabled=c=>c.lowerPanel?.footerOutline===true&&!mobilePaperFooter(c)&&paperFooterSpacingEnabled(c);
+export const mobileFooterOutlineWithoutArt=c=>c.lowerPanel?.footerOutline===true&&mobilePaperDetail(c)&&paperFooterSpacingEnabled(c);
 export const desktopFooterOutline=`url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 740 60" preserveAspectRatio="none"><rect x=".75" y=".75" width="738.5" height="58.5" rx="12" fill="none" stroke="#efe4df" vector-effect="non-scaling-stroke"/></svg>')}")`;
 export const PAPER_STATS_MAX_COLUMN=144;
 export const PAPER_STATS_COMPACT_WIDTH=430;

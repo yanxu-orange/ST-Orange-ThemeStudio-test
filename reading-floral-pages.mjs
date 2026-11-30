@@ -13,7 +13,7 @@ const floralBanners = {
   home: 'home', backgrounds: 'backgrounds', extensions: 'extensions',
   connection: 'connection-sailboat', personas: 'personas-coast', characters: 'characters-snow-lake',
   worldbook: 'worldbook-moonlit-meadow',
-  presets: 'presets-sunny-windmill', formatting: 'formatting-reading-tea', settings: 'settings-snow-cottage',
+  presets: 'presets-sunny-windmill', formatting: 'formatting-reed-lake', settings: 'settings-snow-cottage',
 };
 
 function readingIcons(zone, entries) {

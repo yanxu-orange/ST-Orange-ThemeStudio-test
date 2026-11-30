@@ -4,7 +4,7 @@ import {layerSizeStyle} from './shape-assets.mjs';
 import {regionZ,imageKey} from './region-layers.mjs';
 import {CAPTION_LIMIT,newCaption,validateCaptions,captionToken,captionMatchesScope} from './captions.mjs';
 import {textItemRules} from './text-layout.mjs';
-import {paperFooterSpacingEnabled,paperFooterGeometry} from './footer-bar.mjs';
+import {paperFooterSpacingEnabled,paperFooterGeometry,mobileFooterOutlineWithoutArt} from './footer-bar.mjs';
 export const FOOTER_LIMIT=CAPTION_LIMIT;
 export const footerKey=id=>'footer:'+id;
 export const footerToken=id=>'footer-'+captionToken(id);
@@ -40,7 +40,7 @@ export function renderFooter(message,c,{createNode,removeNode,resolveArtwork,onI
  const block=message.querySelector(':scope > .mes_block');if(!block)return null;
  let root=block.querySelector(':scope > .otl-footer');const caps=visibleFooterCaptions(c,message.getAttribute('is_user')==='true'),layers=footerLayers(c,message.getAttribute('is_user')==='true').filter(l=>resolveArtwork(l));
  const remove=removeNode||(n=>n.remove()),create=createNode||((tag,cls,parent)=>{const node=message.ownerDocument.createElement(tag);node.className=cls;parent.append(node);return node;});
- if(!caps.length&&!layers.length){if(root)remove(root);return null;}
+ if(!caps.length&&!layers.length&&!mobileFooterOutlineWithoutArt(c)){if(root)remove(root);return null;}
  if(!root){root=create('div','otl-footer',block);const scene=create('div','otl-footer-scene',root);create('div','otl-footer-flow',scene);create('div','otl-footer-art',scene);}
  const nativeSlot=block.querySelector(':scope > .otl-native-footer');if(nativeSlot){if(root.nextElementSibling!==nativeSlot)block.insertBefore(root,nativeSlot);}else if(block.lastElementChild!==root)block.append(root);
  const scene=root.querySelector('.otl-footer-scene'),flow=scene.querySelector('.otl-footer-flow'),art=scene.querySelector('.otl-footer-art');

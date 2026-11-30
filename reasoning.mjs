@@ -18,8 +18,9 @@ export function validateReasoningStyle(raw){
  validateReasoningActions(raw.actions);
  const e=raw.entry,b=raw.body;
  if(e.headerOverlay!==undefined){
-  object(e.headerOverlay,['center','rise','size']);
+  object(e.headerOverlay,['center','rise','size','minWidth']);
   number(e.headerOverlay.center,0,100);number(e.headerOverlay.rise,10,120);number(e.headerOverlay.size,20,72);
+  if(e.headerOverlay.minWidth!==undefined)number(e.headerOverlay.minWidth,240,740);
  }
  const sub=e.secondary===undefined?{...secondary}:e.secondary;object(sub,Object.keys(secondary));if(typeof sub.content!=='string'||sub.content.length>300)throw Error('入口第二文案过长');number(sub.size,10,34);color(sub.color,true);choice(sub.align,['left','center','right']);
  if(typeof e.showArrow!=='boolean')throw Error('思维入口箭头设置无效');
@@ -77,7 +78,7 @@ export function reasoningHeaderOverlayCss(card,c,exported=false){
  const images=header=>header+'::before,'+header+' > .otl-reasoning-bg';
  const editField=details+' .reasoning_edit_textarea';
  const pad=c.cardPadding;
- const {center,rise,size}=headerOverlay;
+ const {center,rise,size,minWidth=500}=headerOverlay;
  const designPixel=`((100cqw + ${exported?0:pad*2}px) / ${c.headerCanvas.width})`;
  const centerOffset=Number((pad*(2*center/100-1)).toFixed(3));
  const toolbarSurface=c.reasoningStyle.body.container;
@@ -89,7 +90,7 @@ ${details}${editing} .mes_reasoning_header{display:none!important}
 ${details}{margin:0 ${exported?pad:0}px!important}
 ${editField}{box-sizing:border-box!important;width:100%!important;margin:6px 0!important;padding:${toolbarSurface.paddingY}px ${toolbarSurface.paddingX}px!important;background:${toolbarSurface.color}!important;border:1px solid ${toolbarSurface.borderColor}!important;border-radius:${toolbarSurface.radius}px!important;color:${bodyInk}!important;caret-color:${bodyInk}!important}
 ${editField}:focus-visible{outline:2px solid color-mix(in srgb,${c.accent} 65%,${toolbarSurface.color})!important;outline-offset:2px!important}
-@container (min-width:${500-(exported?0:pad*2)}px){
+@container (min-width:${minWidth-(exported?0:pad*2)}px){
 ${summary}{position:relative!important;overflow:visible!important}
 ${active}:not([open]) > .mes_reasoning_summary{height:0!important;min-height:0!important}
 ${entry}{position:absolute!important;left:calc(${center}% + (${centerOffset}px))!important;top:calc(-1 * (${rise} * ${designPixel} + ${headerTextStackGap(c)}px))!important;transform:translate(-50%,-50%)!important;width:calc(${size} * ${designPixel})!important;height:calc(${size} * ${designPixel})!important;min-height:0!important;padding:0!important;overflow:visible!important;z-index:24!important}

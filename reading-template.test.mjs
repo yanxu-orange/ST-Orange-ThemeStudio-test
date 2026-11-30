@@ -9,13 +9,15 @@ import { READING_HEADER_ASSET, READING_MAT_ASSET, READING_WORKS } from './readin
 import { DESKTOP_PORTRAIT_BANNER, DESKTOP_PORTRAIT_ID } from './reading-desktop-portrait.mjs';
 import { FLORAL_WINDOW_FRAME, FLORAL_WINDOW_ID, FLORAL_WINDOW_MOBILE_ID } from './reading-floral-window.mjs';
 import { FLORAL_WINDOW_PC_ID } from './reading-floral-window-pc.mjs';
+import { DESKTOP_PORTRAIT_MOBILE_ID } from './reading-desktop-portrait-mobile.mjs';
+import { mobileFooterExtra } from './footer-bar.mjs';
 import { createSchemeModel } from './scheme-model.mjs';
 import { assessControls } from './theme-export/engine/controls/assess-controls.mjs';
 import { assessHeaders } from './theme-export/engine/headers/headers.mjs';
 
 test('reading works open with native portraits and footer controls, and keep each page independently editable', () => {
   const model = createSchemeModel();
-  assert.deepEqual(BUILTIN_TEMPLATES.map(work => work.id), ['spring','reading-framed',FLORAL_WINDOW_ID,FLORAL_WINDOW_MOBILE_ID,FLORAL_WINDOW_PC_ID,DESKTOP_PORTRAIT_ID]);
+  assert.deepEqual(BUILTIN_TEMPLATES.map(work => work.id), ['spring','reading-framed',FLORAL_WINDOW_ID,FLORAL_WINDOW_MOBILE_ID,FLORAL_WINDOW_PC_ID,DESKTOP_PORTRAIT_ID,DESKTOP_PORTRAIT_MOBILE_ID]);
   assert.ok(model.templates['reading-flat'], 'the delisted configuration still loads');
   assert.deepEqual(BUILTIN_TEMPLATES.find(work => work.id === DESKTOP_PORTRAIT_ID), {
     id: DESKTOP_PORTRAIT_ID, name: '少女之书（二）- PC', description: '小头像+头像区插画+各页面美化文字标题',
@@ -29,11 +31,61 @@ test('reading works open with native portraits and footer controls, and keep eac
   const mobileCover = READING_WORKS.find(work => work.id === FLORAL_WINDOW_MOBILE_ID).cover;
   assert.equal(mobileCover, model.templates[FLORAL_WINDOW_MOBILE_ID].pageHeaders.home.asset);
   assert.ok(readFileSync(new URL(assetUrl(mobileCover))).length > 0);
+  assert.equal(readFileSync(new URL(assetUrl('reading-floral-mobile-header-formatting-reading-tea'))).subarray(0, 8).toString('hex'), '89504e470d0a1a0a');
   for (const { id, variant } of READING_WORKS) {
     const flat = variant === 'flat';
     const work = model.validate(model.templates[id]);
     assert.equal(work.template, id);
     assert.deepEqual(model.validate(JSON.parse(JSON.stringify(work))), work);
+    if ([FLORAL_WINDOW_MOBILE_ID, FLORAL_WINDOW_PC_ID, DESKTOP_PORTRAIT_ID, DESKTOP_PORTRAIT_MOBILE_ID].includes(id)) {
+      const { stats } = work.nativeStyle;
+      assert.equal(stats.floor.prefix, 'NO.');
+      assert.equal(stats.floor.suffix, '');
+      assert.equal(stats.tokens.label, undefined);
+      assert.equal(stats.time.label, undefined);
+      for (const key of ['floor', 'tokens', 'time']) {
+        const asset = 'reading-maiden-star-' + key;
+        assert.deepEqual(stats[key].leadingArt.source, { kind: 'asset', asset, image: '' });
+        assert.match(readFileSync(new URL(assetUrl(asset)), 'utf8'), /fill="none" stroke="#995465"/);
+      }
+    }
+    if (id === DESKTOP_PORTRAIT_MOBILE_ID) {
+      const desktop=model.templates[DESKTOP_PORTRAIT_ID];
+      assert.equal(work.cardWidth,390);
+      assert.equal(work.cardGutter,0);
+      assert.equal(work.headerCanvas.width,390);
+      assert.equal(work.headerCanvas.textScale,undefined);
+      assert.equal(work.headerHeight,142);
+      assert.equal(work.photos.ai.size,46);
+      assert.ok(work.cardPadding-work.photos.ai.y+work.photos.ai.height<=work.headerHeight);
+      assert.equal(work.photos.ai.image,'');
+      assert.equal(work.fontSize,16);
+      assert.equal(work.nameSize,12.7);
+      assert.equal(work.timeSize,8);
+      assert.equal(work.textItems.time.x,work.textItems.name.x);
+      assert.ok(desktop.layers.some(layer=>layer.id.endsWith('-clock')));
+      assert.ok(!work.layers.some(layer=>layer.id.endsWith('-clock')));
+      assert.ok(!work.regionOrder.header.some(key=>key.endsWith('-clock')));
+      const bookmark=work.layers.find(layer=>layer.id.endsWith('-bookmark'));
+      assert.equal(bookmark.imageSizing,undefined);
+      assert.equal(bookmark.width,183);
+      assert.equal(work.captions[0].content,desktop.captions[0].content);
+      assert.ok(work.captions[0].x>bookmark.x);
+      assert.ok(work.captions[0].x+work.captions[0].width<=bookmark.x+bookmark.width);
+      assert.ok(work.captions[0].y>=bookmark.y&&work.captions[0].y<work.textItems.time.y);
+      assert.ok(work.captions[0].width>work.captions[0].content.length*work.captions[0].size);
+      assert.deepEqual(work.pageHeaders,desktop.pageHeaders);
+      assert.deepEqual(work.reasoningStyle.actions,desktop.reasoningStyle.actions);
+      assert.equal(work.reasoningStyle.entry.headerOverlay.minWidth,300);
+      assert.equal(work.lowerPanel.footerOutline,true);
+      assert.equal(mobileFooterExtra(390),0);
+      assert.ok(mobileFooterExtra(320)>0);
+      for(const key of ['edit','more'])assert.equal(work.nativeStyle.actions[key].source.asset,desktop.nativeStyle.actions[key].source.asset);
+      for(const key of ['floor','tokens','time'])assert.equal(work.nativeStyle.stats[key].leadingArt.source.asset,desktop.nativeStyle.stats[key].leadingArt.source.asset);
+      assert.deepEqual(assessControls(work).diagnostics,[]);
+      assert.deepEqual(assessHeaders(work),[]);
+      continue;
+    }
     if (id === DESKTOP_PORTRAIT_ID) {
       assert.equal(work.headerCanvas.width, 740);
       assert.equal(work.layers[0].asset, DESKTOP_PORTRAIT_BANNER);
@@ -151,8 +203,13 @@ test('reading works open with native portraits and footer controls, and keep eac
           assert.equal(control.imageHeight,24);
         }
       }
-      for(const key of ['floor','tokens','time'])assert.equal(
-        work.nativeStyle.stats[key].leadingArt?.source.asset,mobile?`reading-floral-ref-${key}-mobile`:undefined);
+      if (!mobile) {
+        assert.equal(work.nativeStyle.stats.floor.prefix, '第 ');
+        assert.equal(work.nativeStyle.stats.floor.suffix, ' 楼');
+        assert.equal(work.nativeStyle.stats.tokens.label.text, 'Token ');
+        assert.equal(work.nativeStyle.stats.time.label.text, '生成 ');
+        for (const key of ['floor', 'tokens', 'time']) assert.equal(work.nativeStyle.stats[key].leadingArt, undefined);
+      }
       assert.equal(work.nativeStyle.swipe.left.mode,'default');
       assert.equal(work.nativeStyle.swipe.right.mode,'default');
       assert.ok(work.nativeStyle.swipe.y>work.nativeStyle.actions.more.y);
@@ -170,7 +227,7 @@ test('reading works open with native portraits and footer controls, and keep eac
         if (mobile) {
           const floralBanner = {home:'home',backgrounds:'backgrounds',extensions:'extensions',connection:'connection-sailboat',
             personas:'personas-coast',characters:'characters-snow-lake',worldbook:'worldbook-moonlit-meadow',
-            presets:'presets-sunny-windmill',formatting:'formatting-reading-tea',settings:'settings-snow-cottage'}[page];
+            presets:'presets-sunny-windmill',formatting:'formatting-reed-lake',settings:'settings-snow-cottage'}[page];
           assert.equal(header.asset, floralBanner ? `reading-floral-mobile-header-${floralBanner}` : `reading-flat-header-${page}`);
           assert.equal(header.x, page === 'worldbook' ? 54 : floralBanner ? 50 : 34);
           assert.equal(header.y, page === 'presets' ? 10 : 50);

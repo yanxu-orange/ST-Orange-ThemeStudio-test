@@ -4,7 +4,7 @@ import {Q,B,rule} from './shared.mjs';
 import {footerCaptionDiagnostics,footerCaptionCss} from './footer-caption.mjs';
 import {PAPER_FOOTER_SURFACE,paperFooterGeometry,paperFooterSpacingEnabled,mobilePaperFooter,desktopFooterOutlineEnabled,desktopFooterOutline} from '../../../../footer-bar.mjs';
 import {paperFooterStatBoundary,paperFooterStatsEnabled,paperStatBoundaryX} from '../../../../footer-bar.mjs';
-import {MOBILE_FOOTER_SPACING,mobileFooterBoundaryRight,mobileFooterOutline,mobilePaperDetail,refinedMobileFooter} from '../../../../footer-bar.mjs';
+import {MOBILE_FOOTER_SPACING,mobileFooterBoundaryRight,mobileFooterOutline,mobileFooterOutlineWithoutArt,mobilePaperDetail,refinedMobileFooter} from '../../../../footer-bar.mjs';
 export const MIN_CARD_WIDTH=200;
 const active=(c,anchor,role)=>c.layers.filter(l=>l.visible&&l.anchor===anchor&&(l.scope==='both'||l.scope===role));
 const fixedFooterImage=l=>l.anchor==='footer'&&['asset','custom'].includes(l.kind)&&l.imageSizing?.mode==='manual'&&
@@ -28,12 +28,12 @@ export function staticCompositionCss(c,ctx){
  for(const role of ['ai','user']){
   const selector=Q+`[is_user="${role==='user'}"]`,whole=active(c,'message',role)[0],footer=active(c,'footer',role);
   if(whole){const ix=c.layers.indexOf(whole),field=ctx.firstField('layers.'+ix+'.'),info=ctx.image(field),w=whole.widthUnit==='percent'?whole.width+'%':whole.width+'px',h=whole.widthUnit==='percent'?`calc(${whole.width/100*info.height/info.width} * var(--yj-static-card-width))`:whole.width*info.height/info.width+'px';out.push(rule(selector+'::before',{'--yj-static-card-width':'100cqw',content:'""',position:'absolute',[whole.side]:whole.x+'px',top:whole.y+'px',width:w,height:h,background:`${ctx.source(field)} center / 100% 100% no-repeat`,opacity:whole.opacity,'pointer-events':'none','z-index':2*regionZ(c,'overall','image:'+whole.id)+1,'clip-path':'none'}));}
-  if(!footer.length)continue;
+  if(!footer.length&&!mobileFooterOutlineWithoutArt(c))continue;
   const width=l=>l.widthUnit==='percent'?`calc(${l.width/100} * var(--yj-static-footer-width))`:l.width+'px';
   const fixedHeight=l=>l.kind==='shape'?l.height:fixedFooterImage(l)?l.imageSizing.height:null;
   const ratio=l=>{const r=ctx.image(ctx.firstField('layers.'+c.layers.indexOf(l)+'.'));return r.height/r.width;};
   const size=l=>fixedHeight(l)!==null?fixedHeight(l)+'px':`calc(${width(l)} * ${ratio(l)})`;
-  const height=Math.ceil(Math.max(...footer.map(l=>l.y+(fixedHeight(l)??l.width*ratio(l)))))+'px';
+  const height=(footer.length?Math.ceil(Math.max(...footer.map(l=>l.y+(fixedHeight(l)??l.width*ratio(l))))):0)+'px';
   const ordered=[...footer].sort((a,b)=>regionZ(c,'footer','image:'+b.id)-regionZ(c,'footer','image:'+a.id));
   const images=ordered.map(l=>ctx.source(ctx.firstField('layers.'+c.layers.indexOf(l)+'.')));
   const sizes=ordered.map(l=>`${width(l)} ${size(l)}`);

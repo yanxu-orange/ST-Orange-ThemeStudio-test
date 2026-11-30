@@ -12,7 +12,7 @@ import {PAGE_HEADER_MOUNTS} from '../page-headers.mjs';
 import {PAGE_TITLE_SUBTITLE_SELECTORS} from '../page-title-subtitle.mjs';
 import {newPageHeaderText,pageHeaderTextKey} from '../page-header-scene.mjs';
 import {compactNativeTitleCss} from '../page-title-flow.mjs';
-import {desktopFooterOutline} from '../footer-bar.mjs';
+import {desktopFooterOutline,mobileFooterOutline} from '../footer-bar.mjs';
 import {reasoningHeaderOverlayCss} from '../reasoning.mjs';
 import {Q} from './engine/core/regions/shared.mjs';
 import {builtinDescriptors} from './engine/core/references.mjs';
@@ -22,6 +22,12 @@ import {createFormatTypography,FORMAT_VARIABLES} from './engine/core/format.mjs'
 const moduleBase='https://example.invalid/scripts/extensions/third-party/orange-theme-lab/spring-template.mjs',baseUrl=new URL('./',moduleBase).href;
 function adapter(fail=false){const calls=[],allowed=new Set(Object.values(builtinDescriptors()).flatMap(d=>[d.path,d.licensePath].filter(Boolean)));return {calls,registry:createBrowserRegistry({baseUrl,fetchResource:async url=>{const path=decodeURI(new URL(url).pathname.slice(new URL(baseUrl).pathname.length));assert.ok(allowed.has(path),path);calls.push(path);if(fail)return {ok:false};const b=await readFile(new URL('../'+path,import.meta.url));return {ok:true,arrayBuffer:async()=>b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength),text:async()=>b.toString('utf8')};}})};}
 const options=registry=>({registry,bundledUrls:bundledFontUrlBindings(baseUrl)});
+
+function assertMaidenFooterStars(css, calls) {
+ for (const key of ['floor','tokens','time']) assert.ok(calls.includes(`materials/reading/maiden-footer/${key}.svg`),key);
+ assert.match(css,/content:"NO\." attr\(mesid\)/);
+ assert.doesNotMatch(css,/\.(?:tokenCounterDisplay|mes_timer)::before\{content:"(?:Token |生成 )"/);
+}
 
 test('custom message control media use normal export bindings and preserve native selectors', async()=>{
  const config=createSchemeModel().templates['reading-floral-window-mobile'];
@@ -73,7 +79,10 @@ test('desktop floral reading exports the ten approved banners and original deskt
  assert.equal(result.ok,true,JSON.stringify(result.diagnostics));
  const {artifact}=await session.finish(),css=artifact.theme.custom_css;
  assert.equal(calls.filter(path=>path.startsWith('materials/reading/floral-mobile/header-')).length,10);
- assert.equal(calls.filter(path=>/\b(?:edit|more|floor|tokens|time)-mobile\.png$/.test(path)).length,5);
+ assert.ok(calls.includes('materials/reading/floral-mobile/header-formatting-reed-lake.png'));
+ assert.ok(!calls.includes('materials/reading/floral-mobile/header-formatting-reading-tea.png'));
+ assert.equal(calls.filter(path=>/\b(?:edit|more|floor|tokens|time)-mobile\.png$/.test(path)).length,2);
+ assertMaidenFooterStars(css,calls);
  assert.match(css,/\.mes_edit::after\{[^}]*width:82px!important;height:33px!important/);
  assert.match(css,/\.extraMesButtonsHint::after\{[^}]*width:75px!important;height:33px!important/);
  for(const key of ['mes_edit','extraMesButtonsHint'])
@@ -86,6 +95,27 @@ test('desktop floral reading exports the ten approved banners and original deskt
  assert.match(css,/#send_textarea\{grid-column:1 \/ -1!important;grid-row:1!important;[^}]*min-height:50px!important/);
  assert.match(css,/#user-settings-block::before\{[^}]*height:100px!important/);
  assert.doesNotMatch(css,/\[name="userSettingsRowOne"\][^{}]*\{display:none!important/);
+});
+
+test('mobile desktop-portrait adaptation keeps its own art, native flower and two footer rows', async () => {
+ const config=createSchemeModel().templates['reading-desktop-portrait-mobile'];
+ const {calls,registry}=adapter();
+ const session=createThemeExportSession(config,options(registry));
+ const {result}=await session.prepare('少女之书（二）- 移动');
+ assert.equal(result.ok,true,JSON.stringify(result.diagnostics));
+ const css=(await session.finish()).artifact.theme.custom_css;
+ for(const name of ['banner','avatar-rim','bookmark','reasoning-flower','edit','more']){
+  assert.ok(calls.includes(`materials/reading/desktop-portrait/${name}.png`),name);
+ }
+ assertMaidenFooterStars(css,calls);
+ assert.ok(!calls.some(path=>path.startsWith('materials/reading/floral-reference/')));
+ assert.ok(css.includes(mobileFooterOutline(config)),'the outline is painted without dummy footer art');
+ assert.match(css,/--yj-footer-leading:4px!important/);
+ assert.match(css,/\.mes_edit::after\{[^}]*width:54px!important;height:24px!important/);
+ assert.match(css,/\.extraMesButtonsHint::after\{[^}]*width:50px!important;height:24px!important/);
+ assert.match(css,/\.swipe_left,\.swipeRightBlock\)\{grid-row:8!important/);
+ assert.ok(css.includes(reasoningHeaderOverlayCss(Q,config,true)));
+ assert.ok(css.includes('@container (min-width:300px)'));
 });
 
 test('the flat reading template exports its page, card, and control artwork independently', async () => {
@@ -108,11 +138,12 @@ test('the desktop portrait template exports chat controls and nine compact page 
  const session=createThemeExportSession(template,options(registry));
  const {result}=await session.prepare('小头像阅读模板（桌面）');
  assert.equal(result.ok,true,JSON.stringify(result.diagnostics));
- assert.equal(calls.filter(path=>path.startsWith('materials/reading/desktop-portrait/')).length,13);
+ assert.equal(calls.filter(path=>path.startsWith('materials/reading/desktop-portrait/')).length,10);
  for(const asset of ['avatar-rim','quill-line-long','reasoning-flower'])assert.ok(calls.includes('materials/reading/desktop-portrait/'+asset+'.png'),asset);
  assert.equal(calls.filter(path=>path.endsWith('/desktop-portrait/header-paper.png')).length,1);
  assert.equal(calls.some(path=>path.startsWith('materials/reading/flat/header-')),false);
  const {artifact}=await session.finish();
+ assertMaidenFooterStars(artifact.theme.custom_css,calls);
  assert.doesNotMatch(artifact.theme.custom_css,/\/scripts\/extensions\/third-party\//);
  assert.ok(artifact.theme.custom_css.includes(reasoningHeaderOverlayCss(Q,template,true)));
  assert.match(artifact.theme.custom_css,/\.mes_reasoning_header::before\{[^\n]*background-image:var\(--yj-r-[^\n]*opacity:0\.78!important/);
@@ -264,7 +295,7 @@ test('the flower window exports an edited native statistic font without replacin
  assert.doesNotMatch(result.css,/\.tokenCounterDisplay\{[^}]*content:/);
 });
 
-test('the mobile flower window exports its own geometry and retains the native statistic labels',async()=>{
+test('the mobile flower window exports its geometry with the Maiden stars and native statistic values',async()=>{
  const config=createSchemeModel().templates['reading-floral-window-mobile'];
  const {registry,calls}=adapter();
  const session=createThemeExportSession(config,options(registry));
@@ -272,14 +303,13 @@ test('the mobile flower window exports its own geometry and retains the native s
  assert.equal(result.ok,true,JSON.stringify(result.diagnostics));
  assert.match(result.css,/#chat\{box-sizing:border-box!important;padding:20px 0px 90px!important;gap:0!important;border-inline-width:0!important/);
  assert.match(result.css,/\.mes_text\{[^}]*padding-top:12px!important/);
- assert.match(result.css,/\.tokenCounterDisplay::before\{content:"Token "/);
- assert.match(result.css,/\.mes_timer::before\{content:"生成 "/);
+ assertMaidenFooterStars(result.css,calls);
  assert.doesNotMatch(result.css,/@container \(max-width: 430px\)\{[^}]*\.tokenCounterDisplay::before/);
  assert.match(result.css,/\.mes_edit\{[^}]*width:60px!important;[^}]*height:24px!important/);
  assert.match(result.css,/\.mes_edit\{[^}]*top:calc\(var\(--yj-footer-leading,0px\) \+ 20px \+ clamp/);
  assert.match(result.css,/\.extraMesButtonsHint\{[^}]*width:55px!important/);
  assert.match(result.css,/\.mes_edit::after\{[^}]*background:var\(--yj-r-/);
- for(const key of ['edit','more','floor','tokens','time'])assert.ok(calls.includes(`materials/reading/floral-reference/${key}-mobile.png`));
+ for(const key of ['edit','more'])assert.ok(calls.includes(`materials/reading/floral-reference/${key}-mobile.png`));
  assert.match(result.css,/\.mes_block::after\{[^}]*background-position:left 0px top 0px,right 131px top 27\.5px,center top 17px/);
  assert.match(result.css,/@supports \(anchor-scope: --yj-paper-floor-end\) and \(left: anchor\(--yj-paper-floor-end right\)\)\{/);
  assert.match(result.css,/\.timestamp\{(?=[^}]*min-height:18px!important)(?=[^}]*var\(--yj-stack-card-padding, 0px\) \* 0\.355)(?=[^}]*padding:1px 0px 1px 22px!important)(?=[^}]*opacity:1!important)(?=[^}]*color:#79505a!important)/);
@@ -303,7 +333,7 @@ test('the mobile flower window exports its own geometry and retains the native s
  assert.match(result.css,/padding-left:var\(--otl-stat-art-text-padding,21px\)/);
  assert.equal(calls.filter(path => path.startsWith('materials/reading/flat/')).length, 13);
  assert.deepEqual(calls.filter(path => path.startsWith('materials/reading/floral-mobile/')).sort(),
-  ['backgrounds','characters-snow-lake','connection-sailboat','extensions','formatting-reading-tea','home','personas-coast',
+  ['backgrounds','characters-snow-lake','connection-sailboat','extensions','formatting-reed-lake','home','personas-coast',
    'presets-sunny-windmill','settings-snow-cottage','worldbook-moonlit-meadow'].map(page => `materials/reading/floral-mobile/header-${page}.png`));
  assert.match(result.css,/#top-settings-holder #sys-settings-button > \.drawer-toggle \.drawer-icon::before\{/);
  assert.match(result.css,/#send_form #extensionsMenuButton::before\{/);
@@ -325,10 +355,15 @@ test('the mobile flower window exports its own geometry and retains the native s
  assert.match(result.css,/\.completion_prompt_manager_header_advanced > span\[data-i18n="Prompts"\][^}]*color:#583b3d!important/);
  config.pageHeaders.worldbook.scene.texts[0].visible=true;
  config.pageHeaders.home.scene.texts[0].visible=true;
+ config.pageHeaders.formatting.asset='reading-floral-mobile-header-formatting-reading-tea';
  config.canvasBackground='tavern';
- const shown=createThemeExportSession(config,options(registry));
+ const saved=createSchemeModel().validate(JSON.parse(JSON.stringify(config)));
+ const {registry:savedRegistry,calls:savedCalls}=adapter();
+ const shown=createThemeExportSession(saved,options(savedRegistry));
  const {result:withTitle}=await shown.prepare('花窗手机 · 显示世界书页头');
  assert.equal(withTitle.ok,true,JSON.stringify(withTitle.diagnostics));
+ assert.ok(savedCalls.includes('materials/reading/floral-mobile/header-formatting-reading-tea.png'));
+ assert.ok(!savedCalls.includes('materials/reading/floral-mobile/header-formatting-reed-lake.png'));
  assert.match(withTitle.css,/#WorldInfo::before\{content:"世界书"!important;[^}]*background-image:var\(--yj-r-/);
  assert.match(withTitle.css,/#chat > \.welcomePanel::before\{content:"窗边读札"!important;[^}]*background-image:var\(--yj-r-/);
  assert.doesNotMatch(withTitle.css,/#chat\{background:#f8f7f5!important\}/);

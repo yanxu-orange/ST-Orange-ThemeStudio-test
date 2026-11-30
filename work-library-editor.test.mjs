@@ -41,6 +41,7 @@ test('named works open and save independently without replacing the saved draft 
       ['reading-floral-window-mobile','少女之书（一）- 移动','平铺大头像+各页面标题区插图'],
       ['reading-floral-window-pc','少女之书（一）- PC','平铺大头像+各页面标题区插图'],
       ['reading-desktop-portrait','少女之书（二）- PC','小头像+头像区插画+各页面美化文字标题'],
+      ['reading-desktop-portrait-mobile','少女之书（二）- 移动','小头像+头像区插画+各页面美化文字标题'],
     ]) {
       const row = shadow.querySelector(`[data-work-id="${id}"]`);
       assert.equal(row.querySelector('.work-library-name').textContent, title+' 内置');
