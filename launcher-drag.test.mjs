@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {parseHTML} from 'linkedom';
-import {installLauncherDrag,LAUNCHER_POSITION_KEY} from './launcher-drag.mjs';
+import {installLauncherDrag,installWorkbenchLauncher,LAUNCHER_POSITION_KEY} from './launcher-drag.mjs';
 function fixture(initial,onPosition){
  const {document,window}=parseHTML('<html><body><button>工坊</button></body></html>');window.innerWidth=390;window.innerHeight=844;delete window.visualViewport;delete window.getComputedStyle;
  const launcher=document.querySelector('button'),saved=new Map(initial?[[LAUNCHER_POSITION_KEY,JSON.stringify(initial)]]:[]);launcher.getBoundingClientRect=()=>({left:parseFloat(launcher.style.left)||330,top:parseFloat(launcher.style.top)||770,width:52,height:44});
@@ -30,6 +30,36 @@ test('cancel, resize during drag, keyboard click and unavailable storage preserv
 });
 test('visual viewport offsets and insets constrain the launcher',()=>{
  const f=fixture();f.window.visualViewport={offsetLeft:20,offsetTop:50,width:250,height:180};f.window.getComputedStyle=()=>({getPropertyValue:name=>name==='--launcher-safe-bottom'?'20px':'0px'});f.control.sync();assert.equal(f.launcher.style.left,'210px');assert.equal(f.launcher.style.top,'158px');
+});
+
+test('the workbench default follows the mobile composer while saved drag positions and desktop stay put',()=>{
+ const {document,window}=parseHTML('<html><body><button>工坊</button><div id="form_sheld"></div></body></html>');
+ window.innerWidth=390;window.innerHeight=844;delete window.getComputedStyle;delete window.visualViewport;
+ const launcher=document.querySelector('button'),form=document.querySelector('#form_sheld'),saved=new Map();
+ window.localStorage={getItem:key=>saved.get(key),setItem:(key,value)=>saved.set(key,value)};
+ launcher.getBoundingClientRect=()=>({width:52,height:44});
+ let formTop=702,formBottom=844,formRight=390,changed,disconnected=false;
+ form.getBoundingClientRect=()=>({left:0,top:formTop,right:formRight,bottom:formBottom,width:formRight,height:formBottom-formTop});
+ window.ResizeObserver=class {
+  constructor(callback){changed=callback;}
+  observe(node){assert.equal(node,form);}
+  disconnect(){disconnected=true;}
+ };
+ const control=installWorkbenchLauncher(launcher);
+ assert.equal(launcher.style.top,'650px');
+ formTop=580;changed();assert.equal(launcher.style.top,'528px');
+ formRight=290;changed();assert.equal(launcher.style.top,'792px');
+ formRight=390;
+ window.innerWidth=1200;window.dispatchEvent(new window.Event('resize'));assert.equal(launcher.style.top,'792px');
+ window.innerWidth=390;window.innerHeight=500;formTop=360;formBottom=500;
+ window.dispatchEvent(new window.Event('resize'));assert.equal(launcher.style.top,'308px');
+ assert.equal(saved.size,0);
+ const gesture=(type,node,y)=>{const e=new window.Event(type,{bubbles:true,cancelable:true});Object.assign(e,{clientX:360,clientY:y,pointerId:1,button:0});node.dispatchEvent(e);};
+ gesture('pointerdown',launcher,330);gesture('pointermove',document,480);gesture('pointerup',document,480);
+ assert.deepEqual(JSON.parse(saved.get(LAUNCHER_POSITION_KEY)),{side:'right',y:1});
+ formTop=300;changed();assert.equal(launcher.style.top,'448px');
+ control.destroy();assert.equal(disconnected,true);
+ const reloaded=installWorkbenchLauncher(launcher);assert.equal(launcher.style.top,'448px');reloaded.destroy();
 });
 
 test('position notifications follow real moves and snap once, with no idle or post-stop callbacks',()=>{

@@ -3,7 +3,7 @@ import {createAvatarFxNode,styleStaticAvatarFx} from './avatar-fx.mjs';
 import {effectSettings} from './avatar-effects.mjs';
 import {reflectionGeometry,createAvatarReflectionNode,styleStaticAvatarReflection} from './avatar-reflection.mjs';
 import {canvasEnabled,projectHeaderConfig} from './header-canvas.mjs';
-import {headerTextStack,STACK_BOX,STACK_MEMBER,stackCaptionClip,stackBoxGeometry} from './header-text-stack.mjs';
+import {headerTextStack,stackBoxStyle,stackMemberStyle,stackCaptionClip,stackBoxGeometry} from './header-text-stack.mjs';
 import {resolveMetadata} from './native-metadata.mjs';
 import {avatarArtworkFrameStyle} from './avatar-art.mjs';
 import {frameAssetUrl} from './avatar-frame-pairs.mjs';
@@ -11,11 +11,14 @@ import { assetUrl } from './catalog.mjs';
 import { shapeSvg, layerSizeStyle } from './shape-assets.mjs';
 import { createPageHeaderScene } from './page-header-scene.mjs';
 import { PAGE_HEADER_PAGES } from './page-headers.mjs';
+import { hasVisibleSceneTitle, PAGE_TITLE_SUBTITLE_TARGETS } from './page-title-subtitle.mjs';
 import { regionEntries } from './region-layers.mjs';
 import { itemPoint, sceneGeometry,avatarClipPolygon } from './text-scene.mjs';
 import { cardPadding } from './body-card.mjs';
 import { chromeSourceUrl } from './chrome.mjs';
-import { resolveNativeActions, nativeIconUrl } from './native.mjs';
+import { resolveNativeActions } from './native.mjs';
+import {nativeArtDimensions,nativeIconUrl,nativeImageUrl,hasNativeArt,STAT_ART_SIZE,statArtworkPadding} from './native-art.mjs';
+import {styleIconElement} from './icon-style.mjs';
 import { resolveNativeStats, statValueStyle } from './native-stat-style.mjs';
 
 const W = 360;
@@ -27,7 +30,9 @@ export function createCombinationPreview(document, config, { region, pageId = 's
   const page = region === 'home' ? 'home' : pageId;
   const header = config.pageHeaders?.[page];
   const height = region === 'header' ? config.headerHeight : ['home', 'page'].includes(region) ? Math.max(80, header?.height || 160) : region === 'footer' ? Math.max(100, ...(config.footerCaptions || []).map(v => v.y + v.size * 2)) : region === 'input' ? Math.max(80, config.chromeStyle.input.minHeight + 32) : 70;
-  const reflectionReserve=region==='header'?reflectionGeometry(config,config.photos.ai,config.avatarFill.ai,sceneGeometry(config,W-cardPadding(config)*2,config.photos.ai),effectSettings(config)).reserve:0,displayHeight=height+reflectionReserve;
+  const stack=region==='header'&&headerTextStack(config,false);
+  const stackReserve=stack?.presentation?Math.max(0,stackBoxGeometry(stack,W,cardPadding(config)).y+98-height):0;
+  const reflectionReserve=region==='header'?reflectionGeometry(config,config.photos.ai,config.avatarFill.ai,sceneGeometry(config,W-cardPadding(config)*2,config.photos.ai),effectSettings(config)).reserve:0,displayHeight=height+reflectionReserve+stackReserve;
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   svg.setAttribute('viewBox', `0 0 ${W} ${displayHeight}`);
   svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', '组合布局预览');
@@ -36,6 +41,7 @@ export function createCombinationPreview(document, config, { region, pageId = 's
   foreign.setAttribute('width', String(W)); foreign.setAttribute('height', String(displayHeight)); svg.append(foreign);
   const canvas = document.createElement('div'); canvas.setAttribute('xmlns', 'http://www.w3.org/1999/xhtml');
   canvas.style.cssText = `position:relative;isolation:isolate;box-sizing:border-box;width:${W}px;height:${displayHeight}px;overflow:hidden;background:${config.surface};color:${config.text};font:14px/1.4 sans-serif;`;
+  if(stack?.presentation?.referenceLayout)canvas.style.containerType='inline-size';
   foreign.append(canvas);
   const node = (tag, text) => { const n = document.createElement(tag); if (text !== undefined) n.textContent = text; return n; };
   function text(v, content, x = v.x * W / 100, y = v.y, z = 1, host = canvas) {
@@ -50,15 +56,26 @@ export function createCombinationPreview(document, config, { region, pageId = 's
     n.style.cssText = 'position:absolute;max-width:none;max-height:none;';
     Object.assign(n.style, layerSizeStyle(v), { [v.side]: v.x + (v.offsetUnit === 'percent' ? '%' : 'px'), [v.vertical]: v.y + (v.offsetUnit === 'percent' ? '%' : 'px'), opacity: String(v.opacity), transform: `rotate(${v.rotation}deg)`, zIndex: String(z) }); host.append(n);
   }
+  function controlArtwork(v,fallback){
+    const n=node('span'),img=node('img'),{width,height}=nativeArtDimensions(v,fallback);
+    const src=v.mode==='icon'?nativeIconUrl(v):nativeImageUrl(v.source);
+    n.append(img);img.src=src;
+    if(v.mode==='icon')styleIconElement(n,img,src,v,fallback);
+    else{
+      n.style.cssText=`display:inline-block;width:${width}px;height:${height}px;`;
+      img.style.cssText='display:block;width:100%;height:100%;object-fit:contain';
+      img.alt='';
+    }
+    return n;
+  }
   if (region === 'header' || region === 'footer') {
     const padding = cardPadding(config), inner = W - padding * 2;
     const geometry = sceneGeometry(config, inner, config.photos.ai);
-    const stack = region === 'header' && headerTextStack(config,false);
     let stackBox;
     if(stack){
       const {x,y,width}=stackBoxGeometry(stack,W,padding);
       stackBox=node('div');
-      for(const [key,value] of Object.entries({...STACK_BOX,position:'absolute',left:x+'px',top:y+'px',width:width+'px'}))stackBox.style.setProperty(key,String(value));
+      for(const [key,value] of Object.entries({...stackBoxStyle(stack,id=>`url("${assetUrl(id)}")`),position:'absolute',left:x+'px',top:y+'px',width:width+'px'}))stackBox.style.setProperty(key,String(value));
       canvas.append(stackBox);
     }
     let artHost=canvas,avatarHost=canvas;if(designCanvas){artHost=node('div');artHost.style.cssText=`position:absolute;left:${padding}px;top:${padding}px;width:${inner}px;height:${height-padding}px`;canvas.append(artHost);}
@@ -87,7 +104,7 @@ export function createCombinationPreview(document, config, { region, pageId = 's
       const order=stack&&(entry.key==='name'&&stack.name?1:entry.key==='time'&&stack.time?2:entry.item===stack.caption?3:0);
       if(order){
         const member=text({...style,lineHeight:order===1?1.4:order===2?1.5:style.lineHeight??1.6},content,0,0,z,stackBox);
-        for(const [key,value] of Object.entries({...STACK_MEMBER,order,'text-align':config.textAlign,'clip-path':order===3?stackCaptionClip(v):'none'}))member.style.setProperty(key,String(value));
+        for(const [key,value] of Object.entries({...stackMemberStyle(stack,order,id=>`url("${assetUrl(id)}")`),order,'text-align':config.textAlign,'clip-path':order===3?stackCaptionClip(v):'none'}))member.style.setProperty(key,String(value));
         continue;
       }
       if(designCanvas&&style.width!=='auto')style.widthPixels=inner*style.width/100;
@@ -98,37 +115,63 @@ export function createCombinationPreview(document, config, { region, pageId = 's
       const v = actions[key]; if (v.position !== region) continue;
       const color = actions.color === 'auto' ? config.text : actions.color;
       const x = W - 88 + v.x * W / 100, y = (region === 'header' ? 12 : 36) + v.y;
-      const url = nativeIconUrl(v);
-      if (url && ['image', 'icon'].includes(v.mode)) {
-        const n = node('img'); n.src=url; n.alt=''; n.style.cssText=`position:absolute;left:${x}px;top:${y}px;width:${v.imageSize}px;height:${v.imageSize}px;object-fit:contain;z-index:30`; canvas.append(n);
+      if (hasNativeArt(v)) {
+        const n=controlArtwork(v,23);
+        Object.assign(n.style,{position:'absolute',left:x+'px',top:y+'px',zIndex:30});
+        canvas.append(n);
       } else text({size:actions.size,color}, v.mode==='text'?v.text:label,x+(key==='more'?38:0),y,30);
     }
     for (const [i,key] of ['floor','time','tokens'].entries()) {
       const v=stats[key]; if(v.position!==region) continue;
       const style=statValueStyle(stats,key); if(style.color==='auto') style.color=config.timeColor;
-      text(style,(v.label?.text||'')+(key==='floor'?(v.prefix||'')+'02'+(v.suffix||''):key==='time'?'2s':'120'),16+i*58+v.x*W/100,(region==='header'?height-24:12)+v.y,30);
+      let x=16+i*58+v.x*W/100;
+      const y=(region==='header'?height-24:12)+v.y;
+      if(hasNativeArt(v.leadingArt)){
+        const art=controlArtwork(v.leadingArt,STAT_ART_SIZE),{width,height}=nativeArtDimensions(v.leadingArt,STAT_ART_SIZE);
+        Object.assign(art.style,{position:'absolute',left:x+'px',top:y+(style.size*1.4-height)/2+'px',zIndex:30});
+        canvas.append(art);
+        x+=statArtworkPadding(v.leadingArt,width);
+      }
+      text(style,(v.label?.text||'')+(key==='floor'?(v.prefix||'')+'02'+(v.suffix||''):key==='time'?'2s':'120'),x,y,30);
     }
     const swipe=config.nativeStyle.swipe;
-    if(swipe.position===region) text({size:swipe.size,color:swipe.color==='auto'?config.text:swipe.color},`${swipe.left.mode==='text'?swipe.left.text:'上一版'}  1/2  ${swipe.right.mode==='text'?swipe.right.text:'下一版'}`,W/2+swipe.x*W/100,height-25+swipe.y,30);
+    if(swipe.position===region){
+      const x=W/2+swipe.x*W/100,y=height-25+swipe.y,color=swipe.color==='auto'?config.text:swipe.color;
+      if(hasNativeArt(swipe.left)||hasNativeArt(swipe.right)){
+        const row=node('div');
+        row.style.cssText=`display:flex;position:absolute;left:${x}px;top:${y}px;align-items:center;gap:${swipe.gap}px;color:${color};font-size:${swipe.size}px;z-index:30`;
+        const arrow=(value,fallback)=>hasNativeArt(value)?controlArtwork(value,Math.max(16,swipe.size)):node('span',value.mode==='text'?value.text:fallback);
+        row.append(arrow(swipe.left,'‹'),node('span','1/2'),arrow(swipe.right,'›'));
+        canvas.append(row);
+      }else text({size:swipe.size,color},`${swipe.left.mode==='text'?swipe.left.text:'上一版'}  1/2  ${swipe.right.mode==='text'?swipe.right.text:'下一版'}`,x,y,30);
+    }
   } else if (region === 'home' || region === 'page') {
     if (header.enabled && (header.image || header.asset)) {
       const n = node('img'); n.alt = ''; n.src = header.image || assetUrl(header.asset);
       n.style.cssText = `position:absolute;width:100%;height:100%;object-fit:${header.fit};object-position:${header.x}% ${header.y}%;`; canvas.append(n);
     }
-    if (region === 'page') {
-      const x = header.titleAlign === 'center' ? W / 2 : header.titleAlign === 'right' ? W - 16 : 16;
-      const title = text({ size: header.titleSize, color: header.titleColor, weight: header.titleWeight }, header.title || PAGE_HEADER_PAGES[page], x, 20);
+    if (region === 'page' && !hasVisibleSceneTitle(header)) {
+      const compact = header.titleFlow === 'compact';
+      const markSpace = compact && header.titleDecoration ? header.titleDecoration.size + 8 : 0;
+      const x = header.titleAlign === 'center' ? W / 2 : header.titleAlign === 'right' ? W - 16 : 16 + markSpace;
+      const subtitles = header.titleSubtitle?.texts || {};
+      const key = compact && page === 'presets' && subtitles.openai ? 'openai' : Object.keys(subtitles).find(key => subtitles[key]?.trim());
+      const label = header.title || (compact && PAGE_TITLE_SUBTITLE_TARGETS[page]?.[key]) || PAGE_HEADER_PAGES[page];
+      const font = header.titleStyle?.font === 'auto' ? undefined : header.titleStyle?.font;
+      const title = text({ size: header.titleSize, color: header.titleColor, weight: header.titleWeight, font }, label, x, 20);
       if (header.titleAlign !== 'left') title.style.transform = `translateX(${header.titleAlign === 'center' ? '-50%' : '-100%'})`;
-      if (header.titleSubtitle) {
-        const subtitle = Object.values(header.titleSubtitle.texts).find(Boolean);
-        if (subtitle) text(header.titleSubtitle.style, subtitle, 16, 24 + header.titleSize);
+      if (key) {
+        const style = header.titleSubtitle.style, subtitle = text(style, subtitles[key], 16, 24 + header.titleSize);
+        if (compact) subtitle.style.letterSpacing = style.letterSpacing + 'px';
       }
       if (header.titleDecoration) {
         const d = header.titleDecoration, mark = node('div');
-        mark.style.cssText = `position:absolute;left:${6 + d.x}px;top:${20 + d.y}px;width:${d.shape === 'line' ? 2 : d.size}px;height:${d.size}px;background:${d.color};border-radius:${d.shape === 'dot' ? '50%' : 0};`; canvas.append(mark);
+        const w = !compact && d.shape === 'line' ? 2 : d.size, h = compact && d.shape === 'line' ? 2 : d.size;
+        const left = compact ? 16 : 6, top = compact ? 20 + (header.titleSize - h) / 2 : 20;
+        mark.style.cssText = `position:absolute;left:${left + d.x}px;top:${top + d.y}px;width:${w}px;height:${h}px;background:${d.color};border-radius:${d.shape === 'dot' ? '50%' : 0};`; canvas.append(mark);
       }
     }
-    else if (header.native?.version) {
+    else if (region === 'home' && header.native?.version) {
       const v = header.native.version, n = text(v, 'SillyTavern 1.18');
       if (n && v.firstLetter) { const first = node('span', 'S'); first.style.color = v.firstLetter.color || v.color; first.style.fontSize = (v.firstLetter.size || v.size) + 'px'; n.textContent = 'illyTavern 1.18'; n.prepend(first); }
     }

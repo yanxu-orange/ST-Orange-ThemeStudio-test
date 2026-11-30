@@ -6,6 +6,15 @@ export const PAGE_TITLE_SUBTITLE_SELECTORS=Object.freeze({
  connection:{api:'#title_api',profile:'h3 > span[data-i18n="Connection Profile"]'},worldbook:{title:'h3 > span[data-i18n="Worlds/Lorebooks"]'},backgrounds:{title:'#bg-header-fixed h3 > span[data-i18n="Backgrounds"]'},extensions:{title:'h3[data-i18n="Extensions"]'},personas:{title:'h3 > span[data-i18n="Persona Management"]'},formatting:{title:'h3 > span[data-i18n="Advanced Formatting"]'},
 });
 export const pageTitleSubtitleFontKey=page=>`page-title-subtitle-${page}`;
+export const hasNativeTitleOverrides=header=>Boolean(header.titleStyle||header.titleSubtitle||header.titleDecoration||header.titleFlow==='compact');
+export const hasVisibleSceneTitle=header=>header.scene?.texts?.some(text=>text.visible&&text.content.trim()&&text.y<header.height);
+export function usesNativeTitleOverrides(page,header){
+ return header.enabled&&header.layout==='standard'&&Object.hasOwn(PAGE_TITLE_SUBTITLE_SELECTORS,page)&&
+  hasNativeTitleOverrides(header)&&!header.asset&&!header.image&&!header.title?.trim()&&!hasVisibleSceneTitle(header);
+}
+export function nativeTitleFontIsActive(page,header,key){
+ return usesNativeTitleOverrides(page,header)&&(key!=='titleSubtitle'||Object.values(header.titleSubtitle?.texts||{}).some(text=>text.trim()));
+}
 export function newPageTitleSubtitle(page){if(!PAGE_TITLE_SUBTITLE_TARGETS[page])throw Error('此页面没有原生标题副题');return {texts:Object.fromEntries(Object.keys(PAGE_TITLE_SUBTITLE_TARGETS[page]).map(key=>[key,''])),style:{font:'serif',fontLink:null,size:10,weight:400,color:'#354b42',lineHeight:1.3,letterSpacing:0}};}
 const object=v=>v&&typeof v==='object'&&!Array.isArray(v);
 export function normalizePageTitleSubtitle(page,raw=null){if(raw===null)return null;const targets=PAGE_TITLE_SUBTITLE_TARGETS[page];if(!targets||!object(raw)||Object.keys(raw).some(k=>!['texts','style'].includes(k))||!object(raw.texts)||Object.keys(raw.texts).some(k=>!Object.hasOwn(targets,k))||Object.values(raw.texts).some(v=>typeof v!=='string'||v.length>160))throw Error('原生标题副题文案无效');const s=raw.style;if(!object(s)||Object.keys(s).some(k=>!['font','fontLink','size','weight','color','lineHeight','letterSpacing'].includes(k))||!TIME_FONTS.includes(s.font)||!Number.isFinite(s.size)||s.size<8||s.size>60||s.weight!=='auto'&&(!Number.isFinite(s.weight)||s.weight<100||s.weight>900)||typeof s.color!=='string'||!/^#[\da-f]{6}$/i.test(s.color)||!Number.isFinite(s.lineHeight)||s.lineHeight<1||s.lineHeight>3||!Number.isFinite(s.letterSpacing)||s.letterSpacing< -2||s.letterSpacing>10)throw Error('原生标题副题外观无效');const fontLink=validateCaptionStyle({fontLink:s.fontLink}).fontLink;return {texts:{...raw.texts},style:{...s,fontLink}};}

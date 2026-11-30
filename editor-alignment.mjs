@@ -23,5 +23,11 @@ export function renderAlignmentControls({container,document,drag,getSnap,setSnap
  const available=drag.alignmentAvailability(override);
  for(const [key,label]of ALIGNMENTS){const button=document.createElement('button');button.type='button';button.textContent=label;button.disabled=!available[key];button.dataset.align=key;button.addEventListener('click',()=>drag.align(key,override));root.append(button);}
  const label=document.createElement('label');label.style.cssText='display:flex;align-items:center;gap:4px;white-space:nowrap;';const check=document.createElement('input');check.type='checkbox';check.checked=getSnap();check.addEventListener('change',()=>setSnap(check.checked));label.append(check,document.createTextNode('拖动吸附'));root.append(label);
- const paired=marker.parentElement?.classList.contains('paired-fields')?marker.parentElement:marker;paired.after(root);return true;
+ const before=marker._otlAlignmentBefore;
+ if(before&&before.parentElement===marker.parentElement)before.before(root);
+ else {
+  const paired=marker.parentElement?.classList.contains('paired-fields')?marker.parentElement:marker;
+  paired.after(root);
+ }
+ return true;
 }

@@ -11,6 +11,16 @@ test('metadata editing activates only on change and preserves per-role designs',
  const edit=(label,v)=>{const n=sh.querySelector(`[aria-label="${label}"]`);assert.ok(n,label);n.value=String(v);n.dispatchEvent(new window.Event('input'));n.dispatchEvent(new window.Event('change'));};
  const save=()=>saveEditorScheme(sh,scheme);
  sh.querySelector('.launcher').click();navigateRegion(sh,'header');sh.querySelector('[data-kind="name"]').click();assert.equal((await save()).metadata.unified.name,null);
+ const inspector=sh.querySelector('.inspector'),head=sh.querySelector('.panel-head'),path=sh.querySelector('.location-current');
+ assert.equal(sh.querySelector('.location-ancestors').textContent,'聊天 › 头像区');
+ assert.equal(path.textContent,'名字');assert.equal(head.hidden,false);
+ assert.deepEqual([...sh.querySelectorAll('.name-settings > :is(section,fieldset) > .property-heading')].map(n=>n.textContent),['应用对象与前缀','位置','字体设计','外链字体']);
+ inspector.scrollTop=148;edit('名字宽度模式','custom');assert.equal(inspector.scrollTop,148);
+ edit('名字宽度模式','auto');assert.equal(inspector.scrollTop,148);
+ sh.querySelector('.name-settings > .font-link-group > button').click();assert.equal(head.hidden,true);
+ sh.querySelector('#material-back').click();assert.equal(head.hidden,false);assert.equal(inspector.scrollTop,148);
+ sh.querySelector('[data-kind="time"]').click();assert.equal(inspector.scrollTop,0);assert.equal(path.textContent,'时间');assert.equal(sh.querySelector('.name-settings'),null);
+ inspector.scrollTop=90;sh.querySelector('[data-kind="name"]').click();assert.equal(inspector.scrollTop,0);assert.equal(path.textContent,'名字');
  edit('名字 水平位置 数值',12);let c=await save();assert.equal(c.metadata.unified.name.x,12);assert.equal(c.textItems.name.x,0);
  edit('AI 与用户','separate');edit('姓名时间对象','user');edit('名字 纵向位置 数值',129);c=await save();assert.equal(c.metadata.roles.user.name.y,129);assert.equal(c.metadata.roles.ai.name.x,12);
  edit('姓名时间对象','ai');edit('定位区域','body-top');edit('正文上沿排布','overlay');edit('名字 纵向位置 数值',3);edit('水平对齐','right');c=await save();assert.equal(c.metadata.roles.ai.name.region,'body-top');assert.equal(c.metadata.roles.ai.name.flow,'overlay');assert.equal(c.metadata.roles.ai.name.anchor,'right');

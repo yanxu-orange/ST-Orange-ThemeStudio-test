@@ -3,7 +3,7 @@ import {canvasEnabled} from './header-canvas.mjs';
 import {activateEditedRegion} from './edit-activation.mjs';
 import {prepareCropSource,cropOutputSize} from './crop-source.mjs';
 import {renderImageSizing} from './image-sizing-editor.mjs';
-import { ORNAMENT_DIVIDER, isLineShape, lineThicknessTarget } from './shape-assets.mjs';
+import { isOrnamentDivider, isLineShape, lineThicknessTarget } from './shape-assets.mjs';
 import { LAYER_LIMIT, newLayer, clone, cropRect } from './layers.mjs';
 import { uniqueId } from './unique-id.mjs';
 import { matchingLayers } from './workbench-ui.mjs';
@@ -47,6 +47,7 @@ export function createLayerEditor({
   getPhotoScope,
   setTextItemKey,
   setConfig,
+  replaceCompositionImage,
 }) {
   function renderLayers(container,{composition=false}={}) {
     const layer = getConfig().layers.find((l) => l.id === getSelectedLayerId());
@@ -57,9 +58,8 @@ export function createLayerEditor({
       );
       return;
     }
-    propertyHeading(container, '基本信息');
     const commands = make('div', 'actions');
-    const duplicate = make('button', '', '复制素材');
+    const duplicate = make('button', 'object-secondary-action', '复制');
     duplicate.type = 'button';
     duplicate.disabled = getConfig().layers.length >= LAYER_LIMIT;
     duplicate.addEventListener('click', () => {
@@ -76,7 +76,7 @@ export function createLayerEditor({
       apply();
       renderFields('decoration');
     });
-    const remove = make('button', '', '移除素材');
+    const remove = make('button', 'object-secondary-action', '删除');
     remove.type = 'button';
     remove.addEventListener('click', () => {
       invalidateEditing();
@@ -87,9 +87,25 @@ export function createLayerEditor({
       if(!composition)workbench.choose(region, 'image', getSelectedLayerId() || '');
       apply();
       renderFields();
-      notify('已移除素材，可撤销。');
+      notify('已删除素材，可撤销。');
     });
     commands.append(duplicate, remove);
+    let compositionTitle;
+    if (composition) {
+      const titleRow = make('div', 'composition-layer-title');
+      titleRow.dataset.propertyStandalone = '';
+      compositionTitle = make('h3', '', layer.name);
+      titleRow.append(compositionTitle, commands);
+      container.append(titleRow);
+    }
+    propertyHeading(container, '基本信息');
+    const basicActions = composition ? make('div', 'actions') : commands;
+    if (composition && ['asset', 'custom'].includes(layer.kind) && replaceCompositionImage) {
+      const replace = make('button', '', '更换图片');
+      replace.type = 'button';
+      replace.addEventListener('click', () => replaceCompositionImage(layer));
+      basicActions.append(replace);
+    }
     if (layer.kind === 'custom' && layer.image) {
       const crop = make('button', '', '裁剪此图片');
       crop.type = 'button';
@@ -126,9 +142,9 @@ export function createLayerEditor({
           if(valid())renderFields('decoration');
         }
       });
-      commands.append(crop);
+      basicActions.append(crop);
     }
-    container.append(commands);
+    if (basicActions.childElementCount) container.append(basicActions);
     attachUploadFeedback(container, 'crop:' + layer.id);
     attachUploadFeedback(container, 'result:' + layer.id);
     if (layer.kind === 'asset') {
@@ -157,8 +173,8 @@ export function createLayerEditor({
       replacementLabel.append(replacement);
       container.append(replacementLabel);
     }
-    if (layer.kind === 'shape') {
-      propertyHeading(container, '形状与尺寸');
+    function renderShapeDimensions() {
+      propertyHeading(container, composition ? '尺寸' : '形状与尺寸');
       if(!pixels)editorControl(
         container,
         field('宽度单位', 'widthUnit', 'select', {
@@ -185,13 +201,17 @@ export function createLayerEditor({
         field(isLineShape(layer.shape) ? '粗细' : '高度', 'height', 'range', { min: 1, max: isLineShape(layer.shape) ? 40 : 500, unit: 'px' }),
         isLineShape(layer.shape) ? lineThicknessTarget(layer) : layer,
       );
+    }
+    function renderShapeRotation() {
       editorControl(
         container,
         field('旋转', 'rotation', 'range', { min: -180, max: 180, unit: '°' }),
         layer,
       );
+    }
+    function renderShapeAppearance() {
       propertyHeading(container, '外观');
-      const appearanceFields = layer.shape === ORNAMENT_DIVIDER
+      const appearanceFields = isOrnamentDivider(layer.shape)
         ? [field('线条颜色', 'color', 'color'), field('星饰颜色', 'color2', 'color')]
         : [
         field('填色', 'fillMode', 'select', {
@@ -233,6 +253,11 @@ export function createLayerEditor({
         field('不透明度', 'opacity', 'range', { min: 0, max: 1, step: 0.05 }),
         layer,
       );
+    }
+    if (!composition && layer.kind === 'shape') {
+      renderShapeDimensions();
+      renderShapeRotation();
+      renderShapeAppearance();
     }
     const fields = [
       field('素材名称', 'name'),
@@ -318,10 +343,11 @@ export function createLayerEditor({
       'scope',
       'anchor',
       'side',
+      ...(composition ? ['offsetUnit'] : []),
       'x',
       'vertical',
       'y',
-      'offsetUnit',
+      ...(!composition ? ['offsetUnit'] : []),
       'z',
       'widthUnit',
       'width',
@@ -331,8 +357,9 @@ export function createLayerEditor({
     ];
     fields.sort((a, b) => order.indexOf(a.key) - order.indexOf(b.key));
     const sizingEpoch=getEditEpoch(),sizingRegion=getUi().region;
-    if(layer.kind!=='shape')renderImageSizing({container,layer,document,make,remember,apply,renderFields,notify,shadow,config:getConfig(),scope:getPhotoScope(),isCurrent:()=>isActive()&&getEditEpoch()===sizingEpoch&&getUi().region===sizingRegion&&getSelectedLayerId()===layer.id&&getConfig().layers.includes(layer)});
-    let availability;
+    const renderSizing = () => renderImageSizing({container,layer,document,make,remember,apply,renderFields,notify,shadow,config:getConfig(),scope:getPhotoScope(),composition,isCurrent:()=>isActive()&&getEditEpoch()===sizingEpoch&&getUi().region===sizingRegion&&getSelectedLayerId()===layer.id&&getConfig().layers.includes(layer)});
+    if (!composition && layer.kind !== 'shape') renderSizing();
+    let availability, firstPositionControl;
     for (const f of fields) {
       if(composition&&['scope','anchor'].includes(f.key))continue;
       if(pixels&&['widthUnit','offsetUnit'].includes(f.key))continue;
@@ -361,8 +388,14 @@ export function createLayerEditor({
       if (f.key === 'scope' && layer.anchor === 'input') continue;
       if (f.key === 'anchor') propertyHeading(container, '位置与叠放');
       if (f.key === 'widthUnit') propertyHeading(container, '尺寸与外观');
+      if (composition && f.key === 'opacity') propertyHeading(container, '外观');
       if (f.key === 'visible') availability = pairedFields(container);
       if (f.key === 'side') {
+        if (composition) {
+          if (layer.kind === 'shape') renderShapeDimensions();
+          else renderSizing();
+          propertyHeading(container, '位置');
+        }
         f.label = '水平定位边';
         f.options = [
           ['left', '左边'],
@@ -381,7 +414,12 @@ export function createLayerEditor({
       if (f.key === 'y')
         f.label = layer.vertical === 'top' ? '距顶部距离' : '距底部距离';
       const label = make('label', 'field');
-      if(f.key==='x'||f.key==='y'){label.dataset.positionControl=f.key;label._otlPositionTarget=layer;}
+      if (composition && f.key === 'side') firstPositionControl = label;
+      if (f.key === 'x' || f.key === 'y') {
+        label.dataset.positionControl = f.key;
+        label._otlPositionTarget = layer;
+        if (firstPositionControl && f.key === 'y') label._otlAlignmentBefore = firstPositionControl;
+      }
       label.append(make('span', 'field-title', f.label));
       const input = make(f.type === 'select' ? 'select' : 'input');
       input.setAttribute('aria-label', f.label);
@@ -414,6 +452,7 @@ export function createLayerEditor({
         }
         if(f.key==='anchor'&&canvasEnabled(getConfig())){try{const moved=transferHeaderLayer(document,getConfig(),layer,value,getPhotoScope());Object.assign(layer,moved);}catch(error){notify(error.message);input.value=layer.anchor;return false;}}
         layer[f.key] = value;
+        if (compositionTitle && f.key === 'name') compositionTitle.textContent = value;
         if (layer.anchor === 'input') {
           layer.scope = 'both';
           if (f.key === 'anchor') activateEditedRegion(getConfig(), {region:'input'});
@@ -471,8 +510,12 @@ export function createLayerEditor({
         label,
       );
     }
+    if (composition && layer.kind === 'shape') {
+      renderShapeRotation();
+      renderShapeAppearance();
+    }
   }
-  async function cropImage(source, valid = () => isActive(), { destination } = {}) {
+  async function cropImage(source, valid = () => isActive(), { destination, replacement = false } = {}) {
     const prepared = await prepareCropSource(source);
     if (!valid()) return null;
     if (prepared.animated && !destination) { notify('动画素材保持原样，暂不支持动画裁剪。'); return null; }
@@ -490,7 +533,7 @@ export function createLayerEditor({
         ratio = image.naturalWidth / image.naturalHeight,
         done = false;
       dialog.append(
-        make('h3', '', destination?(prepared.animated?'放入':'裁剪并放入')+destination:'裁剪这张素材'),
+        make('h3', '', destination?(prepared.animated?'':'裁剪并')+(replacement?'更换':'放入')+destination:'裁剪这张素材'),
         make(
           'p',
           'hint',

@@ -13,6 +13,14 @@ export function validateSwipeExtras(s){
  validateStatStyle(c.valueStyle);validateStatLabel(c.label);
 }
 export function swipeFontEntries(c){const s=c.nativeStyle.swipe,r={};for(const k of ['left','right'])if(s[k].valueStyle)r['native-swipe-'+k]=s[k].valueStyle;if(s.counter?.valueStyle)r['native-swipe-counter-value']=s.counter.valueStyle;if(s.counter?.label?.text&&s.counter.label.style)r['native-swipe-counter-label']=s.counter.label.style;return r;}
+export function swipeVisualAlignmentRules(message,swipe){
+ const left=message+' > .swipe_left',right=message+' > .swipeRightBlock > .swipe_right';
+ const arrows=`${left},${right}{--fa-display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:center!important;text-align:center!important;line-height:1!important;}`;
+ // Do not reset margin, height, or display. SillyTavern owns visibility, and
+ // themes may intentionally place the counter in a separate header/footer slot.
+ if(swipe.counter&&swipe.counter.position!=='group')return arrows;
+ return arrows+`\n${message} > .swipeRightBlock > .swipes-counter{align-items:center!important;line-height:1!important;}`;
+}
 export function swipeExtraRules(q,c,families={}){
  const s=c.nativeStyle.swipe,sc={...c,timeColor:c.accent},counter=s.counter,n=`${q} .swipes-counter`;let css='';
  if(s.hideHistoryControls)css+=`${q}[data-otl-native-latest-ai=false] :is(.swipe_left,.swipeRightBlock){display:none!important;}`;

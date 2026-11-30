@@ -9,13 +9,16 @@ import {parseHTML} from 'linkedom';
 import {previewFrameGeometry} from './preview-layout.mjs';
 import {bodyCardSettings,chatFrameRules} from './body-card.mjs';
 
-test('preview uses captured host width, fits available space and narrows the frame rather than cards',()=>{
+test('desktop preview uses captured host width and narrows the frame rather than cards',()=>{
  assert.deepEqual(previewFrameGeometry(760,1600,410),{width:760,left:224});
  assert.deepEqual(previewFrameGeometry(900,1200,410),{width:772,left:18});
  assert.deepEqual(previewFrameGeometry(900,1600,410,true),{width:390,left:409});
- assert.deepEqual(previewFrameGeometry(390,390,410,true),{width:374,left:8});
- assert.deepEqual(previewFrameGeometry(320,320,410),{width:304,left:8});
- assert.deepEqual(previewFrameGeometry(0,390,410),{width:374,left:8});
+});
+test('mobile preview follows the current viewport across resizes and desktop narrow mode',()=>{
+ assert.deepEqual(previewFrameGeometry(390,390,410,true),{width:390,left:0});
+ assert.deepEqual(previewFrameGeometry(390,430,410),{width:430,left:0});
+ assert.deepEqual(previewFrameGeometry(430,320,410),{width:320,left:0});
+ assert.deepEqual(previewFrameGeometry(0,390,410),{width:390,left:0});
 });
 test('chat gutters allow zero and full card width removes the cap with shared rules',()=>{
  const c={...bodyCardSettings({cardGutter:0,cardFullWidth:true}),cardWidth:760};

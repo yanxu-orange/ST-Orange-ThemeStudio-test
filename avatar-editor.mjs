@@ -10,6 +10,8 @@ import { clone } from './layers.mjs';
 import { sceneWidth } from './text-scene.mjs';
 import { photoDimensions } from './photos.mjs';
 
+export const AVATAR_EDITOR_TABS=[['whole','尺寸与位置'],['avatar','取景与效果'],['materials','组合素材']];
+
 export function createAvatarEditor({
   make,
   getConfig,
@@ -33,6 +35,7 @@ export function createAvatarEditor({
   getNotice,
 }) {
   let avatarTab='whole', uploadToken=0, pendingUpload=null, compositionList=null;
+  function setAvatarTab(tab) { avatarTab=tab; }
   const editorControl=(container,f,target,onUpdate)=>baseEditorControl(container,{...f,nudge:false},target,onUpdate);
   function choice(container,title,value,options,update,redraw=false){
     const row=make('label','field',title),select=make('select');
@@ -99,7 +102,7 @@ export function createAvatarEditor({
       fill = getConfig().avatarFill[getPhotoScope()];
 
     const tabs=make('div','kind-tabs');tabs.setAttribute('aria-label','头像组合设置');
-    for(const [id,text]of [['whole','尺寸与位置'],['avatar','取景与效果'],['materials','组合素材']]){const b=make('button','',text);b.type='button';b.dataset.avatarTab=id;b.setAttribute('aria-pressed',String(avatarTab===id));b.addEventListener('click',()=>{avatarTab=id;renderFields();});tabs.append(b);}container.append(tabs);
+    for(const [id,text]of AVATAR_EDITOR_TABS){const b=make('button','',text);b.type='button';b.dataset.avatarTab=id;b.setAttribute('aria-pressed',String(avatarTab===id));b.addEventListener('click',()=>{setAvatarTab(id);renderFields();});tabs.append(b);}container.append(tabs);
     if(avatarTab==='materials'){renderCompositionFields(container);return;}
     if(avatarTab==='avatar'){renderAvatarEffects(container,p,fill);return;}
     const effects=effectSettings(getConfig(),getPhotoScope()==='user');
@@ -350,29 +353,37 @@ export function createAvatarEditor({
       onAdd:()=>openCompositionPicker(scope),
       onCommit:(key,order)=>{remember();c.regionOrder.header=order;setSelectedLayerId(key.slice(6));apply();renderFields();},
     });container.append(compositionList.element);
-    const layer=layers.find(l=>l.id===getSelectedLayerId());if(!layer)return;
-    propertyHeading(container,layer.name);renderCompositionLayer(container);
+    if(layers.some(l=>l.id===getSelectedLayerId()))renderCompositionLayer(container);
   }
 
   function renderHeaderHeightFields(container) {
     const c=getConfig(), separate=c.userHeaderHeight!=null;
-    if(!canvasEnabled(c)){const start=make('button','','启用等比制作画布');start.type='button';start.id='enable-header-canvas';start.addEventListener('click',()=>{let next;try{next=validate(enableHeaderCanvas(c));}catch(error){notify('未启用制作画布：'+error.message);return;}remember();Object.assign(c,next);apply();renderFields();});container.append(start);}else{propertyHeading(container,'制作画布');editorControl(container,field('制作宽度','width','range',{min:200,max:2000,unit:'px'}),c.headerCanvas);}
+    if(!canvasEnabled(c)){container.append(make('h3','property-heading header-canvas-mobile-heading','制作画布'));const start=make('button','','启用等比制作画布');start.type='button';start.id='enable-header-canvas';start.addEventListener('click',()=>{let next;try{next=validate(enableHeaderCanvas(c));}catch(error){notify('未启用制作画布：'+error.message);return;}remember();Object.assign(c,next);apply();renderFields();});container.append(start);}else{propertyHeading(container,'制作画布');editorControl(container,field('制作宽度','width','range',{min:200,max:2000,unit:'px'}),c.headerCanvas);}
     if(canvasEnabled(c))choice(container,'头像区文字字号',c.headerCanvas.textScale??'follow',[['follow','跟随画布'],['fixed','保持字号']],value=>{
       if(value==='fixed')c.headerCanvas.textScale='fixed';else delete c.headerCanvas.textScale;
     });
     propertyHeading(container,'文字排列');
-    choice(container,'头像区文字排列',c.headerTextStack?'stack':'free',[['free','自由摆放'],['stack','纵向排列']],value=>{
-      if(value==='stack')c.headerTextStack={captionId:''};else delete c.headerTextStack;
+    const stackMode=c.headerTextStack?.presentation?'row':c.headerTextStack?'stack':'free';
+    choice(container,'头像区文字排列',stackMode,[['free','自由摆放'],['stack','纵向排列'],['row','姓名与时间横排']],value=>{
+      if(value==='free')delete c.headerTextStack;
+      else {
+        c.headerTextStack??={captionId:''};
+        if(value==='row')c.headerTextStack.presentation??={};
+        else delete c.headerTextStack.presentation;
+      }
     },true);
-    if(c.headerTextStack&&c.captions.length)choice(container,'纵排文案',c.headerTextStack.captionId,[['','仅姓名和时间'],...c.captions.map(cap=>[cap.id,cap.name+(!cap.visible?'（隐藏）':!cap.content.trim()?'（未填写）':'')])],value=>{
+    if(c.headerTextStack&&c.captions.length)choice(container,stackMode==='row'?'同组文案':'纵排文案',c.headerTextStack.captionId,[['','仅姓名和时间'],...c.captions.map(cap=>[cap.id,cap.name+(!cap.visible?'（隐藏）':!cap.content.trim()?'（未填写）':'')])],value=>{
       c.headerTextStack.captionId=value;
     });
     if(c.headerTextStack){
       const stack=c.headerTextStack;
-      choice(container,'纵排列宽限制',stack.maxWidth===undefined?'auto':'custom',[['auto','不限'],['custom','限制最大宽度']],value=>{
+      if(stack.presentation)choice(container,'姓名与时间位置',stack.presentation.belowAvatar?'below':'overlay',[['overlay','自定义位置'],['below','接在铺满头像下方']],value=>{
+        if(value==='below')stack.presentation.belowAvatar=true;else delete stack.presentation.belowAvatar;
+      });
+      choice(container,stackMode==='row'?'文字组宽度':'纵排列宽限制',stack.maxWidth===undefined?'auto':'custom',[['auto','不限'],['custom','限制最大宽度']],value=>{
         if(value==='custom')stack.maxWidth=126;else delete stack.maxWidth;
       },true);
-      if(stack.maxWidth!==undefined)editorControl(container,field('纵排文字最大宽度','maxWidth','range',{min:40,max:1000,unit:'px'}),stack);
+      if(stack.maxWidth!==undefined)editorControl(container,field(stackMode==='row'?'文字组最大宽度':'纵排文字最大宽度','maxWidth','range',{min:40,max:1000,unit:'px'}),stack);
     }
 
     const label=make('label','field','AI 与用户头像区高度'), select=make('select');
@@ -384,5 +395,5 @@ export function createAvatarEditor({
   }
 
   function selectCompositionLayer(id){avatarTab='materials';setSelectedLayerId(id);}
-  return { renderPhotoFields, renderHeaderHeightFields, selectCompositionLayer };
+  return { renderPhotoFields, renderHeaderHeightFields, selectCompositionLayer, setAvatarTab, getAvatarTab:()=>avatarTab };
 }

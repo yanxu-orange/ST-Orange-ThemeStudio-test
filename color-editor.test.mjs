@@ -7,10 +7,10 @@ test('custom picker commits one undo, cancels safely, and preserves serialized f
  openEditor(sh);sh.querySelector('[data-flow=continue]').click();go('overall');
  const trigger=()=>sh.querySelector('.otl-color-launch');assert.ok(trigger());const native=trigger().closest('label').querySelector('input[type=hidden]'),label=native.getAttribute('aria-label'),before=native.value;
  const savedBefore=(await save());
- trigger().click();assert.ok(sh.querySelector('dialog'));edit('调色盘 HEX','#112233');edit('调色盘 HEX','#aabbcc');assert.equal(sh.querySelector('[aria-label="'+label+'"]').value,before);sh.querySelector('.confirm').click();assert.equal(sh.querySelector('[aria-label="'+label+'"]').value,'#aabbcc');
+ trigger().click();assert.ok(sh.querySelector('dialog.otl-color-dialog'));edit('调色盘 HEX','#112233');edit('调色盘 HEX','#aabbcc');assert.equal(sh.querySelector('[aria-label="'+label+'"]').value,before);sh.querySelector('.confirm').click();assert.equal(sh.querySelector('[aria-label="'+label+'"]').value,'#aabbcc');
  const committed=(await save());assert.notDeepEqual(committed,savedBefore);assert.ok(JSON.stringify(committed).includes('#aabbcc'));
  sh.querySelector('#undo').click();assert.equal(sh.querySelector('[aria-label="'+label+'"]').value,before);assert.deepEqual((await save()),savedBefore);
  trigger().click();edit('调色盘 HEX','#ffffff');button('取消');assert.equal(sh.querySelector('[aria-label="'+label+'"]').value,before);
- trigger().click();edit('调色盘 HEX','#ffffff');go('header');assert.equal(sh.querySelector('dialog'),null);
+ trigger().click();edit('调色盘 HEX','#ffffff');go('header');assert.ok(!sh.querySelector('dialog.otl-color-dialog'));
  assert.equal(sh.querySelectorAll('input[type=color]').length,0);
 });

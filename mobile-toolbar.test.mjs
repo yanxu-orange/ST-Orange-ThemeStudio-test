@@ -41,13 +41,30 @@ test('workshop home uses the browser viewport and resets scroll after focusing i
  const css=[...shadow.querySelectorAll('style')].find(style=>style.textContent.startsWith('.flow-overlay')).textContent;
  const overlay=shadow.querySelector('.flow-overlay'),title=overlay.querySelector('h2');
  assert.match(css,/\.flow-overlay\{[^}]*top:0;height:100vh;height:100dvh;/);
- assert.doesNotMatch(css,/--wb-vv-(?:top|height)/);
+ assert.doesNotMatch(css.split('@media')[0],/--wb-vv-(?:top|height)/);
  assert.equal(title.getAttribute('tabindex'),'-1');
  let focusOptions;
  title.focus=options=>{focusOptions=options;overlay.scrollTop=100;};
  flow.show();
  assert.deepEqual(focusOptions,{preventScroll:true});
  assert.equal(overlay.scrollTop,0);
+});
+
+test('desktop home keeps the same entry controls in a right-hand workspace panel',()=>{
+ const {window,shadow,flow}=fixture(),overlay=shadow.querySelector('.flow-overlay');
+ const css=[...shadow.querySelectorAll('style')].find(style=>style.textContent.startsWith('.flow-overlay')).textContent;
+ assert.match(css,/@media\(min-width:701px\)\{\s*\.flow-overlay\{[^}]*width:var\(--wb-panel-width,400px\)/);
+ assert.match(css,/\.flow-actions\{display:flex;flex-wrap:wrap/);
+ assert.match(css,/\.bar>:not\(strong\)\{visibility:hidden\}/);
+ assert.match(css,/>\.launcher\{visibility:hidden\}/);
+ const choices=[...overlay.querySelectorAll('.flow-actions button')];
+ assert.deepEqual(choices.map(button=>button.dataset.flow),['library','blank']);
+ window.innerWidth=1440;window.dispatchEvent(new window.Event('resize'));flow.show({canContinue:true});
+ assert.equal(overlay.getAttribute('aria-modal'),'false');
+ assert.equal(overlay.querySelector('[data-flow=continue]').hidden,false);
+ window.innerWidth=390;window.dispatchEvent(new window.Event('resize'));
+ assert.equal(overlay.getAttribute('aria-modal'),'true');
+ assert.deepEqual([...overlay.querySelectorAll('.flow-actions button')],choices);
 });
 
 test('phone More aligns to the right and primary labels get intrinsic width and a 44px touch target',()=>{const {shadow}=fixture();const css=shadow.querySelector('style').textContent;assert.match(css,/\.bar \.menu\{right:0;width:min\(280px,calc\(100vw - 24px\)\)/);assert.doesNotMatch(css,/right:-48px/);const labels=['full-view','undo','mode-library','save','apply-live'].map(id=>shadow.querySelector('#'+id).textContent);assert.deepEqual(labels,['预览','撤销','素材库','保存草稿','应用']);assert.ok(css.includes('.bar>button,.bar>details{flex:1 0 max-content;min-width:44px}'));assert.match(css,/button,summary\{min-height:44px\}select\{min-height:40px\}/);assert.ok(css.includes('.bar summary{display:flex;align-items:center;justify-content:center;min-height:44px}'));assert.match(css,/\.bar>\.desktop-scheme\{order:6\}/);});

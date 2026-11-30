@@ -152,7 +152,7 @@ function pageHeaderForTarget(config,combo,pageId){
   if(combo.region==='page'&&pageId!==combo.pageId){
     header.title=config.pageHeaders[pageId].title;
     const targets=PAGE_TITLE_SUBTITLE_TARGETS[pageId];
-    if(!targets){header.titleSubtitle=null;header.titleDecoration=null;header.titleStyle=null;}
+    if(!targets){header.titleSubtitle=null;header.titleDecoration=null;header.titleStyle=null;delete header.titleFlow;}
     else if(header.titleSubtitle){
       const old=config.pageHeaders[pageId].titleSubtitle;
       header.titleSubtitle.texts=Object.fromEntries(Object.keys(targets).map(key=>[key,old?.texts[key]||'']));

@@ -82,3 +82,51 @@ test('preview returns keyboard focus to the More summary when its opener is coll
   assert.equal(ui.opened,'spring');
   assert.equal(focused,'summary');
 });
+
+test('changing the management layout retains focus on a visible action', async () => {
+  const { library, shadow } = await setup();
+  await library.show();
+  const item = shadow.querySelector('[data-work-id=spring]');
+  const manage = item.querySelector('details');
+  const summary = manage.querySelector('summary');
+  const preview = item.querySelector('[data-work-action=open]');
+  const remove = item.querySelector('[data-work-action=delete]');
+  let focused = summary;
+  Object.defineProperty(shadow, 'activeElement', { get: () => focused });
+  for (const control of [summary, preview, remove]) control.focus = () => { focused = control; };
+
+  library.setInlineManagement(true);
+  assert.equal(focused, preview);
+  remove.focus();
+  library.setInlineManagement(false);
+  assert.equal(focused, summary);
+  manage.setAttribute('open', '');
+  remove.focus();
+  library.setInlineManagement(true);
+  assert.equal(focused, remove);
+});
+
+test('the modal works library wraps Tab within visible controls', async () => {
+  const { library, shadow } = await setup();
+  await library.show();
+  const panel = shadow.querySelector('.work-library');
+  const first = panel.querySelector('[data-work-library=close]');
+  const last = panel.querySelector('.work-library-manage summary');
+  let focused = first;
+  Object.defineProperty(shadow, 'activeElement', { get: () => focused });
+  for (const control of [first, last]) control.focus = () => { focused = control; };
+  const tab = shiftKey => {
+    const event = new shadow.ownerDocument.defaultView.Event('keydown', { bubbles: true, cancelable: true });
+    Object.assign(event, { key: 'Tab', shiftKey });
+    focused.dispatchEvent(event);
+    return event.defaultPrevented;
+  };
+
+  assert.equal(tab(true), true);
+  assert.equal(focused, last);
+  assert.equal(tab(false), true);
+  assert.equal(focused, first);
+  panel.setAttribute('aria-modal', 'false');
+  assert.equal(tab(true), false);
+  assert.equal(focused, first);
+});

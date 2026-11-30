@@ -1,7 +1,9 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {parseHTML} from 'linkedom';
-import {normalizeReasoningConfig,validateReasoningStyle,reasoningFontEntries,reasoningRules,reasoningLabel,watchInterfaceFont,interfaceFont} from './reasoning.mjs';
+import {normalizeReasoningConfig,validateReasoningStyle,reasoningFontEntries,reasoningRules,reasoningLabel,reasoningHeaderOverlayCss,watchInterfaceFont,interfaceFont} from './reasoning.mjs';
+import {createSchemeModel} from './scheme-model.mjs';
+import {reasoningActionsCss} from './reasoning-actions.mjs';
 import {normalizeCaptionConfig} from './captions.mjs';
 import {newLayer,validateLayers} from './layers.mjs';
 import {layerRegion,matchingLayers} from './workbench-ui.mjs';
@@ -9,6 +11,30 @@ import {createFontSession} from './font-sources.mjs';
 const legacy=()=>({version:3,reasoning:'旧入口',reasoningFont:'monospace',reasoningSize:20,font:'serif',accent:'#123456',text:'#654321',layers:[newLayer('flower')],photos:{ai:{image:'preserved'}}});
 const current=()=>normalizeReasoningConfig(normalizeCaptionConfig(legacy()));
 const tick=()=>new Promise(r=>setImmediate(r));
+test('header overlay is opt-in and preserves content, edit and viewport gates',()=>{
+ const model=createSchemeModel(),theme=model.templates['reading-desktop-portrait'];
+ assert.equal(reasoningHeaderOverlayCss('.mes',model.templates.spring),'');
+ const normalized=model.validate(theme);
+ assert.deepEqual(normalized.reasoningStyle.entry.headerOverlay,{center:46.474,rise:27,size:48.7});
+ const invalid=structuredClone(normalized.reasoningStyle);
+ invalid.entry.headerOverlay.center=110;
+ assert.throws(()=>validateReasoningStyle(invalid),/思维设置数值/);
+ for(const exported of [false,true]){
+  const css=reasoningHeaderOverlayCss('.mes',normalized,exported);
+  assert.match(css,/\.mes\.reasoning > \.mes_block > \.mes_reasoning_details:is\(\[data-has-content="true"\],:not\(\[data-has-content\]\):has\(> \.mes_reasoning:not\(:empty\)\)\):not\(:has\(\.reasoning_edit_textarea\)\)/);
+  assert.match(css,/\.reasoning_edit_textarea\{box-sizing:border-box!important;[^\n]*margin:6px 0!important;[^\n]*background:#fffcf9!important;border:1px solid #ebcfd1!important/);
+  assert.match(css,/\.reasoning_edit_textarea:focus-visible\{outline:2px solid color-mix/);
+  assert.match(css,/:not\(\[open\]\) > \.mes_reasoning_summary\{height:0!important;min-height:0!important\}/);
+  assert.ok(css.includes(`@container (min-width:${exported?500:468}px)`));
+ }
+ const toolCss=reasoningActionsCss('.mes',normalized);
+ assert.match(toolCss,/\[open\] > \.mes_reasoning_summary > \.mes_reasoning_actions\{[^\n]*justify-content:flex-end/);
+ assert.match(toolCss,/\.mes_reasoning_actions > :is\(\.mes_button,\.edit_button\):not\(\[disabled\]\):not\(:disabled\):not\(\[aria-disabled="true"\]\):not\(\.disabled\)\{opacity:1!important;filter:none!important\}/);
+ const previous=structuredClone(normalized);
+ delete previous.reasoningStyle.actions;
+ assert.equal(reasoningActionsCss('.mes',previous),toolCss);
+ assert.equal(reasoningActionsCss('.mes',model.templates.spring),'');
+});
 test('reasoning schema5 migrates actual v1-v4 without mutation and preserves explicit caption zero',()=>{
  for(const version of [1,2,3,4]){let raw={...legacy(),version};if(version===4)raw={...normalizeCaptionConfig({...raw,version:3}),captions:[]};const original=structuredClone(raw),c=normalizeReasoningConfig(raw);assert.equal(c.version,5);assert.equal(c.reasoningStyle.entry.content,'旧入口');assert.equal(c.reasoningStyle.entry.font,'monospace');assert.equal(c.reasoningStyle.entry.size,20);assert.equal(c.reasoningStyle.body.font,'monospace');assert.equal(c.reasoningStyle.body.size,15);assert.equal(c.reasoningStyle.entry.background.mode,'none');assert.deepEqual(c.reasoningStyle.entry.geometry,{width:'auto',minHeight:0,radius:0,paddingX:0,paddingY:8});assert.equal(c.reasoningStyle.body.container.borderWidth,0);assert.equal(c.reasoningStyle.body.container.paddingY,12);assert.deepEqual(c.layers,raw.layers);assert.deepEqual(c.photos,raw.photos);assert.equal(Object.hasOwn(c,'reasoning'),false);assert.deepEqual(raw,original);if(version===4)assert.deepEqual(c.captions,[]);}
  const c=current();assert.deepEqual(normalizeReasoningConfig(c),c);assert.deepEqual(normalizeCaptionConfig(c).reasoningStyle,c.reasoningStyle);

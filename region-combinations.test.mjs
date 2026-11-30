@@ -60,6 +60,22 @@ test('page combination respects destination title and valid page-specific subtit
  const combo=captureCombination(source,'page','worldbook');const result=applyCombination(target,combo,'settings');assert.equal(result.pageHeaders.settings.title,'保留设置');assert.deepEqual(result.pageHeaders.worldbook,target.pageHeaders.worldbook);assert.doesNotThrow(()=>model.validate(result));
  const chars=applyCombination(target,combo,'characters');assert.equal(chars.pageHeaders.characters.titleDecoration,null);assert.equal(chars.pageHeaders.characters.titleSubtitle,null);assert.doesNotThrow(()=>model.validate(chars));
 });
+test('desktop title combinations replace only their page header and omit invalid compact flow on other pages',()=>{
+ const source=model.templates['reading-desktop-portrait'];
+ const target=blank();
+ for(const [page,header] of Object.entries(source.pageHeaders)){
+  if(page==='home')continue;
+  target.pageStyle[page].panel={...target.commonStyle.panel,background:'#112233'};
+  const combo=captureCombination(source,'page',page);
+  const result=model.validate(applyCombination(target,combo,page));
+  assert.deepEqual(result,{...target,pageHeaders:{...target.pageHeaders,[page]:header}},page);
+ }
+ const combo=captureCombination(source,'page','worldbook');
+ for(const page of ['settings','characters']){
+  const result=model.validate(applyCombination(target,combo,page));
+  assert.equal(result.pageHeaders[page].titleFlow,undefined);
+ }
+});
 test('font dependencies and portable artwork survive capture without a whole scheme',async()=>{
  const source=blank();source.chromeStyle.input.fontMode='custom';source.chromeStyle.input.fontLink={url:'https://example.com/font.woff2',faceWeight:'400'};
  source.layers=[newLayer('asset',{asset:'jinghai-bird-newspaper',anchor:'input'})];

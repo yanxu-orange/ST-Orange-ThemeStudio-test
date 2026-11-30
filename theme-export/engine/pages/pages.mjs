@@ -2,7 +2,7 @@ import {PAGE_ROOTS} from '../../../page-style.mjs';
 import {commonStyleRules} from '../../../common-style.mjs';
 import {worldEntryRules} from '../../../world-entry-style.mjs';
 import {presetContentRules} from '../../../page-style.mjs';
-const allowed={worldbook:new Set(['button','entry','entryHeading','entryDetails']),presets:new Set(['promptList'])};
+const allowed={worldbook:new Set(['button','entry','entryHeading','entryDetails']),presets:new Set(['promptList','sliderTip'])};
 const localGroups=['text','panel','heading','button','field'];
 const supportedGroup=(page,group)=>group==='art'||localGroups.includes(group)||page==='settings'&&group==='section'||!!allowed[page]?.has(group);
 const eq=(a,b)=>a===b||!!a&&!!b&&typeof a==='object'&&typeof b==='object'&&Object.keys(a).length===Object.keys(b).length&&Object.keys(a).every(k=>Object.hasOwn(b,k)&&eq(a[k],b[k]));

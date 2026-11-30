@@ -5,6 +5,7 @@ import {
   swipeValueStyle,
 } from './native-swipe-style.mjs';
 import { clone } from './layers.mjs';
+import { STAT_ART_SIZE } from './native-art.mjs';
 export function createNativeControlsEditor({
   getConfig,
   getUi,
@@ -31,6 +32,18 @@ export function createNativeControlsEditor({
       target,
       onUpdate,
     );
+  }
+  function actionArtworkSize(container, value, prefix='') {
+    if(value.mode==='icon'){
+      nativeControl(container,value,field(prefix+'图标大小','imageSize','range',{min:8,max:120,unit:'px'}));
+      return;
+    }
+    if(value.mode!=='image')return;
+    const dimensions=new Proxy(value,{
+      get(target,key){return target[key]??target.imageSize;},
+    });
+    nativeControl(container,dimensions,field(prefix+'图片宽度','imageWidth','range',{min:8,max:120,unit:'px'}));
+    nativeControl(container,dimensions,field(prefix+'图片高度','imageHeight','range',{min:8,max:120,unit:'px'}));
   }
   function nativePositionFields(container, v) {
     nativeControl(
@@ -171,16 +184,7 @@ export function createNativeControlsEditor({
           edit,
           field('文字', 'text', 'text', { maxLength: 40 }),
         );
-      if (['image', 'icon'].includes(edit.mode))
-        nativeControl(
-          container,
-          edit,
-          field('图标大小', 'imageSize', 'range', {
-            min: 8,
-            max: 120,
-            unit: 'px',
-          }),
-        );
+      actionArtworkSize(container,edit);
       if (edit.mode === 'icon')
         renderIconAppearance(container, edit, {
           native: true,
@@ -200,16 +204,7 @@ export function createNativeControlsEditor({
           actions.more,
           field('更多文字', 'text', 'text', { maxLength: 40 }),
         );
-      if (['image', 'icon'].includes(actions.more.mode))
-        nativeControl(
-          container,
-          actions.more,
-          field('更多图标大小', 'imageSize', 'range', {
-            min: 8,
-            max: 120,
-            unit: 'px',
-          }),
-        );
+      actionArtworkSize(container,actions.more,'更多');
       if (actions.more.mode === 'icon')
         renderIconAppearance(container, actions.more, {
           native: true,
@@ -335,6 +330,21 @@ export function createNativeControlsEditor({
         );
       };
       propertyHeading(container, '文字');
+      const art=new Proxy(item.leadingArt||{mode:'default',imageSize:STAT_ART_SIZE},{
+        set(target,key,value){
+          target[key]=value;
+          if(key==='mode'){
+            if(value==='default')delete item.leadingArt;
+            else item.leadingArt=target;
+          }
+          return true;
+        },
+      });
+      renderMaterialControl(container,art,{
+        label:'数字前的图案',purpose:'native-stat-'+key,id:'native-stat-'+key+'-pick',native:true,decoration:true,
+      });
+      if(['image','icon'].includes(art.mode))nativeControl(container,art,field('图案大小','imageSize','range',{min:8,max:40,unit:'px'}));
+      if(art.mode==='icon')renderIconAppearance(container,art,{native:true,prefix:'统计图标'});
       if (key === 'floor') {
         nativeControl(
           container,
@@ -537,24 +547,21 @@ export function createNativeControlsEditor({
       } else if (key === 'left' || key === 'right') {
         const arrow = swipe[key],
           name = key === 'left' ? '左箭头' : '右箭头';
-        propertyHeading(container, '文字');
-        nativeControl(
-          container,
-          arrow,
-          field(name + '显示', 'mode', 'select', {
-            options: [
-              ['default', '酒馆默认箭头'],
-              ['text', '自定义文字'],
-            ],
-          }),
-          () => renderFields(),
-        );
+        propertyHeading(container, '样式');
+        renderMaterialControl(container,arrow,{
+          label:name+'显示',purpose:'native-swipe-'+key,id:'native-swipe-'+key+'-pick',native:true,
+        });
         if (arrow.mode === 'text')
           nativeControl(
             container,
             arrow,
             field(name + '文字', 'text', 'text', { maxLength: 40 }),
           );
+        if(['image','icon'].includes(arrow.mode)){
+          const image=new Proxy(arrow,{get:(target,field)=>field==='imageSize'?target.imageSize??Math.max(16,swipe.size):target[field]});
+          nativeControl(container,image,field(arrow.mode==='image'?'图片大小':'图标大小','imageSize','range',{min:8,max:64,unit:'px'}));
+        }
+        if(arrow.mode==='icon')renderIconAppearance(container,arrow,{native:true,prefix:name+'图标'});
         propertyHeading(container, '外观');
         modeField('按钮样式', arrow.valueStyle, (custom) => {
           arrow.valueStyle = custom ? valueStyle() : null;

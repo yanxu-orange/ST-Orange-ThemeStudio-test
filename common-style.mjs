@@ -39,6 +39,27 @@ export function commonFontEntries(config){return {common:{fontLink:normalizeComm
 export const COMMON_FIELD_SELECTOR=':is(input:not([type]),input[type=text],input[type=number],input[type=password],input[type=search],input[type=url],input[type=email],select,textarea,.text_pole):not([type=checkbox]):not([type=range]):not([type=color]):not([type=button]):not([type=submit]):not([type=hidden])';
 export const COMMON_BUTTON_SELECTOR=':is(button,.menu_button,input[type=button],input[type=submit]):not(.red_button):not(.redWarningBG):not(.delete_entry_button):not(.select2-results__option)';
 
+export function nativeWelcomeSurfaceRules(config, scope=''){
+ const header=config.pageHeaders?.home;
+ if(!header?.enabled||header.native?.styleSurface!==true)return '';
+ const {text,panel,heading,button,field}=normalizeCommonConfig(config).commonStyle;
+ const chat=scope+'#chat',home=chat+' > .welcomePanel';
+ const controls=[home+' :is(.welcomeShortcuts > .menu_button,.chatActions > .menu_button,.showMoreChats,.welcomeHeaderTitle > .mes_button)',
+  chat+' > .mes[type="welcome_prompt"] .drawer-opener.menu_button'];
+ const state=selector=>controls.map(control=>control+selector).join(',');
+ const disabled=':is(:disabled,[disabled],.disabled,[aria-disabled=true])';
+ const fill=(color,alpha)=>alpha===1?color:`rgba(${[1,3,5].map(i=>parseInt(color.slice(i,i+2),16)).join(',')},${alpha})`;
+ return [
+  `${home}{background:${fill(panel.background,panel.opacity)}!important;border:${panel.width}px solid ${panel.border}!important;border-radius:${panel.radius}px!important;box-shadow:none!important}`,
+  `${home} > .welcomeHeader{background:${heading.background}!important;border-radius:${heading.radius}px!important}`,
+  `${state('')}{color:${button.color}!important;background:${fill(button.background,button.opacity)}!important;border:${panel.width}px solid ${button.border}!important;border-radius:${button.radius}px!important;box-shadow:none!important;filter:none!important;text-shadow:none!important}`,
+  `${state(`:not(${disabled}):is(:hover,.active,[aria-pressed=true])`)}{color:${text.accent}!important;background:${fill(button.hover,button.hoverOpacity)}!important;border-color:${field.focus}!important}`,
+  `${state(':focus-visible')}{outline:2px solid ${field.focus}!important;outline-offset:2px!important}`,
+  `${home} :is(.recentChatPinned,.chatStats small){color:${text.muted}!important}`,
+  ...(header.placement==='banner'?[`${home} > .welcomeHeaderTitle > .welcomeHeaderVersionDisplay{min-width:0!important;font-size:calc(12px * var(--fontScale,1))!important;line-height:1.3!important;overflow-wrap:anywhere!important}`]:[]),
+ ].join('\n');
+}
+
 // The host owns geometry, visibility, events, and icon fonts. Only appearance is shared.
 // Source: SillyTavern 1.18.0 style.css, world-info.css, select2-overrides.css.
 export function commonStyleRules(config,{preview=false,family='',rootScope='',dropdownScope=''}={}){
@@ -68,6 +89,8 @@ export function commonStyleRules(config,{preview=false,family='',rootScope='',dr
   add(`${home} :is(.chatMessage,.chatStats,.chatDate)`,`color:${t.muted}!important`);
   add(`${home} :is(.recentChatsTitle,.welcomeHeaderVersionDisplay)`,`color:${h.color}!important;font-size:calc(${h.size}px * var(--fontScale, 1))!important;font-weight:${h.weight}!important;text-shadow:none!important`);
   add(`${home} .mes_button`,`color:${b.color}!important;opacity:1!important;filter:none!important;text-shadow:none!important`);
+  const welcomeSurface=nativeWelcomeSurfaceRules(config,'html[data-orange-live] ');
+  if(welcomeSurface)rules.push(welcomeSurface);
  }
  add(scope(':is(small,.notes,.toggle-description,.otl-sample-note,.otl-sample-version)'),`color:${t.muted}!important`);
  add(scope(headings),`color:${h.color}!important;background:${h.background}!important;font-size:calc(${h.size}px * var(--fontScale, 1))!important;font-weight:${h.weight}!important;border-color:${p.border}!important;border-radius:${h.radius}px!important;text-shadow:none!important;filter:none!important`);

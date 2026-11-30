@@ -16,7 +16,14 @@ test('canvas image dimensions show px beside numbers without one-option unit sel
   const make=(tag,cls='',text)=>{const n=document.createElement(tag);n.className=cls;if(text!==undefined)n.textContent=text;return n;};
   renderImageSizing({container,layer,document,make,config:canvas?{version:11,headerCanvas:{width:600}}:{version:10},remember:()=>writes++,apply(){},renderFields(){},notify:m=>{throw Error(m);}});
   for(const name of ['宽度单位','图片高度单位']){const select=container.querySelector(`[aria-label="${name}"]`);if(canvas)assert.equal(select,null);else assert.deepEqual([...select.options].map(o=>o.value),['px','percent']);}
-  for(const name of ['素材宽度','图片高度']){const input=container.querySelector(`[aria-label="${name}"]`);assert.ok(input);if(canvas)assert.equal(input.parentElement.querySelector('.unit').textContent,'px');}
+  for(const [name,unitLabel] of [['素材宽度','宽度单位'],['图片高度','图片高度单位']]){
+   const input=container.querySelector(`[aria-label="${name}"]`),controls=input.closest('.image-size-value');
+   assert.equal(controls.firstElementChild,input);
+   assert.equal(controls.previousElementSibling.textContent,name);
+   if(canvas)assert.equal(controls.lastElementChild.textContent,'px');
+   else assert.equal(controls.lastElementChild.getAttribute('aria-label'),unitLabel);
+  }
+  assert.deepEqual([...container.querySelectorAll('.field-title')].map(title=>title.textContent),['锁定图片比例','素材宽度','图片高度']);
   assert.deepEqual([...container.querySelector('[aria-label="锁定图片比例"]').options].map(o=>o.value),['true','false']);assert.deepEqual(layer,before);assert.equal(writes,0);
  }
 });

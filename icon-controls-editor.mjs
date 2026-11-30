@@ -21,24 +21,24 @@ export function createIconControlsEditor({
   function renderMaterialControl(
     container,
     target,
-    { label, purpose, id, native = false },
+    { label, purpose, id, native = false, compactStatus = null, decoration = false, allowText = true },
   ) {
     const nativeMode = native ? 'default' : 'native',
-      hasMaterial = !!(
+      custom = ['image', 'icon'].includes(target.mode),
+      hasMaterial = compactStatus ? custom && compactStatus.hasSource : !!(
         target.icon ||
         target.image ||
         target.asset ||
         target.source
-      ),
-      custom = ['image', 'icon'].includes(target.mode);
+      );
     const fieldLabel = make('div', 'field'),
       row = make('div', 'material-source-row'),
       mode = make('select'),
       pick = make('button', '', hasMaterial ? '更换' : '选择素材');
     mode.setAttribute('aria-label', label);
     for (const [value, name] of [
-      [nativeMode, '酒馆默认'],
-      ...(native ? [['text', '文字']] : []),
+      [nativeMode, decoration ? '无图案' : '酒馆默认'],
+      ...(native && !decoration && allowText ? [['text', '文字']] : []),
       ['custom', '自定义'],
     ]) {
       const option = make('option', '', name);
@@ -53,18 +53,14 @@ export function createIconControlsEditor({
       (hasMaterial ? '更换' : '选择素材') + '：' + label,
     );
     const choose = () =>
-      openMaterialPicker(purpose, target.mode === 'icon' ? 'icons' : 'images');
+      openMaterialPicker(purpose, target.mode === 'icon' ? 'icons' : 'images', '', null,
+        native ? { nativeTarget: target } : undefined);
     pick.addEventListener('click', choose);
-    mode.addEventListener('change', () => {
-      if (mode.value === 'custom') {
-        mode.value = custom ? 'custom' : target.mode;
-        choose();
-        return;
-      }
-      if (mode.value === target.mode) return;
+    const setMode = (next) => {
+      if (next === target.mode) return;
       invalidateEditing();
       remember();
-      target.mode = mode.value;
+      target.mode = next;
       if (target.mode === nativeMode) {
         target.icon = '';
         if (native) target.source = null;
@@ -76,10 +72,39 @@ export function createIconControlsEditor({
       apply();
       renderFields();
       notify('显示方式已更新，尚未保存');
+    };
+    mode.addEventListener('change', () => {
+      if (mode.value === 'custom') {
+        mode.value = custom ? 'custom' : target.mode;
+        choose();
+        return;
+      }
+      setMode(mode.value);
     });
+    if (compactStatus) {
+      pick.dataset.compactAction = hasMaterial ? '更换' : '选图标';
+      fieldLabel.classList.add('desktop-icon-mode');
+    }
     row.append(mode, pick);
     fieldLabel.append(make('span', '', label), row);
     container.append(fieldLabel);
+    if (compactStatus) {
+      const status = make('div', 'icon-current-row'),
+        caption = make('p', custom ? 'hint' : 'hint icon-current-default', compactStatus.name);
+      caption.prepend(make('span', 'icon-current-label', '当前图标 · '));
+      status.append(caption);
+      if (custom) {
+        const reset = make('button', 'mobile-icon-reset', '恢复默认');
+        reset.type = 'button';
+        reset.addEventListener('click', () => {
+          setMode(nativeMode);
+          container.getRootNode().querySelector('#' + id)?.focus({ preventScroll: true });
+        });
+        status.append(reset);
+      }
+      container.append(status);
+    }
+    return pick;
   }
   function renderIconAppearance(
     container,

@@ -1,6 +1,6 @@
 import {normalizePageTitleStyle} from './page-title-style.mjs';
 import {normalizePageTitleDecoration} from './page-title-decoration.mjs';
-import {normalizePageTitleSubtitle} from './page-title-subtitle.mjs';
+import {PAGE_TITLE_SUBTITLE_SELECTORS,normalizePageTitleSubtitle,hasNativeTitleOverrides,hasVisibleSceneTitle} from './page-title-subtitle.mjs';
 import {normalizePageHeaderScene,sceneHasLayers,createPageHeaderScene} from './page-header-scene.mjs';
 import {normalizePageHeaderNative,createPageHeaderNative} from './page-header-native.mjs';
 import {createPageTitleLayoutAdapter} from './page-title-layout.mjs';
@@ -18,7 +18,7 @@ export function normalizePageHeaders(raw={}){
  const pageHeaders={};
  for(const page of Object.keys(PAGE_HEADER_PAGES)){
   const source=supplied[page]===undefined?{}:supplied[page];
-  if(!object(source)||Object.keys(source).some(k=>!Object.hasOwn(PAGE_HEADER_DEFAULTS,k)))throw Error('页面头部属性无效');
+  if(!object(source)||Object.keys(source).some(k=>!Object.hasOwn(PAGE_HEADER_DEFAULTS,k)&&k!=='titleFlow'))throw Error('页面头部属性无效');
   const v={...PAGE_HEADER_DEFAULTS,...source};
   if(typeof v.enabled!=='boolean'||typeof v.asset!=='string'||v.asset&&!Object.hasOwn(ASSETS,v.asset)||typeof v.image!=='string'||v.image&&!validImage(v.image)||v.asset&&v.image)throw Error('页面头部图片无效');
   if(!['fixed','ratio'].includes(v.sizing)||!['cover','contain'].includes(v.fit))throw Error('页面头部显示方式无效');
@@ -26,9 +26,10 @@ export function normalizePageHeaders(raw={}){
   for(const k of ['x','y'])if(!Number.isFinite(v[k])||v[k]<0||v[k]>100)throw Error('页面头部取景须为 0–100');
   for(const k of ['topGap','sideGap'])if(!Number.isFinite(v[k])||v[k]<0||v[k]>160)throw Error('页面头部留白须为 0–160 像素');
   if(!['native','standard'].includes(v.layout)||typeof v.title!=='string'||v.title.length>300||!Number.isFinite(v.titleSize)||v.titleSize<8||v.titleSize>60||typeof v.titleColor!=='string'||!/^#[a-f0-9]{6}$/i.test(v.titleColor)||!['left','center','right'].includes(v.titleAlign)||!Number.isFinite(v.titleWeight)||v.titleWeight<100||v.titleWeight>900)throw Error('页面标题设置无效');
+  if(v.titleFlow!==undefined&&(v.titleFlow!=='compact'||!Object.hasOwn(PAGE_TITLE_SUBTITLE_SELECTORS,page)))throw Error('原生页头布局无效');
   if(!['banner','native'].includes(v.placement)||page!=='home'&&v.placement!=='banner')throw Error('页面头部挂载方式无效');
   v.titleStyle=normalizePageTitleStyle(page,v.titleStyle);v.titleDecoration=normalizePageTitleDecoration(page,v.titleDecoration);v.titleSubtitle=normalizePageTitleSubtitle(page,v.titleSubtitle);v.scene=normalizePageHeaderScene(v.scene);v.native=normalizePageHeaderNative(v.native);
-  if(page!=='home'&&(v.native.hideLogo||['version','settings','show','hide'].some(k=>v.native[k])))throw Error('原生首页对象仅用于首页');
+  if(page!=='home'&&(v.native.hideLogo||v.native.styleSurface!==undefined||['version','settings','show','hide'].some(k=>v.native[k])))throw Error('原生首页对象仅用于首页');
   pageHeaders[page]=v;
  }
  return {...raw,pageHeaders};
@@ -88,7 +89,8 @@ export function createPageHeaderAdapter({document,MutationObserver:Observe,reque
    for(const pageHost of document.querySelectorAll(PAGE_HEADER_MOUNTS[page])){
     const host=v.placement==='native'?pageHost.querySelector(':scope > .welcomeHeaderTitle'):pageHost;if(!host)continue;
     if(v.placement==='native')nativeEntries.push({host,config:v});
-    const entry={page,host:pageHost,config:v,header:!!v.title.trim()||!!src&&loadedSources.get(host)===src};titleEntries.push(entry);
+    const entry={page,host:pageHost,config:v,header:!!v.title.trim()||!!src&&loadedSources.get(host)===src||
+     hasNativeTitleOverrides(v)&&hasVisibleSceneTitle(v)};titleEntries.push(entry);
     const imageSource=failedSources.get(host)===src?'':src;if(!imageSource&&!v.title.trim()&&!sceneHasLayers(v.scene)&&v.placement!=='native')continue;
     wanted.add(host);let node=mounted.get(host);
     if(!node){node=document.createElement('div');node.setAttribute(OWN,page);node.setAttribute('data-otl-live-owned','');node.setAttribute('aria-hidden','true');

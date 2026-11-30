@@ -3,8 +3,10 @@ import {cardPadding} from './body-card.mjs';
 export const canvasEnabled=c=>[11,12].includes(c.version)&&!!c.headerCanvas;
 export function validateHeaderCanvas(raw){
  if(raw.headerCanvas===undefined){if(raw.version===11)throw Error('制作画布缺失');return undefined;}
- const v=raw.headerCanvas;if(![11,12].includes(raw.version)||!v||typeof v!=='object'||Array.isArray(v)||Object.keys(v).some(key=>!['width','textScale'].includes(key))||!Number.isFinite(v.width)||v.width<200||v.width>2000||v.textScale!==undefined&&!['follow','fixed'].includes(v.textScale))throw Error('制作画布无效');
- return {width:v.width,...(v.textScale==='fixed'?{textScale:'fixed'}:{})};
+ const v=raw.headerCanvas;if(![11,12].includes(raw.version)||!v||typeof v!=='object'||Array.isArray(v)||Object.keys(v).some(key=>!['width','textScale','bodyGap','singleLineName'].includes(key))||!Number.isFinite(v.width)||v.width<200||v.width>2000||v.textScale!==undefined&&!['follow','fixed'].includes(v.textScale))throw Error('制作画布无效');
+ if(v.bodyGap!==undefined&&(!Number.isFinite(v.bodyGap)||v.bodyGap<0||v.bodyGap>64))throw Error('头像区与正文间距无效');
+ if(v.singleLineName!==undefined&&typeof v.singleLineName!=='boolean')throw Error('头像区姓名行数设置无效');
+ return {width:v.width,...(v.textScale==='fixed'?{textScale:'fixed'}:{}),...(v.bodyGap===undefined?{}:{bodyGap:v.bodyGap}),...(v.singleLineName?{singleLineName:true}:{})};
 }
 export function headerCanvasScale(c,actualWidth){return canvasEnabled(c)?Math.max(1,actualWidth)/c.headerCanvas.width:1;}
 export function designInnerWidth(c){return Math.max(1,c.headerCanvas.width-cardPadding(c)*2);}
@@ -44,6 +46,7 @@ export function headerCanvasRules(q,head,c){
  let css=`${q} > .mesAvatarWrapper{left:${v(pad)}!important;top:calc(${v(pad)} + var(--ol-photo-top) + var(--sc-reserve-top,0px))!important;}\n${head} .otl-scene-art{left:${v(pad)}!important;top:${v(pad)}!important;width:calc(100% - ${v(pad*2)})!important;}\n`;
  const meta=`${head} [data-otl-live-meta]`;
  css+=`${meta} > .name_text{font-size:${textSize(c.nameSize)}!important}${meta} > .timestamp{font-size:${textSize(c.timeSize)}!important}`;
+ if(c.headerCanvas.singleLineName)css+=`${meta} > .name_text{white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}`;
  for(const cap of c.captions)css+=`${meta} [data-caption-id="${cap.id}"].otl-live-caption{font-size:${textSize(cap.size)}!important}`;
  const m=c.metadata;if(m)for(const scope of m.design==='separate'?['ai','user']:['unified'])for(const key of ['name','time']){const item=(scope==='unified'?m.unified:m.roles[scope])[key];if(item?.region!=='header')continue;const sel=q+(scope==='unified'?'':`[is_user="${scope==='user'}"]`)+` > .mes_block > .ch_name [data-otl-live-meta] > .${key==='name'?'name_text':'timestamp'}[data-otl-metadata="${key}"]`;css+=`${sel}{font-size:${textSize(item.style.size)}!important}`;if(key==='time')css+=`${q+(scope==='unified'?'':`[is_user="${scope==='user'}"]`)} > .mes_block > .ch_name [data-otl-live-meta] > .timestamp-icon[data-otl-metadata="time-icon"]{font-size:${textSize(item.style.size)}!important}`;if(key==='name'&&item.prefixStyle?.size!=null)css+=`${sel}::before{font-size:${textSize(item.prefixStyle.size)}!important}`;}
  return css;

@@ -1,5 +1,5 @@
-import { validateCaptionStyle } from './captions.mjs';
 import { ASSETS } from './catalog.mjs';
+import { newReasoningAction, REASONING_ACTIONS } from './reasoning-actions.mjs';
 export function createReasoningEditor({
   getConfig,
   editorControl,
@@ -11,12 +11,13 @@ export function createReasoningEditor({
   propertyHeading,
   pairedFields,
   fonts,
-  fontPickerButton,
-  notify,
-  liveAdapter,
-  updateFontStatuses,
+  renderFontLinkFields,
   openMaterialPicker,
+  renderMaterialControl,
+  renderIconAppearance,
+  invalidateEditing,
 }) {
+  let actionKey = 'closeAll';
   function reasoningControl(container, target, f, onUpdate) {
     editorControl(
       container,
@@ -134,78 +135,8 @@ export function createReasoningEditor({
       }),
     );
     renderReasoningColor(container, item, 'color', prefix + '颜色');
-    if (item.fontSource === 'custom') {
-      propertyHeading(container, '外链字体');
-      const linkRow = pairedFields(container);
-      linkRow.classList.add('font-link-row');
-      const label = make('label', 'field', '字体文件链接'),
-        link = make('input');
-      link.type = 'url';
-      link.maxLength = 2048;
-      link.value = item.fontLink?.url || '';
-      link.setAttribute('aria-label', prefix + ' 字体直链');
-      label.append(link);
-      const faceLabel = make('label', 'field', '字体文件字重'),
-        face = make('select');
-      face.setAttribute('aria-label', prefix + ' 字体文件字重');
-      for (const [v, t] of [
-        ['400', '常规字体'],
-        ['700', '粗体字体'],
-        ['100 900', '可变字体'],
-        ['100', '极细字体'],
-        ['200', '纤细字体'],
-        ['300', '细体字体'],
-        ['500', '中等字体'],
-        ['600', '半粗字体'],
-        ['800', '特粗字体'],
-        ['900', '重体字体'],
-      ]) {
-        const o = make('option', '', t);
-        o.value = v;
-        face.append(o);
-      }
-      face.value = item.fontLink?.faceWeight || '400';
-      faceLabel.append(face);
-      linkRow.append(label);
-      const advanced = make('details', 'font-link-advanced');
-      advanced.append(make('summary', '', '高级设置'), faceLabel);
-      container.append(advanced);
-      const commit = () => {
-        try {
-          const value = validateCaptionStyle({
-            fontLink: link.value.trim()
-              ? { url: link.value.trim(), faceWeight: face.value }
-              : null,
-          });
-          remember();
-          item.fontLink = value.fontLink;
-          link.removeAttribute('aria-invalid');
-          apply();
-        } catch (error) {
-          link.setAttribute('aria-invalid', 'true');
-          notify(error.message);
-        }
-      };
-      fontPickerButton(container, item, (record) => {
-        link.value = record.fontLink.url;
-        face.value = record.fontLink.faceWeight;
-        commit();
-      });
-      link.addEventListener('change', commit);
-      face.addEventListener('change', () => {
-        if (link.value.trim()) commit();
-      });
-      const status = make('p', 'hint');
-      status.dataset.fontStatus = 'reasoning:' + part;
-      container.append(status);
-      const retry = make('button', '', '重新加载链接字体');
-      retry.addEventListener('click', () => liveAdapter.retryFonts());
-      container.append(
-        retry,
-        make('p', 'hint', '字体链接须允许跨域；导出保留链接。'),
-      );
-      updateFontStatuses();
-    }
+    if (item.fontSource === 'custom')
+      renderFontLinkFields(container, 'reasoning:' + part, item, prefix);
 
     if (part === 'entry') {
       propertyHeading(container, '入口背景');
@@ -382,5 +313,65 @@ export function createReasoningEditor({
     }
   }
 
-  return { renderReasoningFields };
+  function renderReasoningActions(container) {
+    const style = getConfig().reasoningStyle;
+    const select = make('select');
+    select.setAttribute('aria-label', '思维按钮');
+    for (const [key, action] of Object.entries(REASONING_ACTIONS)) {
+      const option = make('option', '', action.label);
+      option.value = key;
+      select.append(option);
+    }
+    select.value = actionKey;
+    select.addEventListener('change', () => {
+      invalidateEditing();
+      actionKey = select.value;
+      renderFields();
+    });
+    const selectorRow = make('label', 'field', '思维按钮');
+    selectorRow.append(select);
+    container.append(selectorRow);
+
+    const custom = style.actions?.buttons?.[actionKey];
+    const mode = make('select');
+    mode.setAttribute('aria-label', '按钮外观');
+    for (const [key, text] of [['default','沿用默认'],['custom','自定义']]) {
+      const option = make('option', '', text);
+      option.value = key;
+      mode.append(option);
+    }
+    mode.value = custom ? 'custom' : 'default';
+    mode.addEventListener('change', () => {
+      invalidateEditing();
+      remember();
+      if (mode.value === 'custom') {
+        style.actions ??= {};
+        style.actions.buttons ??= {};
+        style.actions.buttons[actionKey] = newReasoningAction(getConfig());
+      } else {
+        delete style.actions.buttons[actionKey];
+        if (!Object.keys(style.actions.buttons).length) delete style.actions.buttons;
+        if (!style.actions.appearance && !style.actions.buttons) delete style.actions;
+      }
+      apply();
+      renderFields();
+    });
+    const modeRow = make('label', 'field', '按钮外观');
+    modeRow.append(mode);
+    container.append(modeRow);
+    if (!custom) return;
+
+    renderMaterialControl(container, custom, {
+      label: '按钮图标', purpose: 'native-reasoning-action', id: 'reasoning-action-pick',
+      native: true, allowText: false,
+    });
+    if (custom.mode === 'default') reasoningControl(container, custom, field('原图标颜色', 'foreground', 'color'));
+    else reasoningControl(container, custom, field('图标大小', 'imageSize', 'range', {min:8,max:24,unit:'px'}));
+    if (custom.mode === 'icon') renderIconAppearance(container, custom, {native:true});
+    reasoningControl(container, custom, field('按钮底色', 'background', 'color'));
+    reasoningControl(container, custom, field('按钮边框宽度', 'borderWidth', 'range', {min:0,max:4,unit:'px'}));
+    reasoningControl(container, custom, field('按钮边框颜色', 'borderColor', 'color'));
+  }
+
+  return { renderReasoningFields, renderReasoningActions };
 }

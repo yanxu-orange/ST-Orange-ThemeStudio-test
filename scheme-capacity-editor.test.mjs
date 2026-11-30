@@ -109,7 +109,7 @@ test('image-bearing undo isolates edits, replacement, deletion, branch edits and
  assert.equal((await save()).layers[0].x,40);undo();assert.deepEqual(await save(),baseline,'continuous slider edits are one history item');
  layerFields();input('距右边距离 数值',45);const moved=await save();
  const replaced=structuredClone(moved);replaced.layers[0].image=imageB;await importFile(sh,window,new Blob([JSON.stringify(replaced)]));layerFields();
- [...sh.querySelectorAll('button')].find(b=>b.textContent==='移除素材').click();assert.equal((await save()).layers.length,0);
+ [...sh.querySelectorAll('.object-secondary-action')].find(b=>b.textContent==='删除').click();assert.equal((await save()).layers.length,0);
  undo();assert.equal((await save()).layers[0].image,imageB);undo();assert.deepEqual(await save(),moved);
  layerFields();input('距右边距离 数值',70);assert.equal((await save()).layers[0].x,70);undo();assert.deepEqual(await save(),moved);undo();assert.deepEqual(await save(),baseline,'editing after undo preserves earlier history');
  // Import mutates nested persisted branches; each undo must restore the complete prior snapshot.

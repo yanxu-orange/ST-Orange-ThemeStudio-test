@@ -1,7 +1,11 @@
+import { READING_WORKS } from './reading-template.mjs';
+
 export const BUILTIN_TEMPLATE_KEY = 'orange.theme-lab.hidden-builtins.v1';
 export const BUILTIN_TEMPLATE_NOTICE = '内置作品可删除，请勿二传，禁止商业化。';
 export const BUILTIN_TEMPLATES = Object.freeze([
   { id: 'spring', name: '移动-春日来信' },
+  ...READING_WORKS.filter(work => work.listed !== false)
+    .map(({ id, name, description }) => ({ id, name, ...(description ? { description } : {}) })),
 ]);
 
 export function createBuiltinTemplateLibrary({ document, availableIds, getCurrent, onMessage, storage = globalThis.localStorage }) {

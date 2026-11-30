@@ -76,7 +76,6 @@ export function createPageAppearanceEditor({
       ])
         control(field(label, key, 'color'));
       if (!keys || keys.includes('fontLink')) {
-        propertyHeading(container, '外链字体');
         renderFontLinkFields(container, fontKey, item, '界面');
       }
     } else if (part === 'panel') {
@@ -121,18 +120,20 @@ export function createPageAppearanceEditor({
         field('标题圆角', 'radius', 'range', { min: 0, max: 32, unit: 'px' }),
       );
     } else if (part === 'button') {
+      propertyHeading(container, '默认外观');
       for (const [key, label] of [
         ['color', '按钮文字颜色'],
         ['background', '按钮底色'],
         ['border', '按钮边框颜色'],
-        ['hover', '按钮悬停底色'],
       ])
         control(field(label, key, 'color'));
       control(field('按钮底色不透明度','opacity','range',{min:0,max:1,step:0.01}));
-      control(field('按钮悬停底色不透明度','hoverOpacity','range',{min:0,max:1,step:0.01}));
       control(
         field('按钮圆角', 'radius', 'range', { min: 0, max: 32, unit: 'px' }),
       );
+      propertyHeading(container, '悬停外观');
+      control(field('按钮悬停底色', 'hover', 'color'));
+      control(field('按钮悬停底色不透明度','hoverOpacity','range',{min:0,max:1,step:0.01}));
     } else {
       for (const [key, label] of [
         ['color', '文字颜色'],

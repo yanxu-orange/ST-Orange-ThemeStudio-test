@@ -2,6 +2,7 @@ import {actionDisplay,visualActions} from './action-display.mjs';
 import {readingControlsCss,readingSafetyCss} from './reading.mjs';
 import {authoredActionsCss} from './authored-actions.mjs';
 import {rightFooterActionsCss} from './right-footer-actions.mjs';
+import {footerBarCss} from './footer-bar.mjs';
 import {proofRules} from '../controls-layout/proof-rules.mjs';
 import {controlsPrototypeR4} from '../controls-formulas/controls-prototype-r4.mjs';
 import {Q,H,rule} from '../core/regions/shared.mjs';
@@ -18,6 +19,7 @@ export function controlsSafetyRules(c){
  ].join('\n');
 }
 export function renderFiniteControls(c,{layout,ctx}={}){
+ if(layout==='reading-footer-bar')return {controlsLayout:proofRules(c,'B'),controls:readingControlsCss(c,{includeActions:false,nativeArrows:true}),controlsSafety:footerBarCss(c,ctx)};
  if(layout==='reading-right-actions')return {controlsLayout:proofRules(c,'B'),controls:readingControlsCss(c,{includeActions:false}),controlsSafety:rightFooterActionsCss(c,ctx)};
  if(layout==='authored-reading')return {controlsLayout:proofRules(c,'B'),controls:readingControlsCss(c,{includeActions:false}),controlsSafety:authoredActionsCss(c,{ctx,displayModes:visualActions(c.nativeStyle.actions)})};
  if(layout==='reading-visual')return {controlsLayout:proofRules(c,'B'),controls:readingControlsCss(c,{displayModes:true,ctx}),controlsSafety:readingSafetyCss(c)+(actionDisplay(c.nativeStyle.actions,c.nativeStyle.actions.more).mode==='icon'?'\n'+rule(Q+'[bookmark_link]:not([bookmark_link=""]) > .mes_block > .ch_name > .mes_buttons > .extraMesButtonsHint',{position:'relative'}):'')};

@@ -96,6 +96,37 @@ test('fresh entrance offers the same startup choices on desktop and mobile, then
   assert.equal(await loadScheme(factory).load(), null);
 });
 
+test('framed built-in work retains its draft when preview returns to the avatar composition after resizing', async () => {
+  const {factory} = indexedDatabase();
+  const ui = await boot(1440, factory);
+  ui.click('.launcher');
+  ui.click('[data-flow=library]');
+  await settle();
+  ui.click('[data-work-id=reading-framed] [data-work-action=open]');
+  assert.equal(ui.get('#full-view').textContent, '编辑');
+  assert.equal(ui.shadow.host.dataset.fullView, 'true');
+  for (const width of [390, 1440]) {
+    ui.window.innerWidth = width;
+    ui.window.dispatchEvent(new ui.window.Event('resize'));
+    assert.equal(ui.get('#full-view').textContent, '编辑');
+    assert.equal(ui.shadow.host.dataset.fullView, 'true');
+  }
+
+  ui.click('#full-view');
+  assert.equal(ui.get('#full-view').textContent, '预览');
+  assert.equal(ui.shadow.host.dataset.fullView, 'false');
+  navigateRegion(ui.shadow, 'header');
+  ui.click('[data-kind=avatar]');
+  ui.click('[data-avatar-tab=materials]');
+  assert.equal(ui.get('[data-composition-layer=reading-photo-paper]').textContent, '头像框衬纸');
+
+  const saved = loadScheme(factory);
+  assert.equal(await saved.load(), null);
+  ui.click('#save');
+  await settle();
+  assert.deepEqual(JSON.parse(await saved.load()), template('reading-framed'));
+});
+
 test('file import from the start screen previews before editing without writing a draft', async () => {
   const {factory} = indexedDatabase();
   const ui = await boot(1440, factory);

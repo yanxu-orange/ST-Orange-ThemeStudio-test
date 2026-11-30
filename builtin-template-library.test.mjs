@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { parseHTML } from 'linkedom';
 import { createBuiltinTemplateLibrary, BUILTIN_TEMPLATE_KEY, BUILTIN_TEMPLATE_NOTICE } from './builtin-template-library.mjs';
 
-test('only Spring is offered; browser-local removal never changes saved schemes or materials', () => {
+test('available public works are offered; browser-local removal never changes saved schemes or materials', () => {
   const { document, window } = parseHTML('<html><body><label><select id="current"></select></label><select id="mobile"></select></body></html>');
   const descriptor = Object.getOwnPropertyDescriptor(window.HTMLSelectElement.prototype, 'value');
   Object.defineProperty(window.HTMLSelectElement.prototype, 'value', { get: descriptor.get, set(value) { for (const option of this.options) option.toggleAttribute('selected', option.value === String(value)); }, configurable: true });
@@ -11,7 +11,7 @@ test('only Spring is offered; browser-local removal never changes saved schemes 
   const storage = { getItem: key => values.get(key), setItem: (key, value) => values.set(key, value) };
   let current = 'letter', available;
   const errors = [];
-  const options = { document, availableIds: ['letter', 'clear', 'kitty', 'jinghai', 'spring'], getCurrent: () => current, onMessage: message => errors.push(message), storage };
+  const options = { document, availableIds: ['letter', 'clear', 'kitty', 'jinghai', 'spring', 'reading-flat'], getCurrent: () => current, onMessage: message => errors.push(message), storage };
   const library = createBuiltinTemplateLibrary(options);
   const desktop = document.querySelector('#current'), mobile = document.querySelector('#mobile');
   library.attach(desktop, { current: true });

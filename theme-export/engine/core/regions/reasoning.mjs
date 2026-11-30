@@ -1,4 +1,6 @@
 import {Q,rule,esc} from './shared.mjs';
+import {reasoningHeaderOverlayCss} from '../../../../reasoning.mjs';
+import {reasoningActionsCss} from '../../../../reasoning-actions.mjs';
 export function reasoningCss(c,ctx){
  const e=c.reasoningStyle.entry,b=c.reasoningStyle.body,g=e.geometry,a=e.background,t=b.container,root=Q+' .mes_reasoning_details',entry=root+' .mes_reasoning_header',title=entry+' .mes_reasoning_header_title',body=root+' .mes_reasoning',fonts=ctx.formatTypography;
  const typo=(v,part)=>({'font-family':part==='entry'?fonts.reasoningEntryFont:fonts.reasoningBodyFont,'font-size':`calc(${part==='entry'?fonts.reasoningEntrySize:fonts.reasoningBodySize} * var(--fontScale,1))`,'font-weight':v.weight==='auto'?400:v.weight,color:v.color==='auto'?(part==='entry'?c.accent:c.text):v.color,'line-height':part==='entry'?1.6:1.8});
@@ -14,5 +16,9 @@ export function reasoningCss(c,ctx){
  rule(body,{position:'relative','box-sizing':'border-box','min-width':0,margin:'8px 0',padding:`${t.paddingY}px ${t.paddingX}px`,border:`${t.borderWidth}px ${t.borderStyle} ${t.borderColor}`,'border-radius':t.radius+'px',background:t.background==='color'?t.color:'transparent',...typo(b,'body'),'overflow-wrap':'anywhere',overflow:'visible'}),
  rule(body+' :is(em,i,q,u,strong,b,blockquote)',{color:'inherit'}),rule(body+' > p',{'font-family':'inherit','font-size':'inherit','line-height':'inherit',color:'inherit'}),rule(root+' .reasoning_edit_textarea',typo(b,'body'))];
  if(a.mode!=='none'){const field=ctx.firstField('reasoningStyle.entry.background.source.');out.push(rule(entry+'::before',{content:'""',position:'absolute',inset:0,'z-index':0,'pointer-events':'none','border-radius':'inherit','background-color':a.mode==='color'?a.color:'transparent','background-image':a.mode==='image'?ctx.source(field):'none','background-size':a.fit,'background-position':`${a.x}% ${a.y}%`,'background-repeat':'no-repeat',opacity:a.opacity}));}
+ const overlay=reasoningHeaderOverlayCss(Q,c,true);
+ if(overlay)out.push(overlay);
+ const actions=reasoningActionsCss(Q,c,(_button,field)=>ctx.source(field));
+ if(actions)out.push(actions);
  return out.join('\n');
 }

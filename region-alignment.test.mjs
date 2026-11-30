@@ -59,8 +59,15 @@ test('cancel lifecycle zero commits and pinch has no guides',()=>{
 test('UI sits after the selected item position, not a later unrelated position',()=>{
  const f=fixture(),container=f.document.createElement('div');f.document.body.append(container);
  for(const item of [f.layer,{}]){const y=f.document.createElement('label');y.dataset.positionControl='y';y._otlPositionTarget=item;container.append(y);}
- renderAlignmentControls({container,document:f.document,drag:f.drag,getSnap:()=>true,setSnap:()=>{}});
- const controls=container.querySelector('[data-alignment-controls]');assert.equal(controls.previousElementSibling,container.firstElementChild);assert.equal(controls.querySelectorAll('button').length,6);f.drag.reset();
+ const render=()=>renderAlignmentControls({container,document:f.document,drag:f.drag,getSnap:()=>true,setSnap:()=>{}});
+ render();
+ const controls=container.querySelector('[data-alignment-controls]');assert.equal(controls.previousElementSibling,container.firstElementChild);assert.equal(controls.querySelectorAll('button').length,6);
+ const selectedPosition=container.firstElementChild, start=f.document.createElement('label');
+ selectedPosition.before(start);
+ selectedPosition._otlAlignmentBefore=start;
+ render();
+ assert.equal(container.querySelector('[data-alignment-controls]').nextElementSibling,start);
+ f.drag.reset();
 });
 test('same layer across 32 messages uses matching identity and last pointer message only',()=>{
  let selectedActor='ai';const f=fixture({candidate:n=>n.dataset.actor===selectedActor});f.node.dataset.actor='ai';

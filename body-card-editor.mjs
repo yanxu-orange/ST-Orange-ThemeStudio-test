@@ -1,3 +1,5 @@
+import { BODY_PANEL_DEFAULTS } from './body-card.mjs';
+
 export function createBodyCardEditors({
   getConfig, make, field, propertyHeading, pairedFields, editorControl,
   renderConfigFields, renderFontLinkFields, remember, apply, renderFields,
@@ -48,6 +50,19 @@ export function createBodyCardEditors({
     propertyHeading(container, '正文左边框');
     editorControl(container, field('正文左边框粗细', 'bodyLeftBorderWidth', 'range', {min:0, max:12, step:.25, unit:'px', notice}), config);
     editorControl(container, field('正文左边框颜色', 'bodyLeftBorderColor', 'color', {notice}), config);
+
+    propertyHeading(container, '正文底板');
+    const panelMode={
+      get enabled(){return config.bodyPanel?'enabled':'disabled';},
+      set enabled(value){if(value==='enabled')config.bodyPanel={...BODY_PANEL_DEFAULTS};else delete config.bodyPanel;},
+    };
+    editorControl(container,field('正文底板','enabled','select',{options:[['disabled','关闭'],['enabled','开启']],notice}),panelMode,renderFields);
+    if(config.bodyPanel){
+      editorControl(container,field('底色','color','color',{notice}),config.bodyPanel);
+      editorControl(container,field('四边框颜色','borderColor','color',{notice}),config.bodyPanel);
+      editorControl(container,field('圆角','radius','range',{min:0,max:40,unit:'px',notice}),config.bodyPanel);
+      editorControl(container,field('上下留白','paddingY','range',{min:0,max:40,unit:'px',notice}),config.bodyPanel);
+    }
 
     propertyHeading(container, '左右留白');
     editorControl(container, field('正文整体缩进', 'bodyInset', 'range', {min:0, max:80, unit:'px', notice}), config);

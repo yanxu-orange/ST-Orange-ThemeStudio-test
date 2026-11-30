@@ -85,7 +85,7 @@ export function createAssetLibrary({indexedDB = globalThis.indexedDB, databaseNa
         tx.onerror = () => reject(storageError(tx.error || request?.error));
         tx.onabort = () => reject(storageError(tx.error || request?.error));
         request = operation(tx.objectStore(ASSET_LIBRARY_STORE));
-        request.onsuccess = () => { result = request.result; };
+        if (request) request.onsuccess = () => { result = request.result; };
       } catch (error) { try { tx?.abort(); } catch {} reject(storageError(error)); }
     });
   }
@@ -102,6 +102,11 @@ export function createAssetLibrary({indexedDB = globalThis.indexedDB, databaseNa
     },
     async get(id) { return readRecord(await transaction('readonly', store => store.get(id))); },
     async remove(id) { await transaction('readwrite', store => store.delete(id)); },
+    async removeMany(ids) {
+      await transaction('readwrite', store => {
+        for (const id of ids) store.delete(id);
+      });
+    },
     close() { closed = true; database?.close(); database = null; },
   };
 }

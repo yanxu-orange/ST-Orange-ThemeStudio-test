@@ -4,6 +4,7 @@ import {ICONS} from '../../../icon-catalog.mjs';
 import {AVATAR_FRAME_PAIRS} from '../../../avatar-frame-pairs.mjs';
 import {shapeSvg} from '../../../shape-assets.mjs';
 import {legacyDecorationSvg} from '../../../legacy-decorations.mjs';
+import {nativeTitleFontIsActive} from '../../../page-title-subtitle.mjs';
 const imageChoice=v=>v?.kind==='asset'?{kind:'builtin',key:'asset:'+v.asset}:v?.kind==='custom'?{kind:'inline-or-url',value:v.image}:null;
 /** Enumerate authored references without fetching, resolving, or discarding inactive data. */
 export function collectReferences(config){
@@ -22,11 +23,17 @@ export function collectReferences(config){
   if(v.mode==='icon'&&v.icon){add(field+'.icon',region,{kind:'builtin',key:'icon:'+v.icon},enabled);if(v.image)add(field+'.image',region,{kind:'inline-or-url',value:v.image},false,'shadowed by selected icon');if(v.asset)add(field+'.asset',region,{kind:'builtin',key:'asset:'+v.asset},false,'not consumed by icon mode');}
   else{add(field+(v.image?'.image':'.asset'),region,v.image?{kind:'inline-or-url',value:v.image}:{kind:'builtin',key:'asset:'+v.asset},enabled&&v.mode==='image'||enabled&&v.mode==='icon'&&!!v.image);if(v.image&&v.asset)add(field+'.asset',region,{kind:'builtin',key:'asset:'+v.asset},false,'shadowed by image');if(v.icon)add(field+'.icon',region,{kind:'builtin',key:'icon:'+v.icon},false,'not consumed by selected mode');}
  };
- const nativeSource=(v,field,active)=>{if(!v)return;const mode=v.mode;
-  if(mode==='icon'&&v.icon){add(field+'.icon','native',{kind:'builtin',key:'icon:'+v.icon},active);if(v.source)artwork(v.source,field+'.source','native',false,'shadowed by selected icon');}
-  else{artwork(v.source,field+'.source','native',active&&['icon','image'].includes(mode),mode==='text'||mode==='default'?'not consumed by native display mode':'configured');if(v.icon)add(field+'.icon','native',{kind:'builtin',key:'icon:'+v.icon},false,'not consumed by selected mode');}
+ const nativeSource=(v,field,active,region='native')=>{if(!v)return;const mode=v.mode;
+  if(mode==='icon'&&v.icon){add(field+'.icon',region,{kind:'builtin',key:'icon:'+v.icon},active);if(v.source)artwork(v.source,field+'.source',region,false,'shadowed by selected icon');}
+  else{artwork(v.source,field+'.source',region,active&&['icon','image'].includes(mode),mode==='text'||mode==='default'?'not consumed by native display mode':'configured');if(v.icon)add(field+'.icon',region,{kind:'builtin',key:'icon:'+v.icon},false,'not consumed by selected mode');}
  };
  for(const [i,l]of (config.layers||[]).entries()){const region=l.anchor==='message'?'overall':l.anchor?.startsWith('reasoning')?'reasoning':l.anchor==='avatar'?'header':l.anchor||'header';const active=l.visible!==false&&(region!=='input'||config.chromeStyle?.input?.enabled===true);artwork(l,'layers.'+i,region,active,active?'configured':'hidden or disabled owning region');}
+ const presentation=config.headerTextStack?.presentation;
+ for(const key of ['nameAsset','timeAsset','underlineAsset','endAsset'])if(presentation?.[key])add('headerTextStack.presentation.'+key,'header',{kind:'builtin',key:'asset:'+presentation[key]});
+ for(const key of ['cornerAsset','topAsset','topLeftAsset','topRightAsset']){
+  const asset=config.bodyPanel?.[key];
+  if(asset)add('bodyPanel.'+key,'body',{kind:'builtin',key:'asset:'+asset});
+ }
  for(const role of ['ai','user']){
   // The live adapter always owns native portrait sources; photos.image is not consumed there.
   artwork(config.photos?.[role],'photos.'+role,'header',false,'native portrait source is owned by SillyTavern');
@@ -39,6 +46,8 @@ export function collectReferences(config){
  }
  if(config.canvasWallpaper||config.canvasWallpaperAsset){add(config.canvasWallpaper?'canvasWallpaper':'canvasWallpaperAsset','canvas',config.canvasWallpaper?{kind:'inline-or-url',value:config.canvasWallpaper}:{kind:'builtin',key:'asset:'+config.canvasWallpaperAsset},false,'scheme canvas wallpaper is excluded from standalone theme; share separately');if(config.canvasWallpaper&&config.canvasWallpaperAsset)add('canvasWallpaperAsset','canvas',{kind:'builtin',key:'asset:'+config.canvasWallpaperAsset},false,'shadowed by explicit wallpaper');}
  const bg=config.reasoningStyle?.entry?.background;artwork(bg?.source,'reasoningStyle.entry.background.source','reasoning',bg?.mode==='image','only image background is consumed');
+ for(const [key,button] of Object.entries(config.reasoningStyle?.actions?.buttons||{}))
+  nativeSource(button,'reasoningStyle.actions.buttons.'+key,true,'reasoning');
  for(const [page,v]of Object.entries(config.pageHeaders||{})){
   const base='pageHeaders.'+page;artwork(v,base,'page:'+page,v.enabled===true,'page header enabled');
   for(const [i,img]of (v.scene?.images||[]).entries())artwork(img,base+'.scene.images.'+i,'page:'+page,v.enabled===true,'page header enabled');
@@ -47,6 +56,12 @@ export function collectReferences(config){
  for(const zone of ['topbar','input']){const v=config.chromeStyle?.[zone];for(const [id,src]of Object.entries(v?.icons||{}))chromeSource(src,'chromeStyle.'+zone+'.icons.'+id,zone,v.enabled===true);}
  const island=config.chromeStyle?.topbar?.island;if(island?.icon)add('chromeStyle.topbar.island.icon','topbar',{kind:'builtin',key:'icon:'+island.icon},config.chromeStyle.topbar.enabled&&config.chromeStyle.topbar.layout==='island');
  const actions=config.nativeStyle?.actions;for(const [key,group]of [['',actions],...Object.entries(actions?.roles||{}).map(([r,v])=>['.roles.'+r,v])])for(const name of ['edit','more'])nativeSource(group?.[name],'nativeStyle.actions'+key+'.'+name,key?actions.design==='separate':actions?.design!=='separate');
+ const swipe=config.nativeStyle?.swipe;
+ for(const side of ['left','right'])nativeSource(swipe?.[side],'nativeStyle.swipe.'+side,true);
+ const stats=config.nativeStyle?.stats;
+ for(const [scope,group]of [['',stats],...Object.entries(stats?.roles||{}).map(([role,value])=>['.roles.'+role,value])])
+  for(const key of ['floor','tokens','time'])nativeSource(group?.[key]?.leadingArt,'nativeStyle.stats'+scope+'.'+key+'.leadingArt',
+   scope?stats.design==='separate':stats?.design!=='separate');
  // Font references are explicit but owner activation gates ignored/dormant values.
  function fonts(v,path='',active=true,reason='configured'){
   if(!v||typeof v!=='object')return;
@@ -54,7 +69,7 @@ export function collectReferences(config){
   for(const [key,child]of Object.entries(v)){if(key==='fontLink'||!child||typeof child!=='object')continue;let on=active,why=reason,next=path?path+'.'+key:key;
    if(path==='captions'||path==='footerCaptions'){on=on&&child.visible!==false&&!!child.content?.trim();why='visible nonempty caption';}
    if(path==='pageHeaders'){on=on&&child.enabled===true;why='page header enabled';}
-   if(/^pageHeaders\.[^.]+$/.test(path)&&['titleStyle','titleSubtitle'].includes(key)){on=on&&v.layout==='standard'&&(key!=='titleSubtitle'||Object.values(child.texts||{}).some(t=>t.trim()));why='standard native title mode';}
+   if(/^pageHeaders\.[^.]+$/.test(path)&&['titleStyle','titleSubtitle'].includes(key)){on=on&&nativeTitleFontIsActive(path.slice(12),v,key);why='visible standard native title';}
    if(path==='pageHeaders.home'&&key==='native'){on=on&&v.placement==='native';why='native home header placement';}
    if(/\.scene\.texts$/.test(path)){on=on&&child.visible!==false&&!!child.content?.trim();why='visible page text';}
    if(path==='chromeStyle'&&key==='input'){on=on&&child.enabled===true&&child.fontMode==='custom';why='enabled custom input font';}

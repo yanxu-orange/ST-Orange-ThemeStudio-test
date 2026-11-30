@@ -28,6 +28,7 @@ import { normalizeAvatarFill } from './avatar-fill.mjs';
 import { normalizeChromeConfig } from './chrome.mjs';
 import { createJinghaiTemplate } from './jinghai-template.mjs';
 import { createSpringTemplate } from './spring-template.mjs';
+import { createReadingTemplate, READING_WORKS } from './reading-template.mjs';
 
 export function createSchemeModel() {
   const fonts = [
@@ -485,5 +486,9 @@ export function createSchemeModel() {
 
   templates.blank = validate(defaultReadingScheme(validate(templates.blank)));
   templates.blank.glassStyle = newGlassStyle();
+  for (const work of READING_WORKS) {
+    templates[work.id] = createReadingTemplate(templates.blank, work);
+    templates[work.id] = validate(templates[work.id]);
+  }
   return { fonts, base, templates, field, groups, validate };
 }

@@ -88,3 +88,4 @@ test('snow texture preserves density, shape, color and width limits without stre
  css=avatarEffectRules('.mes',c);
  assert.doesNotMatch(css,/--otl-fx-snow-tile:url\("/);
 });
+

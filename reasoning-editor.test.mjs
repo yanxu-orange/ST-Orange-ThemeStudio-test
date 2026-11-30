@@ -6,6 +6,7 @@ import {seedNativeChat,requestNativeFrame,cancelNativeFrame,settleNativeCanvas} 
 import {imageFile} from './test-support/image-file.mjs';
 import {editorStorage,saveEditorScheme} from './test-support/editor-storage.mjs';
 import {indexedDatabase} from './test-support/indexed-db.mjs';
+import {ICONS} from './icon-catalog.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {parseHTML} from 'linkedom';
@@ -23,5 +24,20 @@ test('reasoning workbench edits three areas, preserves background on cancel and 
  shadow.querySelector('[data-kind="image"]').click();shadow.querySelector('#add-current-image').click();shadow.querySelector('button[data-builtin-asset]').click();assert.equal(shadow.querySelector('#region-select').value,'reasoning');set('定位区域','reasoning-body');set('素材名称','正文花枝');set('应用于','ai');set('距右边距离 数值',-20);c=(await save());const layer=c.layers.at(-1);assert.equal(layer.anchor,'reasoning-body');assert.equal(layer.scope,'ai');assert.equal(layer.x,-20);assert.equal(document.querySelectorAll('[data-otl-live] .mes_reasoning .otl-live-art img').length,2);const bodySticker=document.querySelector('[data-otl-live] .mes_reasoning [data-layer-id]'),bodyClick=new window.Event('click',{bubbles:true,cancelable:true});bodySticker.dispatchEvent(bodyClick);assert.equal(bodyClick.defaultPrevented,true);assert.equal(shadow.querySelector('[data-object][aria-pressed="true"]').dataset.object,layer.id);set('定位区域','reasoning-entry');await settleNativeCanvas();c=(await save());assert.equal(c.layers.at(-1).anchor,'reasoning-entry');assert.equal(document.querySelectorAll('[data-otl-live] .mes_reasoning_header .otl-live-art img').length,2);
  const summary=document.querySelector('[data-otl-live] .mes_reasoning_summary'),sticker=summary.querySelector('.otl-live-art img');assert.ok(sticker);summary.parentElement.setAttribute('open','');const stickerClick=new window.Event('click',{bubbles:true,cancelable:true});sticker.dispatchEvent(stickerClick);assert.equal(stickerClick.defaultPrevented,true,'selecting plugin decoration prevents accidentally toggling the native summary');assert.equal(summary.parentElement.hasAttribute('open'),true);assert.equal(shadow.querySelector('[data-object][aria-pressed="true"]').dataset.object,layer.id);const summaryClick=new window.Event('click',{bubbles:true,cancelable:true});summary.dispatchEvent(summaryClick);assert.equal(summaryClick.defaultPrevented,false,'ordinary summary keeps its native toggle default');shadow.querySelector('[data-kind="image"]').click();
  const portable=await expectPortableExport(c);let blob;const create=URL.createObjectURL,revoke=URL.revokeObjectURL;URL.createObjectURL=b=>{blob=b;return 'blob:test';};URL.revokeObjectURL=()=>{};shadow.querySelector('#export').click();confirmExport();await new Promise(resolve=>setImmediate(resolve));assert.deepEqual(JSON.parse(await blob.text()),portable);URL.createObjectURL=create;URL.revokeObjectURL=revoke;
+ shadow.querySelector('[data-kind="reason-actions"]').click();set('思维按钮','copy');
+ assert.equal((await save()).reasoningStyle.actions,undefined);
+ set('按钮外观','custom');set('按钮底色 HEX','#f9eeee');set('按钮边框宽度 数值',2);
+ shadow.querySelector('#reasoning-action-pick').click();shadow.querySelector('[data-material-category=icons]').click();
+ shadow.querySelector(`[aria-label="使用图标：${ICONS['kitty-top-presets'].name}"]`).click();
+ set('图标颜色 HEX','#774466');set('思维按钮','cancel');set('按钮外观','custom');
+ shadow.querySelector('#reasoning-action-pick').click();shadow.querySelector('button[data-builtin-asset]').click();
+ c=await save();
+ assert.equal(c.reasoningStyle.actions.buttons.copy.icon,'kitty-top-presets');
+ assert.equal(c.reasoningStyle.actions.buttons.copy.color,'#774466');
+ assert.equal(c.reasoningStyle.actions.buttons.copy.borderWidth,2);
+ assert.equal(c.reasoningStyle.actions.buttons.cancel.source.kind,'asset');
+ assert.equal(c.reasoningStyle.actions.buttons.cancel.mode,'image');
+ set('按钮外观','default');assert.equal((await save()).reasoningStyle.actions.buttons.cancel,undefined);
+ shadow.querySelector('#undo').click();assert.equal((await save()).reasoningStyle.actions.buttons.cancel.mode,'image');
  shadow.querySelector('[data-kind="entry"]').click();set('入口文字','可撤销');shadow.querySelector('#undo').click();assert.equal((await save()).reasoningStyle.entry.content,'新入口');set('字体来源','custom');set('入口 字体直链','javascript:bad');assert.equal(shadow.querySelector('[aria-label="入口 字体直链"]').getAttribute('aria-invalid'),'true');set('入口 字体直链','https://example.com/font.woff2');set('入口 字体文件字重','700');assert.equal((await save()).reasoningStyle.entry.fontLink.faceWeight,'700');set('字体来源','body');assert.equal((await save()).reasoningStyle.entry.fontLink.faceWeight,'700');shadow.querySelector('#close').click();assert.equal(document.querySelectorAll('[data-otl-live]').length,0);
 });

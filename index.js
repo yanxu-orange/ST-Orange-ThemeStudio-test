@@ -15,13 +15,18 @@ import { rebaseBundledFontLinks } from './spring-fonts.mjs';
 import { portableScheme } from './portable-scheme.mjs';
 import { createCustomWorkStorage } from './custom-work-storage.mjs';
 import { createWorkLibrary } from './work-library.mjs';
+import { installWorkbenchSkins } from './workbench-skins.mjs';
+import { createWorkbenchAssetBatch } from './workbench-asset-batch.mjs';
 import { BUILTIN_TEMPLATES, createBuiltinTemplateLibrary } from './builtin-template-library.mjs';
+import { READING_FLAT_HOME_ASSET, READING_MAT_ASSET, READING_WORKS } from './reading-template.mjs';
+import { FLORAL_WINDOW_FRAME } from './reading-floral-window.mjs';
+import { DESKTOP_PORTRAIT_ID } from './reading-desktop-portrait.mjs';
 import { createSchemeModel } from './scheme-model.mjs';
 import { createIconControlsEditor } from './icon-controls-editor.mjs';
 import { createLayerEditor } from './layer-editor.mjs';
 import { createTextEditor } from './text-editor.mjs';
 import { createFontFieldsEditor } from './font-fields-editor.mjs';
-import { createAvatarEditor } from './avatar-editor.mjs';
+import { AVATAR_EDITOR_TABS, createAvatarEditor } from './avatar-editor.mjs';
 import { createPropertyControls } from './property-controls.mjs';
 import { createPageAppearanceEditor } from './page-appearance-editor.mjs';
 import { createPageHeaderEditor } from './page-header-editor.mjs';
@@ -47,7 +52,7 @@ import {
 } from './icon-library.mjs';
 import { prepareImageUpload } from './image-processing.mjs';
 import { normalizeImageUrl } from './image-sources.mjs';
-import { installLauncherDrag } from './launcher-drag.mjs';
+import { installWorkbenchLauncher } from './launcher-drag.mjs';
 import { syncRegionOrder } from './region-layers.mjs';
 import { ORNAMENT_DIVIDER, shapeDataUrl, SHAPE_NAMES } from './shape-assets.mjs';
 import { updateHeaderArtworkClip } from './header-art-clip.mjs';
@@ -80,10 +85,11 @@ import {
 import {
   PAGE_NAMES,
   supportsLayers,
-  COMMON_PARTS,
+  editKinds,
+  describeWorkbenchObjects,
   workbenchMarkup,
+  groupPropertySurfaces,
   createWorkbench,
-  matchingLayers,
   normalizeSelection,
   layerRegion,
   layoutWidths,
@@ -114,6 +120,7 @@ await (async () => {
     saved = null,
     history = [],
     active = false,
+    workshopHomeVisible = false,
     panel,
     selected = 'global',
     selectedLayerId = config.layers[0]?.id,
@@ -237,7 +244,7 @@ await (async () => {
         '[data-material-category][aria-pressed=true]{font-weight:700;background:#e7eee9;color:#31493e;border-color:#6f8973}',
     ),
   );
-  installLauncherDrag({ launcher: shadow.querySelector('.launcher') });
+  installWorkbenchLauncher(shadow.querySelector('.launcher'));
   const colorPicker = createColorPicker({ document, root: shadow });
   const numericStyle = make('style');
   numericStyle.textContent = NUMERIC_STEPPER_CSS;
@@ -256,6 +263,9 @@ await (async () => {
     mobileView,
   }) => ({ page, commonPart, region, kind, object, mode, mobileView });
   const workbench = createWorkbench(shadow, {
+      avatarTabs: AVATAR_EDITOR_TABS,
+      getAvatarTab: () => getAvatarTab(),
+      setAvatarTab: (tab) => setAvatarTab(tab),
       onNavigate: ({ libraryOpened = false, previous } = {}) => {
         invalidateEditing();
         if (libraryOpened) {
@@ -278,13 +288,37 @@ await (async () => {
         renderFields();
       },
       onLayout: () => {
-        if (active) updateWorkbenchLayout();
+        if (active || workshopHomeVisible) updateWorkbenchLayout();
       },
     }),
     ui = workbench.ui;
+  function closeWorkbenchSidePanel(trigger, keep) {
+    if (!active) return;
+    const visiblePanels = [
+      [workLibrary, shadow.querySelector('.work-library[aria-modal=false]:not([hidden])')],
+      [combinationLibrary, shadow.querySelector('.combination-library[aria-modal=false]:not([hidden])')],
+    ];
+    for (const [library, panel] of visiblePanels) {
+      if (library === keep || !panel) continue;
+      const moveFocus = panel.contains(shadow.activeElement);
+      library.hide({ focus: false });
+      if (moveFocus) trigger.focus?.({ preventScroll: true });
+    }
+  }
+  shadow.querySelector('.bar').addEventListener('click', (event) => {
+    const trigger = event.target.closest('#mode-library, #full-view, [aria-label="打开工坊首页"]');
+    if (trigger) closeWorkbenchSidePanel(trigger);
+  }, { capture: true });
   shadow
     .querySelector('#material-back')
     .addEventListener('click', returnFromMaterials);
+  shadow.querySelector('#open-region-combinations').addEventListener('click', (event) => {
+    const target = combinationContext(ui);
+    if (target) {
+      closeWorkbenchSidePanel(event.currentTarget, combinationLibrary);
+      combinationLibrary.show(target, event.currentTarget);
+    }
+  });
   shadow.addEventListener('keydown', (event) => {
     if (
       event.key === 'Escape' &&
@@ -301,6 +335,7 @@ await (async () => {
     category = 'images',
     target = '',
     onUse = null,
+    { replacingLayer = '', nativeTarget = null } = {},
   ) {
     invalidateEditing();
     managerReturn = null;
@@ -308,6 +343,8 @@ await (async () => {
       purpose,
       target,
       onUse,
+      replacingLayer,
+      nativeTarget,
       nativeActions:
         purpose === 'native-edit-icon' || purpose === 'native-more-icon'
           ? resolveNativeActions(
@@ -372,13 +409,13 @@ await (async () => {
     selectedLayerId=layer.id;
     return layer;
   }
-  function addDirectImageUpload(parent,{destination,current,commit,disabled=false}){
+  function addDirectImageUpload(parent,{destination,replacement=false,current,commit,disabled=false}){
     const trigger=make('button','','上传新图'),upload=make('input');
     trigger.type='button';trigger.id='upload-current-image';trigger.disabled=disabled;
-    trigger.setAttribute('aria-label','上传新图到'+destination);
+    trigger.setAttribute('aria-label',(replacement?'上传新图以更换':'上传新图到')+destination);
     upload.type='file';upload.hidden=true;
     upload.accept='image/png,image/apng,image/jpeg,image/webp,image/gif';
-    upload.setAttribute('aria-label','选择'+destination+'图片');
+    upload.setAttribute('aria-label',replacement?'选择用于更换'+destination+'的图片':'选择'+destination+'图片');
     parent.append(trigger,upload);
     trigger.addEventListener('click',()=>upload.click());
     upload.addEventListener('change',async()=>{
@@ -394,16 +431,17 @@ await (async () => {
       try{
         const prepared=await prepareImageUpload(file,{valid,signal:controller.signal});
         if(!prepared||!valid())return;
-        const choice=await cropImage(prepared.image,valid,{destination});
+        const choice=await cropImage(prepared.image,valid,{destination,replacement});
         if(!choice||!valid())return;
         const source={name:file.name.slice(0,80)||'我的图片',image:choice.image};
         if(commit(source)===false)return;
         if(choice.store){
+          const result=replacement?'图片已更换':'图片已放入';
           try{
             await assetLibrary.add(source);
-            if(active&&config===original)notify('图片已放入，并保存到素材库。');
+            if(active&&config===original)notify(result+'，并保存到素材库。');
           }catch(error){
-            if(active&&config===original)notify('图片已放入，素材库保存失败：'+error.message);
+            if(active&&config===original)notify(result+'，素材库保存失败：'+error.message);
           }
         }
       }catch(error){
@@ -779,6 +817,18 @@ await (async () => {
     getCurrent: () => config.template,
     onMessage: notify,
   });
+  function syncDesktopHome(open) {
+    const host = shadow.host;
+    if (!open && !host.hasAttribute('data-workbench-home')) return;
+    host.toggleAttribute('data-workbench-home', open);
+    if (active) return;
+    const chat = document.querySelector('#chat');
+    if (open && chat && !canvas.active) {
+      previewChatWidth = chat.getBoundingClientRect().width;
+      canvas.start();
+    }
+    if (!open) canvas.stop();
+  }
   function updateWorkbenchLayout() {
     layerDrag.cancel();
     headerDrag.cancel();
@@ -786,13 +836,15 @@ await (async () => {
       vv = win?.visualViewport,
       mobile = (win?.innerWidth || 1200) <= 700,
       compact = mobile && !!vv && vv.height < (win?.innerHeight || 800) * 0.75;
+    const desktopHome = workshopHomeVisible && !mobile;
+    syncDesktopHome(desktopHome);
     if (shadow.host.dataset.wbCompact !== String(compact))
       shadow.host.dataset.wbCompact = String(compact);
     const setProperty = (name, value) => {
       if (shadow.host.style.getPropertyValue(name) !== value)
         shadow.host.style.setProperty(name, value);
     };
-    const collapsed = ui.toolbarCollapsed;
+    const collapsed = !desktopHome && ui.toolbarCollapsed;
     const barTop = mobile
       ? parseFloat(
           win?.getComputedStyle?.(shadow.querySelector('.bar'))?.top,
@@ -829,17 +881,18 @@ await (async () => {
     setProperty('--wb-mobile-sheet', geom.sheet + 'px');
     workbench.setMobileGeometry(geom);
     const right =
-      (ui.mobileView === 'preview' && ui.mode !== 'library'
+      (!desktopHome && ui.mobileView === 'preview' && ui.mode !== 'library'
         ? 0
         : layoutWidths(document.defaultView?.innerWidth || 1200, ui.split)
             .previewRight) + 'px';
-    if (!active) return;
+    if (!active && !desktopHome) return;
     const frame = previewFrameGeometry(
       previewChatWidth,
       win?.innerWidth || 1200,
       parseFloat(right),
       ui.narrow,
     );
+    if (!mobile) workbench.setPreviewWidth(frame.width);
     canvas.layout({
       left: frame.left,
       width: frame.width,
@@ -847,11 +900,13 @@ await (async () => {
       height: mobile
         ? geom.height
         : Math.max(100, (win?.innerHeight || 800) - toolsBottom - 24),
-      hidden: ui.libraryExpanded,
+      hidden: !desktopHome && ui.libraryExpanded,
       preserveTopbar: collapsed,
     });
-    liveAdapter.syncIsland();
-    invalidateAlignmentControls();
+    if (active) {
+      liveAdapter.syncIsland();
+      invalidateAlignmentControls();
+    }
   }
 
   function beginUploadFeedback(source, target, files) {
@@ -981,7 +1036,7 @@ await (async () => {
     liveAdapter,
     groups,
   });
-  const { renderPhotoFields, renderHeaderHeightFields, selectCompositionLayer } = createAvatarEditor({
+  const { renderPhotoFields, renderHeaderHeightFields, selectCompositionLayer, getAvatarTab, setAvatarTab } = createAvatarEditor({
     make,
     getConfig: () => config,
     renderCompositionLayer: container => renderLayers(container,{composition:true}),
@@ -1098,19 +1153,20 @@ await (async () => {
               libraryPurpose !== purpose
             )
               return;
-            if (!key) {
+            const directNative=materialSession.nativeTarget;
+            if (!key && !directNative) {
               notify('请先选择应用图标的按钮。');
               return;
             }
             const [zone, id] = key.split(':'),
-              target =
+              target = directNative || (
                 zone === 'native'
                   ? (materialSession.nativeActions ||
                       resolveNativeActions(
                         config.nativeStyle.actions,
                         actionScope === 'user',
                       ))[id]
-                  : config.chromeStyle[zone]?.icons[id];
+                  : config.chromeStyle[zone]?.icons[id]);
             if (!target) return;
             invalidateEditing();
             remember();
@@ -1118,7 +1174,7 @@ await (async () => {
             target.mode = 'icon';
             target.icon = source.icon || '';
             target.tint = source.tint;
-            if (zone === 'native') {
+            if (directNative || zone === 'native') {
               target.source = source.image
                 ? { kind: 'custom', asset: '', image: source.image }
                 : null;
@@ -1126,7 +1182,13 @@ await (async () => {
               target.asset = '';
               target.image = source.image || '';
             }
-            if (zone !== 'native') config.chromeStyle[zone].enabled = true;
+            if (!directNative && zone !== 'native') config.chromeStyle[zone].enabled = true;
+            if (directNative) {
+              apply();
+              returnFromMaterials();
+              notify('已更新图标');
+              return;
+            }
             libraryPurpose = 'layer';
             apply();
             revealMaterialTarget(
@@ -1157,19 +1219,20 @@ await (async () => {
       ].includes(libraryPurpose),
       isBackground = libraryPurpose === 'reasoning-background',
       isMoreIcon = libraryPurpose === 'native-more-icon',
-      isEditIcon = libraryPurpose === 'native-edit-icon' || isMoreIcon,
+      isEditIcon = libraryPurpose === 'native-edit-icon' || isMoreIcon || !!materialSession?.nativeTarget,
       isSourceTarget =
         !!chromeTarget || isBackground || isEditIcon || isPageBackground,
-      backgroundTarget = isEditIcon
+      backgroundTarget = materialSession?.nativeTarget || (isEditIcon
         ? (materialSession?.nativeActions ||
             resolveNativeActions(
               config.nativeStyle.actions,
               actionScope === 'user',
             ))[isMoreIcon ? 'more' : 'edit']
-        : config.reasoningStyle.entry.background,
+        : config.reasoningStyle.entry.background),
       targetGroup = isEditIcon ? 'native' : 'reasoning',
       purpose = libraryPurpose,
       session = materialSession;
+    const bird = shadow.host.dataset.workbenchSkin === 'bird';
     const categories = make('div', 'actions material-categories');
     categories.setAttribute('aria-label', '素材类型');
     for (const [id, label] of [
@@ -1200,6 +1263,10 @@ await (async () => {
       categories.append(button);
     }
     shadow.querySelector('#library-expand').before(categories);
+    if (bird) {
+      const label = { images: '图片', shapes: '图形', icons: '图标', fonts: '字体' }[materialCategory];
+      container.append(make('h3', 'material-bird-title', session ? '选择' + label : '素材库'));
+    }
     if (materialCategory === 'fonts') {
       renderFontShelf(container);
       return;
@@ -1213,9 +1280,10 @@ await (async () => {
       );
       return;
     }
-    const destination=session&&materialDestination(purpose,session.target);
-    if(destination){
-      const title=make('h3','material-destination','放入 '+destination);
+    const replacingLayer = session?.replacingLayer;
+    const destination = replacingLayer ? `图层「${replacingLayer}」` : session && materialDestination(purpose,session.target);
+    if(destination && !bird){
+      const title=make('h3','material-destination',(replacingLayer?'更换':purpose==='page-scene'?'添加图片或形状到 ':'放入 ')+destination);
       container.append(title);
     }
     const anchor = () =>
@@ -1277,18 +1345,19 @@ await (async () => {
         apply();
         revealMaterialTarget(layerRegion(layer), 'image', layer.id);
       }
-      notify('已添加，尚未保存');
+      notify(replacingLayer?'已更换，尚未保存':'已添加，尚未保存');
       return true;
     }
+    let direct;
     if(destination&&purpose!=='layer'){
-      const direct=make('div','material-add-actions');
-      addDirectImageUpload(direct,{destination,
+      direct=make('div','material-add-actions');
+      addDirectImageUpload(direct,{destination,replacement:!!replacingLayer,
         current:()=>direct.isConnected&&materialSession===session&&libraryPurpose===purpose,
         commit:useSource,
       });
-      container.append(direct);
     }
     if (materialCategory === 'shapes') {
+      if (direct) container.append(direct);
       const shapes = make('div', 'material-grid');
       for (const [shape, name] of Object.entries(SHAPE_NAMES)) {
         if (shape === ORNAMENT_DIVIDER && materialSession && (libraryPurpose === 'page-scene' || anchor() !== 'footer')) continue;
@@ -1302,7 +1371,7 @@ await (async () => {
           card.type = 'button';
           card.disabled =
             libraryPurpose === 'page-scene'
-              ? config.pageHeaders[ui.page].scene.images.length >= LAYER_LIMIT
+              ? !replacingLayer && config.pageHeaders[ui.page].scene.images.length >= LAYER_LIMIT
               : !anchor() || config.layers.length >= LAYER_LIMIT;
           card.addEventListener('click', () => useSource({ shape, name }));
         }
@@ -1314,6 +1383,8 @@ await (async () => {
     const filters = make('div', 'actions material-filters'),
       builtin = make('div', 'material-grid'),
       mine = make('div');
+    const managing = bird && !session;
+    let batch;
     for (const [id, title] of [
       ['builtin', '内置'],
       ['mine', '我的'],
@@ -1323,14 +1394,35 @@ await (async () => {
       tab.dataset.imageFilter = id;
       tab.setAttribute('aria-pressed', String(id === 'builtin'));
       tab.addEventListener('click', () => {
+        if (batch?.isBusy()) return;
         builtin.hidden = id !== 'builtin';
         mine.hidden = id !== 'mine';
+        batch?.setCollection(id);
         for (const t of filters.children)
           t.setAttribute('aria-pressed', String(t === tab));
       });
       filters.append(tab);
     }
-    container.append(filters, builtin, mine);
+    if (managing) {
+      const toolbar = make('div');
+      toolbar.append(filters);
+      container.classList.add('asset-batch-managed');
+      container.append(toolbar);
+      batch = createWorkbenchAssetBatch({
+        toolbar,
+        collections: {
+          builtin: { panel: builtin, remove: ids => builtinAssets.removeMany(ids), refresh: renderBuiltinAssets },
+          mine: { panel: mine, remove: ids => assetLibrary.removeMany(ids), refresh: refreshLibrary },
+        },
+        onSuccess: (action, count) => { status.textContent = '已' + action + ' ' + count + ' 张图片。'; },
+        onError: (action, error) => { status.textContent = '未能' + action + '：' + error.message; },
+      });
+    } else if (direct) {
+      const pickerActions = make('div', 'material-picker-actions');
+      pickerActions.append(filters, direct);
+      container.append(pickerActions);
+    } else container.append(filters);
+    container.append(builtin, mine);
     mine.hidden = true;
     const builtinStatus = make('p', 'hint');
     builtinStatus.dataset.builtinAssetStatus = '';
@@ -1381,10 +1473,12 @@ await (async () => {
             }
           });
           entry.append(card);
-          if(!session)entry.append(remove);
+          if (batch) batch.addCheckbox(entry, asset);
+          else if(!session)entry.append(remove);
           builtin.append(entry);
         }
       if (!builtin.children.length) builtin.append(make('p', 'hint', '暂无内置素材'));
+      batch?.sync();
     }
     renderBuiltinAssets();
     const imports = make('div', 'material-import'),
@@ -1455,36 +1549,18 @@ await (async () => {
         for (const record of records) {
           const card = make('div', 'asset-library-card');
           card.dataset.libraryAsset = record.id;
-          Object.assign(card.style, {
-            display: 'grid',
-            gridTemplateColumns: '52px minmax(0,1fr)',
-            gap: '8px',
-            padding: '10px',
-            border: '1px solid #d5ded7',
-            borderRadius: '10px',
-            marginBottom: '8px',
-          });
           const preview = make('img');
           preview.src = record.image;
           preview.alt = record.name;
           preview.loading = 'lazy';
           preview.referrerPolicy = 'no-referrer';
-          Object.assign(preview.style, {
-            width: '52px',
-            height: '52px',
-            objectFit: 'contain',
-          });
           const detail = make('div'),
-            name = make('p', '', record.name),
+            name = make('p', 'asset-library-name', record.name),
             source = make(
               'small',
               '',
               record.kind === 'url' ? '链接素材' : '已保存在本浏览器',
             );
-          Object.assign(name.style, {
-            margin: '0 0 4px',
-            overflowWrap: 'anywhere',
-          });
           const use = make('button', '', '使用素材');
           use.type = 'button';
           use.setAttribute('aria-label', '使用素材：' + record.name);
@@ -1493,6 +1569,7 @@ await (async () => {
             (!anchor() || config.layers.length >= LAYER_LIMIT);
           use.addEventListener('click', () => useSource(record));
           preview.addEventListener('error', () => {
+            source.classList.add('asset-image-error');
             source.textContent =
               record.kind === 'url'
                 ? '图片加载失败，请检查链接或来源网站限制。'
@@ -1526,10 +1603,15 @@ await (async () => {
           });
           const actions = make('div', 'actions');
           if (materialSession) actions.append(use);
-          else actions.append(remove);
+          else if (!batch) actions.append(remove);
           detail.append(name, source, actions);
           card.append(preview, detail);
-          list.append(card);
+          if (batch) {
+            const entry = make('div');
+            entry.append(card);
+            batch.addCheckbox(entry, record);
+            list.append(entry);
+          } else list.append(card);
         }
       } catch (error) {
         if (visible() && version === listVersion) {
@@ -1539,6 +1621,8 @@ await (async () => {
           retry.addEventListener('click', refreshLibrary);
           list.append(retry);
         }
+      } finally {
+        if (visible() && version === listVersion) batch?.sync();
       }
     }
     saveUrl.addEventListener('click', async () => {
@@ -1659,9 +1743,17 @@ await (async () => {
     setConfig: (value) => {
       config = value;
     },
+    replaceCompositionImage: (layer) => {
+      openMaterialPicker('avatar-composition', 'images', '', (source) => {
+        Object.assign(layer, {
+          kind: source.asset ? 'asset' : 'custom',
+          asset: source.asset || '',
+          image: source.image || '',
+        });
+      }, { replacingLayer: layer.name || '未命名' });
+    },
   });
   const { renderFontLinkFields, updateFontStatuses } = createFontFieldsEditor({
-    pairedFields,
     make,
     getUi: () => ui,
     remember,
@@ -1722,7 +1814,7 @@ await (async () => {
     pairedFields,
     notify,
   });
-  const { renderPageHeaderFields } = createPageHeaderEditor({
+  const { createPageSceneAddButton, renderPageHeaderFields } = createPageHeaderEditor({
     getConfig: () => config,
     getUi: () => ui,
     editorControl,
@@ -1739,7 +1831,7 @@ await (async () => {
     notify,
     pairedFields,
   });
-  const { renderReasoningFields } = createReasoningEditor({
+  const { renderReasoningFields, renderReasoningActions } = createReasoningEditor({
     getConfig: () => config,
     editorControl,
     make,
@@ -1750,11 +1842,11 @@ await (async () => {
     propertyHeading,
     pairedFields,
     fonts,
-    fontPickerButton,
-    notify,
-    liveAdapter,
-    updateFontStatuses,
+    renderFontLinkFields,
     openMaterialPicker,
+    renderMaterialControl,
+    renderIconAppearance,
+    invalidateEditing,
   });
   const { renderNativeFields } = createNativeControlsEditor({
     getConfig: () => config,
@@ -1872,17 +1964,24 @@ await (async () => {
     );
     shadow.querySelector('.inspector-head .material-categories')?.remove();
     const container = shadow.querySelector('.fields');
+    container.classList.remove('asset-batch-managed');
+    const inspector = shadow.querySelector('.inspector');
+    const previousNameScroll = container.querySelector('.name-settings')
+      ? { fields: container.scrollTop || 0, inspector: inspector.scrollTop || 0 }
+      : null;
     disposeIconLibrary?.();
     disposeIconLibrary = null;
     disposeFontLibrary?.();
     disposeFontLibrary = null;
+    container.removeAttribute('data-property-surfaces');
     container.replaceChildren();
     alignmentControlsPending=true;
-    let kinds = [],
+    const kinds = ui.mode === 'library' ? [] : editKinds(ui.page, ui.region);
+    let objectView = null,
       objects = [],
       title = '',
       keys = [];
-    const names = { name: '名字', time: '时间', caption: '文案' };
+    const names = { name: '名字', time: '时间' };
     const headerEditing =
         Object.hasOwn(PAGE_HEADER_PAGES, ui.page) &&
         ui.region === 'page-header' &&
@@ -1900,13 +1999,8 @@ await (async () => {
           !Object.hasOwn(PAGE_ROOTS, ui.page)) ||
           ui.region === 'home-design');
     if (headerEditing) {
-      kinds = [
-        ['base', '基础'],
-        ['scene-images', '图片与形状'],
-        ['scene-texts', '文字'],
-        ...(ui.page === 'home' ? [['native-home', '酒馆文字与按钮']] : []),
-      ];
       if (!kinds.some(([key]) => key === ui.kind)) ui.kind = 'base';
+      objectView = describeWorkbenchObjects(config, ui);
       objects =
         ui.kind === 'base'
           ? [
@@ -1924,16 +2018,10 @@ await (async () => {
                 ['show', '展开按钮'],
                 ['hide', '收起按钮'],
               ]
-            : (ui.kind === 'scene-images'
-                ? config.pageHeaders[ui.page].scene.images
-                : config.pageHeaders[ui.page].scene.texts
-              ).map((item) => [
-                item.id,
-                item.name + (item.visible ? '' : ' · 已隐藏'),
-              ]);
+            : objectView.items;
       if (!objects.some(([key]) => key === ui.object))
         ui.object = objects[0]?.[0] || '';
-      title = PAGE_HEADER_PAGES[ui.page] + ' / 页面头部';
+      if (!objectView) title = PAGE_HEADER_PAGES[ui.page] + ' / 页面头部';
     } else if (pageEditing) {
       if (
         ![
@@ -1944,28 +2032,11 @@ await (async () => {
       )
         ui.region = 'page-common';
       if (ui.region === 'page-common') {
-        kinds = [...COMMON_PARTS,['glass','玻璃效果']];
         title = PAGE_NAMES[ui.page] + ' / 页面基础';
       } else if (ui.region === 'page-bai') {
-        kinds = [
-          ['group', '分组'],
-          ['entry', '条目'],
-        ];
         if (!['group', 'entry'].includes(ui.kind)) ui.kind = 'group';
         title = '预设 / 柏宝箱';
       } else {
-        kinds =
-          ui.page === 'worldbook'
-            ? [
-                ['surface', '条目卡片'],
-                ['heading', '条目标题'],
-              ]
-            : ui.page === 'presets'
-              ? [
-                  ['surface', '提示词条目'],
-                  ['tip', '滑块提示'],
-                ]
-              : [];
         if (
           !(
             ui.page === 'presets' ? ['surface', 'tip'] : ['surface', 'heading']
@@ -1980,7 +2051,6 @@ await (async () => {
               : '设置分组';
       }
     } else if (commonEditing) {
-      kinds = [...COMMON_PARTS,['glass','玻璃效果']];
       title = '全局基础 / 界面共用';
     } else if (unavailable)
       title =
@@ -2000,19 +2070,9 @@ await (async () => {
                 ? '选择素材'
                 : '素材库';
     else if (ui.region === 'overall') {
-      kinds = [
-        ['card', '整体样式'],
-        ['image', '消息装饰'],
-      ];
       if (ui.kind === 'image') {
-        objects = matchingLayers(config.layers, 'overall').map((l) => [
-          l.id,
-          l.name,
-        ]);
         selectedLayerId = ui.object;
         selected = 'decoration';
-        title =
-          config.layers.find((l) => l.id === ui.object)?.name || '消息装饰';
       } else {
         selected = 'global';
         title = '当前消息卡片';
@@ -2026,24 +2086,10 @@ await (async () => {
         ];
       }
     } else if (ui.region === 'header') {
-      kinds = [
-        ['region', '区域设置'],
-        ['avatar', '头像与相框'],
-        ['name', '名字'],
-        ['time', '时间'],
-        ['text', '自定义文案'],
-        ['image', '图片素材'],
-      ];
       if (ui.kind === 'text') {
-        objects = ['name', 'time'].includes(ui.object)
-          ? []
-          : config.captions.map((c) => [
-              captionKey(c.id),
-              c.name + (c.visible ? '' : ' · 已隐藏'),
-            ]);
         textItemKey = ui.object;
         selected = selectedCaption() ? 'caption' : 'avatar';
-        title = (selectedCaption()?.name || names[ui.object]) + '';
+        title = names[ui.object] || '';
         keys =
           ui.object === 'name'
             ? ['nameFont', 'nameColor', 'nameSize']
@@ -2058,13 +2104,7 @@ await (async () => {
         else if (ui.object === 'photo-ai') photoScope = 'ai';
       } else if (ui.kind === 'image') {
         selected = 'decoration';
-        objects = matchingLayers(config.layers, 'header').map((l) => [
-          l.id,
-          l.name,
-        ]);
         selectedLayerId = ui.object;
-        title =
-          config.layers.find((l) => l.id === ui.object)?.name || '头像区图片';
       } else {
         selected = 'avatar';
         title = '头像区设置';
@@ -2075,55 +2115,19 @@ await (async () => {
       title = '正文阅读样式';
       keys = ['text', 'font', 'fontSize', 'lineHeight'];
     } else if (ui.region === 'footer') {
-      kinds = [
-        ['text', '自定义文案'],
-        ['image', '图片素材'],
-      ];
       if (ui.kind === 'image') {
         selected = 'decoration';
-        objects = matchingLayers(config.layers, 'footer').map((l) => [
-          l.id,
-          l.name,
-        ]);
         selectedLayerId = ui.object;
-        title =
-          config.layers.find((l) => l.id === ui.object)?.name || '尾部图片';
       } else {
         ui.kind = 'text';
-        objects = config.footerCaptions.map((c) => [
-          footerKey(c.id),
-          c.name + (c.visible ? '' : ' · 已隐藏'),
-        ]);
         textItemKey = ui.object;
         selected = 'footer';
-        title = selectedCaption()
-          ? selectedCaption().name + ''
-          : '尾部文案 · 默认空';
       }
     } else if (['input', 'topbar'].includes(ui.region)) {
-      kinds =
-        ui.region === 'topbar'
-          ? [
-              ['surface', '顶栏整体'],
-              ['icons', '按钮图标'],
-            ]
-          : [
-              ['surface', '输入外框'],
-              ['text', '输入框背景与高度'],
-              ['placeholder', '输入框自定义文案'],
-              ['tools', '工具与发送'],
-              ['image', '图片素材'],
-            ];
       if (!kinds.some(([k]) => k === ui.kind)) ui.kind = 'surface';
       if (ui.kind === 'image') {
         selected = 'decoration';
-        objects = matchingLayers(config.layers, 'input').map((l) => [
-          l.id,
-          l.name,
-        ]);
         selectedLayerId = ui.object;
-        title =
-          config.layers.find((l) => l.id === ui.object)?.name || '输入区图片';
       } else if (['icons', 'tools'].includes(ui.kind)) {
         objects = ui.region === 'topbar' ? DRAWERS : INPUT_ICONS;
         if (!objects.some(([id]) => id === ui.object))
@@ -2132,21 +2136,8 @@ await (async () => {
           objects.find(([id]) => id === ui.object)[1] +
           ' · ' +
           (ui.region === 'topbar' ? '顶栏按钮' : '输入按钮');
-      } else
-        title =
-          ui.region === 'topbar'
-            ? '顶栏整体'
-            : ui.kind === 'text'
-              ? '输入框背景与高度'
-              : ui.kind === 'placeholder'
-                ? '输入框自定义文案'
-                : '输入外框';
+      } else title = kinds.find(([key]) => key === ui.kind)[1];
     } else if (ui.region === 'native') {
-      kinds = [
-        ['actions', '编辑与更多按钮'],
-        ['info', '楼层信息'],
-        ['swipe', '回复翻页'],
-      ];
       if (!['actions', 'info', 'swipe'].includes(ui.kind)) ui.kind = 'actions';
       selected = 'native';
       title = kinds.find(([key]) => key === ui.kind)[1];
@@ -2169,24 +2160,13 @@ await (async () => {
         title = objects.find(([key]) => key === ui.object)[1];
       }
     } else if (ui.region === 'reasoning') {
-      kinds = [
-        ['entry', '思维入口'],
-        ['reason-body', '思维正文'],
-        ['image', '图片素材'],
-      ];
       if (ui.kind === 'image') {
         selected = 'decoration';
-        objects = matchingLayers(config.layers, 'reasoning').map((l) => [
-          l.id,
-          l.name,
-        ]);
         selectedLayerId = ui.object;
-        title =
-          config.layers.find((l) => l.id === ui.object)?.name || '思维图片';
       } else {
-        if (ui.kind !== 'reason-body') ui.kind = 'entry';
+        if (!['reason-body','reason-actions'].includes(ui.kind)) ui.kind = 'entry';
         selected = 'reasoning';
-        title = ui.kind === 'entry' ? '思维入口' : '思维正文';
+        title = ui.kind === 'entry' ? '思维入口' : ui.kind === 'reason-body' ? '思维正文' : '操作按钮';
       }
     } else title = '此区域尚未开放';
     let extra;
@@ -2210,7 +2190,7 @@ await (async () => {
         },
       });
     }
-    let actions;
+    let actions = headerEditing ? createPageSceneAddButton() : null;
     if (
       ui.page === 'chat' &&
       ui.mode === 'edit' &&
@@ -2249,16 +2229,8 @@ await (async () => {
             ['name', 'time'].includes(ui.object)
           ? ui.object
           : ui.kind;
-    workbench.render({ kinds, objects, title, extra, actions, activeKind });
-    const combinationTarget = combinationContext(ui);
-    if (combinationTarget) {
-      const combinations = make('button', '', '我的组合');
-      combinations.type = 'button';
-      combinations.id = 'open-region-combinations';
-      combinations.setAttribute('aria-expanded', 'false');
-      combinations.addEventListener('click', () => combinationLibrary.toggle(combinationTarget, combinations));
-      container.append(combinations);
-    }
+    objectView ??= describeWorkbenchObjects(config, ui);
+    workbench.render({ kinds, objects, title, objectView, extra, actions, activeKind, hasCombinations: !!combinationContext(ui) });
     if (unavailable) {
       container.append(
         make('p', 'hint', '本页沿用全局外观，专属样式尚未开放。'),
@@ -2407,14 +2379,13 @@ await (async () => {
         container.append(make('p', 'hint', '超出区域高度的内容会被裁切。'));
       }
       if (['input', 'topbar'].includes(ui.region) && ui.kind !== 'image')
-        renderChromeFields(container);
+        workbench.setResponsiveObjectAction(renderChromeFields(container));
       if (ui.region === 'native') renderNativeFields(container);
       if (ui.region === 'body') renderBodySettings(container);
-      if (ui.region === 'reasoning' && ui.kind !== 'image')
-        renderReasoningFields(
-          container,
-          ui.kind === 'reason-body' ? 'body' : 'entry',
-        );
+      if (ui.region === 'reasoning' && ui.kind === 'reason-actions')
+        renderReasoningActions(container);
+      else if (ui.region === 'reasoning' && ui.kind !== 'image')
+        renderReasoningFields(container, ui.kind === 'reason-body' ? 'body' : 'entry');
       if (ui.region === 'overall' && ui.kind !== 'image')
         renderCardBorderSettings(container);
       if (ui.region === 'header' && ui.kind === 'text') {
@@ -2436,15 +2407,40 @@ await (async () => {
             ),
           );
       }
-      if (ui.region === 'header' && ui.kind === 'avatar')
+      if (ui.region === 'header' && ui.kind === 'avatar') {
         renderPhotoFields(container);
+        workbench.setLocationDetail(container.querySelector('[data-avatar-tab][aria-pressed=true]')?.textContent);
+      }
       if (ui.kind === 'image') renderLayers(container);
+    }
+    if (ui.mode === 'edit' && ui.mobileView !== 'layers' && !unavailable) {
+      if (shadow.host.dataset.workbenchSkin === 'bird') {
+        for (const heading of container.querySelectorAll('.property-heading')) {
+          if (heading.textContent === '制作画布') heading.dataset.workbenchMark = 'stars';
+          if (heading.textContent === '文字排列') heading.dataset.workbenchMark = 'feather';
+        }
+        if (ui.page === 'chat' && ui.region === 'header' && ui.kind === 'region') {
+          const height = container.querySelector('select[aria-label="AI 与用户头像区高度"]')?.closest('label');
+          if (height) {
+            const heading = make('h3', 'property-heading', '头像区高度');
+            heading.dataset.workbenchMark = 'paw';
+            height.before(heading);
+          }
+        }
+      }
+      groupPropertySurfaces(container);
+      container.toggleAttribute('data-property-surfaces', true);
     }
     for (const id of ['import', 'export', 'restore', 'undo', 'apply-live'])
       shadow.querySelector('#' + id).disabled =
         id === 'undo' && !history.length;
     syncSaveState();
     updateWorkbenchLayout();
+    const showingNameSettings = !!container.querySelector('.name-settings');
+    if (showingNameSettings || previousNameScroll) {
+      container.scrollTop = showingNameSettings ? previousNameScroll?.fields ?? 0 : 0;
+      inspector.scrollTop = showingNameSettings ? previousNameScroll?.inspector ?? 0 : 0;
+    }
     refreshAlignmentControls();
     const selection = JSON.stringify([
       active,
@@ -2476,32 +2472,7 @@ await (async () => {
     updateFontStatuses();
     builtinLibrary.syncCurrent();
     shadow.querySelector('#undo').disabled = !history.length;
-    for (const b of shadow.querySelectorAll('[data-object]')) {
-      const layer = config.layers.find((l) => l.id === b.dataset.object),
-        cap = currentCaptions().find(
-          (c) => currentCaptionKey(c.id) === b.dataset.object,
-        );
-      if (layer) b.textContent = layer.name;
-      if (cap) b.textContent = cap.name + (cap.visible ? '' : ' · 已隐藏');
-    }
-    if (ui.region === 'page-header' && ui.mode === 'edit') {
-      const scene = config.pageHeaders[ui.page].scene;
-      for (const button of shadow.querySelectorAll('[data-object]')) {
-        const item = [...scene.images, ...scene.texts].find(
-          (item) => item.id === button.dataset.object,
-        );
-        if (item)
-          button.textContent = item.name + (item.visible ? '' : ' · 已隐藏');
-      }
-    }
-    if (ui.mode === 'edit' && ui.kind === 'text' && selectedCaption())
-      shadow.querySelector('.selected-title').textContent =
-        selectedCaption().name;
-    if (ui.mode === 'edit' && ui.kind === 'image') {
-      const layer = config.layers.find((l) => l.id === ui.object);
-      if (layer)
-        shadow.querySelector('.selected-title').textContent = layer.name;
-    }
+    workbench.syncObjectView(describeWorkbenchObjects(config, ui));
   }
   function open() {
     if (active) return;
@@ -2510,7 +2481,7 @@ await (async () => {
       notify('请先打开酒馆聊天界面');
       return;
     }
-    previewChatWidth = chat.getBoundingClientRect().width;
+    if (!canvas.active) previewChatWidth = chat.getBoundingClientRect().width;
     workbench.syncSizing();
     active = true;
     invalidateEditing();
@@ -2719,10 +2690,14 @@ await (async () => {
         mobileFlow.show({ canContinue: active || !!saved || !!appliedSnapshot, source });
       },
     }),
-    onVisibility: (visible) =>
+    onVisibility: (visible, { keepDesktopLayout = false } = {}) => {
+      workshopHomeVisible = visible || (keepDesktopLayout && !active);
+      if (workshopHomeVisible || shadow.host.hasAttribute('data-workbench-home'))
+        updateWorkbenchLayout();
       scrollbarVisibility.set(
         (active || visible) && normalizeScrollbars(config.hideScrollbars),
-      ),
+      );
+    },
     onContinue: open,
     onBlank: () => replaceStart('blank'),
   });
@@ -2732,6 +2707,15 @@ await (async () => {
     storage: createCustomWorkStorage(),
     snapshot: () => JSON.stringify(validate(config)),
     builtinPreview: id => {
+      const reading = READING_WORKS.find(work => work.id === id);
+      if (reading) {
+        const illustration = make('img', 'reading-work-thumbnail');
+        const image = {flat: READING_FLAT_HOME_ASSET, framed: READING_MAT_ASSET, floral: FLORAL_WINDOW_FRAME};
+        illustration.src = assetUrl(reading.cover ?? image[reading.variant]);
+        illustration.alt = reading.name + '封面';
+        illustration.loading = 'lazy';
+        return illustration;
+      }
       if(id!=='spring')return null;
       const preview=make('div','spring-work-thumbnail'),flower=make('img');
       preview.setAttribute('role','img');
@@ -2767,7 +2751,12 @@ await (async () => {
       if (!['home', 'page'].includes(context.region)) return [];
       const pageId = context.region === 'home' ? 'home' : context.pageId;
       const combination = builtinPageCombination(validate(clone(templates.jinghai)), context.region, pageId);
-      return combination ? [{ id: 'jinghai-' + pageId, name: '京海日报 · ' + PAGE_HEADER_PAGES[pageId], combination }] : [];
+      const entries = combination ? [{ id: 'jinghai-' + pageId, name: '京海日报 · ' + PAGE_HEADER_PAGES[pageId], combination }] : [];
+      const desktop = templates[DESKTOP_PORTRAIT_ID];
+      if (context.region === 'page' && desktop.pageHeaders[pageId]?.enabled) entries.push({
+        id: 'neat-title-' + pageId, name: '整齐标题', combination: captureCombination(desktop, 'page', pageId),
+      });
+      return entries;
     },
     apply: (combination, context) => {
       const conflicts = inspectCombinationConflicts(config, combination);
@@ -2788,13 +2777,20 @@ await (async () => {
   libraryButton.type = 'button';
   libraryButton.id = 'open-work-library';
   shadow.querySelector('[data-menu-group="works"]').append(libraryButton);
-  libraryButton.addEventListener('click', () => workLibrary.show(libraryButton));
+  libraryButton.addEventListener('click', () => {
+    closeWorkbenchSidePanel(shadow.querySelector('.desktop-scheme summary'), workLibrary);
+    workLibrary.show(libraryButton);
+  });
   const saveWorkButton = make('button', '', '另存为作品');
   saveWorkButton.type = 'button';
   saveWorkButton.id = 'save-work';
   libraryButton.after(saveWorkButton);
   saveWorkButton.addEventListener('click', () => {
-    if (active && !exiting && !applying) workLibrary.show(shadow.querySelector('.desktop-scheme summary'), { view: 'create' });
+    if (active && !exiting && !applying) {
+      const opener = shadow.querySelector('.desktop-scheme summary');
+      closeWorkbenchSidePanel(opener, workLibrary);
+      workLibrary.show(opener, { view: 'create' });
+    }
   });
   const launch = () => {
     if (active) {
@@ -3068,5 +3064,13 @@ await (async () => {
       notify('恢复已应用方案失败：' + error.message, 0);
     }
   }
+  installWorkbenchSkins({
+    shadow,
+    onMessage: notify,
+    onChange: ({ isDesktop, skinChanged }) => {
+      workLibrary.setInlineManagement(isDesktop);
+      if (skinChanged && active && (ui.mode === 'library' || (ui.page === 'chat' && ui.region === 'header' && ui.kind === 'region'))) renderFields();
+    },
+  });
 })();
 

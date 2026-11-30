@@ -1,7 +1,7 @@
 // A local UI preference only. Launcher position is never included in theme data.
 export const LAUNCHER_POSITION_KEY='orange.theme-lab.launcher-position.v1';
 const clamp=(value,min,max)=>Math.min(max,Math.max(min,value));
-export function installLauncherDrag({launcher,storage,key=LAUNCHER_POSITION_KEY,defaultPosition={side:'right',y:1},region,onPosition}={}){
+export function installLauncherDrag({launcher,storage,key=LAUNCHER_POSITION_KEY,defaultPosition={side:'right',y:1},defaultTop,region,onPosition}={}){
  const doc=launcher.ownerDocument,win=doc.defaultView;
  if(storage===undefined){try{storage=win?.localStorage||globalThis.localStorage;}catch{storage=null;}}
  let position=defaultPosition,hasOverride=false,gesture=null,suppressUntil=0,lastPlacement='';
@@ -18,7 +18,12 @@ export function installLauncherDrag({launcher,storage,key=LAUNCHER_POSITION_KEY,
   for(const [property,value]of Object.entries({left:x+'px',top:y+'px',right:'auto',bottom:'auto'}))if(launcher.style[property]!==value)launcher.style[property]=value;
   if(onPosition){const next={left:x,top:y,width:b.width,height:b.height,area:{left:b.left,top:b.top,right:b.right+b.width,bottom:b.bottom+b.height}},key=JSON.stringify(next);if(key!==lastPlacement){lastPlacement=key;onPosition(next);}}
  }
- function sync(){if(gesture?.moved)return;const b=bounds();place(position.side==='left'?b.left:b.right,b.top+(b.bottom-b.top)*position.y,b);}
+ function sync(){
+  if(gesture?.moved||(gesture&&defaultTop))return;
+  const b=bounds(),left=position.side==='left'?b.left:b.right,top=b.top+(b.bottom-b.top)*position.y;
+  const adjusted=hasOverride?undefined:defaultTop?.({left,top,width:b.width,height:b.height});
+  place(left,Number.isFinite(adjusted)?clamp(adjusted,b.top,b.bottom):top,b);
+ }
  function finish(cancelled=false){
   if(!gesture)return;const g=gesture;gesture=null;launcher.removeAttribute('data-dragging');
   if(g.moved){suppressUntil=Date.now()+700;if(!cancelled){const b=bounds();position={side:g.x<(b.left+b.right)/2?'left':'right',y:b.bottom===b.top?0:clamp((g.y-b.top)/(b.bottom-b.top),0,1)};hasOverride=true;try{storage?.setItem(key,JSON.stringify(position));}catch{}}}
@@ -42,4 +47,17 @@ export function installLauncherDrag({launcher,storage,key=LAUNCHER_POSITION_KEY,
  for(const type of ['resize','scroll'])win?.visualViewport?.addEventListener?.(type,resize);
  sync();
  return {sync,setDefault(next){defaultPosition=next;if(!hasOverride){position=next;if(!gesture)sync();}},reset(){finish(true);hasOverride=false;position=defaultPosition;try{storage?.removeItem(key);}catch{}sync();},destroy(){finish(true);launcher.removeEventListener('pointerdown',down);launcher.removeEventListener('click',click,true);launcher.removeEventListener('lostpointercapture',cancel);doc.removeEventListener('pointermove',move);doc.removeEventListener('pointerup',up);doc.removeEventListener('pointercancel',cancel);win?.removeEventListener?.('blur',blur);win?.removeEventListener?.('resize',resize);for(const type of ['resize','scroll'])win?.visualViewport?.removeEventListener?.(type,resize);}};
+}
+
+export function installWorkbenchLauncher(launcher){
+ const doc=launcher.ownerDocument,win=doc.defaultView,form=doc.getElementById('form_sheld');
+ const drag=installLauncherDrag({launcher,defaultTop({left,top,width,height}){
+  if(!form||(win?.innerWidth||1200)>700)return top;
+  const box=form.getBoundingClientRect();
+  if(!box.width||!box.height||left>=box.right||left+width<=box.left||top>=box.bottom||top+height<=box.top)return top;
+  return box.top-height-8;
+ }});
+ const observer=form&&win?.ResizeObserver?new win.ResizeObserver(drag.sync):null;
+ observer?.observe(form);
+ return {...drag,destroy(){observer?.disconnect();drag.destroy();}};
 }

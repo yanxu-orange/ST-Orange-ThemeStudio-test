@@ -3,7 +3,8 @@ import {actionDisplay,actionDisplayCss,actionPlaceholder} from './action-display
 import {paragraphBoundarySelector} from '../controls-formulas/body-boundary-r4.mjs';
 import {Q,H,B,rule,esc} from '../core/regions/shared.mjs';
 import {headerSpacer} from '../controls-layout/proof-rules.mjs';
-export function readingControlsCss(c,{includeActions=true,displayModes=false,ctx}={}){
+import {FOOTER_BAR_ARROW,paperFooterGeometry,paperFooterSpacingEnabled} from '../../../footer-bar.mjs';
+export function readingControlsCss(c,{includeActions=true,displayModes=false,nativeArrows=false,ctx}={}){
  const {actions:a,stats:s,swipe:w}=c.nativeStyle,P=c.cardPadding,W='var(--yj-controls-width)',pct=n=>`calc(${n/100} * ${W})`,x=n=>`calc(${P}px + ${pct(n)})`,top=y=>`calc(var(--yj-footer-leading,12px) + ${y}px)`;
  const floor=Q+'[mesid]:not([mesid=""])::after',normal=H+' > .mes_buttons',editing=H+' > .mes_edit_buttons',tray=normal+' > .extraMesButtons';
  const out=[`@property --yj-controls-width{syntax:"<length>";inherits:true;initial-value:0px}`,`${H} .mes_button{min-width:24px;min-height:24px}`,
@@ -36,7 +37,10 @@ export function readingControlsCss(c,{includeActions=true,displayModes=false,ctx
  for(const role of ['false','true'])out.push(rule(Q+`[is_user="${role}"]`,{'grid-template-columns':`${start} max-content var(--yj-reading-swipe-gap,${w.gap}px) max-content minmax(0,1fr)`,'column-gap':0,'--yj-reading-swipe-gap':w.gap+'px'}));
  for(const [sel,col]of [['.swipe_left',2],['.swipeRightBlock',4]])out.push(rule(Q+' > '+sel,{position:'relative','grid-row':7,'grid-column':col,'--yj-controls-width':`calc(100cqw - ${2*P}px)`,'align-self':'start','justify-self':'start',left:'auto',right:'auto',top:'auto',bottom:'auto',width:'max-content','max-width':cap,margin:`${top(w.y)} 0 8px`,'white-space':'normal','overflow-wrap':'anywhere','z-index':60}));
  out.push(rule(Q+' .swipe_right',{'max-width':'100%','white-space':'normal','overflow-wrap':'anywhere'}));
- for(const [sel,text]of [['.swipe_left',w.left.text],['.swipe_right',w.right.text]])out.push(rule(Q+' '+sel,{'font-size':0,width:'max-content','min-width':'25px',color:w.color==='auto'?c.accent:w.color}),rule(Q+' '+sel+'::before',{content:'none',display:'none'}),rule(Q+' '+sel+'::after',{...label,'font-size':w.size+'px',content:esc(text)}));
+ for(const [sel,text]of [['.swipe_left',w.left.text],['.swipe_right',w.right.text]]){
+  if(nativeArrows)out.push(rule(Q+' '+sel,{...FOOTER_BAR_ARROW,'font-size':w.size+'px',color:w.color==='auto'?c.accent:w.color}));
+  else out.push(rule(Q+' '+sel,{'font-size':0,width:'max-content','min-width':'25px',color:w.color==='auto'?c.accent:w.color}),rule(Q+' '+sel+'::before',{content:'none',display:'none'}),rule(Q+' '+sel+'::after',{...label,'font-size':w.size+'px',content:esc(text)}));
+ }
  // Runtime swipeContentBox excludes the counter's bottom margin from measured reserve.
  out.push(rule(Q+' .swipes-counter',{'font-size':w.size+'px',color:w.color==='auto'?c.accent:w.color,'margin-bottom':0}));
  // Mirror known native hidden states only for row contribution; never make a forbidden arrow visible.
@@ -51,6 +55,6 @@ export function readingControlsCss(c,{includeActions=true,displayModes=false,ctx
  return readingBoundaryRules(c)+'\n'+'/* Bounded reading controls: native nodes, intrinsic swipe columns, safe editor row. */\n'+out.join('\n');
 }
 
-function readingBoundaryRules(c){const out=[],matched=paragraphBoundarySelector();for(const role of ['ai','user']){const q=Q+`[is_user="${role==='user'}"]`,hasArt=c.layers.some(l=>l.visible&&l.anchor==='footer'&&(l.scope==='both'||l.scope===role)),gap=hasArt||hasFooterCaption(c,role)?12:0;out.push(rule(q,{'--yj-footer-leading':gap+'px'}),rule(matched+`[is_user="${role==='user'}"]`,{'--yj-footer-leading':'0px'}),rule(matched+`[is_user="${role==='user'}"] > .mes_block > .mes_text > p:last-child`,{'margin-bottom':0}),rule(matched+`[is_user="${role==='user'}"] > .mes_block > .mes_text`,{'margin-bottom':Math.max(c.bodyParagraphGap,gap)+'px'}),rule(q+' > .mes_block::after',{'margin-top':'var(--yj-footer-leading,0px)'}));}return out.join('\n');}
+function readingBoundaryRules(c){const out=[],matched=paragraphBoundarySelector(),leading=paperFooterSpacingEnabled(c)?paperFooterGeometry(c).leading:12;for(const role of ['ai','user']){const q=Q+`[is_user="${role==='user'}"]`,hasArt=c.layers.some(l=>l.visible&&l.anchor==='footer'&&(l.scope==='both'||l.scope===role)),gap=hasArt||hasFooterCaption(c,role)?leading:0;out.push(rule(q,{'--yj-footer-leading':gap+'px'}),rule(matched+`[is_user="${role==='user'}"]`,{'--yj-footer-leading':'0px'}),rule(matched+`[is_user="${role==='user'}"] > .mes_block > .mes_text > p:last-child`,{'margin-bottom':0}),rule(matched+`[is_user="${role==='user'}"] > .mes_block > .mes_text`,{'margin-bottom':Math.max(c.bodyParagraphGap,gap)+'px'}),rule(q+' > .mes_block::after',{'margin-top':'var(--yj-footer-leading,0px)'}));}return out.join('\n');}
 
 export function readingSafetyCss(c){const normal=H+' > .mes_buttons',editing=H+' > .mes_edit_buttons',open=normal+':has(> .extraMesButtons.visible)',flag=Q+'[bookmark_link]:not([bookmark_link=""]) > .mes_block > .ch_name > .mes_buttons',safe=open+','+flag,W='var(--yj-controls-width)',P=c.cardPadding;return [rule(normal+','+editing,{transition:'none'}),rule(safe,{'grid-row':8,'margin-top':0,'margin-left':P+'px','max-width':W}),rule(open+'::before,'+flag+'::before',{content:'none',display:'none'}),rule(open+' > .extraMesButtonsHint,'+flag+' > .extraMesButtonsHint',{position:'static',left:'auto',top:'auto',order:1}),rule(normal+' > .mes_bookmark',{order:2,flex:'0 0 100%',width:'100%','box-sizing':'border-box','margin-top':'6px','min-height':'24px','font-size':c.nativeStyle.actions.size+'px'}),rule(open+'::after,'+flag+'::after',{order:3}),rule(open+' > .extraMesButtons,'+flag+' > .extraMesButtons',{order:4,left:0,transform:'none','max-width':W})].join('\n');}

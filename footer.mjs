@@ -4,6 +4,7 @@ import {layerSizeStyle} from './shape-assets.mjs';
 import {regionZ,imageKey} from './region-layers.mjs';
 import {CAPTION_LIMIT,newCaption,validateCaptions,captionToken,captionMatchesScope} from './captions.mjs';
 import {textItemRules} from './text-layout.mjs';
+import {paperFooterSpacingEnabled,paperFooterGeometry} from './footer-bar.mjs';
 export const FOOTER_LIMIT=CAPTION_LIMIT;
 export const footerKey=id=>'footer:'+id;
 export const footerToken=id=>'footer-'+captionToken(id);
@@ -25,7 +26,7 @@ export function footerRules(q,c,families={},interactive=false){
  const root=q+' .otl-footer',scene=root+' > .otl-footer-scene',cap=root+' .otl-footer-caption';
  const items=footerTextEntries(c),selectors=Object.fromEntries(c.footerCaptions.map(v=>[footerKey(v.id),cap+`[data-footer-caption-id="${v.id}"]`])),tokens=Object.fromEntries(c.footerCaptions.map(v=>[footerKey(v.id),footerToken(v.id)])),fallbacks=Object.fromEntries(c.footerCaptions.map(v=>[footerKey(v.id),v.font]));
  return `${q} > .mes_block:has(> .otl-footer){overflow:visible!important}
-${root}{position:relative!important;box-sizing:border-box!important;width:100%!important;min-width:0!important;min-height:0!important;max-width:100%!important;margin:12px 0 0!important;padding:0!important;border:0!important;overflow:visible!important;isolation:isolate;}
+${root}{position:relative!important;box-sizing:border-box!important;width:100%!important;min-width:0!important;min-height:0!important;max-width:100%!important;margin:${paperFooterSpacingEnabled(c)?paperFooterGeometry(c).leading:12}px 0 0!important;padding:0!important;border:0!important;overflow:visible!important;isolation:isolate;}
 ${scene}{position:absolute!important;left:0!important;right:0!important;width:100%!important;min-width:0!important;overflow:visible!important;}
 ${root} .otl-footer-flow{position:relative!important;width:100%!important;min-width:0!important;padding:0!important;margin:0!important;}
 ${cap}{display:block!important;position:relative!important;box-sizing:border-box!important;min-width:0!important;max-width:none!important;flex-shrink:0!important;margin:0!important;padding:0!important;white-space:pre-wrap!important;overflow-wrap:anywhere;line-height:1.6!important;font-weight:400;z-index:3;}

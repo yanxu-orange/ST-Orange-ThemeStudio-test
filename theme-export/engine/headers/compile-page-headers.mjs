@@ -10,7 +10,9 @@ import {fieldCoverage,runtimeContract} from './field-coverage.mjs';
 import {assessPages,pagesCss} from '../pages/pages.mjs';
 import {assessHeaders,pageHeadersCss} from './headers.mjs';
 import {renderFiniteControls} from '../controls/render-controls.mjs';
-import {resourceContext} from '../core/regions/shared.mjs';
+import {nativeArtworkCss} from '../controls/native-artwork.mjs';
+import {swipeVisualAlignmentRules} from '../../../native-swipe-style.mjs';
+import {Q,resourceContext} from '../core/regions/shared.mjs';
 import {headerCompositionCss,headerCompositionDiagnostics} from '../card/regions/header-composition.mjs';
 import {bodyCss} from '../core/regions/body.mjs';
 import {reasoningCss} from '../core/regions/reasoning.mjs';
@@ -18,6 +20,7 @@ import {activeInputArtwork,chromeCss,inputArtworkCapacity} from '../core/regions
 import {staticCompositionDiagnostics,staticCompositionCss,MIN_CARD_WIDTH} from '../core/regions/static-composition.mjs';
 import {commonCss} from '../pages/common.mjs';
 import {createFormatTypography,formatThemeCss} from '../core/format.mjs';
+import {nativeTitleFontIsActive} from '../../../page-title-subtitle.mjs';
 const error=(field,reason,code='UNSUPPORTED')=>({severity:'error',code,field,reason});
 /** Full bounded native-region compiler. No application, saving, network fetch, or DOM dependency. */
 export async function compilePageHeaders(source,options={}){
@@ -51,6 +54,7 @@ export async function compilePageHeaders(source,options={}){
     diagnostics.push(error(field,'This implicit bundled family has no approved export resource binding'));
    else if(item&&typeof item==='object'){
     if((path==='captions'||path==='footerCaptions')&&(!item.visible||!item.content.trim()))continue;
+    if(/^pageHeaders\.[^.]+$/.test(path)&&['titleStyle','titleSubtitle'].includes(key)&&!nativeTitleFontIsActive(path.slice(12),v,key))continue;
     unsupportedFont(item,field);
    }
   }
@@ -68,6 +72,9 @@ export async function compilePageHeaders(source,options={}){
   if(c.canvasBackground==='legacy-solid')sections.canvasColor=canvasBackgroundRules(c,'');
   const staticAvatar=avatarStaticCss(c,ctx,{controlsMode:controlPlan.mode});if(staticAvatar)sections.avatarStatic=staticAvatar;
   if(controlPlan.mode==='finite-footer')Object.assign(sections,renderFiniteControls(c,{layout:controlPlan.layout,ctx}));
+  const controlArtwork=nativeArtworkCss(c,ctx,controlPlan);
+  if(controlArtwork)sections.controlsSafety=join([sections.controlsSafety,controlArtwork]);
+  sections.swipeVisual=swipeVisualAlignmentRules(Q,c.nativeStyle.swipe);
   const glass={message:[],chrome:[],pages:[]},material=standaloneGlassCss(c);
   for(const {region,css} of material)glass[region==='message'?'message':region==='topbar'||region==='input'?'chrome':'pages'].push(css);
   if(material.length)sections.material=material.map(part=>part.css).join('\n');

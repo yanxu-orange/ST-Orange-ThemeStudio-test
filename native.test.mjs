@@ -1,8 +1,48 @@
 import {runLayoutPass} from './layout-pass.mjs';
 import {test} from 'node:test';import assert from 'node:assert/strict';import {parseHTML} from 'linkedom';
 import {normalizeNativeConfig,validateNativeStyle,NATIVE_DEFAULTS,nativeRules,renderNative,nativeLayout,effectiveNativeMode,latestAI} from './native.mjs';import {normalizeFooterConfig} from './footer.mjs';import {normalizeReasoningConfig} from './reasoning.mjs';import {normalizeCaptionConfig} from './captions.mjs';
+import {SWIPE_COUNTER_DEFAULTS} from './native-swipe-style.mjs';
+import {createSchemeModel} from './scheme-model.mjs';
+import {mobileStatGroupGap} from './footer-bar.mjs';
 const current=()=>normalizeNativeConfig(normalizeFooterConfig(normalizeReasoningConfig(normalizeCaptionConfig({version:3,font:'serif',accent:'#123456',timeColor:'#654321',cardWidth:448,layers:[]}))));
 const html='<html><head></head><body><div class="mes" is_user="false"><div class="mesAvatarWrapper"><div class="mesIDDisplay">#1</div><div class="mes_timer">2s</div><div class="tokenCounterDisplay">120t</div></div><div class="swipe_left"></div><div class="mes_block"><div class="ch_name"><div class="mes_buttons"><span class="extraMesButtonsHint">more</span><div class="extraMesButtons"></div><div class="mes_edit"></div></div><div class="mes_edit_buttons" style="display:none"><button class="mes_edit_cancel">cancel</button></div></div><div class="mes_text">虚构正文</div></div><div class="swipeRightBlock"><div class="swipe_right"></div><div class="swipes-counter">2/2</div></div></div></body></html>';
+test('flower window statistics respect chosen font and show the desktop boundary only with native data',()=>{
+ const c=createSchemeModel().templates['reading-floral-window'];
+ c.nativeStyle.stats.tokens.valueStyle={size:17,color:'auto',font:'Georgia, serif',weight:'auto',fontLink:null};
+ const css=nativeRules('.mes',c,'.ch_name',{'native-time-value':'External Test'});
+ const tokenFamilies=[...css.matchAll(/\[data-otl-native-role="stat-2"\]\{[^}]*?font-family:([^!]+)!important/g)].map(match=>match[1]);
+ assert.deepEqual(tokenFamilies,['Georgia, serif']);
+ assert.match(css,/\[data-otl-native-role="stat-1"\]\{[^}]*font-family:"External Test"!important/);
+ assert.match(css,/@container \(min-width: 700px\)\{[^}]*\[data-otl-stat-value="true"\][^}]*\.otl-footer::before\{[^}]*background-position:calc\(64cqw - 16px\) center/);
+});
+
+test('the mobile flower editor opens inward even before the host edit buttons can be measured',()=>{
+ const c=createSchemeModel().templates['reading-floral-window-mobile'];
+ const css=nativeRules('.mes',c);
+ assert.match(css,/\[data-otl-native-role="editing"\]\{left:auto!important;right:16px!important;\}/);
+ assert.doesNotMatch(css,/\[data-otl-native-role="editing"\]\{[^}]*display:/);
+ assert.match(css,/\[data-otl-native-role="stat-2"\]\[data-otl-native-stat-art=true\][^}]*--otl-stat-art-text-padding:14px/);
+ assert.match(css,/\[data-otl-native-role="stat-1"\]\[data-otl-native-stat-art=true\][^}]*--otl-stat-art-text-padding:12px/);
+ assert.match(css,/padding-left:var\(--otl-stat-art-text-padding,21px\)/);
+ for(const key of ['tokens','time'])delete c.nativeStyle.stats[key].leadingArt.textGap;
+ const restored=validateNativeStyle(c.nativeStyle);
+ assert.equal(restored.stats.tokens.leadingArt.textGap,undefined);
+ assert.doesNotMatch(nativeRules('.mes',c),/--otl-stat-art-text-padding/);
+ assert.match(css,/border-image:linear-gradient\(transparent calc\(50% - 3px\), #f0d2d4[^}]*\) 0 1!important/);
+ assert.match(css,/background-size:1px 10px,100% 100%/);
+ assert.match(css,/\[data-otl-native-role="stat-2"\]\{[^}]*font-size:clamp\(10px,/);
+ delete c.lowerPanel.statDividerHeight;
+ assert.equal(mobileStatGroupGap(c,320),12);
+ assert.equal(mobileStatGroupGap(c,390),24);
+ delete c.lowerPanel.mobileFooterFinish;
+ delete c.lowerPanel.statGroupGap;
+ assert.equal(mobileStatGroupGap(c,390),12);
+ const legacyCss=nativeRules('.mes',c);
+ assert.doesNotMatch(legacyCss,/border-image:/);
+ assert.match(legacyCss,/background-size:1px 12px,100% 100%/);
+ c.nativeStyle.stats.time.leadingArt.textGap=-1;
+ assert.throws(()=>validateNativeStyle(c.nativeStyle));
+});
 test('native schema7 defaults migrate real1-6 only in memory and strictly reject invalid fields and sources',()=>{
  for(const version of [1,2,3,4,5,6]){let raw={version:Math.min(version,3),layers:[]};if(version>=4)raw=normalizeCaptionConfig(raw);if(version>=5)raw=normalizeReasoningConfig(raw);if(version>=6)raw=normalizeFooterConfig(raw);const before=structuredClone(raw),c=normalizeNativeConfig(raw);assert.equal(c.version,7);assert.deepEqual(c.nativeStyle,NATIVE_DEFAULTS);assert.deepEqual(raw,before);assert.throws(()=>normalizeNativeConfig({...raw,nativeStyle:{}}));}
  const c=current();assert.deepEqual(normalizeNativeConfig(c),c);assert.deepEqual(normalizeFooterConfig(c).nativeStyle,c.nativeStyle);for(const v of [null,undefined])assert.throws(()=>normalizeNativeConfig({...c,nativeStyle:v}));
@@ -52,10 +92,47 @@ test('compact and ends arrows retain native counter block and react to counter t
  const {msg,c,render,value}=fixture(),counter=msg.querySelector('.swipes-counter'),right=msg.querySelector('.swipeRightBlock');render();assert.equal(value('swipe-right-x')-value('swipe-left-x'),31);
  c.nativeStyle.swipe.layout='ends';render();assert.equal(value('swipe-right-x'),384);assert.equal(counter.parentNode,right);counter.textContent='100/100';counter.getBoundingClientRect=()=>({left:0,top:27,width:70,height:18});right.getBoundingClientRect=()=>({left:0,top:0,width:70,height:45});render();assert.equal(value('swipe-right-x'),354);assert.equal(counter.textContent,'100/100');assert.equal(counter.nextElementSibling,null);
 });
+test('swipe positions hold their last stable values while native message or avatar slides',()=>{
+ const {msg,c,wrapper,render,value}=fixture(),block=msg.querySelector('.mes_block');
+ render();
+ const keys=['swipe-left-x','swipe-right-x','swipe-left-y','swipe-right-y'],before=keys.map(value);
+ for(const moving of [block,wrapper]){
+  moving.classList.add('slide');c.nativeStyle.swipe.x=35;render();
+  assert.deepEqual(keys.map(value),before);
+  moving.classList.remove('slide');
+ }
+ render();assert.equal(value('swipe-left-x'),before[0]+140);assert.equal(value('swipe-right-x'),before[1]+140);
+});
+
+test('the optional footer bar gives original swipe arrows a full-width hit target',()=>{
+ const {c}=fixture();
+ for(const action of ['edit','more'])c.nativeStyle.actions[action].position='footer';
+ for(const stat of ['floor','time','tokens'])c.nativeStyle.stats[stat].position='footer';
+ const widthRule=/\[data-otl-native-role="swipe-left"\],\.mes \[data-otl-native-role="swipe-right"\] > \.swipe_right\{width:25px!important;min-width:25px!important/;
+ assert.doesNotMatch(nativeRules('.mes',c),widthRule);
+ c.nativeStyle.footerBar=true;
+ assert.match(nativeRules('.mes',c),widthRule);
+});
+
+test('swipe leaves share a centered line box without overriding the native hidden state or a split counter',()=>{
+ const {c}=fixture();
+ const arrows=/\.mes > \.swipe_left,\.mes > \.swipeRightBlock > \.swipe_right\{([^}]*)\}/;
+ const groupedCounter=/\.mes > \.swipeRightBlock > \.swipes-counter\{align-items:center!important;line-height:1!important/;
+ const grouped=nativeRules('.mes',c);
+ const style=arrows.exec(grouped)?.[1];
+ assert.ok(style);
+ assert.match(style,/--fa-display:flex!important;.*align-items:center!important;justify-content:center!important;.*line-height:1!important/);
+ assert.doesNotMatch(style,/(?:^|;)(display|visibility|pointer-events):/);
+ assert.match(grouped,groupedCounter);
+ c.nativeStyle.swipe.counter={...SWIPE_COUNTER_DEFAULTS,position:'footer'};
+ const split=nativeRules('.mes',c);
+ assert.match(split,arrows);
+ assert.doesNotMatch(split,groupedCounter);
+});
 test('header anchors, offset parent borders and image size remain independent of other settings',()=>{
  const {document,msg,c,rect,render,value}=fixture(),edit=msg.querySelector('.mes_edit'),offset=document.createElement('div');offset.getBoundingClientRect=()=>rect(10,20,1,1);Object.defineProperties(offset,{clientLeft:{value:5},clientTop:{value:6},scrollLeft:{value:2},scrollTop:{value:3}});Object.defineProperty(edit,'offsetParent',{value:offset});
  c.nativeStyle.actions.edit.anchor='bottom';c.nativeStyle.actions.edit.y=7;render();assert.equal(value('edit-y'),109);assert.equal(value('edit-x'),386);assert.equal(value('actions-y'),0);
- c.nativeStyle.actions.edit.imageSize=64;const css=nativeRules('.mes',c);assert.match(css,/background-size:contain!important/);assert.match(css,/width:64px!important;height:64px!important/);assert.doesNotMatch(css,/display:flex!important/);assert.ok(!msg.querySelector('.otl-native-head'));
+ c.nativeStyle.actions.edit.imageSize=64;const css=nativeRules('.mes',c);assert.match(css,/background-size:contain!important/);assert.match(css,/width:64px!important;height:64px!important/);assert.doesNotMatch(css,/[{;]display:flex!important/);assert.ok(!msg.querySelector('.otl-native-head'));
 });
 
 test('footer edit and more have distinct natural positions without sharing user offsets',()=>{
@@ -88,6 +165,30 @@ test('expanded More tools wrap below their unchanged anchor inside the selected 
  c.nativeStyle.actions.more.x=5;render();const before=['actions-x','actions-y','edit-x','edit-y','footer-height'].map(value);let clicks=0;extra.addEventListener('click',()=>clicks++);extra.style.display='flex';render();
  assert.deepEqual(['actions-x','actions-y','edit-x','edit-y','footer-height'].map(value),before);assert.equal(value('tools-x'),224);assert.equal(value('tools-y'),81);assert.equal(value('tools-max-width'),400);extra.click();assert.equal(clicks,1);render();assert.equal(value('tools-x'),224);extra.style.display='none';render();assert.deepEqual(['actions-x','actions-y','edit-x','edit-y','footer-height'].map(value),before);
  assert.equal(hint.nextElementSibling,extra);const css=nativeRules('.mes',c);assert.match(css,/flex-wrap:wrap!important;width:max-content!important;max-width:var\(--on-tools-max-width,100%\)!important/);assert.doesNotMatch(css,/extraMesButtons\{[^}]*display:/);
+ assert.match(css,/\[data-otl-native-role="actions"\]:has\(> \.extraMesButtons\.visible\),\.mes:where\(body\.expandMessageActions \.mes\) \[data-otl-native-role="actions"\]:has\(> \.extraMesButtons\)\{z-index:32!important/);
+});
+
+test('expanded editing buttons fit inward from a right-side trigger without changing its saved offset',()=>{
+ const {msg,c,rect,render,value}=fixture();
+ const buttons=msg.querySelector('.mes_edit_buttons'),normal=msg.querySelector('.mes_buttons');
+ buttons.getBoundingClientRect=()=>rect(0,0,252,30);
+ buttons.style.display='none';
+ Object.assign(c.nativeStyle.actions.edit,{position:'footer',x:70,y:5});
+ render();
+ const triggerX=value('edit-x');
+ const parent=buttons.parentNode;
+ buttons.style.display='flex';
+ normal.style.display='none';
+ render();
+ assert.equal(value('editing-max-width'),400);
+ assert.equal(value('editing-x')+252,400,'the final edit button remains within the footer width');
+ assert.equal(value('editing-y'),355);
+ assert.equal(buttons.parentNode,parent);
+ assert.equal(c.nativeStyle.actions.edit.x,70);
+ buttons.style.display='none';
+ normal.style.display='';
+ render();
+ assert.equal(value('edit-x'),triggerX);
 });
 
 test('statistic positions do not depend on sibling text, width, visibility or region',()=>{

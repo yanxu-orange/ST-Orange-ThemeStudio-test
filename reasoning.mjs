@@ -1,6 +1,8 @@
 import {TIME_FONTS,validateTextItems} from './text-layout.mjs';
 import {validImage} from './layers.mjs';
 import {ASSETS,assetUrl} from './catalog.mjs';
+import {headerTextStackGap} from './header-text-stack.mjs';
+import {reasoningActionAppearance,validateReasoningActions} from './reasoning-actions.mjs';
 export const REASONING_LEGACY=['reasoning','reasoningFont','reasoningSize'];
 const geometry={width:'auto',minHeight:0,radius:0,paddingX:0,paddingY:8};
 const background={mode:'none',color:'#eeeeee',opacity:1,source:null,fit:'cover',x:50,y:50};
@@ -12,8 +14,13 @@ function number(v,min,max){if(!Number.isFinite(v)||v<min||v>max)throw Error('思
 function choice(v,options){if(!options.includes(v))throw Error('思维设置选项无效');}
 function color(v,auto=false){if(!(auto&&v==='auto')&&(typeof v!=='string'||!/^#[a-f0-9]{6}$/i.test(v)))throw Error('思维颜色无效');}
 export function validateReasoningStyle(raw){
- object(raw,['entry','body']);object(raw.entry,[...Object.keys(font),'content','background','geometry','showArrow','labelPosition','secondary']);object(raw.body,[...Object.keys(font),'container']);
+ object(raw,['entry','body','actions']);object(raw.entry,[...Object.keys(font),'content','background','geometry','showArrow','labelPosition','secondary','headerOverlay']);object(raw.body,[...Object.keys(font),'container']);
+ validateReasoningActions(raw.actions);
  const e=raw.entry,b=raw.body;
+ if(e.headerOverlay!==undefined){
+  object(e.headerOverlay,['center','rise','size']);
+  number(e.headerOverlay.center,0,100);number(e.headerOverlay.rise,10,120);number(e.headerOverlay.size,20,72);
+ }
  const sub=e.secondary===undefined?{...secondary}:e.secondary;object(sub,Object.keys(secondary));if(typeof sub.content!=='string'||sub.content.length>300)throw Error('入口第二文案过长');number(sub.size,10,34);color(sub.color,true);choice(sub.align,['left','center','right']);
  if(typeof e.showArrow!=='boolean')throw Error('思维入口箭头设置无效');
  object(e.labelPosition,['x','y']);number(e.labelPosition.x,-500,500);number(e.labelPosition.y,-500,500);
@@ -51,11 +58,47 @@ export function updateReasoningLabel(label,entry,duration){
 export function reasoningLabel(content,duration){return content+(duration&&duration!=='unknown'&&Number.isFinite(Number(duration))?' · '+duration+' s':'');}
 // Both surfaces use a block containing frame: auto width means fill the available
 // header block, not intrinsic flex-item width inherited from native ST classes.
-export function reasoningShellRules(root){return `${root} .mes_reasoning_summary{display:flex!important;cursor:pointer;box-sizing:border-box!important;min-width:0!important;max-width:100%!important;margin:0!important;padding:0!important;gap:8px;flex-wrap:nowrap!important}
-${root} .mes_reasoning_actions .mes_button{color:inherit!important;filter:none!important;text-shadow:none!important;}
-${root} .mes_reasoning_actions .mes_button:not(:disabled):not([aria-disabled=true]):not(.disabled){opacity:1!important;}
+export function reasoningShellRules(root,c){const styled=c&&(c.reasoningStyle.actions||reasoningActionAppearance(c));return `${root} .mes_reasoning_summary{display:flex!important;cursor:pointer;box-sizing:border-box!important;min-width:0!important;max-width:100%!important;margin:0!important;padding:0!important;gap:8px;flex-wrap:nowrap!important}
+${root} .mes_reasoning_actions .mes_button{color:inherit!important;${styled?'':'filter:none!important;'}text-shadow:none!important;}
+${root} .mes_reasoning_actions .mes_button${styled?':not([disabled])':''}:not(:disabled):not([aria-disabled=true]):not(.disabled){opacity:1!important;}
 ${root} .mes_reasoning_header_block{display:block!important;flex:1;min-width:0}
 ${root} .mes_reasoning_header_title[data-otl-live-reasoning]{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip-path:inset(50%)!important;white-space:nowrap!important}`;}
+
+export function reasoningHeaderOverlayCss(card,c,exported=false){
+ const {headerOverlay,background}=c.reasoningStyle.entry;
+ if(!headerOverlay||!c.headerCanvas||background.mode!=='image'||!background.source)return '';
+ const details=card+' > .mes_block > .mes_reasoning_details';
+ // SillyTavern 1.19 marks backing content explicitly; 1.18 uses the populated native body.
+ const hasContent=':is([data-has-content="true"],:not([data-has-content]):has(> .mes_reasoning:not(:empty)))';
+ const editing=':has(.reasoning_edit_textarea)';
+ const active=card+'.reasoning > .mes_block > .mes_reasoning_details'+hasContent+':not('+editing+')';
+ const summary=active+' > .mes_reasoning_summary';
+ const entry=summary+' > .mes_reasoning_header_block > .mes_reasoning_header';
+ const images=header=>header+'::before,'+header+' > .otl-reasoning-bg';
+ const editField=details+' .reasoning_edit_textarea';
+ const pad=c.cardPadding;
+ const {center,rise,size}=headerOverlay;
+ const designPixel=`((100cqw + ${exported?0:pad*2}px) / ${c.headerCanvas.width})`;
+ const centerOffset=Number((pad*(2*center/100-1)).toFixed(3));
+ const toolbarSurface=c.reasoningStyle.body.container;
+ const bodyInk=c.reasoningStyle.body.color==='auto'?c.text:c.reasoningStyle.body.color;
+ // The summary keeps the native tools in flow; only the clickable header is overlayed.
+ return `${details}:not(${hasContent}):not(${editing}){display:none!important}
+${images(details+' .mes_reasoning_header')}{visibility:hidden!important}
+${details}${editing} .mes_reasoning_header{display:none!important}
+${details}{margin:0 ${exported?pad:0}px!important}
+${editField}{box-sizing:border-box!important;width:100%!important;margin:6px 0!important;padding:${toolbarSurface.paddingY}px ${toolbarSurface.paddingX}px!important;background:${toolbarSurface.color}!important;border:1px solid ${toolbarSurface.borderColor}!important;border-radius:${toolbarSurface.radius}px!important;color:${bodyInk}!important;caret-color:${bodyInk}!important}
+${editField}:focus-visible{outline:2px solid color-mix(in srgb,${c.accent} 65%,${toolbarSurface.color})!important;outline-offset:2px!important}
+@container (min-width:${500-(exported?0:pad*2)}px){
+${summary}{position:relative!important;overflow:visible!important}
+${active}:not([open]) > .mes_reasoning_summary{height:0!important;min-height:0!important}
+${entry}{position:absolute!important;left:calc(${center}% + (${centerOffset}px))!important;top:calc(-1 * (${rise} * ${designPixel} + ${headerTextStackGap(c)}px))!important;transform:translate(-50%,-50%)!important;width:calc(${size} * ${designPixel})!important;height:calc(${size} * ${designPixel})!important;min-height:0!important;padding:0!important;overflow:visible!important;z-index:24!important}
+${images(entry)}{visibility:visible!important}
+${entry} :is(.mes_reasoning_header_title,.otl-live-reasoning){position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip-path:inset(50%)!important;white-space:nowrap!important}
+${entry} .mes_reasoning_arrow{display:none!important}
+${summary}:focus-visible > .mes_reasoning_header_block > .mes_reasoning_header{outline:2px solid currentColor!important;outline-offset:2px}
+}`;
+}
 export function reasoningRules(entry,body,bg,c,families={},interfaceFamily='sans-serif',editor=null){
  const s=c.reasoningStyle,e=s.entry,b=s.body,g=e.geometry,a=e.background,t=b.container;
  const family=(part,key)=>{const value=part.fontSource==='body'?(families.body?`${JSON.stringify(families.body)},${c.font}`:c.font):part.fontSource==='interface'?interfaceFamily:part.font;return part.fontSource==='custom'&&families['reasoning:'+key]?'"'+families['reasoning:'+key]+'",'+value:value;};

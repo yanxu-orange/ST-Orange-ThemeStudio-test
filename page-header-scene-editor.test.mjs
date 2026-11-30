@@ -13,8 +13,56 @@ test('ten page header scenes retain independent mixed layers and saved settings'
  for(const page of pages){change('#workspace-page',page);change('#region-select','page-header');click('[data-kind="scene-texts"]');click('#add-header-text');set('文字内容',page+' headline');set('文字字号 数值',9);set('文字对齐','right');assert.ok(sh.querySelector('[data-font-status]').dataset.fontStatus.startsWith('page-header-'+page+'-'));assert.equal(sh.querySelector('[aria-label="应用于"]'),null);assert.equal(sh.querySelector('[aria-label="定位区域"]'),null);click('[data-kind="scene-images"]');click('#add-header-image');click('[data-material-category="shapes"]');click('[data-add-shape="rectangle"]');set('素材宽度 数值',130);set('高度单位','percent');set('形状高度 数值',40);set('从哪侧定位','right');assert.ok(sh.querySelector('[aria-label="距右边距离 数值"]'));set('垂直定位基准','bottom');assert.ok(sh.querySelector('[aria-label="距底部距离 数值"]'));set('不透明度 数值',.8);}
  const configured=await save();for(const page of pages){const scene=configured.pageHeaders[page].scene;assert.equal(scene.images.length,1);assert.equal(scene.texts.length,1);assert.equal(scene.texts[0].content,page+' headline');assert.equal(scene.texts[0].size,9);assert.equal(scene.texts[0].align,'right');assert.equal(scene.images[0].width,130);assert.equal(scene.images[0].heightUnit,'percent');assert.equal(scene.images[0].height,40);assert.deepEqual(scene.order,['text:'+scene.texts[0].id,'image:'+scene.images[0].id]);for(const item of [...scene.images,...scene.texts])for(const key of ['scope','anchor','z','position'])assert.equal(Object.hasOwn(item,key),false);}
  for(const page of pages){const text=configured.pageHeaders[page].scene.texts[0];assert.equal(text.color,configured.commonStyle.text.color);assert.equal(text.font,'sans-serif');assert.equal(text.x,3);assert.equal(text.y,8);}
+ const sameIds=structuredClone(configured), importField=sh.querySelector('#import-file');
+ for(const page of ['settings','worldbook']){
+  const scene=sameIds.pageHeaders[page].scene;
+  Object.assign(scene.images[0],{id:'title',name:page+' 图片'});
+  Object.assign(scene.texts[0],{id:'title',name:page+' 文字'});
+  scene.order=['text:title','image:title'];
+ }
+ Object.defineProperty(importField,'files',{value:[{text:async()=>JSON.stringify(sameIds)}]});
+ importField.dispatchEvent(new window.Event('change'));await settleNativeCanvas();
+ change('#workspace-page','settings');change('#region-select','page-header');click('[data-kind="base"]');object('title');
+ set('页面标题','静态标题字段');
+ assert.equal(sh.querySelector('.object-list button[data-object="title"]').textContent,'标题');
+ click('[data-kind="scene-texts"]');
+ const textSelect=sh.querySelector('[aria-label="选择文字"]'), titleInput=sh.querySelector('[aria-label="图层名称"]');
+ set('图层名称','设置页新文字');
+ set('显示图层','false');
+ assert.equal(sh.querySelector('[aria-label="图层名称"]'),titleInput);
+ assert.equal(sh.querySelector('[aria-label="选择文字"]'),textSelect);
+ assert.equal(textSelect.querySelector('option[value="title"]').textContent,'设置页新文字 · 已隐藏');
+ assert.equal(sh.querySelector('.object-list button[data-object="title"]').textContent,'设置页新文字 · 已隐藏');
+ assert.equal(sh.querySelector('.selected-title').textContent,'设置 / 页面头部');
+ assert.match(sh.querySelector('.location-current').textContent,/设置页新文字 · 已隐藏/);
+ click('[data-kind="scene-images"]');
+ assert.equal(sh.querySelector('[aria-label="选择图片或形状"] option[value="title"]').textContent,'settings 图片');
+ change('#workspace-page','worldbook');change('#region-select','page-header');click('[data-kind="scene-texts"]');
+ assert.equal(sh.querySelector('[aria-label="选择文字"] option[value="title"]').textContent,'worldbook 文字');
  const browsing=await save();change('#workspace-page','settings');change('#region-select','page-header');for(const kind of ['base','scene-texts','scene-images'])click('[data-kind="'+kind+'"]');assert.deepEqual(await save(),browsing);click('#add-header-image');const stale=sh.querySelector('button[data-builtin-asset]');click('#material-back');stale.click();assert.deepEqual(await save(),browsing);
- const replace=[...sh.querySelectorAll('.fields button')].find(b=>b.textContent==='更换素材');replace.click();click('button[data-builtin-asset]');const replaced=await save();assert.equal(replaced.pageHeaders.settings.scene.images[0].kind,'asset');assert.equal(Object.hasOwn(replaced.pageHeaders.settings.scene.images[0],'shape'),false);assert.equal(replaced.pageHeaders.settings.scene.images[0].width,130);
+ click('[data-kind="scene-texts"]');
+ assert.equal(sh.querySelector('[aria-label="选择文字"]').value,browsing.pageHeaders.settings.scene.texts[0].id);
+ assert.ok(sh.querySelector('.selection-actions #add-header-text'));
+ click('[data-kind="scene-images"]');
+ const imageId=browsing.pageHeaders.settings.scene.images[0].id;
+ assert.equal(sh.querySelector('[aria-label="选择图片或形状"]').value,imageId);
+ assert.ok(sh.querySelector('.selection-actions #add-header-image'));
+ click('#add-header-image');
+ assert.equal(sh.querySelector('.material-destination').textContent,'添加图片或形状到 设置头部');
+ click('#material-back');
+ set('图层名称','<b>选中图层</b>');
+ click('[data-header-layer-action="replace"]');
+ assert.equal(sh.querySelector('.material-destination').textContent,'更换图层「<b>选中图层</b>」');
+ assert.equal(sh.querySelector('.material-destination b'),null);
+ click('button[data-builtin-asset]');
+ const replaced=await save();
+ assert.equal(replaced.pageHeaders.settings.scene.images.length,1);
+ assert.equal(replaced.pageHeaders.settings.scene.images[0].id,imageId);
+ assert.equal(replaced.pageHeaders.settings.scene.images[0].kind,'asset');
+ assert.equal(Object.hasOwn(replaced.pageHeaders.settings.scene.images[0],'shape'),false);
+ assert.equal(replaced.pageHeaders.settings.scene.images[0].width,130);
+ assert.equal(sh.querySelector('[data-header-layer-action="copy"]').textContent,'复制');
+ assert.equal(sh.querySelector('[data-header-layer-action="remove"]').textContent,'删除');
  change('#workspace-page','formatting');change('#region-select','page-header');click('[data-kind="scene-images"]');click('#mode-layers');click('[data-page-header-layer-key^="text:"] .layer-select');const top=[...sh.querySelectorAll('.region-layer-row button')].find(b=>b.textContent==='置顶');top.click();const ordered=await save();assert.match(ordered.pageHeaders.formatting.scene.order.at(-1),/^text:/);click('#mode-edit');set('文字内容','draft');click('#restore');assert.equal(sh.querySelector('[aria-label="文字内容"]').value,'formatting headline');click('[data-header-layer-action="copy"]');assert.equal((await save()).pageHeaders.formatting.scene.texts.length,2);click('[data-header-layer-action="remove"]');assert.equal((await save()).pageHeaders.formatting.scene.texts.length,1);
  change('#workspace-page','home');change('#region-select','page-header');click('[data-kind="base"]');click('[data-object="image"]');click('[data-kind="native-home"]');set('首页内容放置','native');assert.equal(sh.querySelector('[aria-label="设计此原生对象"]'),null);set('版本字号 数值',9);set('横向位置 数值',24);const native=await save();assert.equal(native.pageHeaders.home.enabled,true);assert.equal(native.pageHeaders.home.native.version.size,9);assert.equal(native.pageHeaders.home.native.version.x,24);assert.equal(native.pageHeaders.home.placement,'native');
  click('[data-kind="scene-images"]');click('[data-header-layer-action="remove"]');click('[data-kind="scene-texts"]');click('[data-header-layer-action="remove"]');click('[data-kind="base"]');object('image');click('[data-page-header-artwork="home"]');click('button[data-builtin-asset]');const withImage=await save();assert.ok(withImage.pageHeaders.home.asset);assert.deepEqual(withImage.pageHeaders.home.scene,{images:[],texts:[],order:[]});assert.equal(withImage.pageHeaders.home.title,'');click('[data-remove-page-header="home"]');const nativeOnly=await save();assert.equal(nativeOnly.pageHeaders.home.asset,'');assert.equal(nativeOnly.pageHeaders.home.image,'');assert.equal(nativeOnly.pageHeaders.home.enabled,true);assert.equal(nativeOnly.pageHeaders.home.placement,'native');assert.deepEqual(nativeOnly.pageHeaders.home.native,withImage.pageHeaders.home.native);click('#restore');assert.equal((await save()).pageHeaders.home.enabled,true);

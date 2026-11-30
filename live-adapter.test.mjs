@@ -439,6 +439,15 @@ test('geometry-observed hosts ignore unrelated global mutations but retain nativ
   document.body.classList.add(mode);await settle();assert.equal(renders.at(-1),2);for(const msg of chat.children)assert.equal(msg.dataset.otlLiveAvatarHidden,'true');
   document.body.classList.remove(mode);await settle();assert.equal(renders.at(-1),2);for(const msg of chat.children)assert.equal(msg.dataset.otlLiveAvatarHidden,'false');
  }
+ let sceneReads=0;
+ for(const msg of chat.children)Object.defineProperty(msg,'clientWidth',{get(){sceneReads++;return 680;}});
+ for(const mode of ['swipeAllMessages','hideAllSwipeButtons']){
+  renders.length=0;
+  document.body.classList.add(mode);await settle();
+  document.body.classList.remove(mode);await settle();
+  assert.deepEqual(renders,[2,2]);
+ }
+ assert.equal(sceneReads,0,'swipe host modes do not remeasure the portrait scene');
  renders.length=0;chat.firstElementChild.querySelector('.mes_buttons').style.display='none';await settle();assert.deepEqual(renders,[1],'native control styling remains targeted');adapter.stop();
 });
 

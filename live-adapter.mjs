@@ -3,7 +3,8 @@ import {createAvatarFxRuntime} from './avatar-fx-runtime.mjs';
 import {createAvatarReflectionRuntime,reflectionGeometry} from './avatar-reflection.mjs';
 import {validateAvatarEffects,avatarEffectRules,hasAvatarEffects,effectSettings} from './avatar-effects.mjs';
 import {canvasEnabled,projectHeaderConfig,headerCanvasScale,headerCanvasRules,validateHeaderCanvas} from './header-canvas.mjs';
-import {headerTextStack,validateHeaderTextStack,STACK_BOX,STACK_MEMBER,stackCaptionClip,stackBoxGeometry} from './header-text-stack.mjs';
+import {headerTextStack,headerTextStackGap,validateHeaderTextStack,stackBoxStyle,stackMemberStyle,stackCaptionClip,stackBoxGeometry} from './header-text-stack.mjs';
+import {assetUrl} from './catalog.mjs';
 import {normalizeGlassConfig} from './glass-model.mjs';
 import {glassRule} from './glass-style.mjs';
 import {glassPageRules} from './glass-targets.mjs';
@@ -33,7 +34,8 @@ import {createChromeAdapter} from './chrome-adapter.mjs';
 import {normalizeTextScene,prepareScene,placeSceneLayout,sceneWidth,sceneTextRules,sceneFrameRules} from './text-scene.mjs';
 import {normalizeNativeConfig,nativeRules,nativeLayout,latestAI,nativeControlNodes,clearNativeIconFailures} from './native.mjs';
 import {normalizeFooterConfig,footerTextEntries,footerRules,renderFooter,footerLayout} from './footer.mjs';
-import {normalizeReasoningConfig,reasoningFontEntries,reasoningRules,reasoningShellRules,updateReasoningLabel,interfaceFont,watchInterfaceFont} from './reasoning.mjs';
+import {normalizeReasoningConfig,reasoningFontEntries,reasoningRules,reasoningShellRules,reasoningHeaderOverlayCss,updateReasoningLabel,interfaceFont,watchInterfaceFont} from './reasoning.mjs';
+import {reasoningActionsCss} from './reasoning-actions.mjs';
 import {bodyCardSettings,bodyCardRules,chatFrameRules,sharedChatWidthRules,cardPadding,cardShadowValue} from './body-card.mjs';
 import {normalizeCaptionConfig,captionKey,textEntries,textTokens,textFallbacks} from './captions.mjs';
 import {clone} from './layers.mjs';
@@ -53,11 +55,12 @@ function liveStackRules(c){
   const rule=(selector,props)=>selector+'{'+Object.entries(props).map(([key,value])=>key+':'+value+'!important').join(';')+'}';
   return [false,true].map(user=>{
     const stack=headerTextStack(c,user),header=q+`[is_user="${user}"] > .mes_block > .ch_name`,group=header+' [data-otl-live-meta]';
-    const member=(selector,order,style={})=>rule(group+' '+selector,{...STACK_MEMBER,order,...style});
+    const member=(selector,order,style={})=>rule(group+' '+selector,{...stackMemberStyle(stack,order,id=>`url("${assetUrl(id)}")`),order,...style});
     return [
-      rule(header,{height:'auto','max-height':'none','padding-top':'var(--yj-stack-y)'}),
+      rule(header,{height:'auto','max-height':'none','padding-top':'var(--yj-stack-y)',...(stack.mobile?{'margin-bottom':headerTextStackGap(c)+'px'}:{})}),
       rule(header+' > .flex1:has(> [data-otl-live-meta])',{display:'contents',position:'static'}),
-      rule(group,STACK_BOX),
+      rule(group,{...stackBoxStyle(stack,id=>`url("${assetUrl(id)}")`),
+        ...(stack.mobileDetail&&stack.presentation?.timeTextInset!==undefined?{'--yj-stack-card-padding':2*cardPadding(c)+'px'}:{})}),
       rule(group+' > .mes_ghost',{position:'absolute',right:'calc(var(--yj-stack-width) - var(--yj-stack-card-width) + var(--yj-stack-x) + 4px)',top:'calc(4px - var(--yj-stack-y))'}),
       rule(group+' > .timestamp-icon',{display:'none'}),
       stack.name&&member('> .name_text:is(.name_text,[data-otl-metadata])',1),
@@ -97,10 +100,10 @@ ${q} > .mes_block > .mes_text{position:relative!important;width:100%!important;m
 ${q} > .mes_block > .mes_text p{margin:0 0 12px!important;line-height:inherit!important;color:inherit!important}
 ${q} > .mes_block > .mes_text :is(img,video){max-width:100%;height:auto}
 ${q} > .mes_block > .mes_text pre{max-width:100%;overflow:auto}
-${reasoningShellRules(q)}
+${reasoningShellRules(q,config)}
 ${q} .mes_reasoning_actions{flex-shrink:0}
 ${q} .mes_reasoning_header_title[data-otl-live-reasoning]{font-size:0!important}
-${reasoningRules(`${q} .mes_reasoning_header`,`${q} .mes_reasoning`,`${q} .otl-reasoning-bg`,config,families,interfaceFamily,`${q} .reasoning_edit_textarea`)}
+${reasoningRules(`${q} .mes_reasoning_header`,`${q} .mes_reasoning`,`${q} .otl-reasoning-bg`,config,families,interfaceFamily,`${q} .reasoning_edit_textarea`)}${reasoningHeaderOverlayCss(q,config)}${reasoningActionsCss(q,config)}
 ${q} .otl-live-art{display:contents}
 ${q} .otl-live-art img{position:absolute!important;max-width:none!important;min-width:0!important;min-height:0!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;outline:0!important;box-shadow:none!important;background:transparent!important;filter:none!important;object-fit:contain;pointer-events:none!important;transform-origin:center}
 ${q} > .mes_block > .mes_text textarea{max-width:100%;box-sizing:border-box}
@@ -240,13 +243,19 @@ export function createLiveAdapter({document,resolveArtwork,requestFrame,cancelFr
   let pendingConfig=null,snapshot=null,style=null,observer=null,resizer=null,frame=null,theme=null,themeDisabled=false,rootOriginal=null,session=0,fontHandler=null,fontSession=null,stopInterfaceWatch=null,currentInterface='sans-serif';
   const states=new Map();
   const observedSizes=new Map(),dirtyMessages=new Set(),nativeDirtyMessages=new Set();
-  let chat=null,messages=[],latest=null,fullPending=false,structurePending=false,hostModes='';
+  let chat=null,messages=[],latest=null,fullPending=false,structurePending=false,hostModes='',hostSwipeModes='';
   const readHostModes=()=>['documentstyle','hideChatAvatars'].map(name=>document.body.classList.contains(name)).join(',');
+  const readHostSwipeModes=()=>['swipeAllMessages','hideAllSwipeButtons'].map(name=>document.body.classList.contains(name)).join(',');
   function hostLayoutChanged(){
     const next=readHostModes(),changed=next!==hostModes;hostModes=next;
+    const nextSwipe=readHostSwipeModes(),swipeChanged=nextSwipe!==hostSwipeModes;hostSwipeModes=nextSwipe;
     // Geometry observers and the interface-font watcher handle other host CSS.
     // Older hosts without ResizeObserver retain conservative invalidation.
     if(changed||!resizer)schedule();
+    else if(swipeChanged){
+      for(const msg of messages)if(states.has(msg))nativeDirtyMessages.add(msg);
+      if(nativeDirtyMessages.size)requestFlush();
+    }
   }
   function unobserveMessage(msg){
     for(const node of states.get(msg)?.observed||[]){resizer?.unobserve(node);observedSizes.delete(node);}
@@ -500,7 +509,7 @@ export function createLiveAdapter({document,resolveArtwork,requestFrame,cancelFr
   }
   function start(config){
     if(!document.querySelector('#chat'))throw Error('酒馆聊天区域尚未就绪');
-    const next=normalizeLiveConfig(config);stop();snapshot=next;hostModes=readHostModes();
+    const next=normalizeLiveConfig(config);stop();snapshot=next;hostModes=readHostModes();hostSwipeModes=readHostSwipeModes();
     rootOriginal=document.documentElement.getAttribute('data-orange-live');theme=document.querySelector('#custom-style');themeDisabled=theme?.disabled||false;
     try{
       pageDropdowns.start();glassRuntime.update(snapshot);wallpaper.update(snapshot);

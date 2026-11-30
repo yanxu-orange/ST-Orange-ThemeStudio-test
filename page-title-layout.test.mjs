@@ -1,5 +1,8 @@
 import {test} from 'node:test';import assert from 'node:assert/strict';import {parseHTML} from 'linkedom';
 import {createPageHeaderAdapter,normalizePageHeaders} from './page-headers.mjs';
+import {newPageHeaderText,pageHeaderTextKey} from './page-header-scene.mjs';
+import {newPageTitleSubtitle} from './page-title-subtitle.mjs';
+import {compactNativeTitleCss} from './page-title-flow.mjs';
 const art='https://example.com/header.png',standard={enabled:true,layout:'standard'};
 const hosts=`<div id="left-nav-panel"><div class="scrollableInner"><div id="kobold_api-presets"><div class="standoutHeader"><strong><span data-i18n="kobldpresets">Preset</span></strong><div class="flex-container"><button id="preset-save">Save</button></div></div><div id="slider">Slider hint</div></div></div></div>
 <div id="rm_api_block"><h3 id="title_api">API</h3><div class="wide100p"><div class="flex-container"><h3><span data-i18n="Connection Profile">Connection Profile</span><a id="api-help">?</a><i id="profile-spinner"></i></h3></div><select id="connection_profiles"></select><button id="api-connect">Connect</button></div></div>
@@ -11,6 +14,65 @@ const hosts=`<div id="left-nav-panel"><div class="scrollableInner"><div id="kobo
 <div id="user-settings-block"><div class="flex-container flexFlowColumn"><div name="userSettingsRowOne"><div class="flex-container"><div><h3><span data-i18n="User Settings">User Settings</span><a id="settings-help">?</a></h3></div></div><div id="UI-language-block"><span>Language</span><select id="ui_language_select"></select></div><small id="version_display">1.18.0</small></div><div name="UserSettingsRowTwo"><div id="account_controls"><button id="account_button" style="display:none">Account</button></div><textarea id="settingsSearch"></textarea></div></div><div id="user-settings-block-content"></div></div>
 <div id="right-nav-panel"><div id="CharListButtonAndHotSwaps">Fast characters</div><div id="rm_PinAndTabs"><div id="rm_button_selected_ch"><h2>Character name</h2></div></div><div class="scrollableInner"></div></div>`;
 function fixture(){const {document}=parseHTML(`<html><head></head><body>${hosts}</body></html>`);return {document,adapter:createPageHeaderAdapter({document,MutationObserver:class{observe(){}disconnect(){}}})};}
+
+test('preset auxiliary grid matches the open drawer even with nodes between its controls',()=>{
+ const {document}=parseHTML('<html><body><div id="left-nav-panel" class="openDrawer">'+
+  '<div id="lm_button_panel_pin_div"></div><div id="clickSlidersTips" hidden></div><span></span>'+
+  '<a class="topRightInset"><span name="samplerHelpButton"></span></a><div class="scrollableInner"></div>'+
+  '</div></body></html>');
+ const panel=document.querySelector('#left-nav-panel');
+ const css=compactNativeTitleCss('#left-nav-panel','presets');
+ const grid=css.split('\n').find(line=>line.includes('{display:grid!important;grid-template-columns:'));
+ const selector=grid.slice(0,grid.indexOf('{'));
+ assert.equal(document.querySelector(selector),panel);
+ assert.equal(panel.querySelector('#clickSlidersTips').hidden,true);
+ panel.className='closedDrawer';
+ assert.equal(document.querySelector(selector),null);
+});
+
+test('compact title flow opts in per panel and keeps the original lock and actions',()=>{
+ const {document,adapter}=fixture(),world=document.querySelector('#WorldInfo'),extensions=document.querySelector('#rm_extensions_block');
+ const lock=document.querySelector('#WI_panel_pin_div'),manage=document.querySelector('#extensions_details');
+ let clicked=0;
+ manage.addEventListener('click',()=>clicked++);
+ adapter.update({pageHeaders:{worldbook:{...standard,titleFlow:'compact'},extensions:{...standard,titleFlow:'compact'},presets:standard}});
+ assert.equal(world.getAttribute('data-otl-title-flow'),'worldbook');
+ assert.equal(extensions.getAttribute('data-otl-title-flow'),'extensions');
+ assert.equal(document.querySelector('#left-nav-panel').getAttribute('data-otl-title-flow'),null);
+ assert.equal(document.querySelector('#WI_panel_pin_div'),lock);
+ assert.equal(document.querySelector('#extensions_details'),manage);
+ manage.click();
+ assert.equal(clicked,1);
+ const css=document.querySelector('[data-otl-title-style]').textContent;
+ for(const page of ['worldbook','extensions'])assert.ok(css.includes(compactNativeTitleCss(`[data-otl-title-flow="${page}"]`,page)));
+ adapter.update({pageHeaders:{worldbook:{...standard,titleFlow:'compact',title:'场景报头'},extensions:standard}});
+ assert.equal(world.getAttribute('data-otl-title-flow'),null);
+ assert.equal(extensions.getAttribute('data-otl-title-flow'),null);
+ adapter.stop();
+ assert.throws(()=>normalizePageHeaders({pageHeaders:{settings:{titleFlow:'compact'}}}),/原生页头布局/);
+});
+
+test('native title additions yield to an authored scene title and return when it is hidden',()=>{
+ const {document,adapter}=fixture(),label=document.querySelector('#WorldInfo h3 > span'),help=document.querySelector('#world-help');
+ const header={...standard,titleSubtitle:newPageTitleSubtitle('worldbook'),titleDecoration:{shape:'dot',color:'#123456',size:8,x:0,y:0}};
+ header.titleSubtitle.texts.title='背景设定与条目';
+ const show=()=>adapter.update({pageHeaders:{worldbook:header}});
+ show();
+ assert.equal(label.getAttribute('data-otl-title-text'),'show');
+ assert.equal(label.getAttribute('data-otl-title-subtitle'),'背景设定与条目');
+ const title=newPageHeaderText({id:'heading',content:'场景标题',x:5,y:5,width:90});
+ header.scene={images:[],texts:[title],order:[pageHeaderTextKey(title.id)]};
+ show();
+ assert.equal(label.getAttribute('data-otl-title-text'),'hide');
+ assert.equal(label.getAttribute('data-otl-title-subtitle'),null);
+ assert.equal(label.getAttribute('data-otl-title-decoration'),null);
+ assert.equal(help.closest('[data-otl-title-text="hide"]'),null);
+ title.visible=false;
+ show();
+ assert.equal(label.getAttribute('data-otl-title-subtitle'),'背景设定与条目');
+ adapter.stop();
+ assert.equal(label.getAttribute('data-otl-title-subtitle'),null);
+});
 test('page title fields validate and native mode keeps host title markup unchanged',()=>{for(const bad of [{layout:'bad'},{title:3},{titleSize:7},{titleColor:'red'},{titleAlign:'justify'},{titleWeight:99}])assert.throws(()=>normalizePageHeaders({pageHeaders:{worldbook:bad}}));const {document,adapter}=fixture(),title=document.querySelector('#WorldInfo h3'),before=title.outerHTML;adapter.update({pageHeaders:{worldbook:{enabled:true,title:'Custom'}}});assert.equal(title.outerHTML,before);assert.equal(document.querySelector('[data-otl-header-title]').textContent,'Custom');adapter.stop();});
 test('standard headers replace only native title text and preserve controls, hints and selected character name',()=>{const {document,adapter}=fixture(),before=document.body.innerHTML,pages=['presets','connection','worldbook','formatting','personas','backgrounds','extensions','characters'];adapter.update({pageHeaders:Object.fromEntries(pages.map(page=>[page,{...standard,title:'Heading'}]))});for(const id of ['preset-save','slider','api-help','api-connect','profile-spinner','WI_panel_pin_div','world-help','format-help','format-import','persona-help','personas_backup','personas_restore','background_fitting','extensions_notify_updates','extensions_details','rm_button_selected_ch']){const n=document.getElementById(id);assert.ok(n,id);assert.equal(n.closest('[data-otl-title-text="hide"]'),null,id);}assert.equal(document.querySelector('#WorldInfo h3>span').getAttribute('data-otl-title-text'),'hide');assert.equal(document.querySelector('#rm_api_block #title_api').getAttribute('data-otl-title-text'),'hide');assert.equal(document.querySelector('#rm_PinAndTabs').nextElementSibling.getAttribute('data-otl-page-header'),'characters');adapter.stop();assert.equal(document.body.innerHTML,before);});
 test('without header standard layout keeps native titles and settings stays native until actual content exists',()=>{const {document,adapter}=fixture();adapter.update({pageHeaders:{worldbook:standard,settings:standard}});assert.equal(document.querySelector('#WorldInfo h3>span').getAttribute('data-otl-title-text'),'show');assert.equal(document.querySelector('[data-otl-settings-layout]'),null);adapter.update({pageHeaders:{settings:{...standard,title:'Settings'}}});assert.ok(document.querySelector('[data-otl-settings-layout]'));assert.ok(document.querySelector('#settings-help').closest('[data-otl-settings-title]'));assert.equal(document.querySelector('#account_button').getAttribute('style'),'display:none');assert.equal(document.querySelector('[name="userSettingsRowOne"]').hasAttribute('data-otl-settings-title'),false);adapter.update({});assert.equal(document.querySelector('[data-otl-settings-layout]'),null);adapter.stop();});

@@ -1,6 +1,8 @@
 import {canvasEnabled,headerCanvasScale} from './header-canvas.mjs';
 import {assetUrl} from './catalog.mjs';
 import {editImageSize,coverImage,imageDimensions,requireImageRegion,editImagePixels} from './image-sizing.mjs';
+
+const SIZE_UNITS=[['px','像素'],['percent','区域百分比']];
 export function imageRegionForLayer(document,layer,{shadow,scope='ai',config}={}){
  const role=layer.scope==='both'?scope:layer.scope;
  const candidates=[...document.querySelectorAll('[data-layer-id]'),...(shadow?.querySelectorAll('[data-layer-id]')||[])];
@@ -14,9 +16,9 @@ export function imageRegionForLayer(document,layer,{shadow,scope='ai',config}={}
  const pixels=canvasEnabled(config||{})&&['header','avatar'].includes(layer.anchor),scale=pixels?headerCanvasScale(config,node.closest('.mes').clientWidth):1;
  return requireImageRegion({width:parent.clientWidth/scale,height:parent.clientHeight/scale,limit:pixels?4000:500,ratio:node.naturalWidth/node.naturalHeight,reference:layer.anchor==='input'?'输入区':node.closest('.mes')?.getAttribute('is_user')==='true'?'用户消息':'AI消息'});
 }
-export function renderImageSizing({container,layer,document,make,remember,apply,renderFields,notify,shadow,scope,config,isCurrent=()=>true}){
+export function renderImageSizing({container,layer,document,make,remember,apply,renderFields,notify,shadow,scope,config,composition=false,isCurrent=()=>true}){
  const pixels=canvasEnabled(config||{})&&['header','avatar'].includes(layer.anchor),limit=pixels?4000:500;
- const heading=make('h4','property-heading','尺寸与外观');container.append(heading);
+ const heading=make(composition?'h3':'h4','property-heading',composition?'尺寸':'尺寸与外观');container.append(heading);
  const hint=make('p','hint','百分比相对于图片所在区域。');try{const r=imageRegionForLayer(document,layer,{shadow,scope,config});if(layer.scope==='both'&&layer.anchor!=='input')hint.textContent+='以当前'+r.reference+'为换算参照。';}catch{}if(!pixels)container.append(hint);
  let pending=0;
  const current=()=>isCurrent()&&heading.isConnected;
@@ -36,16 +38,38 @@ export function renderImageSizing({container,layer,document,make,remember,apply,
    if(pixels&&(next.widthUnit==='percent'||next.imageSizing?.heightUnit==='percent')){const region=imageRegionForLayer(document,layer,{shadow,scope,config});if(next.widthUnit==='percent'){next.width=next.width*region.width/100;next.widthUnit='px';}if(next.imageSizing?.heightUnit==='percent'){next.imageSizing.height=next.imageSizing.height*region.height/100;next.imageSizing.heightUnit='px';}}remember();Object.assign(layer,next);apply();if(redraw)renderFields();
   }catch(error){if(current())notify(error.message);}
  };
- function select(label,value,options,key){const row=make('label','field'),title=make('span','field-title',label),input=make('select');input.setAttribute('aria-label',label);for(const [v,t]of options){const o=make('option','',t);o.value=v;input.append(o);}input.value=String(value);input.addEventListener('change',()=>change(key,key==='lockRatio'?input.value==='true':input.value));row.append(title,input);container.append(row);}
- function number(label,value,key,max=limit){const row=make('label','field'),title=make('span','field-title',label),input=make('input');input.type='number';input.min=key.startsWith('focal')?'0':'1';input.max=String(max);input.step='0.01';input.value=String(value);input.setAttribute('aria-label',label);input.addEventListener('input',()=>{if(input.value!=='')change(key,Number(input.value),false);});input.addEventListener('change',()=>{if(input.value!=='')change(key,Number(input.value));});if(pixels&&['width','height'].includes(key)){const value=make('div','image-size-value'),unit=make('span','unit','px');value.style.display='flex';value.style.alignItems='center';value.style.gap='8px';input.style.flex='1';unit.style.fontSize='12px';unit.style.color='var(--muted)';value.append(input,unit);row.append(title,value);}else row.append(title,input);container.append(row);return input;}
+ function selectControl(label,value,options,key){
+  const input=make('select');input.setAttribute('aria-label',label);
+  for(const [optionValue,text] of options){const option=make('option','',text);option.value=optionValue;input.append(option);}
+  input.value=String(value);
+  input.addEventListener('change',()=>change(key,key==='lockRatio'?input.value==='true':input.value));
+  return input;
+ }
+ function number(label,value,key,{max=limit,unit}={}){
+  const row=make(unit?'div':'label','field'),title=make('span','field-title',label),input=make('input');
+  input.type='number';input.min=key.startsWith('focal')?'0':'1';input.max=String(max);input.step='0.01';
+  input.value=String(value);input.setAttribute('aria-label',label);
+  input.addEventListener('input',()=>{if(input.value!=='')change(key,Number(input.value),false);});
+  input.addEventListener('change',()=>{if(input.value!=='')change(key,Number(input.value));});
+  row.append(title);
+  if(unit){
+   const controls=make('div','image-size-value');controls.append(input,unit);row.append(controls);
+  }else row.append(input);
+  container.append(row);
+  return input;
+ }
+ const dimensionUnit=(label,value,key)=>pixels?make('span','unit','px'):selectControl(label,value,SIZE_UNITS,key);
  const s=layer.imageSizing;
- select('锁定图片比例',s?.lockRatio??true,[['true','锁定'],['false','自由变形']],'lockRatio');
- if(!pixels)select('宽度单位',layer.widthUnit,[['px','像素'],['percent','区域百分比']],'widthUnit');
+ const cover=make('button','','铺满区域');cover.type='button';cover.addEventListener('click',()=>change('cover'));
+ const ratioRow=composition?make('div','composition-image-sizing-actions'):container;
+ const ratioField=make('label','field');
+ ratioField.append(make('span','field-title','锁定图片比例'),selectControl('锁定图片比例',s?.lockRatio??true,[['true','锁定'],['false','自由变形']],'lockRatio'));
+ ratioRow.append(ratioField);
+ if(composition){ratioRow.append(cover);container.append(ratioRow);}
  let width=layer.width,height=s?.height??'';
  try{const region=imageRegionForLayer(document,layer,{shadow,scope,config}),d=imageDimensions(layer,region);width=d.width/(layer.widthUnit==='percent'?region.width/100:1);height=d.height/(s?.heightUnit==='percent'?region.height/100:1);}catch{}
- number('素材宽度',Math.round(width*100)/100,'width');
- if(!pixels)select('图片高度单位',s?.heightUnit??'px',[['px','像素'],['percent','区域百分比']],'heightUnit');
- const heightInput=number('图片高度',height===''?'':Math.round(height*100)/100,'height');
+ number('素材宽度',Math.round(width*100)/100,'width',{unit:dimensionUnit('宽度单位',layer.widthUnit,'widthUnit')});
+ const heightInput=number('图片高度',height===''?'':Math.round(height*100)/100,'height',{unit:dimensionUnit('图片高度单位',s?.heightUnit??'px','heightUnit')});
  if(height===''&&typeof Image!=='undefined'){
   const probe=new Image(),source=layer.image||assetUrl(layer.asset);
   const clear=()=>{probe.onload=null;probe.onerror=null;};
@@ -55,6 +79,6 @@ export function renderImageSizing({container,layer,document,make,remember,apply,
   };probe.onerror=clear;if(source)probe.src=source;else clear();
  }
 
- const cover=make('button','','铺满区域');cover.type='button';cover.addEventListener('click',()=>change('cover'));container.append(cover);
- if(s?.fit==='cover'){container.append(make('p','hint','等比铺满并裁去超出部分；调整宽高将切回手动尺寸。'));number('取景横向位置',s.focalX,'focalX',100);number('取景纵向位置',s.focalY,'focalY',100);}
+ if(!composition)container.append(cover);
+ if(s?.fit==='cover'){container.append(make('p','hint','等比铺满并裁去超出部分；调整宽高将切回手动尺寸。'));number('取景横向位置',s.focalX,'focalX',{max:100});number('取景纵向位置',s.focalY,'focalY',{max:100});}
 }

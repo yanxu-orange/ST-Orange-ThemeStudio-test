@@ -328,13 +328,14 @@ export function createPageHeaderEditor({
     }
     container.append(list);
   }
-  function renderPageSceneFields(container) {
-    const head = getConfig().pageHeaders[getUi().page],
+  function createPageSceneAddButton() {
+    const { page, kind, mobileView } = getUi();
+    if (mobileView === 'layers' || !['scene-images', 'scene-texts'].includes(kind))
+      return null;
+    const head = getConfig().pageHeaders[page],
       scene = head.scene,
-      image = getUi().kind === 'scene-images',
-      list = image ? scene.images : scene.texts,
-      type = image ? 'image' : 'text',
-      item = list.find((item) => item.id === getUi().object);
+      image = kind === 'scene-images',
+      list = image ? scene.images : scene.texts;
     const add = make('button', '', image ? '＋ 添加图片或形状' : '＋ 添加文字');
     add.type = 'button';
     add.id = image ? 'add-header-image' : 'add-header-text';
@@ -357,14 +358,21 @@ export function createPageHeaderEditor({
       apply();
       renderFields();
     });
-    container.append(add);
+    return add;
+  }
+  function renderPageSceneFields(container) {
+    const scene = getConfig().pageHeaders[getUi().page].scene,
+      image = getUi().kind === 'scene-images',
+      list = image ? scene.images : scene.texts,
+      type = image ? 'image' : 'text',
+      item = list.find((item) => item.id === getUi().object);
     if (!item) return;
     const commands = make('div', 'actions');
     for (const [action, label] of [
-      ['copy', '复制图层'],
-      ['remove', '删除图层'],
+      ['copy', '复制'],
+      ['remove', '删除'],
     ]) {
-      const b = make('button', '', label);
+      const b = make('button', 'object-secondary-action', label);
       b.type = 'button';
       b.dataset.headerLayerAction = action;
       b.disabled = action === 'copy' && list.length >= 20;
@@ -407,6 +415,7 @@ export function createPageHeaderEditor({
     if (image) {
       const replace = make('button', '', '更换素材');
       replace.type = 'button';
+      replace.dataset.headerLayerAction = 'replace';
       replace.addEventListener('click', () => {
         const page = getUi().page;
         openMaterialPicker('page-scene', 'images', page, (source) => {
@@ -427,7 +436,7 @@ export function createPageHeaderEditor({
           );
           Object.keys(item).forEach((k) => delete item[k]);
           Object.assign(item, next);
-        });
+        }, { replacingLayer: item.name || '未命名' });
       });
       container.append(replace);
       for (const f of [
@@ -983,5 +992,5 @@ export function createPageHeaderEditor({
       container.append(make('p', 'hint', '宽度跟随页面，高度按原图比例变化。'));
   }
 
-  return { renderPageHeaderFields };
+  return { createPageSceneAddButton, renderPageHeaderFields };
 }

@@ -1,7 +1,6 @@
 import { validateCaptionStyle } from './captions.mjs';
 
 export function createFontFieldsEditor({
-  pairedFields,
   make,
   getUi,
   remember,
@@ -11,9 +10,11 @@ export function createFontFieldsEditor({
   liveAdapter,
   shadow,
 }) {
+  const statusUpdates = new WeakMap();
+
   function renderFontLinkFields(container, key, item, labelName, beforeApply) {
-    const linkRow = pairedFields(container);
-    linkRow.classList.add('font-link-row');
+    const group = make('fieldset', 'font-link-group');
+    group.append(make('legend', 'property-heading', '外链字体'));
     const linkLabel = make('label', 'field', '字体文件链接'),
       link = make('input');
     link.type = 'url';
@@ -42,10 +43,28 @@ export function createFontFieldsEditor({
     }
     face.value = item.fontLink?.faceWeight || '400';
     faceLabel.append(face);
-    linkRow.append(linkLabel);
-    const advanced = make('details', 'font-link-advanced');
-    advanced.append(make('summary', '', '高级设置'), faceLabel);
-    container.append(advanced);
+    const status = make('p', 'hint');
+    status.dataset.fontStatus = key;
+    status.setAttribute('role', 'status');
+    const retry = make('button', '', '重试加载');
+    retry.type = 'button';
+    retry.dataset.fontRetry = '';
+    retry.addEventListener('click', () => liveAdapter.retryFonts());
+    const updateStatus = () => {
+      const url = link.value.trim();
+      const state = url && url === item.fontLink?.url ? liveAdapter.fontStatus(key) : 'idle';
+      const text = {
+        loading: '链接字体加载中，暂用预设',
+        loaded: '链接字体已加载',
+        error: '字体加载失败，暂用预设。字体链接须允许跨域。',
+      }[state] || '';
+      if (status.textContent !== text) status.textContent = text;
+      status.hidden = !text;
+      retry.hidden = state !== 'error';
+    };
+    const syncLinkFields = () => {
+      faceLabel.hidden = !link.value.trim();
+    };
     const commit = () => {
       try {
         const next = validateCaptionStyle(
@@ -58,6 +77,7 @@ export function createFontFieldsEditor({
         );
         remember();
         item.fontLink = next.fontLink;
+        link.value = next.fontLink?.url || '';
         link.removeAttribute('aria-invalid');
         beforeApply?.();
         apply();
@@ -65,37 +85,35 @@ export function createFontFieldsEditor({
         link.setAttribute('aria-invalid', 'true');
         notify(error.message);
       }
+      updateStatus();
     };
-    fontPickerButton(container, item, (record) => {
+    fontPickerButton(group, item, (record) => {
       link.value = record.fontLink.url;
       face.value = record.fontLink.faceWeight;
+      syncLinkFields();
       commit();
     });
-    link.addEventListener('change', commit);
+    link.addEventListener('input', () => {
+      syncLinkFields();
+      updateStatus();
+    });
+    link.addEventListener('change', () => {
+      syncLinkFields();
+      commit();
+    });
     face.addEventListener('change', () => {
       if (link.value.trim()) commit();
     });
-    const status = make('p', 'hint');
-    status.dataset.fontStatus = key;
-    container.append(status);
-    updateFontStatuses();
-    const retry = make('button', '', '重新加载链接字体');
-    retry.type = 'button';
-    retry.addEventListener('click', () => liveAdapter.retryFonts());
-    container.append(
-      retry,
-      make('p', 'hint', '字体链接须允许跨域；加载失败时使用预设字体。'),
-    );
+    group.append(linkLabel, faceLabel, status, retry);
+    container.append(group);
+    statusUpdates.set(status, updateStatus);
+    syncLinkFields();
+    updateStatus();
   }
 
   function updateFontStatuses() {
     for (const node of shadow.querySelectorAll('[data-font-status]'))
-      node.textContent = {
-        idle: '使用预设字体',
-        loading: '链接字体加载中，暂用预设',
-        loaded: '链接字体已加载',
-        error: '链接字体未加载，继续使用预设；可重试',
-      }[liveAdapter.fontStatus(node.dataset.fontStatus) || 'idle'];
+      statusUpdates.get(node)?.();
   }
 
   return { renderFontLinkFields, updateFontStatuses };

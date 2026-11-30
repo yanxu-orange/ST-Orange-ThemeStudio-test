@@ -1,6 +1,6 @@
 import { ICONS } from './icon-catalog.mjs';
 import { ASSETS } from './catalog.mjs';
-import { newTopbarIsland } from './chrome.mjs';
+import { chromeSourceUrl, newTopbarIsland } from './chrome.mjs';
 export function createChromeEditor({
   getConfig,
   renderGlassFields,
@@ -173,7 +173,6 @@ export function createChromeEditor({
         ),
       );
       if (v.fontMode === 'custom') {
-        propertyHeading(container, '外链字体');
         renderFontLinkFields(container, 'chrome-input', v, '输入文字');
       }
       propertyHeading(container, '输入框背景');
@@ -244,7 +243,7 @@ export function createChromeEditor({
         make(
           'p',
           'hint',
-          '文案超出输入区可见范围会裁切，可在输入框背景与高度中调整最小高度。',
+          '文案超出输入区可见范围会裁切，可在「输入文字与输入框」调整最小高度。',
         ),
       );
       propertyHeading(container, '文案外观');
@@ -253,6 +252,22 @@ export function createChromeEditor({
         range('输入框自定义文案字号', 'size', 8, 60),
       ]);
     } else if (['tools', 'icons'].includes(ui.kind)) {
+      propertyHeading(container, '当前按钮图标');
+      container.lastElementChild.classList.add('desktop-icon-heading');
+      const item = v.icons[ui.object];
+      const hasSource = !!chromeSourceUrl(item);
+      const name = item.mode === 'native' ? '酒馆默认'
+        : !hasSource ? '尚未选择素材'
+        : item.mode === 'icon' && Object.hasOwn(ICONS, item.icon) ? ICONS[item.icon].name
+        : item.image ? '已选择上传图片'
+        : ASSETS[item.asset].name;
+      const pick = renderMaterialControl(container, item, {
+        label: '按钮图标',
+        purpose: 'chrome:' + zone + ':' + ui.object,
+        id: 'chrome-icon-pick',
+        compactStatus: { name, hasSource },
+      });
+      if (item.mode === 'icon') renderIconAppearance(container, item);
       if (isInput) {
         propertyHeading(container, '工具共用尺寸');
         controls(v, [
@@ -261,28 +276,7 @@ export function createChromeEditor({
           range('输入工具间距', 'gap', 0, 24),
         ]);
       }
-      propertyHeading(container, '当前按钮图标');
-      const item = v.icons[ui.object];
-      renderMaterialControl(container, item, {
-        label: '按钮图标',
-        purpose: 'chrome:' + zone + ':' + ui.object,
-        id: 'chrome-icon-pick',
-      });
-      if (['image', 'icon'].includes(item.mode))
-        container.append(
-          make(
-            'p',
-            'hint',
-            item.icon
-              ? ICONS[item.icon]?.name || '图标'
-              : item.image
-                ? '已选择上传图片'
-                : item.asset
-                  ? ASSETS[item.asset].name
-                  : '尚未选择素材',
-          ),
-        );
-      if (item.mode === 'icon') renderIconAppearance(container, item);
+      return pick;
     }
   }
 
