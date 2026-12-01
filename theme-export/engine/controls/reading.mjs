@@ -2,7 +2,7 @@ import {hasFooterCaption} from '../core/regions/footer-caption.mjs';
 import {actionDisplay,actionDisplayCss,actionPlaceholder} from './action-display.mjs';
 import {paragraphBoundarySelector} from '../controls-formulas/body-boundary-r4.mjs';
 import {Q,H,B,rule,esc} from '../core/regions/shared.mjs';
-import {headerSpacer} from '../controls-layout/proof-rules.mjs';
+import {headerSpacer,readingGridColumns} from '../controls-layout/proof-rules.mjs';
 import {FOOTER_BAR_ARROW,paperFooterGeometry,paperFooterSpacingEnabled,mobileFooterOutlineWithoutArt} from '../../../footer-bar.mjs';
 export function readingControlsCss(c,{includeActions=true,displayModes=false,nativeArrows=false,ctx}={}){
  const {actions:a,stats:s,swipe:w}=c.nativeStyle,P=c.cardPadding,W='var(--yj-controls-width)',pct=n=>`calc(${n/100} * ${W})`,x=n=>`calc(${P}px + ${pct(n)})`,top=y=>`calc(var(--yj-footer-leading,12px) + ${y}px)`;
@@ -33,8 +33,8 @@ export function readingControlsCss(c,{includeActions=true,displayModes=false,nat
  for(const [key,selector]of [['time','.mes_timer'],['tokens','.tokenCounterDisplay']]){const v=s[key],node=Q+' > .mesAvatarWrapper > '+selector,align={left:'start',center:'center',right:'end'}[v.anchor];out.push(rule(node,{position:'relative','grid-row':7,'grid-column':'1 / -1','align-self':'start','justify-self':align,left:'auto',right:'auto',top:'auto',bottom:'auto',width:'max-content','max-width':`calc(${W} / 3)`,margin:`${top(v.y)} ${P}px 8px`,padding:0,font:`${s.size}px/1.5 sans-serif`,'white-space':'nowrap',overflow:'hidden','text-overflow':'ellipsis',color:s.color==='auto'?c.timeColor:s.color}),rule(node+':empty',{display:'none'}));if(v.label?.text)out.push(rule(node+'::before',{content:esc(v.label.text),display:'inline','margin-right':v.label.gap+'px','pointer-events':'none'}));}
  const latest=':not([is_user="true"]):not(:has(~ .mes:not([is_user="true"]):not([is_system="true"]):not(.smallSysMes)))',historical=':is([is_user="true"],:has(~ .mes:not([is_user="true"]):not([is_system="true"]):not(.smallSysMes)))';
  if(w.hideHistory)out.push(rule(Q+historical+' .swipes-counter',{display:'none'}));if(w.hideLatest)out.push(rule(Q+latest+' .swipes-counter',{display:'none'}));
- const start=`calc(${w.x}% + ${P*(1-2*w.x/100)}px)`,remain=`calc(${pct(100-w.x)} - ${w.gap}px)`,cap=`calc(${remain} / 2)`;
- for(const role of ['false','true'])out.push(rule(Q+`[is_user="${role}"]`,{'grid-template-columns':`${start} max-content var(--yj-reading-swipe-gap,${w.gap}px) max-content minmax(0,1fr)`,'column-gap':0,'--yj-reading-swipe-gap':w.gap+'px'}));
+ const remain=`calc(${pct(100-w.x)} - ${w.gap}px)`,cap=`calc(${remain} / 2)`;
+ for(const role of ['false','true'])out.push(rule(Q+`[is_user="${role}"]`,{'grid-template-columns':readingGridColumns(w,P),'column-gap':0,'--yj-reading-swipe-gap':w.gap+'px'}));
  for(const [sel,col]of [['.swipe_left',2],['.swipeRightBlock',4]])out.push(rule(Q+' > '+sel,{position:'relative','grid-row':7,'grid-column':col,'--yj-controls-width':`calc(100cqw - ${2*P}px)`,'align-self':'start','justify-self':'start',left:'auto',right:'auto',top:'auto',bottom:'auto',width:'max-content','max-width':cap,margin:`${top(w.y)} 0 8px`,'white-space':'normal','overflow-wrap':'anywhere','z-index':60}));
  out.push(rule(Q+' .swipe_right',{'max-width':'100%','white-space':'normal','overflow-wrap':'anywhere'}));
  for(const [sel,text]of [['.swipe_left',w.left.text],['.swipe_right',w.right.text]]){

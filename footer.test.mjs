@@ -11,6 +11,24 @@ test('footer schema6 migrates real versions1-5 to explicit zero without writes a
 test('footer is absent for empty hidden and unresolved content and stays after native attachments',()=>{
  const {msg}=env(),c=current(),before=msg.innerHTML;assert.equal(renderFooter(msg,c,{resolveArtwork:resolve}),null);c.layers=[newLayer('custom',{anchor:'footer',image:''})];assert.doesNotThrow(()=>validateLayers(c.layers));assert.equal(renderFooter(msg,c,{resolveArtwork:resolve}),null);assert.equal(msg.innerHTML,before);c.footerCaptions=[newFooterCaption({visible:false}),newFooterCaption({content:' \n '})];assert.equal(renderFooter(msg,c,{resolveArtwork:resolve}),null);c.footerCaptions[0].visible=true;const root=renderFooter(msg,c,{resolveArtwork:resolve});assert.equal(root.parentElement.lastElementChild,root);assert.equal(root.previousElementSibling.className,'mes_bias');assert.equal(root.querySelectorAll('.otl-footer-caption').length,1);c.footerCaptions=[];c.layers=[];assert.equal(renderFooter(msg,c,{resolveArtwork:resolve}),null);assert.equal(msg.innerHTML,before);
 });
+test('decorative footer stays before the native slot and Lanzai cards, including without a native slot',()=>{
+ const {document,msg}=env(),c=current(),block=msg.querySelector('.mes_block');
+ c.footerCaptions=[newFooterCaption({content:'尾部文案'})];
+ const first=document.createElement('div'),second=document.createElement('div');
+ first.className='lantai-round-record';second.className='lantai-world-briefing';
+ block.append(first,second);
+ const art=renderFooter(msg,c,{resolveArtwork:resolve});
+ assert.deepEqual([...block.children].slice(-3),[art,first,second]);
+ const native=document.createElement('div');native.className='otl-native-footer';
+ block.insertBefore(native,first);
+ const insertBefore=block.insertBefore.bind(block);
+ block.insertBefore=(node,...args)=>{assert.notEqual(node,art,'stable decorative footer must not be reinserted');return insertBefore(node,...args);};
+ renderFooter(msg,c,{resolveArtwork:resolve});
+ assert.deepEqual([...block.children].slice(-4),[art,native,first,second]);
+ native.remove();
+ renderFooter(msg,c,{resolveArtwork:resolve});
+ assert.deepEqual([...block.children].slice(-3),[art,first,second]);
+});
 test('footer same-ID namespaces, reordered arrays and same-z images keep independent styles and DOM order',()=>{
  const {document,msg}=env(),c=current();c.captions=[newCaption({id:'same',content:'头像'})];c.footerCaptions=[newFooterCaption({id:'same',content:'尾部第一'}),newFooterCaption({id:'two',content:'尾部第二'})];c.layers=[newLayer('flower',{id:'pic-a',anchor:'footer'}),newLayer('star',{id:'pic-b',anchor:'footer'})];const before=structuredClone(c.captions);let root=renderFooter(msg,c,{resolveArtwork:resolve});const ids=()=>[...root.querySelectorAll('.otl-footer-caption')].map(n=>n.dataset.footerCaptionId);assert.deepEqual(ids(),['same','two']);c.footerCaptions.reverse();c.layers.reverse();renderFooter(msg,c,{resolveArtwork:resolve});assert.deepEqual(ids(),['two','same']);assert.deepEqual([...root.querySelectorAll('.otl-footer-image')].map(n=>n.dataset.layerId),['pic-b','pic-a']);const first=c.footerCaptions.shift();renderFooter(msg,c,{resolveArtwork:resolve});c.footerCaptions.unshift(first);renderFooter(msg,c,{resolveArtwork:resolve});assert.deepEqual(ids(),['two','same']);assert.deepEqual(c.captions,before);assert.equal(Object.hasOwn(textEntries(c),footerKey('same')),false);assert.equal(Object.hasOwn(footerTextEntries(c),footerKey('same')),true);assert.equal(layerRegion(c.layers[0]),'footer');assert.equal(matchingLayers(c.layers,'header').length,0);
  const style=document.createElement('style');style.textContent=footerRules('.mes',c,{},true);document.head.append(style);const rules=[...style.sheet.cssRules],cap=root.querySelector('[data-footer-caption-id="same"]');const fontRule=rules.find(r=>r.selectorText?.includes('[data-footer-caption-id="same"]'));assert.equal(cap.matches(fontRule.selectorText),true);assert.equal(msg.querySelector('.mes_text').matches(fontRule.selectorText),false);assert.equal(fontRule.style.getPropertyValue('width'),'100%');

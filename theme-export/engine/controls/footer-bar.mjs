@@ -9,6 +9,7 @@ import {statValueStyle} from '../../../native-stat-style.mjs';
 import {actionDisplay,actionDisplayCss} from './action-display.mjs';
 import {hasNativeArt,nativeArtDimensions} from '../../../native-art.mjs';
 import {B,H,Q,rule} from '../core/regions/shared.mjs';
+import {readingGridColumns} from '../controls-layout/proof-rules.mjs';
 
 const statKeys=['floor','tokens','time'];
 const actionKeys=['edit','more'];
@@ -98,7 +99,7 @@ export function footerBarCss(c,ctx){
    :top(actionBottom);
  for(const role of ['false','true'])out.push(rule(Q+`[is_user="${role}"]`,{
    'grid-template-rows':`repeat(6,auto) minmax(${rowHeight},auto) auto auto`,
-   'grid-template-columns':`minmax(0,1fr) max-content var(--yj-reading-swipe-gap,${swipe.gap}px) max-content minmax(0,1fr)`,
+   'grid-template-columns':readingGridColumns(swipe,P,true),
    ...(refinedMobileFooter(c)?{'padding-bottom':mobileFooterCardBottom(c)+'px'}:{}),
  }));
  for(const [key,selector,right,width] of [['edit','.mes_edit',`calc(${P+actionInset+FOOTER_BAR_GAP}px + ${moreWidth})`,editWidth],['more','.extraMesButtonsHint',P+actionInset+'px',moreWidth]]){

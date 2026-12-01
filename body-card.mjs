@@ -11,12 +11,13 @@ const LOWER_PANEL_OPTIONS=['referenceSpacing','referenceStats','mobileProfile','
 const hexColor=value=>typeof value==='string'&&/^#[0-9a-f]{6}$/i.test(value);
 
 function bodyPanelSettings(raw){
- if(!raw||typeof raw!=='object'||Array.isArray(raw)||Object.keys(raw).some(key=>!['artBehindText','artVeil'].includes(key)&&!BODY_PANEL_ASSETS.includes(key)&&!Object.hasOwn(BODY_PANEL_DEFAULTS,key)))throw Error('正文底板设置无效');
+ if(!raw||typeof raw!=='object'||Array.isArray(raw)||Object.keys(raw).some(key=>!['artBehindText','artVeil','transparentEditor'].includes(key)&&!BODY_PANEL_ASSETS.includes(key)&&!Object.hasOwn(BODY_PANEL_DEFAULTS,key)))throw Error('正文底板设置无效');
  const panel={...BODY_PANEL_DEFAULTS,...raw};
  for(const key of ['color','borderColor'])if(typeof panel[key]!=='string'||!/^#[0-9a-f]{6}$/i.test(panel[key]))throw Error('正文底板颜色无效');
  for(const key of ['radius','paddingY'])if(!Number.isFinite(panel[key])||panel[key]<0||panel[key]>40)throw Error('正文底板尺寸无效');
  if(panel.artBehindText!==undefined&&typeof panel.artBehindText!=='boolean')throw Error('正文底纹设置无效');
  if(panel.artVeil!==undefined&&(!Number.isFinite(panel.artVeil)||panel.artVeil<0||panel.artVeil>100))throw Error('正文底纹遮色无效');
+ if(panel.transparentEditor!==undefined&&typeof panel.transparentEditor!=='boolean')throw Error('正文编辑框底色设置无效');
  for(const key of BODY_PANEL_ASSETS){
   if(!Object.hasOwn(panel,key))continue;
   if(typeof panel[key]!=='string'||panel[key]&&!Object.hasOwn(ASSETS,panel[key]))throw Error('正文底板素材不存在');
@@ -115,6 +116,11 @@ export function bodyPaperFontSize(c,size){
  return c.lowerPanel?.referenceSpacing&&!c.lowerPanel.mobileProfile?`max(1px, calc(${size} - clamp(0px, calc(3.7px - .5cqw), 2px)))`:size;
 }
 
+export function bodyEditorPaintRule(body,c){
+ if(!c.bodyPanel?.transparentEditor)return '';
+ return `\n${body} > textarea#curEditTextarea.edit_textarea{background-color:transparent!important;color:inherit!important;}`;
+}
+
 export function lowerPanelDeclarations(panel,top){
  if(!panel)return {};
  const {color,borderColor,pageColor,pageEdge,radius:r}=panel;
@@ -147,7 +153,7 @@ export function bodyCardRules(body,card,raw,surface='live',bodyFamily){
 ${body}{${bodyFamily?`font-family:${JSON.stringify(bodyFamily)}!important;`:""}${c.lowerPanel?.referenceSpacing?`font-size:${bodyPaperFontSize(c,'var(--ol-size)')}!important;`:''}${c.bodyLeftBorderWidth?`border-left:${c.bodyLeftBorderWidth}px solid ${c.bodyLeftBorderColor}!important;`:''}box-sizing:border-box!important;width:calc(100% + ${outset*2}px)!important;max-width:none!important;margin-left:${-outset}px!important;margin-right:${-outset}px!important;padding-left:${c.bodyPaddingLeft}px!important;padding-right:${c.bodyPaddingRight}px!important;${c.bodyWeight==='auto'?'':`font-weight:${c.bodyWeight}!important;`}${panel}}
 ${body} blockquote{border-color:${raw.accent||'currentColor'}!important;background:color-mix(in srgb,${raw.accent||'currentColor'} 8%,transparent)!important;}
 ${body} :is(em,i,q,u,strong,b,blockquote){color:inherit!important;}
-${paragraphs}{margin-top:0!important;margin-bottom:${c.bodyParagraphGap}px!important;text-indent:${c.bodyIndent?'2em':'0'}!important}`;
+${paragraphs}{margin-top:0!important;margin-bottom:${c.bodyParagraphGap}px!important;text-indent:${c.bodyIndent?'2em':'0'}!important}${bodyEditorPaintRule(body,c)}`;
 }
 
 

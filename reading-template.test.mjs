@@ -39,6 +39,10 @@ test('reading works open with native portraits and footer controls, and keep eac
     assert.deepEqual(model.validate(JSON.parse(JSON.stringify(work))), work);
     if ([FLORAL_WINDOW_MOBILE_ID, FLORAL_WINDOW_PC_ID, DESKTOP_PORTRAIT_ID, DESKTOP_PORTRAIT_MOBILE_ID].includes(id)) {
       const { stats } = work.nativeStyle;
+      assert.deepEqual(work.chromeStyle.input.emptyText, {
+        enabled: true, idle: '水光潋滟晴方好', generating: '', color: work.timeColor, size: 16,
+      });
+      assert.equal(work.bodyPanel.transparentEditor, true);
       assert.equal(stats.floor.prefix, 'NO.');
       assert.equal(stats.floor.suffix, '');
       assert.equal(stats.tokens.label, undefined);
@@ -48,6 +52,9 @@ test('reading works open with native portraits and footer controls, and keep eac
         assert.deepEqual(stats[key].leadingArt.source, { kind: 'asset', asset, image: '' });
         assert.match(readFileSync(new URL(assetUrl(asset)), 'utf8'), /fill="none" stroke="#995465"/);
       }
+    } else {
+      assert.equal(work.chromeStyle.input.emptyText.enabled, false);
+      assert.equal(work.bodyPanel?.transparentEditor, undefined);
     }
     if (id === DESKTOP_PORTRAIT_MOBILE_ID) {
       const desktop=model.templates[DESKTOP_PORTRAIT_ID];

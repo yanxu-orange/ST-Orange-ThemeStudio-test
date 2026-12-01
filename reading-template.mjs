@@ -77,7 +77,7 @@ function addFlatDesign(c, caption) {
   });
 }
 
-function applyMaidenFooterStars(config) {
+function applyMaidenDetails(config) {
   const { stats } = config.nativeStyle;
   Object.assign(stats.floor, { prefix: 'NO.', suffix: '' });
   delete stats.tokens.label;
@@ -85,14 +85,18 @@ function applyMaidenFooterStars(config) {
   for (const key of ['floor', 'tokens', 'time']) {
     stats[key].leadingArt.source = { kind: 'asset', asset: 'reading-maiden-star-' + key, image: '' };
   }
+  Object.assign(config.chromeStyle.input.emptyText, {
+    enabled: true, idle: '水光潋滟晴方好', color: config.timeColor,
+  });
+  config.bodyPanel.transparentEditor = true;
   return config;
 }
 
 export function createReadingTemplate(source, work) {
-  if (work.id === DESKTOP_PORTRAIT_ID) return applyMaidenFooterStars(createDesktopPortrait(source));
-  if (work.id === DESKTOP_PORTRAIT_MOBILE_ID) return applyMaidenFooterStars(createDesktopPortraitMobile(source));
-  if (work.id === FLORAL_WINDOW_PC_ID) return applyMaidenFooterStars(createFloralWindowPc(source));
-  if (work.id === FLORAL_WINDOW_MOBILE_ID) return applyMaidenFooterStars(createFloralWindow(source, true));
+  if (work.id === DESKTOP_PORTRAIT_ID) return applyMaidenDetails(createDesktopPortrait(source));
+  if (work.id === DESKTOP_PORTRAIT_MOBILE_ID) return applyMaidenDetails(createDesktopPortraitMobile(source));
+  if (work.id === FLORAL_WINDOW_PC_ID) return applyMaidenDetails(createFloralWindowPc(source));
+  if (work.id === FLORAL_WINDOW_MOBILE_ID) return applyMaidenDetails(createFloralWindow(source, true));
   if (work.id === FLORAL_WINDOW_ID) return createFloralWindow(source);
   const flat = work.variant === 'flat';
   const c = avatarCombinationScheme(source, flat ? 'flat' : 'rectangle');

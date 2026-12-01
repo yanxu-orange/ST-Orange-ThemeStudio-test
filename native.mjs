@@ -4,6 +4,7 @@ import {validateStatStyle,validateStatLabel,nativeStatRules,resolveNativeStats} 
 import {styleIconElement} from './icon-style.mjs';
 import {NATIVE_ART_FIELDS,NATIVE_IMAGE_DIMENSIONS,NATIVE_ART_MODES,validateNativeArt,validateStatArt,nativeImageUrl,nativeIconUrl,effectiveNativeMode,nativeArtDimensions,hasNativeArt,STAT_ART_SIZE} from './native-art.mjs';
 import {runLayoutPass} from './layout-pass.mjs';
+import {placeBeforeLantaiFloorTail} from './lantai-floor-tail.mjs';
 export {nativeImageUrl,nativeIconUrl,effectiveNativeMode} from './native-art.mjs';
 import {FOOTER_BAR_ARROW,FOOTER_BAR_BUTTON,FOOTER_BAR_GAP,FOOTER_BAR_STAT_GAP,FOOTER_BAR_SWIPE_GROUP,PAPER_FOOTER_SURFACE,footerBarButtonStyle,footerBarEnabled,footerBarStatStyle,footerBarStatWidth,footerBarVisibleSwipeSelector,footerStatSeparatorCss,paperFooterButtonWidth,paperFooterLabelStyle} from './footer-bar.mjs';
 import {PAPER_FOOTER_SPACING,PAPER_STATS_MAX_COLUMN,PAPER_STATS_COMPACT_WIDTH,paperFooterGeometry,paperFooterOffsets,paperFooterSpacingEnabled,paperFooterStatsEnabled,paperStatDivider,paperStatInset,MOBILE_FOOTER_SPACING,mobilePaperFooter,mobileFooterExtra,desktopFooterOutlineEnabled,desktopFooterOutline} from './footer-bar.mjs';
@@ -268,7 +269,7 @@ export function* nativeLayout(msg,c,{createNode,removeNode,attribute,variable,la
  if(splitCounter)controls.push({key:'counter',style:counterStyle,d:counterD});
  const footerControls=controls.filter(v=>v.style.position==='footer'&&exists(v.d));
  let footer=block.querySelector(':scope > .otl-native-footer');
- if(footerControls.length){if(!footer)footer=create('div','otl-native-footer',block);footer.setAttribute('aria-hidden','true');if(block.lastElementChild!==footer)block.append(footer);}else if(footer){remove(footer);footer=null;}
+ if(footerControls.length){if(!footer)footer=create('div','otl-native-footer',block);footer.setAttribute('aria-hidden','true');placeBeforeLantaiFloorTail(block,footer);}else if(footer){remove(footer);footer=null;}
  const oldHead=header.querySelector(':scope > .otl-native-head');if(oldHead)remove(oldHead);
  set('--on-head-top','0px');
  const captionFooter=block.querySelector(':scope > .otl-footer');

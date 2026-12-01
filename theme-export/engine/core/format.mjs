@@ -80,7 +80,7 @@ export function formatThemeCss(sections,{values,header,chrome,glass}){
     region('共用控件',block('表单字段',7,sections.common)),
     region('聊天消息',block('消息卡片与头像区',5,header.chat),block('思维入口',7,sections.reasoning),
       block('正文代码与引用',6,sections.body),block('尾部分隔装饰',6,sections.composition),sections.avatarStatic,
-      block('消息工具',7,[sections.controlsLayout,sections.controls,sections.controlsSafety,sections.swipeVisual].filter(Boolean).join('\n')),glass.message),
+      block('消息工具',7,[sections.controlsLayout,sections.controls,sections.controlsSafety,sections.swipeVisual,sections.controlsLantai].filter(Boolean).join('\n')),glass.message),
     region('顶栏与聊天输入区',block('顶栏',8,chrome.topbar),block('输入台',8,chrome.input),
       block('空框提示',7,chrome.prompt),chrome.artwork,glass.chrome),
     region('页面与插件特殊样式',block('页面容器',7,sections.pages),

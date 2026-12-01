@@ -56,6 +56,21 @@ test('latest AI classification remains after a user, advances on AI and excludes
  const {document}=parseHTML('<html><body><div id="chat"></div></body></html>'),chat=document.querySelector('#chat');const add=(id,user=false,system=false)=>{const n=document.createElement('div');n.id=id;n.className='mes';n.setAttribute('is_user',String(user));n.setAttribute('is_system',String(system));chat.append(n);return n;};const a=add('a'),u=add('u',true);assert.equal(latestAI(chat.children),a);const b=add('b');assert.equal(latestAI(chat.children),b);add('system',false,true);assert.equal(latestAI(chat.children),b);b.remove();assert.equal(latestAI(chat.children),a);assert.ok(u.isConnected);
 });
 
+test('native footer leaves the Lanzai tail suffix in place across repeated layout passes',()=>{
+ const {document,msg,render}=fixture();
+ const block=msg.querySelector('.mes_block'),body=block.querySelector('.mes_text');
+ const records=['lantai-latest-summary','lantai-workshop-results','lantai-round-record','lantai-round-record','lantai-world-briefing'].map(className=>{
+  const node=document.createElement('div');node.className=className;block.append(node);return node;
+ });
+ render();
+ const slot=block.querySelector('.otl-native-footer');
+ assert.deepEqual([...block.children],[block.querySelector('.ch_name'),body,slot,...records]);
+ const insertBefore=block.insertBefore.bind(block);
+ block.insertBefore=(node,...args)=>{assert.notEqual(node,slot,'stable native slot must not be reinserted');return insertBefore(node,...args);};
+ render();
+ assert.deepEqual([...block.children],[block.querySelector('.ch_name'),body,slot,...records]);
+});
+
 
 
 function fixture(){

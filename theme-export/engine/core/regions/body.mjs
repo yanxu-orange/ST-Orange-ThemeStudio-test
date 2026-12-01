@@ -1,4 +1,4 @@
-import {bodyPanelDeclarations,bodyPaperFontSize,ordinaryParagraphSelector} from '../../../../body-card.mjs';
+import {bodyEditorPaintRule,bodyPanelDeclarations,bodyPaperFontSize,ordinaryParagraphSelector} from '../../../../body-card.mjs';
 import {Q,B,rule} from './shared.mjs';
 export function bodyCss(c,ctx){
  const body=B+' > .mes_text',paragraphs=ordinaryParagraphSelector(body),t=ctx.formatTypography;
@@ -7,5 +7,5 @@ export function bodyCss(c,ctx){
  rule(body+' blockquote',{'border-color':c.accent,background:`color-mix(in srgb,${c.accent} 8%,transparent)`}),
  rule(body+' :is(em,i,q,u,strong,b,blockquote)',{color:'inherit'}),
  rule(body+' :is(img,video)',{'max-width':'100%',height:'auto'}),rule(body+' pre',{'max-width':'100%',overflow:'auto'}),
- rule(body+' > #curEditTextarea',{'box-sizing':'border-box','max-width':'100%','font-family':'inherit','font-size':'inherit','line-height':'inherit'})].join('\n');
+ rule(body+' > #curEditTextarea',{'box-sizing':'border-box','max-width':'100%','font-family':'inherit','font-size':'inherit','line-height':'inherit'})].join('\n')+bodyEditorPaintRule(body,c);
 }

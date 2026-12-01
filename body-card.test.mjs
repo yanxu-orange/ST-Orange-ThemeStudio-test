@@ -46,3 +46,19 @@ test('body inset moves the border and preserves inner text padding on both surfa
  assert.equal(bodyCardSettings({}).bodyInset,0);
  assert.throws(()=>bodyCardSettings({bodyInset:-1}));
 });
+
+test('transparent editor paint is opt-in and restricted to the native body editor',()=>{
+ const fixture='<div class="card"><div class="body"><textarea id="curEditTextarea" class="edit_textarea"></textarea><textarea id="ordinary"></textarea></div><textarea id="reasoning" class="reasoning_edit_textarea"></textarea></div>';
+ const {document}=parseHTML(fixture);
+ const old=bodyCardSettings({bodyPanel:{}});
+ const enabled=bodyCardSettings({bodyPanel:{transparentEditor:true}});
+ assert.equal(Object.hasOwn(old.bodyPanel,'transparentEditor'),false);
+ assert.deepEqual(bodyCardSettings(JSON.parse(JSON.stringify(enabled))),enabled);
+ assert.throws(()=>bodyCardSettings({bodyPanel:{transparentEditor:'yes'}}));
+ assert.doesNotMatch(bodyCardRules('.body','.card',old),/edit_textarea/);
+ assert.doesNotMatch(bodyCardRules('.body','.card',{bodyPanel:{transparentEditor:false}}),/edit_textarea/);
+ const css=bodyCardRules('.body','.card',enabled);
+ const rule=/([^\n{}]*\.edit_textarea)\{([^{}]+)\}/.exec(css);
+ assert.equal(rule?.[2],'background-color:transparent!important;color:inherit!important;');
+ assert.deepEqual([...document.querySelectorAll(rule[1])].map(node=>node.id),['curEditTextarea']);
+});

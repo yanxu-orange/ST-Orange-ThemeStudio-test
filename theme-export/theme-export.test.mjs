@@ -23,10 +23,17 @@ const moduleBase='https://example.invalid/scripts/extensions/third-party/orange-
 function adapter(fail=false){const calls=[],allowed=new Set(Object.values(builtinDescriptors()).flatMap(d=>[d.path,d.licensePath].filter(Boolean)));return {calls,registry:createBrowserRegistry({baseUrl,fetchResource:async url=>{const path=decodeURI(new URL(url).pathname.slice(new URL(baseUrl).pathname.length));assert.ok(allowed.has(path),path);calls.push(path);if(fail)return {ok:false};const b=await readFile(new URL('../'+path,import.meta.url));return {ok:true,arrayBuffer:async()=>b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength),text:async()=>b.toString('utf8')};}})};}
 const options=registry=>({registry,bundledUrls:bundledFontUrlBindings(baseUrl)});
 
-function assertMaidenFooterStars(css, calls) {
+function assertMaidenDetails(css, calls) {
  for (const key of ['floor','tokens','time']) assert.ok(calls.includes(`materials/reading/maiden-footer/${key}.svg`),key);
  assert.match(css,/content:"NO\." attr\(mesid\)/);
  assert.doesNotMatch(css,/\.(?:tokenCounterDisplay|mes_timer)::before\{content:"(?:Token |生成 )"/);
+ assert.match(css,/#form_sheld:not\(\.isExecutingCommandsFromChatInput\) #send_form:not\(\.no-connection\) #nonQRFormItems:has\(> #send_textarea:placeholder-shown:not\(:disabled\):not\(\[readonly\]\)[^{}]*\)::after\{content:"水光潋滟晴方好"!important/);
+ assert.ok(css.includes(Q+' > .mes_block > .mes_text > textarea#curEditTextarea.edit_textarea{background-color:transparent!important;color:inherit!important;}'));
+ const lantai=':is(.lantai-latest-summary,.lantai-workshop-results,.lantai-round-record,.lantai-world-briefing)';
+ const host=Q+':has(> .for_checkbox:empty):has(> .mes_block > '+lantai+')';
+ assert.match(css.slice(css.indexOf(host)),/\{grid-template-columns:[^{}]+ 0px!important;column-gap:0!important\}/);
+ assert.ok(css.includes(host+' > .for_checkbox:empty{position:static!important;display:block!important;grid-row:1 / -1!important;grid-column:-2 / -1!important'));
+ assert.ok(css.includes(host+' > .mes_block > '+lantai+'{grid-row:auto!important;grid-column:1 / -1!important'));
 }
 
 test('custom message control media use normal export bindings and preserve native selectors', async()=>{
@@ -82,7 +89,7 @@ test('desktop floral reading exports the ten approved banners and original deskt
  assert.ok(calls.includes('materials/reading/floral-mobile/header-formatting-reed-lake.png'));
  assert.ok(!calls.includes('materials/reading/floral-mobile/header-formatting-reading-tea.png'));
  assert.equal(calls.filter(path=>/\b(?:edit|more|floor|tokens|time)-mobile\.png$/.test(path)).length,2);
- assertMaidenFooterStars(css,calls);
+ assertMaidenDetails(css,calls);
  assert.match(css,/\.mes_edit::after\{[^}]*width:82px!important;height:33px!important/);
  assert.match(css,/\.extraMesButtonsHint::after\{[^}]*width:75px!important;height:33px!important/);
  for(const key of ['mes_edit','extraMesButtonsHint'])
@@ -107,7 +114,7 @@ test('mobile desktop-portrait adaptation keeps its own art, native flower and tw
  for(const name of ['banner','avatar-rim','bookmark','reasoning-flower','edit','more']){
   assert.ok(calls.includes(`materials/reading/desktop-portrait/${name}.png`),name);
  }
- assertMaidenFooterStars(css,calls);
+ assertMaidenDetails(css,calls);
  assert.ok(!calls.some(path=>path.startsWith('materials/reading/floral-reference/')));
  assert.ok(css.includes(mobileFooterOutline(config)),'the outline is painted without dummy footer art');
  assert.match(css,/--yj-footer-leading:4px!important/);
@@ -127,6 +134,7 @@ test('the flat reading template exports its page, card, and control artwork inde
  assert.equal(calls.filter(path=>path.startsWith('materials/reading/flat/')).length,27);
  const {artifact}=await session.finish();
  assert.doesNotMatch(artifact.theme.custom_css,/\/scripts\/extensions\/third-party\//);
+ assert.doesNotMatch(artifact.theme.custom_css,/textarea#curEditTextarea\.edit_textarea/);
  assert.match(artifact.theme.custom_css,/\.welcomeHeaderTitle::before\{[^}]*position:absolute!important/);
  assert.match(artifact.theme.custom_css,/data:image\/jpeg;base64,/);
  assert.match(artifact.theme.custom_css,/data:image\/png;base64,/);
@@ -143,7 +151,7 @@ test('the desktop portrait template exports chat controls and nine compact page 
  assert.equal(calls.filter(path=>path.endsWith('/desktop-portrait/header-paper.png')).length,1);
  assert.equal(calls.some(path=>path.startsWith('materials/reading/flat/header-')),false);
  const {artifact}=await session.finish();
- assertMaidenFooterStars(artifact.theme.custom_css,calls);
+ assertMaidenDetails(artifact.theme.custom_css,calls);
  assert.doesNotMatch(artifact.theme.custom_css,/\/scripts\/extensions\/third-party\//);
  assert.ok(artifact.theme.custom_css.includes(reasoningHeaderOverlayCss(Q,template,true)));
  assert.match(artifact.theme.custom_css,/\.mes_reasoning_header::before\{[^\n]*background-image:var\(--yj-r-[^\n]*opacity:0\.78!important/);
@@ -303,7 +311,7 @@ test('the mobile flower window exports its geometry with the Maiden stars and na
  assert.equal(result.ok,true,JSON.stringify(result.diagnostics));
  assert.match(result.css,/#chat\{box-sizing:border-box!important;padding:20px 0px 90px!important;gap:0!important;border-inline-width:0!important/);
  assert.match(result.css,/\.mes_text\{[^}]*padding-top:12px!important/);
- assertMaidenFooterStars(result.css,calls);
+ assertMaidenDetails(result.css,calls);
  assert.doesNotMatch(result.css,/@container \(max-width: 430px\)\{[^}]*\.tokenCounterDisplay::before/);
  assert.match(result.css,/\.mes_edit\{[^}]*width:60px!important;[^}]*height:24px!important/);
  assert.match(result.css,/\.mes_edit\{[^}]*top:calc\(var\(--yj-footer-leading,0px\) \+ 20px \+ clamp/);
