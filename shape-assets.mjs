@@ -7,6 +7,11 @@ export const SHAPE_NAMES = Object.freeze({rectangle:'矩形',star:'星形',heart
 export const isOrnamentDivider=shape=>shape===ORNAMENT_DIVIDER||shape===BOOK_DIVIDER;
 export const isLineShape = shape => ['line','dashed','dotted','wave'].includes(shape);
 export const lineHeightFactor = shape => shape === 'wave' ? 6 : 1;
+export function percentWaveGeometry(height) {
+  const stroke = height/6, halfWave = Math.max(stroke*6,1), y = height/2, amplitude = height/2-stroke/2;
+  const path = `M0 ${y} C${halfWave/3} ${y-amplitude} ${halfWave*2/3} ${y-amplitude} ${halfWave} ${y} C${halfWave*4/3} ${y+amplitude} ${halfWave*5/3} ${y+amplitude} ${halfWave*2} ${y}`;
+  return {stroke,width:halfWave*2,path};
+}
 // Keep saved height as the real artwork box; expose stroke thickness in the editor.
 export function lineThicknessTarget(layer) {
   return {get height(){return layer.height / lineHeightFactor(layer.shape);},set height(value){layer.height=value*lineHeightFactor(layer.shape);}};
@@ -73,9 +78,8 @@ export function shapeSvg(layer){
   // Relative widths are resolved by the browser, not by treating the percentage
   // number as pixels. A user-space pattern repeats at a fixed wavelength.
   if(shape.shape==='wave' && layer.widthUnit==='percent' && shape.heightUnit==='px'){
-    const stroke=height/6, halfWave=Math.max(stroke*6,1), y=height/2, amplitude=height/2-stroke/2;
-    const d=`M0 ${y} C${halfWave/3} ${y-amplitude} ${halfWave*2/3} ${y-amplitude} ${halfWave} ${y} C${halfWave*4/3} ${y+amplitude} ${halfWave*5/3} ${y+amplitude} ${halfWave*2} ${y}`;
-    const pattern=`<pattern id="wave-pattern" patternUnits="userSpaceOnUse" width="${halfWave*2}" height="${height}"><path d="${d}" fill="none" stroke="white" stroke-width="${stroke}"/></pattern><mask id="wave-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="100%" height="${height}"><rect width="100%" height="${height}" fill="url(#wave-pattern)"/></mask>`;
+    const wave=percentWaveGeometry(height);
+    const pattern=`<pattern id="wave-pattern" patternUnits="userSpaceOnUse" width="${wave.width}" height="${height}"><path d="${wave.path}" fill="none" stroke="white" stroke-width="${wave.stroke}"/></pattern><mask id="wave-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="100%" height="${height}"><rect width="100%" height="${height}" fill="url(#wave-pattern)"/></mask>`;
     const paint=shape.fillMode==='gradient'
       ? `<foreignObject width="100%" height="${height}" mask="url(#wave-mask)"><div xmlns="http://www.w3.org/1999/xhtml" style="width:100%;height:100%;background:linear-gradient(${shape.gradientAngle}deg,${shape.color},${shape.color2})"></div></foreignObject>`
       : `<rect width="100%" height="${height}" fill="${fill}" mask="url(#wave-mask)"/>`;

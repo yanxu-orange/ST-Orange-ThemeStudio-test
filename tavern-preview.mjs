@@ -1,0 +1,503 @@
+import {TAVERN_DRAWERS,TAVERN_PAGES,pageObjectId} from './tavern-page-roots.mjs';
+import {PAGE_TITLE_TEXT,pageTitleTextSelector,titleTextAt} from './shared-titles.mjs';
+import {INPUT_SELECTOR} from './input-placeholder.mjs';
+import {GEAR} from './tavern-paint.mjs';
+import {REASONING_HEADER,REASONING_BODY} from './reasoning-style-paint.mjs';
+import {REASONING_ACTION_ROW} from './reasoning-actions-paint.mjs';
+import {REASONING_ART_NODE} from './reasoning-art-paint.mjs';
+import {SWIPE_GROUP_TARGET,swipeButtonTargets,swipeCounterTargets} from './swipe-group-paint.mjs';
+import {MESSAGE_BUTTON_TARGETS} from './message-buttons-paint.mjs';
+import {statTargets} from './native-stats-paint.mjs';
+import {STAT_ITEMS,parseNativeStat,statObjectId} from './native-stats.mjs';
+import {BODY_TEXT} from './body-text.mjs';
+import {SEND_BUTTON_TARGETS,SEND_TOOL_TARGET} from './send-tools.mjs';
+import {SEND_FRAME} from './send-frame.mjs';
+import {ART_SURFACE} from './send-art-paint.mjs';
+import {CHAT_CARD} from './chat-layout.mjs';
+import {FOOTER_TEXT_NODE,FOOTER_ART_NODE,FOOTER_ART_HIT_AREA} from './footer-text-paint.mjs';
+import {CARD_ART_NODE} from './card-art-paint.mjs';
+import {homeHeadObjects,worldEntryGroups} from './page-appearance-editor.mjs';
+import {presetContentGroups} from './preset-content-editor.mjs';
+import {PAGE_TOOLBAR_LABELS} from './page-toolbar-layout.mjs';
+import {TOPBAR_ICONS,topIconObjectId,topbarIconGlyph} from './topbar-icons.mjs';
+import {topbarAppearanceObject} from './topbar-appearance-editor.mjs';
+import {ISLAND_ATTRIBUTE,ISLAND_BALL} from './topbar-island.mjs';
+import {HOME_OBJECTS,HOME_BUTTONS} from './home-native.mjs';
+import {RECENT_CHAT_CARD} from './shared-panel.mjs';
+import {CHAT_WALLPAPER_TARGET} from './chat-wallpaper.mjs';
+import {CHAT_AVATAR} from './chat-avatar.mjs';
+import {AVATAR_ART_NODE,AVATAR_TEXT_NODE,visibleAvatarDecorBounds} from './avatar-decor-paint.mjs';
+import {AVATAR_ATTACHED_NODE,visibleAvatarAttachment} from './avatar-attached-paint.mjs';
+import {METADATA_TARGETS} from './chat-metadata.mjs';
+import {GROUP_CAPTION,GROUP_CAPTION_TARGET} from './chat-metadata-paint.mjs';
+
+const SELECT_TARGETS = {gear:GEAR, body:BODY_TEXT, reasoning:REASONING_HEADER,reasoningBody:REASONING_BODY,reasoningActions:REASONING_ACTION_ROW,reasoningArt:REASONING_ART_NODE,
+  input:INPUT_SELECTOR, composer:INPUT_SELECTOR, sendTools:SEND_TOOL_TARGET, sendFrame:SEND_FRAME,sendArt:SEND_FRAME+','+ART_SURFACE+'>img',
+  cardLayout:CHAT_CARD,footerText:FOOTER_TEXT_NODE,footerArt:FOOTER_ART_NODE,cardArt:CARD_ART_NODE,swipeGroup:SWIPE_GROUP_TARGET,sharedTitles:PAGE_TITLE_TEXT,...SEND_BUTTON_TARGETS};
+for (const [id,{selector}] of Object.entries(HOME_OBJECTS)) SELECT_TARGETS[id] = selector;
+SELECT_TARGETS.homeRecentMaterial = RECENT_CHAT_CARD+':not(.hidden)';
+SELECT_TARGETS.chatWallpaper = CHAT_WALLPAPER_TARGET;
+SELECT_TARGETS.avatarArea = CHAT_CARD+' > .mes_block > .ch_name';
+SELECT_TARGETS.avatarPhoto = CHAT_AVATAR;
+SELECT_TARGETS.avatarFraming = CHAT_AVATAR;
+SELECT_TARGETS.avatarArt = AVATAR_ART_NODE;
+SELECT_TARGETS.avatarText = AVATAR_TEXT_NODE+','+GROUP_CAPTION_TARGET;
+SELECT_TARGETS.avatarAttached = AVATAR_ATTACHED_NODE;
+SELECT_TARGETS.metadataName = METADATA_TARGETS.name;
+SELECT_TARGETS.metadataTime = METADATA_TARGETS.time;
+SELECT_TARGETS.swipeLeft = swipeButtonTargets('left').join(',');
+SELECT_TARGETS.swipeRight = swipeButtonTargets('right').join(',');
+SELECT_TARGETS.swipeCounter = swipeCounterTargets.join(',');
+SELECT_TARGETS.messageButtons = MESSAGE_BUTTON_TARGETS;
+const stats = Object.keys(STAT_ITEMS).map(id=>[id,statObjectId(id),statTargets(id)]);
+for (const [,object,selector] of stats) SELECT_TARGETS[object] = selector;
+const statByObject = Object.fromEntries(stats.map(([id,object])=>[object,id]));
+const statElements = Object.values(STAT_ITEMS).map(({selector})=>selector).join(',');
+const statVisibilityClass = {floor:'no-mesIDDisplay',tokens:'no-tokenCount',time:'no-timer'};
+const welcomeButtons = HOME_BUTTONS.map(id=>HOME_OBJECTS[id].selector).join(',');
+for (const page of Object.keys(TOPBAR_ICONS)) SELECT_TARGETS[topIconObjectId(page)] = topbarIconGlyph(page);
+SELECT_TARGETS[topbarAppearanceObject] = 'html:not(['+ISLAND_ATTRIBUTE+']) #top-settings-holder,'+ISLAND_BALL;
+for (const object of Object.keys(homeHeadObjects))
+  SELECT_TARGETS[object] = '#chat > .welcomePanel > [data-huijing-v2-page-head="home"]';
+const DRAWER_TARGETS = new Set(['sharedTitles']);
+for (const [id,{root}] of Object.entries(TAVERN_PAGES)) {
+  for (const group of ['text','titles','buttons','fields','panel','glass','titleLayout','subtitle','titleDecoration','mainImage','newTitle','headWords','headArt','headHeight','headSpacing']) {
+    const object = pageObjectId(id,group);
+    SELECT_TARGETS[object] = group === 'titles' ? pageTitleTextSelector(id) : root;
+    DRAWER_TARGETS.add(object);
+  }
+}
+for (const group of Object.keys(worldEntryGroups)) {
+  const object = pageObjectId('worldbook',group);
+  SELECT_TARGETS[object] = TAVERN_PAGES.worldbook.root;
+  DRAWER_TARGETS.add(object);
+}
+for (const group of Object.keys(presetContentGroups)) {
+  const object = pageObjectId('presets',group);
+  SELECT_TARGETS[object] = TAVERN_PAGES.presets.root;
+  DRAWER_TARGETS.add(object);
+}
+const settingsPanels = pageObjectId('settings','settingsPanels');
+SELECT_TARGETS[settingsPanels] = TAVERN_PAGES.settings.root;
+DRAWER_TARGETS.add(settingsPanels);
+for (const page of Object.keys(PAGE_TOOLBAR_LABELS)) {
+  const object = pageObjectId(page,'toolbar');
+  SELECT_TARGETS[object] = TAVERN_PAGES[page].root;
+  DRAWER_TARGETS.add(object);
+}
+const drawerScope = TAVERN_DRAWERS.join(',');
+const ordinaryDrawers = Object.entries(TAVERN_PAGES).filter(([page])=>!['presets','worldbook','characters'].includes(page))
+  .map(([,entry])=>entry.root).join(',');
+const drawerOpeners = Object.values(TAVERN_PAGES).map(page=>page.opener+' > .drawer-toggle').join(',');
+const pageByOpener = Object.fromEntries(Object.entries(TAVERN_PAGES).map(([id,page])=>[page.opener.slice(1),id]));
+const cardControls = '.mesAvatarWrapper,.swipe_left,.swipe_right,.swipes-counter,.swipeRightBlock,[data-huijing-v2-swipe-group],[data-huijing-v2-swipe-counter-row],dialog,[role=dialog],[role=menu],[data-huijing-v2-footer-text],.otl-footer,.otl-native-footer,.lantai-latest-summary,.lantai-workshop-results,.lantai-round-record,.lantai-world-briefing';
+const ACTIVE = 'data-huijing-v2-preview';
+const TARGET = 'data-huijing-v2-selected';
+const SCOPE = 'html[' + ACTIVE + ']';
+
+// Confine the stable workbench's fixed-position preview to the shell and topbar.
+// Keep the actual welcome, recent chats, dialogs and theme styles in the host.
+export function tavernGeometry({left, top, width, height}) {
+  if (width <= 0 || height < 44) return `
+${SCOPE} body :is(#sheld,#top-bar,#top-settings-holder,${ISLAND_BALL}){display:none!important}
+`;
+  const area = `position:fixed!important;left:${left}px!important;right:auto!important;width:${width}px!important;min-width:0!important;max-width:${width}px!important;margin:0!important;transform:none!important`;
+  const toolbar = 'var(--topBarBlockSize,48px)';
+  const nativeBar = SCOPE+':not(['+ISLAND_ATTRIBUTE+'])';
+  const viewHeight = `max(1px,calc(${height}px - ${toolbar}))`;
+  return `
+${SCOPE}{--huijing-v2-page-head-preview-width:${width}px}
+${SCOPE} #sheld{${area};top:calc(${top}px + ${toolbar})!important;bottom:auto!important;height:${viewHeight}!important;max-height:${viewHeight}!important;min-height:0!important;z-index:10000!important}
+${nativeBar} :is(#top-bar,#top-settings-holder){${area};top:${top}px!important;bottom:auto!important;z-index:10010!important}
+${nativeBar} body:not(.movingUI) #top-settings-holder > .drawer > :is(${ordinaryDrawers}).openDrawer{min-width:0!important;max-width:${width}px!important}
+${nativeBar} #top-settings-holder > #WI-SP-button > #WorldInfo.openDrawer{top:calc(${top}px + ${toolbar});max-height:${viewHeight}}
+${nativeBar} body:not(.movingUI) #top-settings-holder > #WI-SP-button > #WorldInfo.openDrawer:not([style*="left:"],[style*="right:"]){left:${left}px;right:calc(100vw - ${left+width}px);max-width:${width}px}
+${nativeBar} body:not(.movingUI) #top-settings-holder > #ai-config-button > #left-nav-panel.openDrawer{left:${left}px!important;right:auto!important;top:calc(${top}px + ${toolbar})!important;max-width:${width}px;max-height:${viewHeight}}
+${nativeBar} body:not(.movingUI) #top-settings-holder > #rightNavHolder > #right-nav-panel.openDrawer{left:auto!important;right:calc(100vw - ${left+width}px)!important;top:calc(${top}px + ${toolbar})!important;max-width:${width}px;max-height:${viewHeight}}
+${SCOPE} #chat{min-height:0!important;overflow-y:auto!important;overscroll-behavior:contain}
+${SCOPE} #chat[data-huijing-v2-position-dragging]{overflow-anchor:none!important}
+${SCOPE} [${TARGET}]{outline:2px solid #9c9bd4!important;outline-offset:2px}
+`;
+}
+
+export function createTavernPreview(document, {onSelect, onTargetsChange, artLayer, artAt, footerEntry,scopedArtLayer,footerArtAt,cardArtAt,reasoningArtAt,avatarRole,avatarTextEntry,avatarDecorAt,avatarAttachedAt,metadataRole,metadataCaptionAt,statsRole} = {}) {
+  const root = document.documentElement;
+  const view = document.defaultView;
+  const owned = new Map();
+  let geometry, observer, drawerObserver, listeners, navigation, edit = true, selected = '', selectedNode = null;
+  let outlineNode = null, priorOutline = null, spaceHomeButton = null, spaceReasoning = null;
+  let attachmentOwner = null;
+
+  function setOwned(node, name, value) {
+    const prior = node.getAttribute(name);
+    if (prior !== null && name !== 'tabindex') return;
+    if (name === 'tabindex' && prior !== null && Number(prior) >= 0) return;
+    owned.get(node).set(name,{prior,value});
+    node.setAttribute(name,value);
+  }
+  function restore(node) {
+    for (const [name,{prior,value}] of owned.get(node)) {
+      if (node.getAttribute(name) !== value) continue;
+      if (prior === null) node.removeAttribute(name);
+      else node.setAttribute(name,prior);
+    }
+    owned.delete(node);
+  }
+  function visible(node) {
+    if (!node?.getClientRects?.().length) return false;
+    const visibility = view.getComputedStyle?.(node).visibility;
+    return visibility !== 'hidden' && visibility !== 'collapse';
+  }
+  function visibleTitle(node) {
+    return visible(node) && !node.closest(drawerScope)?.matches('.closedDrawer,[hidden]');
+  }
+  function visibleAvatarDecoration(node) {
+    return visible(node) && (node.matches(GROUP_CAPTION) || visibleAvatarDecorBounds(node));
+  }
+  function visibleAttached(node) { return visible(node) && visibleAvatarAttachment(node,view); }
+  function matchesAvatarRole(node) {
+    const requested = avatarRole?.();
+    return !requested || node?.closest('.mes')?.getAttribute('is_user') === String(requested === 'user');
+  }
+  function visibleStat(id,node) {
+    const wishedRole = statsRole?.();
+    return visible(node) && !!parseNativeStat(statByObject[id],node.textContent) &&
+      (!wishedRole || node.closest('.mes')?.getAttribute('is_user') === String(wishedRole === 'user'));
+  }
+  function renderedTarget(id) {
+    if (!Object.hasOwn(SELECT_TARGETS,id)) return null;
+    if (id === 'sendArt') {
+      const layer = artLayer?.();
+      return visible(layer) ? layer : Array.from(document.querySelectorAll(SEND_FRAME)).find(visible) ?? null;
+    }
+    if (['footerArt','cardArt','avatarArt','avatarAttached','reasoningArt'].includes(id)) {
+      const item = scopedArtLayer?.(id);
+      const measurable = id === 'avatarArt' ? visibleAvatarDecoration : id === 'avatarAttached' ? visibleAttached : visible;
+      const candidates = Array.from(document.querySelectorAll(SELECT_TARGETS[id])).filter(node=>node.dataset.huijingArtLayer === item && measurable(node));
+      if (id === 'avatarAttached' && attachmentOwner) {
+        const {card,mesid,role} = attachmentOwner;
+        const matching = candidates.filter(node=>node.closest('.mes').getAttribute('is_user') === role);
+        return matching.find(node=>node.closest('.mes') === card || node.closest('.mes').getAttribute('mesid') === mesid) ?? matching[0] ?? candidates[0] ?? null;
+      }
+      return candidates[0] ?? null;
+    }
+    if (id === 'footerText') {
+      const item = footerEntry?.();
+      return Array.from(document.querySelectorAll(FOOTER_TEXT_NODE)).find(node=>node.dataset.huijingV2FooterTextId === item && visible(node)) ?? null;
+    }
+    if (id === 'avatarText') {
+      const item = avatarTextEntry?.();
+      return Array.from(document.querySelectorAll(SELECT_TARGETS[id])).find(node=>node.dataset.huijingV2AvatarTextId === item && visibleAvatarDecoration(node)) ?? null;
+    }
+    if (id === 'avatarPhoto' || id === 'avatarFraming')
+      return Array.from(document.querySelectorAll(CHAT_AVATAR)).find(node=>matchesAvatarRole(node) && visible(node)) ?? null;
+    if (id === 'metadataName' || id === 'metadataTime') {
+      const wishedRole = metadataRole?.();
+      const choices = Array.from(document.querySelectorAll(SELECT_TARGETS[id])).filter(node=>node.textContent.trim() && visible(node));
+      return choices.find(node=>node.closest('.mes').getAttribute('is_user') === String(wishedRole === 'user')) ?? (!wishedRole ? choices[0] : null) ?? null;
+    }
+    const measurable = Object.hasOwn(statByObject,id) ? node=>visibleStat(id,node) : DRAWER_TARGETS.has(id) ? visibleTitle : visible;
+    return Array.from(document.querySelectorAll(SELECT_TARGETS[id])).find(measurable) ?? null;
+  }
+  function showOutline(node) {
+    if (node === outlineNode) return;
+    if (outlineNode?.getAttribute(TARGET) === '') {
+      if (priorOutline === null) outlineNode.removeAttribute(TARGET);
+      else outlineNode.setAttribute(TARGET,priorOutline);
+    }
+    outlineNode = node;
+    priorOutline = node?.getAttribute(TARGET);
+    if (node) node.setAttribute(TARGET,'');
+  }
+  function syncTargets() {
+    if (!listeners) return;
+    for (const node of owned.keys()) if (!edit || !node.isConnected || !visible(node)) restore(node);
+    for (const id of edit ? HOME_BUTTONS : []) for (const node of document.querySelectorAll(HOME_OBJECTS[id].selector)) {
+      if (!visible(node)) continue;
+      if (!owned.has(node)) {
+        owned.set(node,new Map());
+        setOwned(node,'tabindex','0');
+        setOwned(node,'role','button');
+        setOwned(node,'aria-label',node.title || HOME_OBJECTS[id].name);
+      }
+    }
+    const wrongLayer = ['sendArt','footerArt','cardArt','avatarArt','avatarAttached','reasoningArt'].includes(selected);
+    const expected = selected === 'sendArt' ? artLayer?.()?.dataset.huijingArtLayer : scopedArtLayer?.(selected);
+    const wrongFooter = selected === 'footerText' && selectedNode?.dataset.huijingV2FooterTextId !== footerEntry?.();
+    const wrongAvatarText = selected === 'avatarText' && selectedNode?.dataset.huijingV2AvatarTextId !== avatarTextEntry?.();
+    const wrongArtwork = wrongLayer && selectedNode?.dataset.huijingArtLayer !== expected;
+    const visibleSelection = Object.hasOwn(statByObject,selected) ? visibleStat(selected,selectedNode) : DRAWER_TARGETS.has(selected) ? visibleTitle(selectedNode) :
+      ['avatarArt','avatarText'].includes(selected) ? visibleAvatarDecoration(selectedNode) : selected === 'avatarAttached' ? visibleAttached(selectedNode) : visible(selectedNode);
+    const wrongMetadata = ['metadataName','metadataTime'].includes(selected) &&
+      (!selectedNode?.textContent.trim() || metadataRole?.() && selectedNode.closest('.mes')?.getAttribute('is_user') !== String(metadataRole() === 'user'));
+    if (!selected || wrongFooter || wrongAvatarText || wrongArtwork || wrongMetadata || ['avatarPhoto','avatarFraming'].includes(selected) && !matchesAvatarRole(selectedNode) ||
+        !selectedNode?.matches(SELECT_TARGETS[selected]) || !visibleSelection) selectedNode = renderedTarget(selected);
+    showOutline(edit ? selectedNode : null);
+    onTargetsChange?.();
+  }
+  function target(event) {
+    if (!edit || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return null;
+    const element = event.target;
+    if (typeof element?.closest !== 'function') return null;
+    if (event.isTrusted && element.closest(drawerScope)) {
+      const title = titleTextAt(document,event);
+      if (visibleTitle(title)) {
+        const page = Object.entries(TAVERN_PAGES).find(([,item])=>title.closest(item.root));
+        if (page) return {id:pageObjectId(page[0],'titles'),node:title};
+      }
+    }
+    for (const [id,{selector}] of Object.entries(HOME_OBJECTS)) {
+      const node = element.closest(selector);
+      if (visible(node) && !node.matches('[hidden],[disabled],[aria-disabled="true"]')) return {id,node};
+    }
+    const tool = element.closest(SEND_TOOL_TARGET);
+    const avatar = element.closest(CHAT_AVATAR);
+    const reason = element.closest(REASONING_HEADER);
+    const reasoningBody = element.closest(REASONING_BODY);
+    const area = element.closest(INPUT_SELECTOR);
+    const body = element.closest(BODY_TEXT);
+    for (const [id,object,selector] of stats) {
+      const node = element.closest(selector);
+      if (node && parseNativeStat(id,node.textContent) && visible(node) && !document.getSelection?.()?.toString()) return {id:object,node};
+    }
+    const action = element.closest(MESSAGE_BUTTON_TARGETS);
+    if (visible(action) && !action.matches('[hidden],[disabled],[aria-disabled="true"],.disabled') &&
+        !document.getSelection?.()?.toString()) return {id:'messageButtons',node:action};
+    if (visible(tool) && !tool.matches('[hidden],[disabled],[aria-disabled="true"]')) return {id:tool.id,node:tool};
+    for (const [id,selector] of [['metadataName',METADATA_TARGETS.name],['metadataTime',METADATA_TARGETS.time]]) {
+      const node = element.closest(selector);
+      if (node?.textContent.trim() && visible(node) && !document.getSelection?.()?.toString()) return {id,node};
+    }
+    if (visible(avatar) && !avatar.matches('[hidden],[aria-disabled="true"]')) {
+      const attachment = !element.closest('a,button,input,select,textarea,[role=button]') && avatarAttachedAt?.(event,true);
+      return attachment ? {id:'avatarAttached',node:attachment} : {id:selected === 'avatarFraming' ? 'avatarFraming' : 'avatarPhoto',node:avatar};
+    }
+    if (visible(area)) return !area.value && !area.disabled && !area.readOnly ? {id:'input',node:area} : null;
+    if (element.matches('#form_sheld,#send_form,#nonQRFormItems,#leftSendForm,#rightSendForm')) {
+      const frame = element.closest(SEND_FRAME) ?? element.querySelector(SEND_FRAME);
+      if (visible(frame)) {
+        const artwork = artAt?.(event);
+        return artwork ? {id:'sendArt',node:artwork} : {id:'sendFrame',node:frame};
+      }
+    }
+    const interactive = element.closest('a,button,input,select,textarea,summary,[role=button],[contenteditable=true],video,audio,iframe,.mes_button,.menu_button');
+    if (reason && visible(reason) && (!interactive || interactive === reason.closest('summary')) &&
+        !reason.closest('.mes').querySelector('#curEditTextarea,.reasoning_edit_textarea') && !document.getSelection?.()?.toString()) {
+      return {id:'reasoning',node:reason};
+    }
+    if (reasoningBody && visible(reasoningBody) && !interactive && !document.getSelection?.()?.toString()) {
+      const drawing = reasoningArtAt?.(event);
+      return drawing ? {id:'reasoningArt',node:drawing} : {id:'reasoningBody',node:reasoningBody};
+    }
+    if (!interactive && !element.closest(cardControls) && !document.getSelection?.()?.toString()) {
+      if (!element.closest('.name_text,.timestamp')) {
+        const groupCaption = metadataCaptionAt?.(event);
+        if (groupCaption) return {id:'avatarText',node:groupCaption};
+        const attachment = avatarAttachedAt?.(event,false);
+        if (attachment) return {id:'avatarAttached',node:attachment};
+        const avatarDecor = avatarDecorAt?.(event);
+        if (avatarDecor) return avatarDecor;
+      }
+      const artwork = cardArtAt?.(event);
+      if (artwork) return {id:'cardArt',node:artwork};
+    }
+    if (body && visible(body) && !interactive && !body.querySelector('#curEditTextarea') && !document.getSelection?.()?.toString()) return {id:'body',node:body};
+    if (!interactive && element.matches(FOOTER_ART_HIT_AREA) && !document.getSelection?.()?.toString()) {
+      const art = footerArtAt?.(event);
+      if (art) return {id:'footerArt',node:art};
+    }
+    if (!interactive && element.matches(FOOTER_TEXT_NODE) && visible(element) && !document.getSelection?.()?.toString()) return {id:'footerText',node:element};
+    if (!interactive && element.matches(CHAT_CARD) && visible(element) && !document.getSelection?.()?.toString()) return {id:'cardLayout',node:element};
+    return null;
+  }
+  function intercept(event) { event.preventDefault(); event.stopImmediatePropagation(); }
+  function handleClick(event) {
+    if (navigation.active && !navigation.dispatching && event.button === 0) {
+      const opener = event.target.closest?.(drawerOpeners);
+      const id = opener && pageByOpener[opener.parentElement.id];
+      const drawer = id && document.querySelector(TAVERN_PAGES[id].root);
+      if (drawer) {
+        const shouldOpen = !drawer.classList.contains('openDrawer');
+        intercept(event);
+        void requestPage(id,shouldOpen);
+        return;
+      }
+    }
+    const resolved = event.button === 0 && target(event);
+    // The host clicks the composer while restoring focus after opening a chat.
+    if (resolved?.id === 'input' && event.isTrusted === false) return;
+    if (resolved) { intercept(event); onSelect?.(resolved.id,resolved.node); }
+  }
+  function reasoningKeyboardHeader(event) {
+    if (edit || event.isComposing || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return null;
+    const summary = event.target;
+    if (!summary?.matches?.('details.mes_reasoning_details[data-has-content="true"] > summary') || document.activeElement !== summary)
+      return null;
+    const header = summary.querySelector(':scope > .mes_reasoning_header_block > .mes_reasoning_header');
+    return header?.matches(REASONING_HEADER) && visible(header) &&
+      !summary.closest('.mes').querySelector('#curEditTextarea,.reasoning_edit_textarea') ? header : null;
+  }
+  function keyDown(event) {
+    const header = ['Enter',' ','Spacebar'].includes(event.key) && reasoningKeyboardHeader(event);
+    if (header) {
+      intercept(event);
+      if (event.repeat) return;
+      if (event.key === 'Enter') header.click();
+      else spaceReasoning = header;
+      return;
+    }
+    const resolved = target(event);
+    if (!HOME_BUTTONS.includes(resolved?.id) || !['Enter',' ','Spacebar'].includes(event.key)) return;
+    intercept(event);
+    if (event.repeat) return;
+    if (event.key === 'Enter') onSelect?.(resolved.id,resolved.node);
+    else spaceHomeButton = resolved.node;
+  }
+  function keyUp(event) {
+    if (![' ','Spacebar'].includes(event.key)) return;
+    if (spaceReasoning) {
+      const pressed = spaceReasoning;
+      spaceReasoning = null;
+      if (reasoningKeyboardHeader(event) === pressed) { intercept(event);pressed.click(); }
+      return;
+    }
+    if (!spaceHomeButton) return;
+    const resolved = target(event), pressed = spaceHomeButton;
+    spaceHomeButton = null;
+    if (resolved?.node === pressed) { intercept(event); onSelect?.(resolved.id,resolved.node); }
+  }
+
+  function changeNativeDrawer(drawer,opener,queue,shouldOpen) {
+    const {signal} = queue;
+    const changed = ()=>drawer.classList.contains('openDrawer') === shouldOpen;
+    function dispatch() {
+      queue.dispatching = true;
+      try { opener.click(); }
+      finally { queue.dispatching = false; }
+    }
+    if (!view.MutationObserver) { dispatch(); return; }
+    return new Promise(resolve=>{
+      const changes = new view.MutationObserver(()=>{ if (changed()) finish(); });
+      const duration = parseFloat(view.getComputedStyle(root).getPropertyValue('--animation-duration')) || 0;
+      const timeout = view.setTimeout(finish,duration+1000);
+      function finish() {
+        changes.disconnect();
+        view.clearTimeout(timeout);
+        signal.removeEventListener('abort',finish);
+        resolve();
+      }
+      changes.observe(drawer,{attributes:true,attributeFilter:['class']});
+      signal.addEventListener('abort',finish,{once:true});
+      dispatch();
+      if (changed()) finish();
+    });
+  }
+
+  async function requestPage(id,shouldOpen) {
+    if (!navigation || !Object.hasOwn(TAVERN_PAGES,id)) return;
+    const queue = navigation;
+    queue.pending = {id,shouldOpen};
+    if (queue.active) return;
+    queue.active = true;
+    try {
+      while (queue.pending && !queue.signal.aborted) {
+        const request = queue.pending;
+        const page = TAVERN_PAGES[request.id];
+        queue.pending = null;
+        const drawer = document.querySelector(page.root);
+        const opener = document.querySelector(page.opener+' > .drawer-toggle');
+        if (drawer && opener && drawer.classList.contains('openDrawer') !== request.shouldOpen)
+          await changeNativeDrawer(drawer,opener,queue,request.shouldOpen);
+      }
+    } finally { queue.active = false; }
+  }
+
+  return {
+    start() {
+      if (listeners || root.hasAttribute(ACTIVE)) return false;
+      const chat = document.querySelector('#chat');
+      if (!chat || !document.querySelector('#sheld')) return false;
+      listeners = new AbortController();
+      navigation = {signal:listeners.signal,pending:null,active:false,dispatching:false};
+      const capture = {capture:true,signal:listeners.signal};
+      geometry = document.createElement('style');
+      geometry.dataset.huijingV2Geometry = '';
+      document.head.append(geometry);
+      root.setAttribute(ACTIVE,'');
+      document.addEventListener('click',handleClick,capture);
+      document.addEventListener('keydown',keyDown,capture);
+      document.addEventListener('keyup',keyUp,capture);
+      if (view.MutationObserver) {
+        const observed = '.welcomePanel,.welcomeHeaderTitle,.welcomeHeaderLogo,.welcomeHeaderVersionDisplay,.recentChat,[data-huijing-v2-page-head="home"],'+welcomeButtons+',.mes,.mes_text,.mes_reasoning_details,.mesAvatarWrapper,.mesAvatarWrapper > .avatar,.mes_block > .ch_name,#send_textarea,#send_form,#form_sheld,#options_button,#extensionsMenuButton,#send_but,#mes_stop,[data-huijing-v2-footer-text],[data-huijing-v2-footer-text-id],[data-huijing-v2-card-art],[data-huijing-v2-reasoning-art],[data-huijing-v2-avatar-text-id],[data-huijing-v2-swipe-group],.swipes-counter,.swipe_left,.swipe_right,img[data-huijing-art-layer],[data-huijing-v2-stats-row],'+statElements;
+        observer = new view.MutationObserver(changes => {
+          const relevant = node => node.nodeType === 1 && (node.matches(observed) || node.querySelector(observed));
+          if (changes.some(change => {
+            if (change.target === document.body) {
+              if (change.attributeName !== 'class') return true;
+              const stat = statByObject[selected];
+              if (!stat) return false;
+              const oldClasses = new Set(change.oldValue?.split(/\s+/u));
+              return ['documentstyle',statVisibilityClass[stat]].some(name=>oldClasses.has(name) !== document.body.classList.contains(name));
+            }
+            return change.type === 'attributes' ? change.target.matches(observed) &&
+              (change.attributeName !== 'style' || !change.target.matches('#send_textarea,.mes,.mes_text,.mes_reasoning_details')) :
+              change.target.matches(statElements) || [...change.addedNodes,...change.removedNodes].some(relevant);
+          })) syncTargets();
+        });
+        observer.observe(document.querySelector('#sheld'),{childList:true,subtree:true,attributes:true,
+          attributeFilter:['data-has-content','open','hidden','class','style','placeholder','connected_text','readonly','disabled','data-huijing-v2-swipe-visible','data-huijing-v2-stat-format','data-huijing-v2-stat-caption']});
+        observer.observe(document.body,{attributes:true,attributeOldValue:true,attributeFilter:['data-generating','data-swiping','class']});
+        drawerObserver = new view.MutationObserver(()=>{
+          if (DRAWER_TARGETS.has(selected) && !visibleTitle(selectedNode)) syncTargets();
+        });
+        for (const drawer of document.querySelectorAll(drawerScope))
+          drawerObserver.observe(drawer,{subtree:true,childList:true,attributes:true,attributeFilter:['class','hidden','style','open']});
+      }
+      document.addEventListener('input', event => {
+        if (event.target?.matches?.(INPUT_SELECTOR)) onTargetsChange?.();
+      }, {signal:listeners.signal});
+      syncTargets();
+      return true;
+    },
+    layout(bounds) {
+      if (!geometry) return;
+      const css = tavernGeometry(bounds);
+      if (geometry.textContent !== css) geometry.textContent = css;
+    },
+    present(nextEdit,nextSelected,node) {
+      if (navigation && (!nextEdit || nextSelected !== selected)) navigation.pending = null;
+      edit = nextEdit;
+      if (node || nextSelected !== selected) selectedNode = node ?? null;
+      if (nextSelected !== 'avatarAttached') attachmentOwner = null;
+      else if (node) {
+        const card = node.closest('.mes');
+        if (card) attachmentOwner = {card,mesid:card.getAttribute('mesid'),role:card.getAttribute('is_user')};
+      }
+      selected = nextSelected;
+      if (!edit) spaceHomeButton = null;
+      else spaceReasoning = null;
+      syncTargets();
+    },
+    targetFor(id) { return id === selected && selectedNode ? selectedNode : renderedTarget(id); },
+    available(id) { return !!renderedTarget(id); },
+    openPage(id) { return requestPage(id,true); },
+    stop() {
+      if (!listeners) return;
+      listeners.abort();
+      listeners = null;
+      navigation = null;
+      observer?.disconnect();
+      observer = null;
+      drawerObserver?.disconnect();
+      drawerObserver = null;
+      for (const node of owned.keys()) restore(node);
+      showOutline(null);
+      spaceHomeButton = null;
+      spaceReasoning = null;
+      attachmentOwner = null;
+      geometry?.remove();
+      geometry = null;
+      root.removeAttribute(ACTIVE);
+    },
+  };
+}

@@ -52,6 +52,12 @@ export async function decodeImageBlob(blob){
   if(typeof createImageBitmap==='function')return createImageBitmap(blob);
   const url=URL.createObjectURL(blob),image=new Image();try{image.src=url;await image.decode();return image;}finally{URL.revokeObjectURL(url);}
 }
+export function verifyDecodedImage(decoded) {
+  const width = decoded.width || decoded.naturalWidth;
+  const height = decoded.height || decoded.naturalHeight;
+  if (!width || !height) throw fail('图片读取失败，请重新选择。');
+  if (width*height > MAX_UPLOAD_PIXELS) throw fail('图片超过 1600 万像素上限。');
+}
 export async function encodeOnCurrentThread(blob,{width,height}={}){
   const image=await decodeImageBlob(blob);let canvas;
   try{const w=width||image.width||image.naturalWidth,h=height||image.height||image.naturalHeight;
@@ -89,7 +95,7 @@ export async function prepareImageUpload(file,{valid=()=>true,signal}={}){
   let source=file.type===info.mime?file:new Blob([file],{type:info.mime}),optimized=false;
   if(!info.animated&&file.size>=OPTIMIZE_MIN_BYTES){try{const candidate=await encodeImageBlob(source,{valid,signal});if(!valid())return null;if(worthwhileImage(file.size,candidate.size)){source=candidate;optimized=true;}}catch(error){if(error.name==='AbortError'||signal?.aborted||!valid())return null;/* Preserve the source when this browser cannot encode WebP. */}}
   if(!valid())return null;
-  const decoded=await decodeImageBlob(source);try{if(!(decoded.width||decoded.naturalWidth)||!(decoded.height||decoded.naturalHeight))throw fail('图片读取失败，请重新选择。');}finally{decoded.close?.();}
+  const decoded=await decodeImageBlob(source);try{verifyDecodedImage(decoded);}finally{decoded.close?.();}
   if(!valid())return null;const image=await blobToDataUrl(source);if(!valid())return null;
   return {image,bytes:source.size,originalBytes:file.size,optimized,...info};
 }

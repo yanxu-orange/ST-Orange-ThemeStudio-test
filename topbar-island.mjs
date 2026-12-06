@@ -1,263 +1,234 @@
-import { resolveGlass } from './glass-model.mjs';
-import { iconUrl } from './icon-catalog.mjs';
-import { installLauncherDrag } from './launcher-drag.mjs';
+import {createSurfaceGlassPaint,resolveSendMaterial,rgba} from './glass-material.mjs';
+import {installLauncherDrag} from './island-drag.mjs';
+import {BUILTIN_ICONS} from './send-icon-assets.mjs';
+import {TOPBAR_BACK,TOPBAR_HOLDER,normalizeTopbarAppearance,topbarSurfaceCss} from './topbar-appearance.mjs';
 
-export const TOPBAR_ISLAND_POSITION_KEY = 'orange.theme-lab.topbar-island-position.v1';
-const scope = 'html[data-orange-live][data-oc-island]';
-const holderSelector = '#top-settings-holder';
+export const ISLAND_ATTRIBUTE = 'data-huijing-v2-topbar-island';
+export const ISLAND_BALL = '[data-huijing-v2-island-ball]';
+export const ISLAND_CORNERS = Object.freeze({'top-left':'左上','top-right':'右上','bottom-left':'左下','bottom-right':'右下'});
+const scope = 'html['+ISLAND_ATTRIBUTE+']';
+const back = scope+' '+TOPBAR_BACK;
+const holder = scope+' '+TOPBAR_HOLDER;
+const drawers = holder+' > .drawer';
+const toggles = drawers+' > .drawer-toggle';
+const icon = toggles+' > .drawer-icon';
+const ballSelector = scope+' '+ISLAND_BALL;
+const isRecord = value => !!value && typeof value === 'object' && !Array.isArray(value);
+const clamp = (value,min,max)=>Math.max(min,Math.min(value,max));
+const px = value => Number(value.toFixed(3))+'px';
+const defaultCorner = 'top-right';
 
-const css = `
-${scope} {
-  --oc-island-inset: max(8px, env(safe-area-inset-top));
-}
-${scope} body #top-bar,
-${scope} body ${holderSelector} {
-  position: fixed !important;
-  left: var(--oc-island-left) !important;
-  right: auto !important;
-  top: var(--oc-island-top) !important;
-  width: var(--oc-island-width) !important;
-  height: var(--oc-island-height) !important;
-  max-width: var(--oc-island-area-width) !important;
-  min-width: 0 !important;
-  margin: 0 !important;
-  z-index: 10010 !important;
-  pointer-events: none;
-}
-${scope} body #top-bar {
-  border-radius: var(--oc-island-radius) !important;
-  visibility: hidden !important;
-}
-${scope}[data-oc-island-open] body #top-bar {
-  visibility: var(--otl-canvas-island-visibility, visible) !important;
-}
-${scope} body ${holderSelector} {
-  --topBarBlockSize: var(--oc-island-height);
-  grid-template-columns: repeat(var(--oc-island-columns), minmax(0, var(--oc-island-slot))) !important;
-  grid-auto-rows: var(--oc-island-slot);
-  gap: var(--oc-island-gap) !important;
-  padding: 0 !important;
-  border: 0 !important;
-  align-content: center !important;
-  justify-content: center !important;
-}
-${scope} body ${holderSelector} > .drawer > .drawer-toggle {
-  width: 100% !important;
-  min-width: 0 !important;
-  height: var(--oc-island-slot) !important;
-  visibility: hidden !important;
-}
-${scope}[data-oc-island-open] body ${holderSelector} > .drawer > .drawer-toggle {
-  visibility: var(--otl-canvas-island-visibility, visible) !important;
-  pointer-events: auto;
-}
-${scope} body ${holderSelector} .drawer-content {
-  pointer-events: auto;
-}
-${scope}:not([data-orange-editor]) body #sheld {
-  top: 0 !important;
-  height: calc(100dvh - 1px) !important;
-  max-height: calc(100dvh - 1px) !important;
-}
-${scope}:not([data-orange-editor]) body #chat {
-  max-height: none;
-}
-${scope} body:not(.movingUI) :is(${holderSelector} > .drawer > .drawer-content,#WorldInfo,#floatingPrompt) {
-  position: fixed !important;
-  width: min(var(--sheldWidth, 550px), var(--oc-island-area-width)) !important;
-  max-width: var(--oc-island-area-width) !important;
-  min-width: 0 !important;
-  min-height: 0 !important;
-  left: clamp(var(--oc-island-area-left), var(--oc-island-left), calc(var(--oc-island-area-right) - min(var(--sheldWidth, 550px), var(--oc-island-area-width)))) !important;
-  right: auto !important;
-  top: var(--oc-island-drawer-top) !important;
-  bottom: var(--oc-island-drawer-bottom) !important;
-  max-height: var(--oc-island-drawer-height) !important;
-  margin: 0 !important;
-  transform: var(--oc-island-drawer-transform) !important;
-}
-${scope}[data-orange-editor] body :is(${holderSelector} > .drawer > .drawer-content,#WorldInfo,#floatingPrompt) {
-  left: var(--oc-island-area-left) !important;
-  width: var(--oc-island-area-width) !important;
-}
-@media (max-width: 1000px) {
-  ${scope} body:not(.movingUI) :is(${holderSelector} > .drawer > .drawer-content,#WorldInfo,#floatingPrompt) {
-    left: var(--oc-island-area-left) !important;
-    width: var(--oc-island-area-width) !important;
+export function normalizeTopbarIsland(value) {
+  if (!isRecord(value) || typeof value.enabled !== 'boolean' || Object.keys(value).some(key=>!['enabled','appearance','ball'].includes(key)))
+    throw Error('灵动岛设置无效。');
+  const result = {enabled:value.enabled};
+  if (value.appearance !== undefined) {
+    const appearance = normalizeTopbarAppearance(value.appearance);
+    if (Object.keys(appearance).length) result.appearance = appearance;
   }
+  if (value.ball !== undefined) {
+    if (!isRecord(value.ball) || Object.keys(value.ball).some(key=>!['corner','icon','source','color'].includes(key)))
+      throw Error('小球设置无效。');
+    const {corner,icon,source,color} = value.ball;
+    if (corner !== undefined && !Object.hasOwn(ISLAND_CORNERS,corner) || icon !== undefined && !Object.hasOwn(BUILTIN_ICONS,icon) ||
+        source !== undefined && !['follow','custom'].includes(source) ||
+        color !== undefined && (typeof color !== 'string' || !/^#[0-9a-f]{6}$/iu.test(color))) throw Error('小球设置无效。');
+    const ball = {};
+    if (corner && corner !== defaultCorner) ball.corner = corner;
+    if (icon) ball.icon = icon;
+    if (source === 'custom') ball.source = source;
+    if (color) ball.color = color.toLowerCase();
+    if (Object.keys(ball).length) result.ball = ball;
+  }
+  return result;
 }
-${scope} button[data-topbar-island-toggle] {
-  --launcher-safe-top: env(safe-area-inset-top);
-  --launcher-safe-right: env(safe-area-inset-right);
-  --launcher-safe-bottom: env(safe-area-inset-bottom);
-  --launcher-safe-left: env(safe-area-inset-left);
-  position: fixed;
-  z-index: 10015;
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  box-sizing: border-box;
-  border: 1px solid currentColor;
-  border-radius: 50%;
-  box-shadow: 0 3px 12px #1f302840;
-  padding: 0;
-  font: 600 17px / 1 system-ui, sans-serif;
-  cursor: pointer;
-  touch-action: none;
-  user-select: none;
-  visibility: var(--otl-canvas-island-visibility, visible);
+
+function geometry(width,appearance) {
+  const pad = Math.min(appearance.padY ?? 8,Math.max(0,(width-44)/2));
+  const gap = appearance.gap ?? 4;
+  const slot = Math.max(1,Math.min(Math.max(44,appearance.buttonSize ?? 44),width-2*pad));
+  const columns = clamp(Math.floor((width-2*pad+gap)/(slot+gap)),1,9);
+  const rows = Math.ceil(9/columns);
+  return {pad,gap,slot,columns,width:columns*slot+(columns-1)*gap+2*pad,height:rows*slot+(rows-1)*gap+2*pad};
 }
-${scope} button[data-topbar-island-toggle]:focus-visible {
-  outline: 2px solid currentColor;
-  outline-offset: 2px;
+
+export function islandPlacement(anchor,appearance = {}) {
+  const {area,left,top,width,height} = anchor;
+  const gap = 8, leftRoom = left-area.left-gap, rightRoom = area.right-left-width-gap;
+  const onLeft = leftRoom >= rightRoom;
+  const horizontalSpace = Math.max(leftRoom,rightRoom);
+  const besideMenu = geometry(horizontalSpace,appearance);
+  const safeHeight = Math.max(1,area.bottom-area.top);
+  const beside = horizontalSpace >= 44+2*(appearance.padY ?? 8) && besideMenu.height <= safeHeight;
+  const menu = beside ? besideMenu : geometry(area.right-area.left,appearance);
+  const x = beside ? onLeft ? left-gap-menu.width : left+width+gap : left+(width-menu.width)/2;
+  const belowBall = area.bottom-top-height >= top-area.top;
+  const y = beside ? top+(height-menu.height)/2 : belowBall ? top+height+gap : top-gap-menu.height;
+  const menuRoom = beside ? safeHeight : Math.max(1,belowBall ? area.bottom-top-height-gap : top-area.top-gap);
+  const fullHeight = menu.height;
+  menu.height = Math.min(fullHeight,menuRoom);
+  menu.scroll = menu.height < fullHeight;
+  menu.left = clamp(x,area.left,Math.max(area.left,area.right-menu.width));
+  menu.top = clamp(!beside && !belowBall ? top-gap-menu.height : y,area.top,Math.max(area.top,area.bottom-menu.height));
+  const below = area.bottom-menu.top-menu.height-gap, above = menu.top-gap-area.top;
+  menu.drawerBelow = below >= above;
+  menu.drawerHeight = Math.max(1,below,above);
+  menu.drawerEdge = menu.drawerBelow ? menu.top+menu.height+gap : menu.top-gap;
+  return menu;
 }
-${scope} button[data-topbar-island-toggle][data-dragging] {
-  cursor: grabbing;
-}
-${scope} button[data-topbar-island-toggle] img {
-  width: 22px;
-  height: 22px;
-  object-fit: contain;
-  pointer-events: none;
-}
+
+function layoutCss(anchor,appearance,expanded) {
+  const menu = islandPlacement(anchor,appearance);
+  const {area} = anchor;
+  const room = area.right-area.left;
+  const glyph = Math.max(1,Math.min(appearance.iconSize ?? 25,menu.slot-6));
+  const width = px(menu.width), height = px(menu.height), slot = px(menu.slot);
+  const geometryCss = `position:fixed!important;inset:${px(menu.top)} auto auto ${px(menu.left)}!important;width:${width}!important;height:${height}!important;min-width:0!important;max-width:${width}!important;max-height:${height}!important;margin:0!important;box-sizing:border-box;transform:none!important`;
+  // Drawers keep their native nodes and state. The default anchors share the visible preview width.
+  // Explicitly moved drawers and the native UI mover retain their own coordinates.
+  const open = scope+' body:not(.movingUI) '+TOPBAR_HOLDER+' > .drawer > .drawer-content.openDrawer:not([style*="left:"],[style*="right:"],[style*="bottom:"],[style*="top:"])';
+  const drawerSkin = `top:${px(menu.drawerEdge)}!important;bottom:auto!important;max-height:${px(menu.drawerHeight)}!important;min-height:0!important;min-width:0!important;max-width:${px(room)}!important;translate:0 ${menu.drawerBelow?'0':'-100%'}`;
+  return `
+${scope} body{--topBarBlockSize:0px!important}
+${back}{${geometryCss};z-index:10010!important;border-radius:${menu.columns===9?'999px':'22px'};pointer-events:none;${expanded?'':'visibility:hidden!important'}}
+${holder}{${geometryCss};display:grid!important;grid-template-columns:repeat(${menu.columns},${slot});grid-auto-rows:${slot};gap:${px(menu.gap)};padding:${px(menu.pad)}!important;align-content:start;justify-content:start;z-index:10011!important;pointer-events:${expanded&&menu.scroll?'auto':'none'};${menu.scroll?'overflow:auto;scrollbar-width:thin;overscroll-behavior:contain':''}}
+${drawers}{min-width:0;min-height:0;position:static}
+${toggles}{box-sizing:border-box;place-items:center;width:${slot};height:${slot};max-width:${slot};margin:0;${expanded?'display:grid;pointer-events:auto':'display:none!important'}}
+${icon}{font-size:${px(glyph)}!important;--huijing-v2-topbar-glyph-size:${px(glyph)};max-width:100%;line-height:1}
+${drawers} > .drawer-content.openDrawer{pointer-events:auto}
+${open}{position:fixed!important;${drawerSkin};left:${px(area.left+room/2)}!important;right:auto!important;transform:translateX(-50%)!important}
+${open}:is(#WorldInfo,#left-nav-panel){left:${px(area.left)}!important;transform:none!important}
+${open}#right-nav-panel{left:auto!important;right:calc(100vw - ${px(area.right)})!important;transform:none!important}
 `;
-
-function dragDefault(position) {
-  return { side:position.endsWith('left')?'left':'right', y:position.startsWith('bottom')?1:0 };
 }
 
-function foreground(color) {
-  const channels = [1,3,5].map(offset=>parseInt(color.slice(offset,offset+2),16));
-  return channels[0]*.299+channels[1]*.587+channels[2]*.114>145?'#283a32':'#ffffff';
-}
-
-export function topbarIslandGeometry(width, topbar) {
-  const gap = Math.min(topbar.gap, 8);
-  const padding = Math.max(8, topbar.padY);
-  const slot = Math.max(44,topbar.slot);
-  const columns = Math.max(1,Math.min(9,Math.floor((width-2*padding+gap)/(slot+gap))));
-  const rows = Math.ceil(9 / columns);
-  return {
-    columns, gap, slot, height:rows * slot + (rows-1)*gap + padding*2,
-    width:columns * slot + (columns-1)*gap + 2*padding, radius:rows===1?'999px':'26px',
-  };
-}
-
-const clamp=(value,min,max)=>Math.min(Math.max(value,min),Math.max(min,max));
-/** Menu and drawer share the safe visible area, never their own rendered width. */
-export function topbarIslandPlacement(anchor,topbar) {
-  const a=anchor.area,gap=8,leftRoom=anchor.left-a.left-gap,rightRoom=a.right-anchor.left-anchor.width-gap;
-  const horizontal=Math.max(leftRoom,rightRoom)>=44+Math.max(8,topbar.padY)*2;
-  const geometry=topbarIslandGeometry(horizontal?Math.max(leftRoom,rightRoom):a.right-a.left,topbar);
-  const side=leftRoom>=rightRoom?'left':'right';
-  let left=horizontal?(side==='left'?anchor.left-gap-geometry.width:anchor.left+anchor.width+gap):anchor.left+(anchor.width-geometry.width)/2;
-  let top=horizontal?anchor.top+(anchor.height-geometry.height)/2:(a.bottom-anchor.top-anchor.height>=anchor.top-a.top?anchor.top+anchor.height+gap:anchor.top-gap-geometry.height);
-  left=clamp(left,a.left,a.right-geometry.width);top=clamp(top,a.top,a.bottom-geometry.height);
-  const below=a.bottom-top-geometry.height-gap,above=top-gap-a.top,drawerBelow=below>=above;
-  return {...geometry,left,top,area:a,drawerBelow,drawerEdge:drawerBelow?top+geometry.height+gap:top-gap,drawerHeight:Math.max(1,drawerBelow?below:above)};
-}
-
-export function createTopbarIsland(document) {
+export function createTopbarIsland(document,onToggle) {
   const root = document.documentElement;
-  const win = document.defaultView;
-  let style,button,mark,drag,current,opened=false,icon='',anchor;
-  const variables=new Set();
-  function variable(key,value){variables.add(key);if(root.style.getPropertyValue('--oc-island-'+key)!==value)root.style.setProperty('--oc-island-'+key,value);}
-  function positionPanel(next=anchor){
-    if(!current||!next)return null;anchor=next;
-    const geometry=topbarIslandPlacement(next,current);
-    for(const key of ['columns','gap','slot','height','width','radius','left','top'])variable(key,key==='columns'||key==='radius'?String(geometry[key]):geometry[key]+'px');
-    const a=geometry.area;
-    for(const [key,value]of Object.entries({'area-left':a.left,'area-right':a.right,'area-width':a.right-a.left,'drawer-height':geometry.drawerHeight}))variable(key,value+'px');
-    // The host's transformed zero-height html is a fixed containing block: bottom
-    // cannot be viewport-relative here. Translate only the drawer's own height.
-    variable('drawer-top',geometry.drawerEdge+'px');
-    variable('drawer-bottom','auto');
-    variable('drawer-transform',geometry.drawerBelow?'none':'translateY(-100%)');
-    return geometry;
+  const view = document.defaultView;
+  const glass = createSurfaceGlassPaint(document,scope,{target:TOPBAR_BACK,filterId:'huijing-v2-island-glass',detachedHighlight:true});
+  let current, shared, button, glyph, style, drag, anchor, bounds, expanded = false, events, composerObserver;
+  const allowed = ()=>(bounds?.width ?? view.visualViewport?.width ?? view.innerWidth) > 600 && view.innerWidth > 600;
+  const stopEvent = event=>event.stopPropagation();
+  function present() {
+    if (!current || !anchor) return;
+    const appearance = current.appearance ?? {};
+    const ball = current.ball ?? {};
+    const material = resolveSendMaterial(appearance.material,shared,allowed());
+    const follow = material && material.type !== 'none' ? rgba(material.color,material.opacity/100) :
+      appearance.background && rgba(appearance.background,(appearance.alpha ?? 100)/100);
+    const background = (ball.source === 'custom' ? ball.color : follow) || 'var(--SmartThemeBlurTintColor,#343648)';
+    const artwork = BUILTIN_ICONS[ball.icon ?? 'outline-menu'].url;
+    glyph.style.maskImage = 'url("'+artwork+'")';
+    button.setAttribute('aria-expanded',String(expanded));
+    button.setAttribute('aria-label',expanded?'收起灵动岛':'展开灵动岛');
+    root.setAttribute(ISLAND_ATTRIBUTE,expanded?'expanded':'collapsed');
+    const css = layoutCss(anchor,appearance,expanded)+topbarSurfaceCss(scope,appearance,shared)+
+      glass(expanded ? appearance.material : undefined,shared,allowed())+
+      `${ballSelector}{position:fixed;display:grid;place-items:center;width:44px;height:44px;box-sizing:border-box;padding:0;border:1px solid var(--SmartThemeBorderColor,#777);border-radius:50%;z-index:10020;touch-action:none;cursor:grab;color:var(--SmartThemeBodyColor,#fff);background:${background};--launcher-safe-left:env(safe-area-inset-left,0px);--launcher-safe-right:env(safe-area-inset-right,0px);--launcher-safe-top:env(safe-area-inset-top,0px);--launcher-safe-bottom:env(safe-area-inset-bottom,0px)}
+      ${ballSelector}:focus-visible{outline:2px solid #9c9bd4;outline-offset:2px}
+      ${ballSelector}[data-dragging]{cursor:grabbing}
+      ${ballSelector} > span{width:22px;height:22px;mask-size:contain;mask-position:center;mask-repeat:no-repeat;background:currentColor;pointer-events:none}`;
+    if (style.textContent !== css) style.textContent = css;
   }
-
-  function show(open) {
-    opened=open;
-    root.toggleAttribute('data-oc-island-open',open);
-    const label=open?'收起酒馆顶栏':'展开酒馆顶栏';
-    button.title=label;
-    button.setAttribute('aria-label',label);
-    button.setAttribute('aria-expanded',String(open));
-    const source=!open && icon ? iconUrl(icon) : '';
-    if(source){
-      const image=document.createElement('img');
-      image.src=source;
-      image.alt='';
-      image.addEventListener('error',()=>{if(image.parentNode===mark)mark.textContent='•••';},{once:true});
-      mark.replaceChildren(image);
-    }else mark.textContent=open?'×':'•••';
-    if(!open && document.activeElement?.closest(holderSelector+' .drawer-toggle'))button.focus({preventScroll:true});
+  function setExpanded(value) {
+    if (expanded === value) return;
+    const focus = document.activeElement;
+    expanded = value;
+    present();
+    if (!value && focus?.closest(TOPBAR_HOLDER+' > .drawer > .drawer-toggle')) button.focus({preventScroll:true});
+    onToggle?.();
   }
-  const onClick=event=>{event.stopPropagation();show(!opened);};
-  const stopBubble=event=>event.stopPropagation();
-  const onKey=event=>{if(event.key==='Escape'&&opened&&!document.querySelector('dialog[open]'))show(false);};
-  function mount(initial) {
-    style=document.createElement('style');
-    style.setAttribute('data-oc-owned','');
-    style.textContent=css;
+  function mount() {
+    style = document.createElement('style');
+    style.dataset.huijingV2IslandStyle = '';
     document.head.append(style);
-    button=document.createElement('button');
-    button.type='button';
-    button.setAttribute('data-oc-owned','');
-    button.setAttribute('data-topbar-island-toggle','');
-    button.setAttribute('aria-controls','top-settings-holder');
-    mark=document.createElement('span');
-    mark.setAttribute('aria-hidden','true');
-    button.append(mark);
+    button = document.createElement('button');
+    button.type = 'button';
+    button.dataset.huijingV2IslandBall = '';
+    button.setAttribute('aria-controls',TOPBAR_HOLDER.slice(1));
+    glyph = document.createElement('span');
+    glyph.setAttribute('aria-hidden','true');
+    button.append(glyph);
     document.body.append(button);
-    root.setAttribute('data-oc-island','');
-    drag=installLauncherDrag({
-      launcher:button,key:TOPBAR_ISLAND_POSITION_KEY,defaultPosition:dragDefault(initial.position),
-      region:()=>root.hasAttribute('data-orange-editor')?document.querySelector('#sheld')?.getBoundingClientRect():null,
-      onPosition:positionPanel,
-    });
-    button.addEventListener('click',onClick);
-    button.addEventListener('mousedown',stopBubble);
-    button.addEventListener('touchstart',stopBubble);
-    document.addEventListener('keydown',onKey);
-    show(false);
-  }
-  function sync() {
-    if(!current||!drag)return null;
+    events = new view.AbortController();
+    const signal = events.signal;
+    button.addEventListener('click',event=>{
+      stopEvent(event);
+      setExpanded(!expanded);
+    },{signal});
+    // SillyTavern synthesizes an Enter click on document in addition to native button activation.
+    button.addEventListener('keydown',event=>{
+      if (event.key === 'Enter') stopEvent(event);
+    },{signal});
+    button.addEventListener('mousedown',event=>{
+      stopEvent(event);
+      const focused = document.activeElement;
+      if (focused?.closest(TOPBAR_HOLDER+' .drawer-content.openDrawer'))
+        event.preventDefault();
+    },{signal});
+    button.addEventListener('touchstart',stopEvent,{signal,passive:true});
+    document.addEventListener('keydown',event=>{
+      if (!expanded || event.key !== 'Escape' || event.isComposing || document.querySelector('dialog[open],[aria-modal="true"]:not([hidden])')) return;
+      if (event.target !== button && !event.target.closest?.(TOPBAR_HOLDER+' > .drawer > .drawer-toggle')) return;
+      event.preventDefault();
+      stopEvent(event);
+      setExpanded(false);
+    },{capture:true,signal});
+    const composer = document.querySelector('#send_form');
+    const region = ()=>{
+      const left = bounds?.left ?? 0, top = bounds?.top ?? 0;
+      const right = left+(bounds?.width ?? view.innerWidth);
+      const bottom = top+(bounds?.height ?? view.innerHeight);
+      const input = composer?.getBoundingClientRect();
+      // Both bottom corners must leave the native composer reachable.
+      const inputEdge = input?.height > 0 && input.right > left && input.left < right &&
+        input.bottom > top && input.top < bottom ? input.top : bottom;
+      return {left,top,right,bottom:Math.min(bottom,Math.max(top+60,inputEdge))};
+    };
+    drag = installLauncherDrag({launcher:button,region,onPosition:position=>{
+      anchor = position;
+      present();
+    }});
+    // Initial measurement uses the installed ball dimensions rather than the native button defaults.
     drag.sync();
-    return positionPanel();
-  }
-  function update(config) {
-    const topbar=config.chromeStyle.topbar;
-    if(!topbar.enabled || topbar.layout!=='island' || !document.querySelector(holderSelector)){stop();return;}
-    const settings=topbar.island;
-    const wasIcon=icon;
-    const previousPosition=current?.island.position;
-    icon=settings.icon;
-    current=topbar;
-    if(!button)mount(settings);
-    else if(wasIcon!==icon&&!opened)show(false);
-    if(previousPosition!==settings.position)drag.setDefault(dragDefault(settings.position));
-    const glass=resolveGlass(config,'topbar'), material=glass&&glass.mode!=='none'?glass:null;
-    const color=settings.colorMode==='custom'?settings.color:(material?.color??topbar.color);
-    const opacity=settings.colorMode==='custom'?1:(material?.opacity??topbar.alpha);
-    button.style.backgroundColor=color+Math.round(opacity*255).toString(16).padStart(2,'0');
-    button.style.color=foreground(color);
-    return sync();
+    if (composer && view.ResizeObserver) {
+      composerObserver = new view.ResizeObserver(()=>drag?.sync());
+      composerObserver.observe(composer);
+    }
   }
   function stop() {
-    if(!button)return;
+    if (!button) return;
+    const wasFocused = document.activeElement === button;
+    events.abort();
+    composerObserver?.disconnect();
     drag.destroy();
-    document.removeEventListener('keydown',onKey);
     button.remove();
     style.remove();
-    button=style=mark=drag=current=anchor=null;
-    icon='';
-    root.removeAttribute('data-oc-island');
-    root.removeAttribute('data-oc-island-open');
-    for(const key of variables)root.style.removeProperty('--oc-island-'+key);variables.clear();
+    root.removeAttribute(ISLAND_ATTRIBUTE);
+    glass(undefined);
+    button = glyph = style = drag = anchor = events = composerObserver = undefined;
+    expanded = false;
+    if (wasFocused) document.querySelector(TOPBAR_HOLDER+' > .drawer > .drawer-toggle')?.focus({preventScroll:true});
   }
-  return {update,sync,stop,resetPosition:()=>drag?.reset()};
+  return {
+    render(value,nextShared) {
+      if (!value?.enabled || !document.querySelector(TOPBAR_HOLDER)) {
+        stop();
+        current = undefined;
+        return;
+      }
+      current = value;
+      shared = nextShared;
+      if (!button) mount();
+      const corner = current.ball?.corner ?? defaultCorner;
+      drag.setDefault({side:corner.endsWith('left')?'left':'right',y:corner.startsWith('top')?0:1});
+      present();
+    },
+    layout(next) {
+      bounds = next;
+      drag?.sync();
+    },
+    reset() { drag?.reset(); },
+    liquidAllowed:allowed,
+  };
 }

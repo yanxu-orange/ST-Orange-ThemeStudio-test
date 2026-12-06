@@ -1,0 +1,1187 @@
+{
+  "overrides": {
+    "chatWidth": {
+      "mode": "shared",
+      "max": 756
+    },
+    "cardLayout": {
+      "mode": "limit",
+      "max": 740,
+      "gap": 18,
+      "gutter": 8,
+      "padding": 16
+    },
+    "cardAppearance": {
+      "base": {
+        "color": "#fdf9f5",
+        "opacity": 100
+      },
+      "radius": 20,
+      "border": {
+        "range": "all",
+        "edges": [
+          "top",
+          "right",
+          "bottom",
+          "left"
+        ],
+        "source": "custom",
+        "color": "#eab8c3",
+        "width": 1,
+        "style": "solid"
+      },
+      "shadow": false,
+      "accent": "#854453"
+    },
+    "body": "#52393a",
+    "bodyText": {
+      "fontSource": "library",
+      "font": "source-han-serif-cn",
+      "size": 18,
+      "lineHeight": 1.5,
+      "flow": "wide",
+      "paragraphGap": 4,
+      "inset": 17,
+      "paddingLeft": 48,
+      "paddingRight": 34,
+      "indent": false
+    },
+    "bodyPanel": {
+      "enabled": true,
+      "color": "#fffcf9",
+      "borderColor": "#ebcfd1",
+      "radius": 11,
+      "paddingY": 7,
+      "artwork": {
+        "slots": {
+          "corner": "reading-desktop-portrait-body-leaves"
+        },
+        "images": {
+          "reading-desktop-portrait-body-leaves": {
+            "file": "reading/desktop-portrait/body-leaves.png",
+            "name": "小头像阅读 · 正文角叶"
+          }
+        },
+        "veil": 12
+      }
+    },
+    "metadata": {
+      "mode": "common",
+      "common": {
+        "layout": {
+          "mode": "free"
+        },
+        "name": {
+          "region": "header",
+          "flow": "overlay",
+          "align": "left",
+          "x": 14,
+          "y": 183,
+          "color": "#623a3b",
+          "size": 24,
+          "fontSource": "library",
+          "font": "source-han-serif-cn",
+          "weight": 700,
+          "widthMode": "manual",
+          "width": 21.1864406779661
+        },
+        "time": {
+          "region": "header",
+          "flow": "overlay",
+          "align": "left",
+          "x": 37,
+          "y": 222,
+          "color": "#503338",
+          "size": 15,
+          "fontSource": "library",
+          "font": "source-han-serif-cn",
+          "weight": 600,
+          "widthMode": "manual",
+          "width": 31.779661016949152
+        }
+      }
+    },
+    "avatarDecor": {
+      "art": [
+        {
+          "id": "reading-desktop-portrait-banner",
+          "name": "仰脸小猫横幅",
+          "side": "left",
+          "vertical": "top",
+          "x": -15,
+          "y": -15,
+          "width": 104.23728813559322,
+          "widthUnit": "percent",
+          "rotation": 0,
+          "offsetUnit": "px",
+          "opacity": 100,
+          "scope": "both",
+          "kind": "image",
+          "asset": "reading-desktop-portrait-banner",
+          "cover": false,
+          "imageSizing": {
+            "mode": "manual",
+            "fit": "cover",
+            "height": 199,
+            "heightUnit": "px",
+            "lockRatio": false,
+            "ratio": 3.708542713567839,
+            "driver": "width",
+            "focalX": 50,
+            "focalY": 50
+          }
+        },
+        {
+          "id": "reading-desktop-portrait-quill-line-long",
+          "name": "姓名羽笔和细线",
+          "side": "left",
+          "vertical": "top",
+          "x": 260,
+          "y": 190,
+          "width": 86,
+          "widthUnit": "px",
+          "rotation": 0,
+          "offsetUnit": "px",
+          "opacity": 100,
+          "scope": "both",
+          "kind": "image",
+          "asset": "reading-desktop-portrait-quill-line-long",
+          "cover": false,
+          "imageSizing": {
+            "mode": "manual",
+            "fit": "contain",
+            "height": 27.27272727272727,
+            "heightUnit": "px",
+            "lockRatio": true,
+            "ratio": 4.4,
+            "driver": "width",
+            "focalX": 50,
+            "focalY": 50
+          }
+        },
+        {
+          "id": "reading-desktop-portrait-clock",
+          "name": "时间钟图案",
+          "side": "left",
+          "vertical": "top",
+          "x": 104,
+          "y": 220,
+          "width": 17,
+          "widthUnit": "px",
+          "rotation": 0,
+          "offsetUnit": "px",
+          "opacity": 100,
+          "scope": "both",
+          "kind": "image",
+          "asset": "reading-desktop-portrait-clock",
+          "cover": false,
+          "imageSizing": {
+            "mode": "manual",
+            "fit": "contain",
+            "height": 16.55263157894737,
+            "heightUnit": "px",
+            "lockRatio": true,
+            "ratio": 1.027027027027027,
+            "driver": "width",
+            "focalX": 50,
+            "focalY": 50
+          }
+        },
+        {
+          "id": "reading-desktop-portrait-bookmark",
+          "name": "文案书签",
+          "side": "left",
+          "vertical": "top",
+          "x": 352,
+          "y": 200,
+          "width": 354,
+          "widthUnit": "px",
+          "rotation": 0,
+          "offsetUnit": "px",
+          "opacity": 100,
+          "scope": "both",
+          "kind": "image",
+          "asset": "reading-desktop-portrait-bookmark",
+          "cover": false,
+          "imageSizing": {
+            "mode": "manual",
+            "fit": "contain",
+            "height": 37.57289002557545,
+            "heightUnit": "px",
+            "lockRatio": true,
+            "ratio": 9.421686746987952,
+            "driver": "width",
+            "focalX": 50,
+            "focalY": 50
+          }
+        }
+      ],
+      "text": [
+        {
+          "id": "default-caption",
+          "content": "可以把自定义文案换成你想要的文案",
+          "scope": "both",
+          "visible": true,
+          "scaleX": 1,
+          "x": 60,
+          "y": 205,
+          "size": 16,
+          "lineHeight": 1.6,
+          "color": "#854453",
+          "fontSource": "library",
+          "font": "source-han-serif-cn",
+          "widthMode": "custom",
+          "width": 38
+        }
+      ],
+      "order": [
+        "art:reading-desktop-portrait-banner",
+        "art:reading-desktop-portrait-quill-line-long",
+        "art:reading-desktop-portrait-clock",
+        "art:reading-desktop-portrait-bookmark",
+        "text:default-caption"
+      ],
+      "attached": {
+        "layers": [
+          {
+            "id": "reading-desktop-portrait-avatar-rim",
+            "name": "头像白粉描边",
+            "side": "left",
+            "vertical": "top",
+            "x": 0,
+            "y": 0,
+            "width": 100,
+            "widthUnit": "percent",
+            "rotation": 0,
+            "offsetUnit": "px",
+            "opacity": 100,
+            "scope": "both",
+            "kind": "image",
+            "asset": "reading-desktop-portrait-avatar-rim",
+            "cover": false,
+            "imageSizing": {
+              "mode": "manual",
+              "fit": "contain",
+              "height": 100,
+              "heightUnit": "px",
+              "lockRatio": true,
+              "ratio": 1,
+              "driver": "width",
+              "focalX": 50,
+              "focalY": 50
+            }
+          }
+        ],
+        "order": [
+          "avatar",
+          "reading-desktop-portrait-avatar-rim"
+        ]
+      }
+    },
+    "avatarArea": {
+      "mode": "common",
+      "common": 270
+    },
+    "avatarPhoto": {
+      "mode": "common",
+      "common": {
+        "widthUnit": "px",
+        "widthPx": 88,
+        "heightMode": "fixed",
+        "height": 88,
+        "radius": 44,
+        "x": 2,
+        "y": 80,
+        "bottom": true,
+        "rotation": 0,
+        "border": false,
+        "shadow": false
+      }
+    },
+    "avatarScale": {
+      "width": 708,
+      "textScale": "follow",
+      "bases": {},
+      "working": {
+        "avatarArea": {
+          "mode": "common",
+          "common": 270
+        },
+        "avatarPhoto": {
+          "mode": "common",
+          "common": {
+            "widthUnit": "px",
+            "widthPx": 88,
+            "heightMode": "fixed",
+            "height": 88,
+            "radius": 44,
+            "x": 2,
+            "y": 80,
+            "bottom": true,
+            "rotation": 0,
+            "border": false,
+            "shadow": false
+          }
+        },
+        "avatarDecor": {
+          "art": [
+            {
+              "id": "reading-desktop-portrait-banner",
+              "name": "仰脸小猫横幅",
+              "side": "left",
+              "vertical": "top",
+              "x": -15,
+              "y": -15,
+              "width": 104.23728813559322,
+              "widthUnit": "percent",
+              "rotation": 0,
+              "offsetUnit": "px",
+              "opacity": 100,
+              "scope": "both",
+              "kind": "image",
+              "asset": "reading-desktop-portrait-banner",
+              "cover": false,
+              "imageSizing": {
+                "mode": "manual",
+                "fit": "cover",
+                "height": 199,
+                "heightUnit": "px",
+                "lockRatio": false,
+                "ratio": 3.708542713567839,
+                "driver": "width",
+                "focalX": 50,
+                "focalY": 50
+              }
+            },
+            {
+              "id": "reading-desktop-portrait-quill-line-long",
+              "name": "姓名羽笔和细线",
+              "side": "left",
+              "vertical": "top",
+              "x": 260,
+              "y": 190,
+              "width": 86,
+              "widthUnit": "px",
+              "rotation": 0,
+              "offsetUnit": "px",
+              "opacity": 100,
+              "scope": "both",
+              "kind": "image",
+              "asset": "reading-desktop-portrait-quill-line-long",
+              "cover": false,
+              "imageSizing": {
+                "mode": "manual",
+                "fit": "contain",
+                "height": 27.27272727272727,
+                "heightUnit": "px",
+                "lockRatio": true,
+                "ratio": 4.4,
+                "driver": "width",
+                "focalX": 50,
+                "focalY": 50
+              }
+            },
+            {
+              "id": "reading-desktop-portrait-clock",
+              "name": "时间钟图案",
+              "side": "left",
+              "vertical": "top",
+              "x": 104,
+              "y": 220,
+              "width": 17,
+              "widthUnit": "px",
+              "rotation": 0,
+              "offsetUnit": "px",
+              "opacity": 100,
+              "scope": "both",
+              "kind": "image",
+              "asset": "reading-desktop-portrait-clock",
+              "cover": false,
+              "imageSizing": {
+                "mode": "manual",
+                "fit": "contain",
+                "height": 16.55263157894737,
+                "heightUnit": "px",
+                "lockRatio": true,
+                "ratio": 1.027027027027027,
+                "driver": "width",
+                "focalX": 50,
+                "focalY": 50
+              }
+            },
+            {
+              "id": "reading-desktop-portrait-bookmark",
+              "name": "文案书签",
+              "side": "left",
+              "vertical": "top",
+              "x": 352,
+              "y": 200,
+              "width": 354,
+              "widthUnit": "px",
+              "rotation": 0,
+              "offsetUnit": "px",
+              "opacity": 100,
+              "scope": "both",
+              "kind": "image",
+              "asset": "reading-desktop-portrait-bookmark",
+              "cover": false,
+              "imageSizing": {
+                "mode": "manual",
+                "fit": "contain",
+                "height": 37.57289002557545,
+                "heightUnit": "px",
+                "lockRatio": true,
+                "ratio": 9.421686746987952,
+                "driver": "width",
+                "focalX": 50,
+                "focalY": 50
+              }
+            }
+          ],
+          "text": [
+            {
+              "id": "default-caption",
+              "content": "可以把自定义文案换成你想要的文案",
+              "scope": "both",
+              "visible": true,
+              "scaleX": 1,
+              "x": 60,
+              "y": 205,
+              "size": 16,
+              "lineHeight": 1.6,
+              "color": "#854453",
+              "fontSource": "library",
+              "font": "source-han-serif-cn",
+              "widthMode": "custom",
+              "width": 38
+            }
+          ],
+          "order": [
+            "art:reading-desktop-portrait-banner",
+            "art:reading-desktop-portrait-quill-line-long",
+            "art:reading-desktop-portrait-clock",
+            "art:reading-desktop-portrait-bookmark",
+            "text:default-caption"
+          ],
+          "attached": {
+            "layers": [
+              {
+                "id": "reading-desktop-portrait-avatar-rim",
+                "name": "头像白粉描边",
+                "side": "left",
+                "vertical": "top",
+                "x": 0,
+                "y": 0,
+                "width": 88,
+                "widthUnit": "px",
+                "rotation": 0,
+                "offsetUnit": "px",
+                "opacity": 100,
+                "scope": "both",
+                "kind": "image",
+                "asset": "reading-desktop-portrait-avatar-rim",
+                "cover": false,
+                "imageSizing": {
+                  "mode": "manual",
+                  "fit": "fill",
+                  "height": 88,
+                  "heightUnit": "px",
+                  "lockRatio": false,
+                  "ratio": 1,
+                  "driver": "width",
+                  "focalX": 50,
+                  "focalY": 50
+                }
+              }
+            ],
+            "order": [
+              "avatar",
+              "reading-desktop-portrait-avatar-rim"
+            ]
+          }
+        },
+        "metadata": {
+          "mode": "common",
+          "common": {
+            "layout": {
+              "mode": "free"
+            },
+            "name": {
+              "region": "header",
+              "flow": "overlay",
+              "align": "left",
+              "x": 14,
+              "y": 183,
+              "color": "#623a3b",
+              "size": 24,
+              "fontSource": "library",
+              "font": "source-han-serif-cn",
+              "weight": 700,
+              "widthMode": "manual",
+              "width": 150
+            },
+            "time": {
+              "region": "header",
+              "flow": "overlay",
+              "align": "left",
+              "x": 37,
+              "y": 222,
+              "color": "#503338",
+              "size": 15,
+              "fontSource": "library",
+              "font": "source-han-serif-cn",
+              "weight": 600,
+              "widthMode": "manual",
+              "width": 225
+            }
+          }
+        }
+      }
+    },
+    "avatarDecorAssets": {
+      "images": {
+        "reading-desktop-portrait-banner": {
+          "file": "reading/desktop-portrait/banner.png",
+          "name": "小头像阅读 · 仰脸小猫横幅"
+        },
+        "reading-desktop-portrait-quill-line-long": {
+          "file": "reading/desktop-portrait/quill-line-long.png",
+          "name": "小头像阅读 · 姓名羽笔长线"
+        },
+        "reading-desktop-portrait-clock": {
+          "file": "reading/desktop-portrait/clock.png",
+          "name": "小头像阅读 · 时间钟"
+        },
+        "reading-desktop-portrait-bookmark": {
+          "file": "reading/desktop-portrait/bookmark.png",
+          "name": "小头像阅读 · 文案书签"
+        },
+        "reading-desktop-portrait-avatar-rim": {
+          "file": "reading/desktop-portrait/avatar-rim.png",
+          "name": "小头像阅读 · 头像白粉描边"
+        }
+      }
+    },
+    "topbarAppearance": {
+      "background": "#fdf9f5",
+      "borderColor": "#eab8c3",
+      "border": "show",
+      "iconSize": 22,
+      "gap": 4,
+      "buttonSize": 36,
+      "padY": 4,
+      "borderWidth": 1,
+      "radius": 10
+    },
+    "topIcons": {
+      "buttons": {
+        "presets": {
+          "kind": "image",
+          "id": "reading-flat-topbar-ai-config-button"
+        },
+        "connection": {
+          "kind": "image",
+          "id": "reading-flat-topbar-sys-settings-button"
+        },
+        "formatting": {
+          "kind": "image",
+          "id": "reading-flat-topbar-advanced-formatting-button"
+        },
+        "worldbook": {
+          "kind": "image",
+          "id": "reading-flat-topbar-wi-sp-button"
+        },
+        "settings": {
+          "kind": "image",
+          "id": "reading-flat-topbar-user-settings-button"
+        },
+        "backgrounds": {
+          "kind": "image",
+          "id": "reading-flat-topbar-backgrounds-button"
+        },
+        "extensions": {
+          "kind": "image",
+          "id": "reading-flat-topbar-extensions-settings-button"
+        },
+        "personas": {
+          "kind": "image",
+          "id": "reading-flat-topbar-persona-management-button"
+        },
+        "characters": {
+          "kind": "image",
+          "id": "reading-flat-topbar-rightnavholder"
+        }
+      },
+      "images": {
+        "reading-flat-topbar-ai-config-button": {
+          "file": "reading/flat/topbar-ai-config-button.png",
+          "name": "窗边读札 · 生成参数"
+        },
+        "reading-flat-topbar-sys-settings-button": {
+          "file": "reading/flat/topbar-sys-settings-button.png",
+          "name": "窗边读札 · API连接"
+        },
+        "reading-flat-topbar-advanced-formatting-button": {
+          "file": "reading/flat/topbar-advanced-formatting-button.png",
+          "name": "窗边读札 · 回复格式"
+        },
+        "reading-flat-topbar-wi-sp-button": {
+          "file": "reading/flat/topbar-wi-sp-button.png",
+          "name": "窗边读札 · 世界书"
+        },
+        "reading-flat-topbar-user-settings-button": {
+          "file": "reading/flat/topbar-user-settings-button.png",
+          "name": "窗边读札 · 用户设置"
+        },
+        "reading-flat-topbar-backgrounds-button": {
+          "file": "reading/flat/topbar-backgrounds-button.png",
+          "name": "窗边读札 · 背景"
+        },
+        "reading-flat-topbar-extensions-settings-button": {
+          "file": "reading/flat/topbar-extensions-settings-button.png",
+          "name": "窗边读札 · 扩展"
+        },
+        "reading-flat-topbar-persona-management-button": {
+          "file": "reading/flat/topbar-persona-management-button.png",
+          "name": "窗边读札 · 用户人设"
+        },
+        "reading-flat-topbar-rightnavholder": {
+          "file": "reading/flat/topbar-rightnavholder.png",
+          "name": "窗边读札 · 角色卡"
+        }
+      }
+    },
+    "composer": {
+      "color": "#52393a",
+      "background": {
+        "enabled": true,
+        "color": "#fff8f6",
+        "opacity": 88,
+        "radius": 6
+      },
+      "minHeight": 44
+    },
+    "sendFrame": {
+      "layout": "inline",
+      "color": "#fdf9f5",
+      "borderColor": "#eab8c3",
+      "borderWidth": 1,
+      "borderColorMode": "solid",
+      "padX": 8,
+      "padY": 8,
+      "radius": 12
+    },
+    "sendTools": {
+      "iconSize": 22,
+      "gap": 5,
+      "size": 36
+    },
+    "input": {
+      "enabled": true,
+      "idle": "水光潋滟晴方好",
+      "generating": "",
+      "color": "#503338",
+      "size": 16
+    },
+    "sendIcons": {
+      "buttons": {
+        "options_button": {
+          "kind": "image",
+          "id": "reading-flat-input-options_button"
+        },
+        "extensionsMenuButton": {
+          "kind": "image",
+          "id": "reading-flat-input-extensionsmenubutton"
+        },
+        "send_but": {
+          "kind": "image",
+          "id": "reading-flat-input-send_but"
+        },
+        "mes_stop": {
+          "kind": "image",
+          "id": "reading-flat-input-mes_stop"
+        }
+      },
+      "images": {
+        "reading-flat-input-options_button": {
+          "file": "reading/flat/input-options_button.png",
+          "name": "窗边读札 · 菜单"
+        },
+        "reading-flat-input-extensionsmenubutton": {
+          "file": "reading/flat/input-extensionsmenubutton.png",
+          "name": "窗边读札 · 魔棒工具"
+        },
+        "reading-flat-input-send_but": {
+          "file": "reading/flat/input-send_but.png",
+          "name": "窗边读札 · 发送"
+        },
+        "reading-flat-input-mes_stop": {
+          "file": "reading/flat/input-mes_stop.png",
+          "name": "窗边读札 · 停止"
+        }
+      }
+    },
+    "sharedText": {
+      "color": "#52393a",
+      "muted": "#685d60",
+      "accent": "#854453",
+      "size": 14
+    },
+    "sharedPanel": {
+      "background": "#fdfaf9",
+      "radius": 9,
+      "borderWidth": 1,
+      "borderColor": "#e6dadb"
+    },
+    "sharedTitles": {
+      "color": "#52393a",
+      "background": "#f2e7e9",
+      "size": 16,
+      "weight": 600,
+      "radius": 5
+    },
+    "sharedButtons": {
+      "color": "#52393a",
+      "background": "#fcf5f5",
+      "hover": "#f0e2e6",
+      "radius": 5,
+      "borderColor": "#dfcbd0"
+    },
+    "sharedFields": {
+      "color": "#52393a",
+      "background": "#fffdfc",
+      "radius": 5,
+      "borderColor": "#dfcbd0",
+      "focusColor": "#854453"
+    },
+    "pageHeadContent": {
+      "pages": {
+        "settings": {
+          "titleDisplay": "native",
+          "layers": [
+            {
+              "id": "desktop-page-rule",
+              "name": "标题短线",
+              "side": "left",
+              "vertical": "top",
+              "x": 5,
+              "y": 20,
+              "width": 1.875,
+              "widthUnit": "percent",
+              "rotation": 0,
+              "offsetUnit": "px",
+              "opacity": 100,
+              "kind": "shape",
+              "shape": "rectangle",
+              "height": 2,
+              "heightUnit": "px",
+              "cornerRadius": 0,
+              "fillMode": "solid",
+              "color": "#854453",
+              "color2": "#e9ca81",
+              "gradientAngle": 90
+            },
+            {
+              "id": "desktop-page-title",
+              "kind": "text",
+              "text": "界面与偏好",
+              "size": 22,
+              "lineHeight": 1.35,
+              "align": "left",
+              "weight": 600,
+              "fontSource": "library",
+              "font": "source-han-serif-cn",
+              "color": "#52393a",
+              "scaleX": 1,
+              "x": 4.45,
+              "y": 8,
+              "widthMode": "percent",
+              "width": 92
+            },
+            {
+              "id": "desktop-page-subtitle",
+              "kind": "text",
+              "text": "DISPLAY & PREFERENCES",
+              "size": 10.5,
+              "lineHeight": 1.35,
+              "align": "left",
+              "weight": 400,
+              "fontSource": "inherit",
+              "color": "#806970",
+              "scaleX": 1,
+              "x": 4.45,
+              "y": 36,
+              "widthMode": "percent",
+              "width": 92
+            }
+          ],
+          "image": {
+            "asset": "reading-desktop-portrait-header-paper",
+            "fit": "cover",
+            "x": 50,
+            "y": 50
+          },
+          "geometry": {
+            "mode": "fixed",
+            "height": 65
+          }
+        },
+        "characters": {
+          "layers": [
+            {
+              "id": "desktop-page-rule",
+              "name": "页头细线",
+              "side": "left",
+              "vertical": "top",
+              "x": 14,
+              "y": 40,
+              "width": 90,
+              "widthUnit": "percent",
+              "rotation": 0,
+              "offsetUnit": "px",
+              "opacity": 100,
+              "kind": "shape",
+              "shape": "rectangle",
+              "height": 1,
+              "heightUnit": "px",
+              "cornerRadius": 0,
+              "fillMode": "solid",
+              "color": "#debec4",
+              "color2": "#e9ca81",
+              "gradientAngle": 90
+            },
+            {
+              "id": "desktop-page-title",
+              "kind": "text",
+              "text": "角色",
+              "size": 22,
+              "lineHeight": 1.35,
+              "align": "left",
+              "weight": 600,
+              "fontSource": "library",
+              "font": "source-han-serif-cn",
+              "color": "#52393a",
+              "scaleX": 1,
+              "x": 4,
+              "y": 8,
+              "widthMode": "percent",
+              "width": 92
+            }
+          ],
+          "image": {
+            "asset": "reading-desktop-portrait-header-paper",
+            "fit": "cover",
+            "x": 50,
+            "y": 50
+          },
+          "geometry": {
+            "mode": "fixed",
+            "height": 49
+          }
+        }
+      },
+      "images": {
+        "reading-desktop-portrait-header-paper": {
+          "file": "reading/desktop-portrait/header-paper.png",
+          "name": "小头像阅读 · 页头暖灰粉底"
+        }
+      }
+    },
+    "pageHeaderAppearance": {
+      "presets": {
+        "modifyLayout": true,
+        "subtitle": {
+          "texts": {
+            "openai": "CHAT MODEL PRESETS"
+          },
+          "style": {
+            "size": 10.5,
+            "weight": 400,
+            "color": "#806970",
+            "lineHeight": 1.45,
+            "letterSpacing": 1.2
+          }
+        },
+        "decoration": {
+          "enabled": true,
+          "shape": "line",
+          "size": 12,
+          "x": 0,
+          "y": -2,
+          "color": "#854453"
+        }
+      },
+      "connection": {
+        "modifyLayout": true,
+        "subtitle": {
+          "texts": {
+            "api": "SERVICE PROFILES",
+            "profile": "SERVICE PROFILES"
+          },
+          "style": {
+            "size": 10.5,
+            "weight": 400,
+            "color": "#806970",
+            "lineHeight": 1.45,
+            "letterSpacing": 1.2
+          }
+        },
+        "decoration": {
+          "enabled": true,
+          "shape": "line",
+          "size": 12,
+          "x": 0,
+          "y": -2,
+          "color": "#854453"
+        }
+      },
+      "worldbook": {
+        "modifyLayout": true,
+        "subtitle": {
+          "texts": {
+            "title": "STORY NOTES"
+          },
+          "style": {
+            "size": 10.5,
+            "weight": 400,
+            "color": "#806970",
+            "lineHeight": 1.45,
+            "letterSpacing": 1.2
+          }
+        },
+        "decoration": {
+          "enabled": true,
+          "shape": "line",
+          "size": 12,
+          "x": 0,
+          "y": -2,
+          "color": "#854453"
+        }
+      },
+      "settings": {
+        "modifyLayout": true
+      },
+      "backgrounds": {
+        "modifyLayout": true,
+        "subtitle": {
+          "texts": {
+            "title": "SCENE LIBRARY"
+          },
+          "style": {
+            "size": 10.5,
+            "weight": 400,
+            "color": "#806970",
+            "lineHeight": 1.45,
+            "letterSpacing": 1.2
+          }
+        },
+        "decoration": {
+          "enabled": true,
+          "shape": "line",
+          "size": 12,
+          "x": 0,
+          "y": -2,
+          "color": "#854453"
+        }
+      },
+      "extensions": {
+        "modifyLayout": true,
+        "subtitle": {
+          "texts": {
+            "title": "ADD-ON TOOLS"
+          },
+          "style": {
+            "size": 10.5,
+            "weight": 400,
+            "color": "#806970",
+            "lineHeight": 1.45,
+            "letterSpacing": 1.2
+          }
+        },
+        "decoration": {
+          "enabled": true,
+          "shape": "line",
+          "size": 12,
+          "x": 0,
+          "y": -2,
+          "color": "#854453"
+        }
+      },
+      "personas": {
+        "modifyLayout": true,
+        "subtitle": {
+          "texts": {
+            "title": "YOUR IDENTITY"
+          },
+          "style": {
+            "size": 10.5,
+            "weight": 400,
+            "color": "#806970",
+            "lineHeight": 1.45,
+            "letterSpacing": 1.2
+          }
+        },
+        "decoration": {
+          "enabled": true,
+          "shape": "line",
+          "size": 12,
+          "x": 0,
+          "y": -2,
+          "color": "#854453"
+        }
+      },
+      "formatting": {
+        "modifyLayout": true,
+        "subtitle": {
+          "texts": {
+            "title": "REPLY TEMPLATES"
+          },
+          "style": {
+            "size": 10.5,
+            "weight": 400,
+            "color": "#806970",
+            "lineHeight": 1.45,
+            "letterSpacing": 1.2
+          }
+        },
+        "decoration": {
+          "enabled": true,
+          "shape": "line",
+          "size": 12,
+          "x": 0,
+          "y": -2,
+          "color": "#854453"
+        }
+      }
+    },
+    "presetContent": {
+      "slider": "flow"
+    },
+    "reasoningStyle": {
+      "title": {
+        "content": "查看思维",
+        "arrow": false,
+        "overlay": {
+          "mode": "avatar",
+          "center": 46.474,
+          "rise": 64,
+          "size": 48.7,
+          "minWidth": 500
+        },
+        "background": {
+          "mode": "image",
+          "color": "#eeeeee",
+          "asset": "reading-desktop-portrait-reasoning-flower",
+          "fit": "contain",
+          "focalX": 50,
+          "focalY": 50,
+          "opacity": 78
+        },
+        "size": 14
+      },
+      "body": {
+        "background": "color",
+        "radius": 8,
+        "borderWidth": 1,
+        "borderColor": "#ebcfd1",
+        "borderStyle": "solid",
+        "paddingX": 14,
+        "paddingY": 11,
+        "backgroundColor": "#fffcf9",
+        "size": 15,
+        "colorSource": "custom",
+        "color": "#52393a"
+      },
+      "images": {
+        "reading-desktop-portrait-reasoning-flower": {
+          "file": "reading/desktop-portrait/reasoning-flower.png",
+          "name": "小头像阅读 · 思维入口粉花"
+        }
+      }
+    },
+    "messageButtons": {
+      "roles": {
+        "common": {
+          "appearance": {
+            "fontSize": 16,
+            "colorSource": "custom",
+            "color": "#623a3b"
+          },
+          "edit": {
+            "region": "footer",
+            "mode": "text",
+            "x": 0,
+            "y": 0,
+            "text": "编辑"
+          },
+          "more": {
+            "region": "footer",
+            "mode": "text",
+            "x": 0,
+            "y": 0,
+            "text": "更多"
+          }
+        }
+      },
+      "buttons": {},
+      "images": {}
+    },
+    "nativeStats": {
+      "roles": {
+        "common": {
+          "floor": {
+            "appearance": {
+              "source": "custom",
+              "size": 12,
+              "colorSource": "custom",
+              "color": "#52393a"
+            },
+            "region": "footer",
+            "before": "NO.",
+            "after": "",
+            "icon": {
+              "style": "maiden",
+              "size": 17
+            }
+          },
+          "tokens": {
+            "appearance": {
+              "source": "custom",
+              "size": 12,
+              "colorSource": "custom",
+              "color": "#52393a"
+            },
+            "region": "footer",
+            "icon": {
+              "style": "maiden",
+              "size": 17
+            }
+          },
+          "time": {
+            "appearance": {
+              "source": "custom",
+              "size": 12,
+              "colorSource": "custom",
+              "color": "#52393a"
+            },
+            "region": "footer",
+            "icon": {
+              "style": "maiden",
+              "size": 17
+            }
+          }
+        }
+      }
+    },
+    "swipeGroup": {
+      "arrangement": "compact",
+      "region": "footer",
+      "gap": 6,
+      "x": 0,
+      "size": 12,
+      "y": 0,
+      "colorSource": "custom",
+      "color": "#623a3b"
+    }
+  }
+}

@@ -1,0 +1,371 @@
+const defaultShare = 54;
+export function mobileLayoutShare(value) {
+  return Number.isFinite(value) ? Math.min(75,Math.max(20,Math.round(value))) : defaultShare;
+}
+
+export function mobilePreviewHeight(space,share) {
+  const available = Math.max(0,space);
+  const previewMin = Math.min(145,available*.38), inspectorMin = Math.min(144,available*.38);
+  return Math.round(Math.max(previewMin,Math.min(available-inspectorMin,available*mobileLayoutShare(share)/100)));
+}
+
+export const mobileHeaderMarkup = bird=>`<header class="mobile-top" data-mobile-header hidden>
+  <div class="mobile-work">
+    <img src="${bird}" alt="">
+    <div><button type="button" data-mobile-rename aria-label="修改作品名称" aria-haspopup="dialog"><span data-mobile-work-name></span></button>
+      <div data-mobile-status-slot></div></div>
+  </div>
+  <div class="mobile-quick-actions" data-mobile-quick-actions></div>
+  <button type="button" class="mobile-icon" data-mobile-more aria-label="更多" aria-haspopup="dialog">···</button>
+</header>
+<dialog class="mobile-sheet" data-mobile-menu aria-labelledby="huijing-mobile-menu-title">
+  <header><h2 id="huijing-mobile-menu-title">更多</h2><button type="button" class="mobile-icon" data-mobile-dismiss aria-label="关闭更多">×</button></header>
+  <div data-mobile-menu-actions>
+    <section data-mobile-menu-work><h3>作品</h3></section>
+    <section data-mobile-menu-files><h3>导入与导出</h3></section>
+    <section data-mobile-menu-tools><h3>工作台</h3></section>
+  </div>
+</dialog>
+<dialog class="mobile-sheet" data-mobile-rename-dialog aria-labelledby="huijing-mobile-rename-title">
+  <header><h2 id="huijing-mobile-rename-title">作品名称</h2><button type="button" class="mobile-icon" data-mobile-dismiss aria-label="取消改名">×</button></header>
+  <form><label>名称<input type="text" maxlength="80" required autofocus></label>
+    <div class="bar-actions"><button type="button" data-mobile-dismiss>取消</button><button type="submit">完成</button></div></form>
+</dialog>`;
+
+export const mobileWorkbenchMarkup = `<div class="mobile-edit-controls" data-mobile-only hidden>
+  <div class="mobile-height-strip">
+    <div class="mobile-separator" role="separator" aria-label="手机预览高度" aria-orientation="horizontal" aria-valuemin="20" aria-valuemax="75" tabindex="0" data-mobile-splitter></div>
+    <button type="button" data-height-adjust>调整高度</button>
+    <div class="mobile-height-actions" data-height-actions hidden>
+      <button type="button" data-height-reset>重置</button>
+      <button type="button" data-height-confirm>完成</button>
+    </div>
+  </div>
+  <div class="segment" role="group" aria-label="手机编辑栏">
+    <button type="button" data-mobile-panel="directory" aria-pressed="true">目录</button>
+    <button type="button" data-mobile-panel="inspector" aria-pressed="false">属性</button>
+    <button type="button" data-mobile-panel="layers" aria-pressed="false">图层</button>
+  </div>
+  <p class="subtle" role="status" data-mobile-status></p>
+</div>`;
+
+export const mobileWorkbenchStyles = `
+.workbench[data-workbench-mobile]{inset:auto 0 auto 0;top:var(--hj-mobile-top,0px);height:var(--hj-mobile-height,100dvh);
+ padding-block:env(safe-area-inset-top,0px) env(safe-area-inset-bottom,0px);padding-inline:env(safe-area-inset-left,0px) env(safe-area-inset-right,0px)}
+.workbench[data-workbench-mobile] .bar{display:none}
+.workbench[data-workbench-mobile] button{touch-action:manipulation}
+.mobile-top{display:grid;grid-template-columns:minmax(0,1fr) auto 44px;align-items:center;gap:4px;padding:6px 8px;border-bottom:1px solid #e3e4ef;background:#fff;min-height:58px}
+.mobile-work{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px;align-items:center}
+.mobile-work img{width:31px;height:24px;object-fit:contain}
+.mobile-work>div{position:relative;min-width:0}
+.mobile-work [data-mobile-rename]{border:0;background:transparent;width:100%;min-height:44px;display:block;text-align:left;font-weight:700;padding:3px 0 16px;line-height:1.5}
+.mobile-work [data-mobile-work-name]{display:block;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+.mobile-work [data-mobile-status-slot]{position:absolute;inset-inline:0;bottom:1px;pointer-events:none}
+.mobile-work:has([data-work-notice]:not(:empty)) [data-mobile-status-slot]{position:relative;margin-top:-15px;pointer-events:auto}
+.mobile-work .work-notice:not(:empty){margin:0;font-size:11px;max-height:2.8em;overflow:auto;overflow-wrap:anywhere;line-height:1.3}
+.mobile-quick-actions{display:flex;align-items:center;gap:4px}
+.mobile-quick-actions button,.mobile-icon{min-height:44px;min-width:44px;padding:0 7px}
+.mobile-icon{border:0;background:transparent;font-size:21px}
+.mobile-quick-actions [data-undo]{font-size:20px}
+.mobile-quick-actions [data-save],.mobile-sheet button[type=submit]{background:#6367a4;border-color:#6367a4;color:#fff;font-weight:650}
+.mobile-sheet{position:fixed;inset:auto 0 var(--hj-mobile-sheet-bottom,0px);width:100%;max-width:none;
+  max-height:calc(var(--hj-mobile-height,100dvh)*.75);margin:0;padding:12px 14px max(12px,env(safe-area-inset-bottom,0px));
+  border:1px solid #e3e4ef;border-radius:16px 16px 0 0;background:#fff;color:#2f335b;overflow:auto;overscroll-behavior:contain}
+.mobile-sheet::backdrop{background:#2e264f55}
+.mobile-sheet header{display:flex;justify-content:space-between;align-items:center}
+.mobile-sheet h2{margin:0}
+.mobile-sheet h3{margin:6px 9px;font-size:12px;color:#6f728b}
+.mobile-sheet section+section{border-top:1px solid #e3e4ef;padding-top:5px;margin-top:5px}
+.mobile-sheet :is(section,form) button{min-height:44px}
+.mobile-sheet section button{display:block;width:100%;border:0;text-align:left}
+.mobile-sheet [data-apply]{background:#edeafb;color:#45467e;font-weight:700}
+.mobile-sheet form label{display:grid;gap:4px}
+.mobile-sheet form input{width:100%;min-height:44px;border:1px solid #e3e4ef;border-radius:7px;padding:6px 9px}
+.mobile-sheet form .bar-actions{justify-content:flex-end;margin-top:8px}
+.workbench[data-workbench-mobile] .columns{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,var(--hj-mobile-preview,54%)) auto minmax(0,1fr);overflow:hidden}
+.workbench[data-workbench-mobile] .preview{grid-row:1;grid-template-rows:auto minmax(0,1fr);min-height:0;overflow:hidden}
+.workbench[data-workbench-mobile] .preview-bar{min-height:47px;padding:2px 8px}
+.workbench[data-workbench-mobile] .preview-bar h2{font-size:13px}
+.workbench[data-workbench-mobile] .preview-bar .switches>.segment:first-child,.workbench[data-workbench-mobile] .preview-status{display:none}
+.workbench[data-workbench-mobile] .preview .segment>button{min-width:44px;min-height:40px;padding:3px 7px}
+.workbench[data-workbench-mobile] .preview-stage{padding:0;border-radius:0;overflow:hidden}
+.workbench[data-workbench-mobile] .preview-slot,.workbench[data-workbench-mobile] .preview-slot[data-width=phone]{width:100%;max-width:none;border-radius:0;outline:0;box-shadow:none}
+.workbench[data-workbench-mobile] :is(.directory,.inspector){grid-row:3;min-height:0;border:0;overscroll-behavior:contain}
+.workbench[data-workbench-mobile] .directory-heading{position:sticky;top:0;z-index:1;padding:8px 12px;background:#fff}
+.workbench[data-workbench-mobile] .directory-heading h2{display:none}
+.workbench[data-workbench-mobile] .directory-heading input{margin:0;min-height:44px}
+.workbench[data-workbench-mobile] .inspector{padding:10px 12px;min-width:0}
+.workbench[data-workbench-mobile] .inspector :is(button,select,input:not([type=checkbox],[type=file],[type=hidden])){min-height:36px;min-width:0;max-width:100%}
+.workbench[data-workbench-mobile] .inspector fieldset{min-width:0}
+.workbench[data-workbench-mobile] .tree :is(button,summary){min-height:44px}
+.workbench[data-workbench-mobile][data-mobile-section=directory] .inspector,.workbench[data-workbench-mobile]:not([data-mobile-section=directory]) .directory{display:none}
+.mobile-edit-controls{grid-row:2;background:white;border-block:1px solid #e3e4ef}
+.mobile-edit-controls>.segment{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:0;gap:4px;padding:3px 8px}
+.mobile-edit-controls>.segment>button{min-height:44px;font-weight:650}
+.mobile-height-strip{position:relative;min-height:34px;border-bottom:1px solid #e3e4ef}
+.mobile-height-strip>button,.mobile-height-actions{position:absolute;inset-inline-end:8px;inset-block:1px}
+.mobile-height-strip button{padding:3px 7px;font-size:12px}
+.mobile-height-actions{display:flex;gap:4px}
+.mobile-separator{height:33px;width:100%;position:relative;cursor:ns-resize;touch-action:none}
+.mobile-separator::after{content:"";position:absolute;left:50%;top:calc(50% - 2px);width:42px;height:4px;transform:translateX(-50%);border-radius:4px;background:#a69cca}
+.mobile-separator:focus-visible{outline-offset:-2px}
+.mobile-edit-controls [data-mobile-status]{margin:0}
+.mobile-edit-controls [data-mobile-status]:empty{display:none}
+.launcher[data-mobile-launcher]{top:calc(var(--hj-mobile-edge,100dvh) - max(8px,env(safe-area-inset-bottom,0px)));bottom:auto;
+ left:max(8px,env(safe-area-inset-left,0px));transform:translateY(-100%)}
+@media(max-height:500px){
+  .mobile-top{min-height:48px;padding-block:2px}
+  .mobile-work .work-notice:not(:empty){max-height:1.4em}
+}
+`;
+
+export function createMobileWorkbench(root,view,{desktop,readShare,saveShare,focusDesktop,onViewportMove,onSelectPanel,onRename}={}) {
+  const workbench = root.querySelector('.workbench');
+  const columns = root.querySelector('.columns'), launcher = root.querySelector('.launcher');
+  const directory = root.querySelector('.directory'), inspector = root.querySelector('.inspector');
+  const heightPref = root.querySelector('[data-mobile-height-preference]');
+  directory.tabIndex = -1;
+  const controls = root.querySelector('[data-mobile-only]');
+  const buttons = [...controls.querySelectorAll('[data-mobile-panel]')];
+  const splitter = controls.querySelector('[data-mobile-splitter]');
+  const adjust = controls.querySelector('[data-height-adjust]');
+  const actions = controls.querySelector('[data-height-actions]');
+  const notice = controls.querySelector('[data-mobile-status]');
+  const header = root.querySelector('[data-mobile-header]');
+  const more = header.querySelector('[data-mobile-more]');
+  const rename = header.querySelector('[data-mobile-rename]');
+  const title = header.querySelector('[data-mobile-work-name]');
+  const menu = root.querySelector('[data-mobile-menu]');
+  const renameDialog = root.querySelector('[data-mobile-rename-dialog]');
+  const renameForm = renameDialog.querySelector('form'), renameInput = renameForm.querySelector('input');
+  const workName = root.querySelector('[data-work-name]');
+  const undo = root.querySelector('[data-undo]'), save = root.querySelector('[data-save]');
+  const toolbar = [
+    ['[data-mobile-status-slot]',['[data-work-status]']],
+    ['[data-mobile-quick-actions]',['[data-undo]','[data-save]']],
+    ['[data-mobile-menu-work]',['[data-work-library-button]','[data-apply]']],
+    ['[data-mobile-menu-files]',['[data-import]','[data-export]','[data-export-theme]']],
+    ['[data-mobile-menu-tools]',['[data-library]','[data-workbench-settings-button]','[data-close]']],
+  ].flatMap(([targetSelector,selectors])=>{
+    const target = root.querySelector(targetSelector);
+    return selectors.map(selector=>{
+      const node = root.querySelector(selector);
+      const anchor = view.document.createComment('workbench toolbar');
+      node.before(anchor);
+      return {node,target,anchor};
+    });
+  });
+  const desktopUndo = undo.textContent, desktopSave = save.textContent;
+  let section = 'directory', pending, drag, opened = false, mobile = false, redraw;
+
+  function moveToolbar(on) {
+    for (const {node,target,anchor} of toolbar) {
+      if (on) target.append(node);
+      else anchor.after(node);
+    }
+    undo.textContent = on ? '↶' : desktopUndo;
+    if (on) undo.setAttribute('aria-label',desktopUndo);
+    else undo.removeAttribute('aria-label');
+    save.textContent = on ? '保存' : desktopSave;
+  }
+  more.addEventListener('click',()=>{ if (mobile && opened && !more.disabled && !menu.open) menu.showModal(); });
+  rename.addEventListener('click',()=>{
+    if (!mobile || !opened || rename.disabled || renameDialog.open) return;
+    renameInput.value = workName.value;
+    renameInput.setCustomValidity('');
+    renameDialog.showModal();
+    renameInput.select();
+  });
+  renameInput.addEventListener('input',()=>renameInput.setCustomValidity(''));
+  renameForm.addEventListener('submit',event=>{
+    event.preventDefault();
+    if (!mobile || !opened || rename.disabled) return;
+    const name = renameInput.value.trim();
+    if (!name) {
+      renameInput.setCustomValidity('请输入作品名称。');
+      renameInput.reportValidity();
+      return;
+    }
+    onRename?.(name);
+    renameDialog.close();
+  });
+  for (const dialog of [menu,renameDialog]) dialog.addEventListener('click',event=>{
+    if (event.target.closest?.('[data-mobile-dismiss]')) { dialog.close();return; }
+    if (event.target !== dialog) return;
+    const {left,right,top,bottom} = dialog.getBoundingClientRect();
+    if (event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom) dialog.close();
+  });
+  menu.addEventListener('click',event=>{
+    if (event.target.closest?.('[data-mobile-menu-actions] button')) menu.close();
+  },{capture:true});
+
+  function present() {
+    if (!mobile) return;
+    const viewport = view.visualViewport, top = viewport?.offsetTop ?? 0, height = viewport?.height || view.innerHeight;
+    launcher.style.setProperty('--hj-mobile-edge',top+height+'px');
+    if (!opened) return;
+    const offset = top+'px';
+    if (workbench.style.getPropertyValue('--hj-mobile-top') !== offset) {
+      workbench.style.setProperty('--hj-mobile-top',offset);
+      redraw ??= view.requestAnimationFrame(()=>{
+        redraw = undefined;
+        if (mobile && opened) onViewportMove?.();
+      });
+    }
+    workbench.style.setProperty('--hj-mobile-height',height+'px');
+    workbench.style.setProperty('--hj-mobile-sheet-bottom',Math.max(0,view.innerHeight-top-height)+'px');
+    actions.hidden = pending === undefined;
+    adjust.hidden = pending !== undefined;
+    const share = pending ?? readShare();
+    splitter.setAttribute('aria-valuenow',String(share));
+    splitter.setAttribute('aria-valuetext','预览目标比例 '+share+'%');
+    const space = columns.clientHeight-controls.offsetHeight;
+    workbench.style.setProperty('--hj-mobile-preview',mobilePreviewHeight(space,share)+'px');
+  }
+  function show(next,focus=false,{resetScroll=false}={}) {
+    const changed = section !== next;
+    section = next;
+    workbench.dataset.mobileSection = section;
+    for (const item of buttons) item.setAttribute('aria-pressed',String(item.dataset.mobilePanel === section));
+    if (mobile && (changed || resetScroll) && next !== 'directory') inspector.scrollTop = 0;
+    if (mobile && focus) {
+      const chosen = directory.querySelector('[aria-current]');
+      const target = next === 'directory' ? chosen?.getClientRects().length ? chosen : directory :
+        [...root.querySelectorAll('.inspector h2')].find(node=>node.getClientRects().length);
+      if (target) {
+        if (!target.matches('input,[tabindex]')) target.tabIndex = -1;
+        target.focus({preventScroll:true});
+      }
+    }
+  }
+  function stopDrag() {
+    if (!drag) return;
+    const id = drag.id;
+    drag = undefined;
+    if (splitter.hasPointerCapture(id)) splitter.releasePointerCapture(id);
+  }
+  function cancel() {
+    stopDrag();
+    pending = undefined;
+    notice.textContent = '';
+    present();
+  }
+  function begin() {
+    pending ??= readShare();
+    notice.textContent = '';
+    present();
+  }
+  function finish() {
+    if (pending === undefined) return;
+    stopDrag();
+    if (!saveShare(pending)) { notice.textContent = '未能保存手机工作台高度。';return; }
+    cancel();
+    adjust.focus({preventScroll:true});
+  }
+
+  for (const button of buttons) button.addEventListener('click',()=>{
+    const next = button.dataset.mobilePanel;
+    if (onSelectPanel?.(next,button) !== false) show(next,true);
+  });
+  function editHeight() { begin();splitter.focus({preventScroll:true}); }
+  adjust.addEventListener('click',editHeight);
+  controls.querySelector('[data-height-reset]').addEventListener('click',()=>{ pending = defaultShare;present();splitter.focus({preventScroll:true}); });
+  controls.querySelector('[data-height-confirm]').addEventListener('click',finish);
+  splitter.addEventListener('pointerdown',event=>{
+    if (!mobile || event.button !== 0 || drag) return;
+    event.preventDefault();
+    splitter.focus({preventScroll:true});
+    begin();
+    const space = columns.clientHeight-controls.offsetHeight;
+    if (space <= 0) return;
+    drag = {id:event.pointerId,share:pending,y:event.clientY,space};
+    splitter.setPointerCapture(event.pointerId);
+  });
+  splitter.addEventListener('pointermove',event=>{
+    if (drag?.id !== event.pointerId) return;
+    pending = mobileLayoutShare(drag.share+(event.clientY-drag.y)*100/drag.space);
+    present();
+  });
+  splitter.addEventListener('pointerup',event=>{ if (drag?.id === event.pointerId) stopDrag(); });
+  for (const type of ['pointercancel','lostpointercapture']) splitter.addEventListener(type,event=>{
+    if (drag?.id !== event.pointerId) return;
+    pending = drag.share;
+    stopDrag();
+    present();
+  });
+  controls.addEventListener('keydown',event=>{
+    if (event.isComposing || event.target !== splitter && event.key !== 'Escape') return;
+    if (event.key === 'Escape' && pending === undefined) return;
+    if (!['ArrowUp','ArrowDown','Home','End','Escape','Enter',' '].includes(event.key)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (event.key === 'Escape') { cancel();adjust.focus({preventScroll:true});return; }
+    if (event.key === 'Enter' || event.key === ' ') {
+      if (pending === undefined) begin();
+      else finish();
+      return;
+    }
+    begin();
+    pending = mobileLayoutShare(event.key === 'Home' ? 20 : event.key === 'End' ? 75 :
+      pending+(event.key === 'ArrowUp' ? -4 : 4));
+    present();
+  });
+  const resize = new view.ResizeObserver(present);
+  resize.observe(columns);
+  resize.observe(controls);
+  view.visualViewport?.addEventListener('resize',present);
+  view.visualViewport?.addEventListener('scroll',present);
+
+  return {
+    get active() { return mobile && opened; },
+    get section() { return section; },
+    actionAnchor(control) { return mobile && menu.contains(control) ? more : control; },
+    setTitle(name) {
+      if (title.textContent !== name) title.textContent = name;
+    },
+    setDisabled(busy,protectedPreview) {
+      more.disabled = busy;
+      rename.disabled = busy || protectedPreview;
+    },
+    show,
+    editHeight,
+    sync(nextOpened) {
+      opened = nextOpened;
+      const next = !desktop.matches;
+      const active = root.activeElement;
+      const changing = next !== mobile;
+      const restore = next !== mobile && !next && (controls.contains(active) || header.contains(active) ||
+        menu.contains(active) || renameDialog.contains(active));
+      const hiddenWidthControl = next !== mobile && next && active?.matches('[data-width]');
+      if (next !== mobile || !opened) {
+        menu.close();
+        renameDialog.close();
+        cancel();
+      }
+      if (next !== mobile && opened && next) {
+        if (active?.closest('.directory')) section = 'directory';
+        else if (active?.closest('.inspector')) section = 'inspector';
+      }
+      if (next !== mobile) moveToolbar(next);
+      mobile = next;
+      workbench.toggleAttribute('data-workbench-mobile',mobile);
+      launcher.toggleAttribute('data-mobile-launcher',mobile);
+      controls.hidden = heightPref.hidden = !mobile;
+      header.hidden = !mobile;
+      show(section);
+      present();
+      if (hiddenWidthControl) workbench.querySelector('[data-mode][aria-pressed=true]').focus({preventScroll:true});
+      if (changing && next && opened) {
+        if (active === workName) rename.focus({preventScroll:true});
+        else if (active?.matches('[data-workbench-layers]')) buttons.find(button=>button.dataset.mobilePanel === 'layers').focus({preventScroll:true});
+        else if (menu.contains(active)) more.focus({preventScroll:true});
+        else if (active === undo || active === save) active.focus({preventScroll:true});
+      }
+      if (restore && opened) {
+        if (active === undo || active === save || menu.contains(active)) active.focus({preventScroll:true});
+        else if (active === rename || renameDialog.contains(active)) workName.focus({preventScroll:true});
+        else focusDesktop?.();
+      }
+    },
+  };
+}

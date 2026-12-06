@@ -18,3 +18,10 @@ export function cropOutputSize(rect){
  if(width*height>MAX_UPLOAD_PIXELS)throw Error('裁剪图片超过像素上限，请缩小取景。');
  return {width,height};
 }
+
+// The same source rectangle as the 1.0 layer editor.
+export function cropRect(width,height,ratio,zoom = 1,panX = 50,panY = 50) {
+ const w = Math.min(width,height*ratio)/zoom;
+ const h = w/ratio;
+ return {x:(width-w)*panX/100,y:(height-h)*panY/100,width:w,height:h};
+}

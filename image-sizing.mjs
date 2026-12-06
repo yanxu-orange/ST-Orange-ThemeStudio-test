@@ -1,9 +1,9 @@
 // Optional image-only contract. Missing settings retain legacy fitting boxes.
 const units=['px','percent'];
-export function validateImageSizing(v,{limit=500}={}){
+export function validateImageSizing(v,{limit=500,min=1}={}){
  if(!v||typeof v!=='object'||Array.isArray(v)||Object.keys(v).some(k=>!['mode','fit','height','heightUnit','lockRatio','ratio','driver','focalX','focalY','footerBase'].includes(k)))throw Error('图片尺寸字段无效');
  if(!['contain','cover','fill'].includes(v.fit)||!['manual','cover'].includes(v.mode)||!units.includes(v.heightUnit)||!['width','height'].includes(v.driver)||typeof v.lockRatio!=='boolean')throw Error('图片尺寸选项无效');
- if(!Number.isFinite(v.height)||v.height<1||v.height>limit||!Number.isFinite(v.ratio)||v.ratio<=0||v.ratio>10000)throw Error('图片尺寸或比例无效');
+ if(!Number.isFinite(v.height)||v.height<min||v.height>limit||!Number.isFinite(v.ratio)||v.ratio<=0||v.ratio>10000)throw Error('图片尺寸或比例无效');
  for(const k of ['focalX','focalY'])if(!Number.isFinite(v[k])||v[k]<0||v[k]>100)throw Error('图片取景位置无效');
  if(v.footerBase!==undefined&&(!Number.isFinite(v.footerBase)||v.footerBase<=0||v.footerBase>100000))throw Error('尾部图片区域高度无效');
  return {...v};
@@ -31,7 +31,8 @@ export function enableImageSizing(layer,region){
 }
 const rounded=n=>Math.round(n*10000)/10000;
 export function editImageSize(layer,key,value,region){
- requireImageRegion(region);const limit=region.limit||500;
+ requireImageRegion(region);const limit=region.limit||500,min=region.min??1;
+ const minFor=unit=>unit==='px'?min:1,maxFor=unit=>unit==='px'?limit:500;
  const next=structuredClone(layer);enableImageSizing(next,region);const s=next.imageSizing;if(layer.anchor==='footer'&&s.footerBase===undefined)s.footerBase=region.height;
  // Leaving cover takes its visible box, not stale dimensions from before cover.
  if(s.mode==='cover'&&!['focalX','focalY'].includes(key)){
@@ -41,10 +42,11 @@ export function editImageSize(layer,key,value,region){
  if(key==='widthUnit'||key==='heightUnit'){
   if(!units.includes(value))throw Error('图片单位无效');
   const axis=key==='widthUnit'?'width':'height',n=rounded(dimensions[axis]/(value==='percent'?region[axis]/100:1));
-  if(n<1||n>limit)throw Error(`换算后尺寸超出 1–${limit} 范围，请保留原单位。`);
+  if(n<minFor(value)||n>maxFor(value))throw Error(`换算后尺寸超出 ${minFor(value)}–${maxFor(value)} 范围，请保留原单位。`);
   if(axis==='width'){next.width=n;next.widthUnit=value;}else {s.height=n;s.heightUnit=value;}
  }else if(key==='width'||key==='height'){
-  if(!Number.isFinite(value)||value<1||value>limit)throw Error(`图片尺寸须为 1–${limit}`);
+  const unit=key==='width'?next.widthUnit:s.heightUnit;
+  if(!Number.isFinite(value)||value<minFor(unit)||value>maxFor(unit))throw Error(`图片尺寸须为 ${minFor(unit)}–${maxFor(unit)}`);
   if(key==='width')next.width=value;else s.height=value;s.driver=key;
  }else if(key==='lockRatio'){
   s.lockRatio=value;
@@ -52,7 +54,7 @@ export function editImageSize(layer,key,value,region){
   if(value){s.ratio=dimensions.width/dimensions.height;s.driver='width';}
   else {s.fit='fill';next.width=rounded(dimensions.width/(next.widthUnit==='percent'?region.width/100:1));s.height=rounded(dimensions.height/(s.heightUnit==='percent'?region.height/100:1));}
  }else if(['focalX','focalY'].includes(key))s[key]=value;
- validateImageSizing(s,{limit});if(!Number.isFinite(next.width)||next.width<1||next.width>limit)throw Error('换算后宽度超出范围，请保留当前设置。');return next;
+ validateImageSizing(s,{limit:maxFor(s.heightUnit),min:minFor(s.heightUnit)});if(!Number.isFinite(next.width)||next.width<minFor(next.widthUnit)||next.width>maxFor(next.widthUnit))throw Error('换算后宽度超出范围，请保留当前设置。');return next;
 }
 export function coverImage(layer,region){requireImageRegion(region);const next=structuredClone(layer);enableImageSizing(next,region);next.width=100;next.widthUnit='percent';next.imageSizing={...next.imageSizing,mode:'cover',fit:'cover',lockRatio:true,ratio:region.width/region.height,driver:'width',height:100,heightUnit:'percent',focalX:50,focalY:50,...(layer.anchor==='footer'?{footerBase:region.height}:{})};next.side='left';next.vertical='top';next.x=0;next.y=0;return next;}
 // Absolute pixel edits do not need an on-screen region. Percent conversions do.

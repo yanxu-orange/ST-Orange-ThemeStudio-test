@@ -1,0 +1,1943 @@
+{
+  "overrides": {
+    "chatWidth": {
+      "mode": "shared",
+      "max": 760
+    },
+    "cardLayout": {
+      "mode": "limit",
+      "max": 760,
+      "gap": 28,
+      "gutter": 0,
+      "padding": 14
+    },
+    "cardAppearance": {
+      "base": {
+        "color": "#ffffff",
+        "opacity": 100
+      },
+      "radius": 0,
+      "border": {
+        "range": "sides",
+        "edges": [
+          "top",
+          "bottom"
+        ],
+        "source": "custom",
+        "color": "#ead5db",
+        "width": 1,
+        "style": "solid"
+      },
+      "shadow": false,
+      "accent": "#e48fa6"
+    },
+    "body": "#465244",
+    "bodyText": {
+      "fontSource": "library",
+      "font": "source-han-serif-cn",
+      "size": 17,
+      "lineHeight": 1.9000000000000001,
+      "flow": "wide",
+      "paragraphGap": 16,
+      "inset": 14,
+      "paddingLeft": 13,
+      "paddingRight": 0,
+      "indent": true,
+      "weightMode": "custom",
+      "weight": 350,
+      "lineWidth": 2,
+      "lineColor": "#f49fb3"
+    },
+    "sendArt": {
+      "layers": [
+        {
+          "id": "spring-input-flower",
+          "name": "发送按钮旁小花",
+          "side": "right",
+          "vertical": "bottom",
+          "x": 44,
+          "y": 4,
+          "width": 38,
+          "widthUnit": "px",
+          "rotation": 24,
+          "offsetUnit": "px",
+          "opacity": 100,
+          "kind": "image",
+          "asset": "spring-layers-2",
+          "cover": false,
+          "imageSizing": {
+            "mode": "manual",
+            "fit": "contain",
+            "height": 38,
+            "heightUnit": "px",
+            "lockRatio": true,
+            "ratio": 1,
+            "driver": "width",
+            "focalX": 50,
+            "focalY": 50
+          }
+        }
+      ],
+      "images": {
+        "spring-layers-2": {
+          "file": "spring/layers-2.webp",
+          "name": "发送按钮旁小花"
+        }
+      }
+    },
+    "footerArt": {
+      "layers": [
+        {
+          "id": "spring-footer-leaf",
+          "name": "尾部叶片",
+          "side": "right",
+          "vertical": "top",
+          "x": 0,
+          "y": 0,
+          "width": 15,
+          "widthUnit": "px",
+          "rotation": 0,
+          "offsetUnit": "px",
+          "opacity": 100,
+          "scope": "both",
+          "kind": "image",
+          "asset": "spring-layers-3",
+          "cover": false,
+          "imageSizing": {
+            "mode": "manual",
+            "fit": "contain",
+            "height": 8.958333333333332,
+            "heightUnit": "px",
+            "lockRatio": true,
+            "ratio": 1.6744186046511629,
+            "driver": "width",
+            "focalX": 50,
+            "focalY": 50
+          }
+        },
+        {
+          "id": "spring-footer-line",
+          "name": "尾部粉细线",
+          "side": "left",
+          "vertical": "top",
+          "x": 0,
+          "y": 6,
+          "width": 95,
+          "widthUnit": "percent",
+          "rotation": 0,
+          "offsetUnit": "px",
+          "opacity": 100,
+          "scope": "both",
+          "kind": "shape",
+          "shape": "rectangle",
+          "height": 1,
+          "heightUnit": "px",
+          "cornerRadius": 0,
+          "fillMode": "solid",
+          "color": "#ead5db",
+          "color2": "#e9ca81",
+          "gradientAngle": 90
+        }
+      ],
+      "images": {
+        "spring-layers-3": {
+          "file": "spring/layers-3.png",
+          "name": "尾部叶片"
+        }
+      }
+    },
+    "cardArt": {
+      "layers": [
+        {
+          "id": "spring-ai-flower",
+          "name": "AI右侧长花枝",
+          "side": "right",
+          "vertical": "top",
+          "x": 0,
+          "y": 50,
+          "width": 144,
+          "widthUnit": "px",
+          "rotation": 0,
+          "offsetUnit": "px",
+          "opacity": 100,
+          "scope": "ai",
+          "kind": "image",
+          "asset": "shared-spring-flower-stem",
+          "cover": false,
+          "imageSizing": {
+            "mode": "manual",
+            "fit": "contain",
+            "height": 297.6744186046512,
+            "heightUnit": "px",
+            "lockRatio": true,
+            "ratio": 0.48375,
+            "driver": "width",
+            "focalX": 50,
+            "focalY": 50
+          }
+        },
+        {
+          "id": "spring-user-flower",
+          "name": "用户左下粉花",
+          "side": "left",
+          "vertical": "top",
+          "x": -16,
+          "y": 121,
+          "width": 109,
+          "widthUnit": "px",
+          "rotation": 0,
+          "offsetUnit": "px",
+          "opacity": 100,
+          "scope": "user",
+          "kind": "image",
+          "asset": "shared-spring-pink-flowers",
+          "cover": false,
+          "imageSizing": {
+            "mode": "manual",
+            "fit": "contain",
+            "height": 176.5732087227414,
+            "heightUnit": "px",
+            "lockRatio": true,
+            "ratio": 0.6173076923076923,
+            "driver": "width",
+            "focalX": 50,
+            "focalY": 50
+          }
+        }
+      ],
+      "images": {
+        "shared-spring-flower-stem": {
+          "file": "shared/spring-flower-stem.webp",
+          "name": "春日来信 · 长花枝"
+        },
+        "shared-spring-pink-flowers": {
+          "file": "shared/spring-pink-flowers.webp",
+          "name": "春日来信 · 粉花"
+        }
+      }
+    },
+    "metadata": {
+      "mode": "separate",
+      "ai": {
+        "layout": {
+          "mode": "free"
+        },
+        "name": {
+          "region": "header",
+          "flow": "overlay",
+          "align": "left",
+          "x": 16.46999999999997,
+          "y": 154,
+          "color": "#465244",
+          "size": 21,
+          "fontSource": "library",
+          "font": "source-han-serif-cn",
+          "weight": 400,
+          "widthMode": "manual",
+          "width": 52
+        },
+        "time": {
+          "region": "header",
+          "flow": "overlay",
+          "align": "left",
+          "x": 16.46999999999997,
+          "y": 190,
+          "color": "#788572",
+          "size": 11,
+          "fontSource": "library",
+          "font": "bodoni-moda",
+          "weight": 400,
+          "widthMode": "manual",
+          "width": 52
+        }
+      },
+      "user": {
+        "layout": {
+          "mode": "free"
+        },
+        "name": {
+          "region": "header",
+          "flow": "overlay",
+          "align": "left",
+          "x": 75.32279999999997,
+          "y": 186,
+          "color": "#465244",
+          "size": 28,
+          "fontSource": "library",
+          "font": "source-han-serif-cn",
+          "weight": 400,
+          "widthMode": "manual",
+          "width": 36
+        },
+        "time": {
+          "region": "header",
+          "flow": "overlay",
+          "align": "left",
+          "x": 75.32279999999997,
+          "y": 222,
+          "color": "#788572",
+          "size": 11,
+          "fontSource": "library",
+          "font": "bodoni-moda",
+          "weight": 400,
+          "widthMode": "manual",
+          "width": 36
+        }
+      }
+    },
+    "avatarDecor": {
+      "art": [
+        {
+          "id": "spring-user-time-line",
+          "name": "用户时间下方细线",
+          "side": "left",
+          "vertical": "top",
+          "x": 224,
+          "y": 255,
+          "width": 114,
+          "widthUnit": "px",
+          "rotation": 0,
+          "offsetUnit": "px",
+          "opacity": 100,
+          "scope": "user",
+          "kind": "shape",
+          "shape": "rectangle",
+          "height": 1,
+          "heightUnit": "px",
+          "cornerRadius": 0,
+          "fillMode": "solid",
+          "color": "#e48fa6",
+          "color2": "#e9ca81",
+          "gradientAngle": 90
+        },
+        {
+          "id": "spring-user-time-leaf",
+          "name": "用户时间下方叶片",
+          "side": "right",
+          "vertical": "top",
+          "x": 8,
+          "y": 248,
+          "width": 23,
+          "widthUnit": "px",
+          "rotation": 0,
+          "offsetUnit": "px",
+          "opacity": 100,
+          "scope": "user",
+          "kind": "image",
+          "asset": "spring-layers-3",
+          "cover": false,
+          "imageSizing": {
+            "mode": "manual",
+            "fit": "contain",
+            "height": 13.73611111111111,
+            "heightUnit": "px",
+            "lockRatio": true,
+            "ratio": 1.6744186046511629,
+            "driver": "width",
+            "focalX": 50,
+            "focalY": 50
+          }
+        }
+      ],
+      "text": [
+        {
+          "id": "spring",
+          "content": "SPRING",
+          "scope": "ai",
+          "visible": true,
+          "scaleX": 0.6,
+          "x": 48,
+          "y": 74,
+          "size": 33,
+          "lineHeight": 1,
+          "color": "#e48fa6",
+          "fontSource": "library",
+          "font": "bodoni-moda",
+          "weight": 400,
+          "widthMode": "custom",
+          "width": 45
+        },
+        {
+          "id": "letter",
+          "content": "LETTER",
+          "scope": "ai",
+          "visible": true,
+          "scaleX": 0.69,
+          "x": 48,
+          "y": 106,
+          "size": 33,
+          "lineHeight": 1,
+          "color": "#e48fa6",
+          "fontSource": "library",
+          "font": "bodoni-moda",
+          "weight": 400,
+          "widthMode": "custom",
+          "width": 45
+        },
+        {
+          "id": "to-you",
+          "content": "TO",
+          "scope": "user",
+          "visible": true,
+          "scaleX": 0.94,
+          "x": 62,
+          "y": 62,
+          "size": 66,
+          "lineHeight": 1,
+          "color": "#e48fa6",
+          "fontSource": "library",
+          "font": "bodoni-moda",
+          "weight": 400,
+          "widthMode": "auto"
+        },
+        {
+          "id": "to-you-second",
+          "content": "YOU",
+          "scope": "user",
+          "visible": true,
+          "scaleX": 0.94,
+          "x": 62,
+          "y": 123,
+          "size": 66,
+          "lineHeight": 1,
+          "color": "#e48fa6",
+          "fontSource": "library",
+          "font": "bodoni-moda",
+          "weight": 400,
+          "widthMode": "auto"
+        },
+        {
+          "id": "flower-whisper",
+          "content": "花间絮语",
+          "scope": "ai",
+          "visible": true,
+          "scaleX": 1,
+          "x": 48,
+          "y": 215,
+          "size": 13,
+          "lineHeight": 1.6,
+          "color": "#e48fa6",
+          "fontSource": "library",
+          "font": "source-han-serif-cn",
+          "weight": 400,
+          "widthMode": "custom",
+          "width": 45
+        }
+      ],
+      "order": [
+        "art:spring-user-time-line",
+        "art:spring-user-time-leaf",
+        "text:spring",
+        "text:letter",
+        "text:to-you",
+        "text:to-you-second",
+        "text:flower-whisper"
+      ]
+    },
+    "avatarArea": {
+      "mode": "separate",
+      "ai": 280,
+      "user": 310
+    },
+    "avatarPhoto": {
+      "mode": "separate",
+      "ai": {
+        "widthUnit": "px",
+        "widthPx": 331.23,
+        "heightMode": "ratio",
+        "ratio": "0.8",
+        "radius": 0,
+        "x": 0,
+        "y": 46,
+        "rotation": 0,
+        "border": false,
+        "shadow": false
+      },
+      "user": {
+        "widthUnit": "px",
+        "widthPx": 378.5172,
+        "heightMode": "ratio",
+        "ratio": "0.8",
+        "radius": 0,
+        "x": 17,
+        "y": 46,
+        "rotation": 0,
+        "border": false,
+        "shadow": false
+      }
+    },
+    "avatarScale": {
+      "width": 732,
+      "textScale": "follow",
+      "bases": {},
+      "working": {
+        "avatarArea": {
+          "mode": "separate",
+          "ai": 280,
+          "user": 310
+        },
+        "avatarPhoto": {
+          "mode": "separate",
+          "ai": {
+            "widthUnit": "px",
+            "widthPx": 331.23,
+            "heightMode": "ratio",
+            "ratio": "0.8",
+            "radius": 0,
+            "x": 0,
+            "y": 46,
+            "rotation": 0,
+            "border": false,
+            "shadow": false
+          },
+          "user": {
+            "widthUnit": "px",
+            "widthPx": 378.5172,
+            "heightMode": "ratio",
+            "ratio": "0.8",
+            "radius": 0,
+            "x": 17,
+            "y": 46,
+            "rotation": 0,
+            "border": false,
+            "shadow": false
+          }
+        },
+        "avatarDecor": {
+          "art": [
+            {
+              "id": "spring-user-time-line",
+              "name": "用户时间下方细线",
+              "side": "left",
+              "vertical": "top",
+              "x": 224,
+              "y": 255,
+              "width": 114,
+              "widthUnit": "px",
+              "rotation": 0,
+              "offsetUnit": "px",
+              "opacity": 100,
+              "scope": "user",
+              "kind": "shape",
+              "shape": "rectangle",
+              "height": 1,
+              "heightUnit": "px",
+              "cornerRadius": 0,
+              "fillMode": "solid",
+              "color": "#e48fa6",
+              "color2": "#e9ca81",
+              "gradientAngle": 90
+            },
+            {
+              "id": "spring-user-time-leaf",
+              "name": "用户时间下方叶片",
+              "side": "right",
+              "vertical": "top",
+              "x": 8,
+              "y": 248,
+              "width": 23,
+              "widthUnit": "px",
+              "rotation": 0,
+              "offsetUnit": "px",
+              "opacity": 100,
+              "scope": "user",
+              "kind": "image",
+              "asset": "spring-layers-3",
+              "cover": false,
+              "imageSizing": {
+                "mode": "manual",
+                "fit": "contain",
+                "height": 13.73611111111111,
+                "heightUnit": "px",
+                "lockRatio": true,
+                "ratio": 1.6744186046511629,
+                "driver": "width",
+                "focalX": 50,
+                "focalY": 50
+              }
+            }
+          ],
+          "text": [
+            {
+              "id": "spring",
+              "content": "SPRING",
+              "scope": "ai",
+              "visible": true,
+              "scaleX": 0.6,
+              "x": 48,
+              "y": 74,
+              "size": 33,
+              "lineHeight": 1,
+              "color": "#e48fa6",
+              "fontSource": "library",
+              "font": "bodoni-moda",
+              "weight": 400,
+              "widthMode": "custom",
+              "width": 45
+            },
+            {
+              "id": "letter",
+              "content": "LETTER",
+              "scope": "ai",
+              "visible": true,
+              "scaleX": 0.69,
+              "x": 48,
+              "y": 106,
+              "size": 33,
+              "lineHeight": 1,
+              "color": "#e48fa6",
+              "fontSource": "library",
+              "font": "bodoni-moda",
+              "weight": 400,
+              "widthMode": "custom",
+              "width": 45
+            },
+            {
+              "id": "to-you",
+              "content": "TO",
+              "scope": "user",
+              "visible": true,
+              "scaleX": 0.94,
+              "x": 62,
+              "y": 62,
+              "size": 66,
+              "lineHeight": 1,
+              "color": "#e48fa6",
+              "fontSource": "library",
+              "font": "bodoni-moda",
+              "weight": 400,
+              "widthMode": "auto"
+            },
+            {
+              "id": "to-you-second",
+              "content": "YOU",
+              "scope": "user",
+              "visible": true,
+              "scaleX": 0.94,
+              "x": 62,
+              "y": 123,
+              "size": 66,
+              "lineHeight": 1,
+              "color": "#e48fa6",
+              "fontSource": "library",
+              "font": "bodoni-moda",
+              "weight": 400,
+              "widthMode": "auto"
+            },
+            {
+              "id": "flower-whisper",
+              "content": "花间絮语",
+              "scope": "ai",
+              "visible": true,
+              "scaleX": 1,
+              "x": 48,
+              "y": 215,
+              "size": 13,
+              "lineHeight": 1.6,
+              "color": "#e48fa6",
+              "fontSource": "library",
+              "font": "source-han-serif-cn",
+              "weight": 400,
+              "widthMode": "custom",
+              "width": 45
+            }
+          ],
+          "order": [
+            "art:spring-user-time-line",
+            "art:spring-user-time-leaf",
+            "text:spring",
+            "text:letter",
+            "text:to-you",
+            "text:to-you-second",
+            "text:flower-whisper"
+          ]
+        },
+        "metadata": {
+          "mode": "separate",
+          "ai": {
+            "layout": {
+              "mode": "free"
+            },
+            "name": {
+              "region": "header",
+              "flow": "overlay",
+              "align": "left",
+              "x": 16.46999999999997,
+              "y": 154,
+              "color": "#465244",
+              "size": 21,
+              "fontSource": "library",
+              "font": "source-han-serif-cn",
+              "weight": 400,
+              "widthMode": "manual",
+              "width": 380.64
+            },
+            "time": {
+              "region": "header",
+              "flow": "overlay",
+              "align": "left",
+              "x": 16.46999999999997,
+              "y": 190,
+              "color": "#788572",
+              "size": 11,
+              "fontSource": "library",
+              "font": "bodoni-moda",
+              "weight": 400,
+              "widthMode": "manual",
+              "width": 380.64
+            }
+          },
+          "user": {
+            "layout": {
+              "mode": "free"
+            },
+            "name": {
+              "region": "header",
+              "flow": "overlay",
+              "align": "left",
+              "x": 75.32279999999997,
+              "y": 186,
+              "color": "#465244",
+              "size": 28,
+              "fontSource": "library",
+              "font": "source-han-serif-cn",
+              "weight": 400,
+              "widthMode": "manual",
+              "width": 263.52
+            },
+            "time": {
+              "region": "header",
+              "flow": "overlay",
+              "align": "left",
+              "x": 75.32279999999997,
+              "y": 222,
+              "color": "#788572",
+              "size": 11,
+              "fontSource": "library",
+              "font": "bodoni-moda",
+              "weight": 400,
+              "widthMode": "manual",
+              "width": 263.52
+            }
+          }
+        }
+      }
+    },
+    "avatarDecorAssets": {
+      "images": {
+        "spring-layers-3": {
+          "file": "spring/layers-3.png",
+          "name": "尾部叶片"
+        }
+      }
+    },
+    "topbarAppearance": {
+      "background": "#ffffff",
+      "borderColor": "#ead5db",
+      "border": "show",
+      "iconSize": 24,
+      "gap": 0,
+      "buttonSize": 40,
+      "padY": 0,
+      "borderWidth": 1,
+      "radius": 0
+    },
+    "topIcons": {
+      "buttons": {
+        "presets": {
+          "kind": "image",
+          "id": "spring-chromestyle-topbar-icons-ai-config-button"
+        },
+        "connection": {
+          "kind": "image",
+          "id": "spring-chromestyle-topbar-icons-sys-settings-button"
+        },
+        "formatting": {
+          "kind": "image",
+          "id": "spring-chromestyle-topbar-icons-advanced-formatting-button"
+        },
+        "worldbook": {
+          "kind": "image",
+          "id": "spring-chromestyle-topbar-icons-wi-sp-button"
+        },
+        "settings": {
+          "kind": "image",
+          "id": "spring-chromestyle-topbar-icons-user-settings-button"
+        },
+        "backgrounds": {
+          "kind": "image",
+          "id": "spring-chromestyle-topbar-icons-backgrounds-button"
+        },
+        "extensions": {
+          "kind": "image",
+          "id": "spring-chromestyle-topbar-icons-extensions-settings-button"
+        },
+        "personas": {
+          "kind": "image",
+          "id": "spring-chromestyle-topbar-icons-persona-management-button"
+        },
+        "characters": {
+          "kind": "image",
+          "id": "spring-chromestyle-topbar-icons-rightnavholder"
+        }
+      },
+      "images": {
+        "spring-chromestyle-topbar-icons-ai-config-button": {
+          "file": "spring/chromestyle-topbar-icons-ai-config-button.png",
+          "name": "chromeStyle topbar icons ai-config-button"
+        },
+        "spring-chromestyle-topbar-icons-sys-settings-button": {
+          "file": "spring/chromestyle-topbar-icons-sys-settings-button.png",
+          "name": "chromeStyle topbar icons sys-settings-button"
+        },
+        "spring-chromestyle-topbar-icons-advanced-formatting-button": {
+          "file": "spring/chromestyle-topbar-icons-advanced-formatting-button.png",
+          "name": "chromeStyle topbar icons advanced-formatting-button"
+        },
+        "spring-chromestyle-topbar-icons-wi-sp-button": {
+          "file": "spring/chromestyle-topbar-icons-wi-sp-button.png",
+          "name": "chromeStyle topbar icons WI-SP-button"
+        },
+        "spring-chromestyle-topbar-icons-user-settings-button": {
+          "file": "spring/chromestyle-topbar-icons-user-settings-button.png",
+          "name": "chromeStyle topbar icons user-settings-button"
+        },
+        "spring-chromestyle-topbar-icons-backgrounds-button": {
+          "file": "spring/chromestyle-topbar-icons-backgrounds-button.png",
+          "name": "chromeStyle topbar icons backgrounds-button"
+        },
+        "spring-chromestyle-topbar-icons-extensions-settings-button": {
+          "file": "spring/chromestyle-topbar-icons-extensions-settings-button.png",
+          "name": "chromeStyle topbar icons extensions-settings-button"
+        },
+        "spring-chromestyle-topbar-icons-persona-management-button": {
+          "file": "spring/chromestyle-topbar-icons-persona-management-button.png",
+          "name": "chromeStyle topbar icons persona-management-button"
+        },
+        "spring-chromestyle-topbar-icons-rightnavholder": {
+          "file": "spring/chromestyle-topbar-icons-rightnavholder.png",
+          "name": "chromeStyle topbar icons rightNavHolder"
+        }
+      }
+    },
+    "composer": {
+      "color": "#465244",
+      "background": {
+        "enabled": false,
+        "color": "#fffdf8",
+        "opacity": 100,
+        "radius": 0
+      },
+      "minHeight": 44
+    },
+    "sendFrame": {
+      "layout": "stacked",
+      "color": "#ffffff",
+      "borderColor": "#e48fa6",
+      "borderWidth": 1,
+      "borderColorMode": "solid",
+      "padX": 9,
+      "padY": 6,
+      "radius": 7
+    },
+    "sendTools": {
+      "iconSize": 24,
+      "gap": 0,
+      "size": 40
+    },
+    "input": {
+      "enabled": true,
+      "idle": "A little letter for you",
+      "generating": "A little letter for you",
+      "color": "#858c80",
+      "size": 14
+    },
+    "sendIcons": {
+      "buttons": {
+        "options_button": {
+          "kind": "image",
+          "id": "spring-chromestyle-input-icons-options_button"
+        },
+        "extensionsMenuButton": {
+          "kind": "image",
+          "id": "spring-chromestyle-input-icons-extensionsmenubutton"
+        },
+        "send_but": {
+          "kind": "image",
+          "id": "spring-chromestyle-input-icons-send_but"
+        },
+        "mes_stop": {
+          "kind": "image",
+          "id": "spring-chromestyle-input-icons-mes_stop"
+        }
+      },
+      "images": {
+        "spring-chromestyle-input-icons-options_button": {
+          "file": "spring/chromestyle-input-icons-options_button.png",
+          "name": "chromeStyle input icons options_button"
+        },
+        "spring-chromestyle-input-icons-extensionsmenubutton": {
+          "file": "spring/chromestyle-input-icons-extensionsmenubutton.png",
+          "name": "chromeStyle input icons extensionsMenuButton"
+        },
+        "spring-chromestyle-input-icons-send_but": {
+          "file": "spring/chromestyle-input-icons-send_but.png",
+          "name": "chromeStyle input icons send_but"
+        },
+        "spring-chromestyle-input-icons-mes_stop": {
+          "file": "spring/chromestyle-input-icons-mes_stop.png",
+          "name": "chromeStyle input icons mes_stop"
+        }
+      }
+    },
+    "sharedText": {
+      "color": "#465244",
+      "muted": "#788572",
+      "accent": "#e48fa6",
+      "size": 15
+    },
+    "sharedPanel": {
+      "background": "#ffffff",
+      "radius": 3,
+      "borderWidth": 1,
+      "borderColor": "#ead5db"
+    },
+    "sharedTitles": {
+      "color": "#788572",
+      "background": "#fff7f9",
+      "size": 16,
+      "weight": 400,
+      "radius": 0
+    },
+    "sharedButtons": {
+      "color": "#465244",
+      "background": "#ffffff",
+      "hover": "#fbeef2",
+      "radius": 3,
+      "borderColor": "#cbd2c7"
+    },
+    "sharedFields": {
+      "color": "#465244",
+      "background": "#ffffff",
+      "radius": 3,
+      "borderColor": "#cbd2c7",
+      "focusColor": "#e48fa6"
+    },
+    "pageHeadContent": {
+      "pages": {
+        "presets": {
+          "layers": [
+            {
+              "id": "presets-art",
+              "name": "预设头图",
+              "side": "right",
+              "vertical": "top",
+              "x": 3,
+              "y": 3,
+              "width": 114,
+              "widthUnit": "px",
+              "rotation": 0,
+              "offsetUnit": "px",
+              "opacity": 100,
+              "kind": "image",
+              "asset": "spring-pageheaders-presets-scene-images-0",
+              "cover": false,
+              "imageSizing": {
+                "mode": "manual",
+                "fit": "contain",
+                "height": 76,
+                "heightUnit": "px",
+                "lockRatio": true,
+                "ratio": 1.5,
+                "driver": "width",
+                "focalX": 50,
+                "focalY": 50
+              }
+            },
+            {
+              "id": "presets-line",
+              "name": "页头粉细线",
+              "side": "left",
+              "vertical": "top",
+              "x": 0,
+              "y": 66,
+              "width": 100,
+              "widthUnit": "percent",
+              "rotation": 0,
+              "offsetUnit": "px",
+              "opacity": 100,
+              "kind": "shape",
+              "shape": "rectangle",
+              "height": 1,
+              "heightUnit": "px",
+              "cornerRadius": 0,
+              "fillMode": "solid",
+              "color": "#e48fa6",
+              "color2": "#e9ca81",
+              "gradientAngle": 90
+            },
+            {
+              "id": "presets-title",
+              "kind": "text",
+              "text": "预设",
+              "size": 25,
+              "lineHeight": 1.35,
+              "align": "left",
+              "weight": "inherit",
+              "fontSource": "library",
+              "font": "source-han-serif-cn",
+              "color": "#465244",
+              "scaleX": 1,
+              "x": 10,
+              "y": 8,
+              "widthMode": "percent",
+              "width": 60
+            },
+            {
+              "id": "presets-subtitle",
+              "kind": "text",
+              "text": "PRESETS",
+              "size": 10,
+              "lineHeight": 1.35,
+              "align": "left",
+              "weight": "inherit",
+              "fontSource": "library",
+              "font": "bodoni-moda",
+              "color": "#788572",
+              "scaleX": 1,
+              "x": 10,
+              "y": 47,
+              "widthMode": "percent",
+              "width": 60
+            }
+          ],
+          "geometry": {
+            "mode": "fixed",
+            "height": 68
+          }
+        },
+        "connection": {
+          "layers": [
+            {
+              "id": "connection-art",
+              "name": "API头图",
+              "side": "right",
+              "vertical": "top",
+              "x": 4,
+              "y": 3,
+              "width": 141,
+              "widthUnit": "px",
+              "rotation": 0,
+              "offsetUnit": "px",
+              "opacity": 100,
+              "kind": "image",
+              "asset": "spring-pageheaders-connection-scene-images-0",
+              "cover": false,
+              "imageSizing": {
+                "mode": "manual",
+                "fit": "contain",
+                "height": 56.4,
+                "heightUnit": "px",
+                "lockRatio": true,
+                "ratio": 2.5,
+                "driver": "width",
+                "focalX": 50,
+                "focalY": 50
+              }
+            },
+            {
+              "id": "connection-line",
+              "name": "页头粉细线",
+              "side": "left",
+              "vertical": "top",
+              "x": 0,
+              "y": 66,
+              "width": 100,
+              "widthUnit": "percent",
+              "rotation": 0,
+              "offsetUnit": "px",
+              "opacity": 100,
+              "kind": "shape",
+              "shape": "rectangle",
+              "height": 1,
+              "heightUnit": "px",
+              "cornerRadius": 0,
+              "fillMode": "solid",
+              "color": "#e48fa6",
+              "color2": "#e9ca81",
+              "gradientAngle": 90
+            },
+            {
+              "id": "connection-title",
+              "kind": "text",
+              "text": "API",
+              "size": 25,
+              "lineHeight": 1.35,
+              "align": "left",
+              "weight": "inherit",
+              "fontSource": "library",
+              "font": "source-han-serif-cn",
+              "color": "#465244",
+              "scaleX": 1,
+              "x": 10,
+              "y": 8,
+              "widthMode": "percent",
+              "width": 60
+            },
+            {
+              "id": "connection-subtitle",
+              "kind": "text",
+              "text": "CONNECTION",
+              "size": 10,
+              "lineHeight": 1.35,
+              "align": "left",
+              "weight": "inherit",
+              "fontSource": "library",
+              "font": "bodoni-moda",
+              "color": "#788572",
+              "scaleX": 1,
+              "x": 10,
+              "y": 47,
+              "widthMode": "percent",
+              "width": 60
+            }
+          ],
+          "geometry": {
+            "mode": "fixed",
+            "height": 68
+          }
+        },
+        "worldbook": {
+          "layers": [
+            {
+              "id": "worldbook-art",
+              "name": "世界书头图",
+              "side": "right",
+              "vertical": "top",
+              "x": 2,
+              "y": 3,
+              "width": 120,
+              "widthUnit": "px",
+              "rotation": 0,
+              "offsetUnit": "px",
+              "opacity": 100,
+              "kind": "image",
+              "asset": "spring-pageheaders-worldbook-scene-images-0",
+              "cover": false,
+              "imageSizing": {
+                "mode": "manual",
+                "fit": "contain",
+                "height": 60,
+                "heightUnit": "px",
+                "lockRatio": true,
+                "ratio": 2,
+                "driver": "width",
+                "focalX": 50,
+                "focalY": 50
+              }
+            },
+            {
+              "id": "worldbook-line",
+              "name": "页头粉细线",
+              "side": "left",
+              "vertical": "top",
+              "x": 0,
+              "y": 66,
+              "width": 100,
+              "widthUnit": "percent",
+              "rotation": 0,
+              "offsetUnit": "px",
+              "opacity": 100,
+              "kind": "shape",
+              "shape": "rectangle",
+              "height": 1,
+              "heightUnit": "px",
+              "cornerRadius": 0,
+              "fillMode": "solid",
+              "color": "#e48fa6",
+              "color2": "#e9ca81",
+              "gradientAngle": 90
+            },
+            {
+              "id": "worldbook-title",
+              "kind": "text",
+              "text": "世界书",
+              "size": 25,
+              "lineHeight": 1.35,
+              "align": "left",
+              "weight": "inherit",
+              "fontSource": "library",
+              "font": "source-han-serif-cn",
+              "color": "#465244",
+              "scaleX": 1,
+              "x": 10,
+              "y": 8,
+              "widthMode": "percent",
+              "width": 60
+            },
+            {
+              "id": "worldbook-subtitle",
+              "kind": "text",
+              "text": "WORLD BOOK",
+              "size": 10,
+              "lineHeight": 1.35,
+              "align": "left",
+              "weight": "inherit",
+              "fontSource": "library",
+              "font": "bodoni-moda",
+              "color": "#788572",
+              "scaleX": 1,
+              "x": 10,
+              "y": 47,
+              "widthMode": "percent",
+              "width": 60
+            }
+          ],
+          "geometry": {
+            "mode": "fixed",
+            "height": 68
+          }
+        },
+        "settings": {
+          "layers": [
+            {
+              "id": "settings-art",
+              "name": "设置头图",
+              "side": "right",
+              "vertical": "top",
+              "x": -17,
+              "y": -11,
+              "width": 146,
+              "widthUnit": "px",
+              "rotation": 0,
+              "offsetUnit": "px",
+              "opacity": 100,
+              "kind": "image",
+              "asset": "spring-pageheaders-settings-scene-images-0",
+              "cover": false,
+              "imageSizing": {
+                "mode": "manual",
+                "fit": "contain",
+                "height": 85.775,
+                "heightUnit": "px",
+                "lockRatio": true,
+                "ratio": 1.702127659574468,
+                "driver": "width",
+                "focalX": 50,
+                "focalY": 50
+              }
+            },
+            {
+              "id": "settings-line",
+              "name": "页头粉细线",
+              "side": "left",
+              "vertical": "top",
+              "x": 0,
+              "y": 66,
+              "width": 100,
+              "widthUnit": "percent",
+              "rotation": 0,
+              "offsetUnit": "px",
+              "opacity": 100,
+              "kind": "shape",
+              "shape": "rectangle",
+              "height": 1,
+              "heightUnit": "px",
+              "cornerRadius": 0,
+              "fillMode": "solid",
+              "color": "#e48fa6",
+              "color2": "#e9ca81",
+              "gradientAngle": 90
+            },
+            {
+              "id": "settings-title",
+              "kind": "text",
+              "text": "设置",
+              "size": 25,
+              "lineHeight": 1.35,
+              "align": "left",
+              "weight": "inherit",
+              "fontSource": "library",
+              "font": "source-han-serif-cn",
+              "color": "#465244",
+              "scaleX": 1,
+              "x": 10,
+              "y": 8,
+              "widthMode": "percent",
+              "width": 60
+            },
+            {
+              "id": "settings-subtitle",
+              "kind": "text",
+              "text": "SETTINGS",
+              "size": 10,
+              "lineHeight": 1.35,
+              "align": "left",
+              "weight": "inherit",
+              "fontSource": "library",
+              "font": "bodoni-moda",
+              "color": "#788572",
+              "scaleX": 1,
+              "x": 10,
+              "y": 47,
+              "widthMode": "percent",
+              "width": 60
+            }
+          ],
+          "geometry": {
+            "mode": "fixed",
+            "height": 68
+          }
+        },
+        "backgrounds": {
+          "layers": [
+            {
+              "id": "backgrounds-art",
+              "name": "背景头图",
+              "side": "right",
+              "vertical": "top",
+              "x": 4,
+              "y": -5,
+              "width": 120,
+              "widthUnit": "px",
+              "rotation": 0,
+              "offsetUnit": "px",
+              "opacity": 100,
+              "kind": "image",
+              "asset": "spring-pageheaders-backgrounds-scene-images-0",
+              "cover": false,
+              "imageSizing": {
+                "mode": "manual",
+                "fit": "contain",
+                "height": 68.25,
+                "heightUnit": "px",
+                "lockRatio": true,
+                "ratio": 1.7582417582417582,
+                "driver": "width",
+                "focalX": 50,
+                "focalY": 50
+              }
+            },
+            {
+              "id": "backgrounds-line",
+              "name": "页头粉细线",
+              "side": "left",
+              "vertical": "top",
+              "x": 0,
+              "y": 66,
+              "width": 100,
+              "widthUnit": "percent",
+              "rotation": 0,
+              "offsetUnit": "px",
+              "opacity": 100,
+              "kind": "shape",
+              "shape": "rectangle",
+              "height": 1,
+              "heightUnit": "px",
+              "cornerRadius": 0,
+              "fillMode": "solid",
+              "color": "#e48fa6",
+              "color2": "#e9ca81",
+              "gradientAngle": 90
+            },
+            {
+              "id": "backgrounds-title",
+              "kind": "text",
+              "text": "背景",
+              "size": 25,
+              "lineHeight": 1.35,
+              "align": "left",
+              "weight": "inherit",
+              "fontSource": "library",
+              "font": "source-han-serif-cn",
+              "color": "#465244",
+              "scaleX": 1,
+              "x": 10,
+              "y": 8,
+              "widthMode": "percent",
+              "width": 60
+            },
+            {
+              "id": "backgrounds-subtitle",
+              "kind": "text",
+              "text": "BACKGROUNDS",
+              "size": 10,
+              "lineHeight": 1.35,
+              "align": "left",
+              "weight": "inherit",
+              "fontSource": "library",
+              "font": "bodoni-moda",
+              "color": "#788572",
+              "scaleX": 1,
+              "x": 10,
+              "y": 47,
+              "widthMode": "percent",
+              "width": 60
+            }
+          ],
+          "geometry": {
+            "mode": "fixed",
+            "height": 68
+          }
+        },
+        "extensions": {
+          "layers": [
+            {
+              "id": "extensions-art",
+              "name": "扩展头图",
+              "side": "right",
+              "vertical": "top",
+              "x": -5,
+              "y": -3,
+              "width": 125,
+              "widthUnit": "px",
+              "rotation": 0,
+              "offsetUnit": "px",
+              "opacity": 100,
+              "kind": "image",
+              "asset": "spring-pageheaders-extensions-scene-images-0",
+              "cover": false,
+              "imageSizing": {
+                "mode": "manual",
+                "fit": "contain",
+                "height": 70.3125,
+                "heightUnit": "px",
+                "lockRatio": true,
+                "ratio": 1.7777777777777777,
+                "driver": "width",
+                "focalX": 50,
+                "focalY": 50
+              }
+            },
+            {
+              "id": "extensions-line",
+              "name": "页头粉细线",
+              "side": "left",
+              "vertical": "top",
+              "x": 0,
+              "y": 66,
+              "width": 100,
+              "widthUnit": "percent",
+              "rotation": 0,
+              "offsetUnit": "px",
+              "opacity": 100,
+              "kind": "shape",
+              "shape": "rectangle",
+              "height": 1,
+              "heightUnit": "px",
+              "cornerRadius": 0,
+              "fillMode": "solid",
+              "color": "#e48fa6",
+              "color2": "#e9ca81",
+              "gradientAngle": 90
+            },
+            {
+              "id": "extensions-title",
+              "kind": "text",
+              "text": "扩展",
+              "size": 25,
+              "lineHeight": 1.35,
+              "align": "left",
+              "weight": "inherit",
+              "fontSource": "library",
+              "font": "source-han-serif-cn",
+              "color": "#465244",
+              "scaleX": 1,
+              "x": 10,
+              "y": 8,
+              "widthMode": "percent",
+              "width": 60
+            },
+            {
+              "id": "extensions-subtitle",
+              "kind": "text",
+              "text": "EXTENSIONS",
+              "size": 10,
+              "lineHeight": 1.35,
+              "align": "left",
+              "weight": "inherit",
+              "fontSource": "library",
+              "font": "bodoni-moda",
+              "color": "#788572",
+              "scaleX": 1,
+              "x": 10,
+              "y": 47,
+              "widthMode": "percent",
+              "width": 60
+            }
+          ],
+          "geometry": {
+            "mode": "fixed",
+            "height": 68
+          }
+        },
+        "personas": {
+          "layers": [
+            {
+              "id": "personas-art",
+              "name": "用户人设头图",
+              "side": "right",
+              "vertical": "top",
+              "x": 1,
+              "y": 5,
+              "width": 113,
+              "widthUnit": "px",
+              "rotation": 0,
+              "offsetUnit": "px",
+              "opacity": 100,
+              "kind": "image",
+              "asset": "spring-pageheaders-personas-scene-images-0",
+              "cover": false,
+              "imageSizing": {
+                "mode": "manual",
+                "fit": "contain",
+                "height": 62.85625,
+                "heightUnit": "px",
+                "lockRatio": true,
+                "ratio": 1.797752808988764,
+                "driver": "width",
+                "focalX": 50,
+                "focalY": 50
+              }
+            },
+            {
+              "id": "personas-line",
+              "name": "页头粉细线",
+              "side": "left",
+              "vertical": "top",
+              "x": 0,
+              "y": 66,
+              "width": 100,
+              "widthUnit": "percent",
+              "rotation": 0,
+              "offsetUnit": "px",
+              "opacity": 100,
+              "kind": "shape",
+              "shape": "rectangle",
+              "height": 1,
+              "heightUnit": "px",
+              "cornerRadius": 0,
+              "fillMode": "solid",
+              "color": "#e48fa6",
+              "color2": "#e9ca81",
+              "gradientAngle": 90
+            },
+            {
+              "id": "personas-title",
+              "kind": "text",
+              "text": "用户人设",
+              "size": 25,
+              "lineHeight": 1.35,
+              "align": "left",
+              "weight": "inherit",
+              "fontSource": "library",
+              "font": "source-han-serif-cn",
+              "color": "#465244",
+              "scaleX": 1,
+              "x": 10,
+              "y": 8,
+              "widthMode": "percent",
+              "width": 60
+            },
+            {
+              "id": "personas-subtitle",
+              "kind": "text",
+              "text": "PERSONA",
+              "size": 10,
+              "lineHeight": 1.35,
+              "align": "left",
+              "weight": "inherit",
+              "fontSource": "library",
+              "font": "bodoni-moda",
+              "color": "#788572",
+              "scaleX": 1,
+              "x": 10,
+              "y": 47,
+              "widthMode": "percent",
+              "width": 60
+            }
+          ],
+          "geometry": {
+            "mode": "fixed",
+            "height": 68
+          }
+        },
+        "characters": {
+          "layers": [
+            {
+              "id": "characters-art",
+              "name": "角色管理头图",
+              "side": "right",
+              "vertical": "top",
+              "x": -4,
+              "y": 0,
+              "width": 124,
+              "widthUnit": "px",
+              "rotation": 0,
+              "offsetUnit": "px",
+              "opacity": 100,
+              "kind": "image",
+              "asset": "spring-pageheaders-characters-scene-images-0",
+              "cover": false,
+              "imageSizing": {
+                "mode": "manual",
+                "fit": "contain",
+                "height": 68.944,
+                "heightUnit": "px",
+                "lockRatio": true,
+                "ratio": 1.7985611510791366,
+                "driver": "width",
+                "focalX": 50,
+                "focalY": 50
+              }
+            },
+            {
+              "id": "characters-line",
+              "name": "页头粉细线",
+              "side": "left",
+              "vertical": "top",
+              "x": 0,
+              "y": 66,
+              "width": 100,
+              "widthUnit": "percent",
+              "rotation": 0,
+              "offsetUnit": "px",
+              "opacity": 100,
+              "kind": "shape",
+              "shape": "rectangle",
+              "height": 1,
+              "heightUnit": "px",
+              "cornerRadius": 0,
+              "fillMode": "solid",
+              "color": "#e48fa6",
+              "color2": "#e9ca81",
+              "gradientAngle": 90
+            },
+            {
+              "id": "characters-title",
+              "kind": "text",
+              "text": "角色管理",
+              "size": 25,
+              "lineHeight": 1.35,
+              "align": "left",
+              "weight": "inherit",
+              "fontSource": "library",
+              "font": "source-han-serif-cn",
+              "color": "#465244",
+              "scaleX": 1,
+              "x": 10,
+              "y": 8,
+              "widthMode": "percent",
+              "width": 60
+            },
+            {
+              "id": "characters-subtitle",
+              "kind": "text",
+              "text": "CHARACTERS",
+              "size": 10,
+              "lineHeight": 1.35,
+              "align": "left",
+              "weight": "inherit",
+              "fontSource": "library",
+              "font": "bodoni-moda",
+              "color": "#788572",
+              "scaleX": 1,
+              "x": 10,
+              "y": 47,
+              "widthMode": "percent",
+              "width": 60
+            }
+          ],
+          "geometry": {
+            "mode": "fixed",
+            "height": 68
+          }
+        },
+        "formatting": {
+          "layers": [
+            {
+              "id": "formatting-art",
+              "name": "格式头图",
+              "side": "right",
+              "vertical": "top",
+              "x": -2,
+              "y": -9,
+              "width": 126,
+              "widthUnit": "px",
+              "rotation": 0,
+              "offsetUnit": "px",
+              "opacity": 100,
+              "kind": "image",
+              "asset": "spring-pageheaders-formatting-scene-images-0",
+              "cover": false,
+              "imageSizing": {
+                "mode": "manual",
+                "fit": "contain",
+                "height": 84,
+                "heightUnit": "px",
+                "lockRatio": true,
+                "ratio": 1.5,
+                "driver": "width",
+                "focalX": 50,
+                "focalY": 50
+              }
+            },
+            {
+              "id": "formatting-line",
+              "name": "页头粉细线",
+              "side": "left",
+              "vertical": "top",
+              "x": 0,
+              "y": 66,
+              "width": 100,
+              "widthUnit": "percent",
+              "rotation": 0,
+              "offsetUnit": "px",
+              "opacity": 100,
+              "kind": "shape",
+              "shape": "rectangle",
+              "height": 1,
+              "heightUnit": "px",
+              "cornerRadius": 0,
+              "fillMode": "solid",
+              "color": "#e48fa6",
+              "color2": "#e9ca81",
+              "gradientAngle": 90
+            },
+            {
+              "id": "formatting-title",
+              "kind": "text",
+              "text": "格式",
+              "size": 25,
+              "lineHeight": 1.35,
+              "align": "left",
+              "weight": "inherit",
+              "fontSource": "library",
+              "font": "source-han-serif-cn",
+              "color": "#465244",
+              "scaleX": 1,
+              "x": 10,
+              "y": 8,
+              "widthMode": "percent",
+              "width": 60
+            },
+            {
+              "id": "formatting-subtitle",
+              "kind": "text",
+              "text": "FORMATTING",
+              "size": 10,
+              "lineHeight": 1.35,
+              "align": "left",
+              "weight": "inherit",
+              "fontSource": "library",
+              "font": "bodoni-moda",
+              "color": "#788572",
+              "scaleX": 1,
+              "x": 10,
+              "y": 47,
+              "widthMode": "percent",
+              "width": 60
+            }
+          ],
+          "geometry": {
+            "mode": "fixed",
+            "height": 68
+          }
+        }
+      },
+      "images": {
+        "spring-pageheaders-presets-scene-images-0": {
+          "file": "spring/pageheaders-presets-scene-images-0.webp",
+          "name": "预设头图"
+        },
+        "spring-pageheaders-connection-scene-images-0": {
+          "file": "spring/pageheaders-connection-scene-images-0.webp",
+          "name": "API头图"
+        },
+        "spring-pageheaders-worldbook-scene-images-0": {
+          "file": "spring/pageheaders-worldbook-scene-images-0.webp",
+          "name": "世界书头图"
+        },
+        "spring-pageheaders-settings-scene-images-0": {
+          "file": "spring/pageheaders-settings-scene-images-0.webp",
+          "name": "设置头图"
+        },
+        "spring-pageheaders-backgrounds-scene-images-0": {
+          "file": "spring/pageheaders-backgrounds-scene-images-0.webp",
+          "name": "背景头图"
+        },
+        "spring-pageheaders-extensions-scene-images-0": {
+          "file": "spring/pageheaders-extensions-scene-images-0.webp",
+          "name": "扩展头图"
+        },
+        "spring-pageheaders-personas-scene-images-0": {
+          "file": "spring/pageheaders-personas-scene-images-0.webp",
+          "name": "用户人设头图"
+        },
+        "spring-pageheaders-characters-scene-images-0": {
+          "file": "spring/pageheaders-characters-scene-images-0.webp",
+          "name": "角色管理头图"
+        },
+        "spring-pageheaders-formatting-scene-images-0": {
+          "file": "spring/pageheaders-formatting-scene-images-0.webp",
+          "name": "格式头图"
+        }
+      }
+    },
+    "pageHeaderAppearance": {
+      "presets": {
+        "modifyLayout": true
+      },
+      "connection": {
+        "modifyLayout": true
+      },
+      "worldbook": {
+        "modifyLayout": true
+      },
+      "settings": {
+        "modifyLayout": true
+      },
+      "backgrounds": {
+        "modifyLayout": true
+      },
+      "extensions": {
+        "modifyLayout": true
+      },
+      "personas": {
+        "modifyLayout": true
+      },
+      "characters": {
+        "modifyLayout": true
+      },
+      "formatting": {
+        "modifyLayout": true
+      }
+    },
+    "reasoningStyle": {
+      "title": {
+        "content": "东风里，掠过我脸边，星呀星的细雨，是春天的绒毛呢。",
+        "arrow": false,
+        "fontSource": "library",
+        "font": "poem-serif-light",
+        "weight": "300",
+        "background": {
+          "mode": "none"
+        },
+        "paddingX": 0,
+        "paddingY": 0,
+        "minHeight": 0,
+        "radius": 0,
+        "second": {
+          "enabled": true,
+          "content": "——朱自清《细雨》",
+          "size": 12,
+          "align": "right",
+          "colorSource": "custom",
+          "color": "#788572"
+        },
+        "size": 17,
+        "colorSource": "custom",
+        "color": "#788572"
+      },
+      "body": {
+        "background": "none",
+        "radius": 0,
+        "borderWidth": 0,
+        "borderColor": "#cccccc",
+        "borderStyle": "solid",
+        "paddingX": 12,
+        "paddingY": 12,
+        "backgroundColor": "#ffffff",
+        "size": 15,
+        "colorSource": "custom",
+        "color": "#788572"
+      },
+      "images": {}
+    },
+    "messageButtons": {
+      "roles": {
+        "common": {
+          "appearance": {
+            "fontSize": 16,
+            "colorSource": "custom",
+            "color": "#465244"
+          },
+          "edit": {
+            "region": "footer",
+            "mode": "text",
+            "x": 0,
+            "y": 0,
+            "text": "编辑"
+          },
+          "more": {
+            "region": "footer",
+            "mode": "text",
+            "x": 0,
+            "y": 0,
+            "text": "更多"
+          }
+        }
+      },
+      "buttons": {},
+      "images": {}
+    },
+    "nativeStats": {
+      "roles": {
+        "common": {
+          "floor": {
+            "appearance": {
+              "source": "custom",
+              "size": 11,
+              "colorSource": "custom",
+              "color": "#788572"
+            },
+            "region": "footer",
+            "before": "第 ",
+            "after": " 封"
+          },
+          "tokens": {
+            "appearance": {
+              "source": "custom",
+              "size": 11,
+              "colorSource": "custom",
+              "color": "#788572"
+            },
+            "region": "footer"
+          },
+          "time": {
+            "appearance": {
+              "source": "custom",
+              "size": 11,
+              "colorSource": "custom",
+              "color": "#788572"
+            },
+            "region": "footer"
+          }
+        }
+      }
+    },
+    "swipeGroup": {
+      "arrangement": "ends",
+      "region": "footer",
+      "gap": 6,
+      "x": 0,
+      "size": 12,
+      "y": 0,
+      "history": "none",
+      "colorSource": "custom",
+      "color": "#465244"
+    },
+    "swipeButtons": {
+      "style": {
+        "left": {
+          "mode": "text",
+          "text": "上一封"
+        },
+        "right": {
+          "mode": "text",
+          "text": "下一封"
+        }
+      }
+    }
+  }
+}

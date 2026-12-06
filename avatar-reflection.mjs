@@ -1,63 +1,95 @@
-import {cardPadding} from './body-card.mjs';
+export const REFLECTION_DEFAULTS = Object.freeze({height:35,gap:6,strength:30});
+export const REFLECTION_RANGES = Object.freeze({height:[10,60],gap:[0,40],strength:[0,80]});
 
-export const REFLECTION_DEFAULTS=Object.freeze({height:35,gap:6,strength:30});
-const polygonArea=points=>Math.abs(points.reduce((sum,p,i)=>{const q=points[(i+1)%points.length];return sum+p.x*q.y-q.x*p.y;},0))/2;
-function clipPolygon(points,bounds){
- for(const [axis,bound,sign]of bounds){const next=[];for(let i=0;i<points.length;i++){const a=points[i],b=points[(i+1)%points.length],insideA=(a[axis]-bound)*sign>=0,insideB=(b[axis]-bound)*sign>=0;if(insideA)next.push(a);if(insideA!==insideB){const t=(bound-a[axis])/(b[axis]-a[axis]);next.push({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t});}}points=next;}return points;
+export function normalizeAvatarReflection(value) {
+  if (!value || typeof value !== 'object' || Array.isArray(value) || Object.entries(value).some(([key,item])=>{
+    if (key === 'enabled') return typeof item !== 'boolean';
+    const range = REFLECTION_RANGES[key];
+    return !Object.hasOwn(REFLECTION_RANGES,key) || !Number.isFinite(item) || item < range[0] || item > range[1];
+  })) throw Error('头像倒影设置无效。');
+  return {...value};
 }
-export function validateReflection(value){
- if(!value||typeof value!=='object'||Array.isArray(value)||Object.keys(value).length!==3||Object.keys(value).some(k=>!Object.hasOwn(REFLECTION_DEFAULTS,k)))throw Error('头像倒影字段无效');
- for(const [key,min,max]of [['height',10,60],['gap',0,40],['strength',0,80]])if(!Number.isFinite(value[key])||value[key]<min||value[key]>max)throw Error('头像倒影参数无效：'+key);
- return {height:value.height,gap:value.gap,strength:value.strength};
+
+export function reflectGeometry(matrix,avatar,slot,visible,reflection) {
+  const {a,b,c,d} = matrix;
+  const scale = Math.hypot(a,b);
+  const w = avatar.width, h = avatar.height;
+  const left = avatar.left-Math.min(0,a*w,c*h,a*w+c*h)-slot.left;
+  const top = avatar.top-Math.min(0,b*w,d*h,b*w+d*h)-slot.top;
+  const height = (visible.bottom-visible.top)*h*reflection.height/100;
+  const sourceBottom = h*visible.bottom;
+  const y = sourceBottom+reflection.gap/scale;
+  const x0 = left+c*y, y0 = top+d*y;
+  const bottom = y0+Math.max(b*w*visible.left,b*w*visible.right)+Math.max(0,d*height);
+  return {height,reserve:Math.max(0,Math.ceil(bottom)),sourceTop:sourceBottom-h,
+    transform:`matrix(${a},${b},${c},${d},${x0},${y0})`};
 }
-export function reflectionGeometry(c,p,fill,g,effects){
- const r=effects?.reflection;if(!r||!g.photoWidth||!g.photoHeight)return {reserve:0,clip:'',bottom:0};
- const w=g.photoWidth,h=g.photoHeight,scale=effects.scale/100,angle=(fill.enabled?0:p.rotation)*Math.PI/180,co=Math.cos(angle),si=Math.sin(angle),ox=w/2,oy=h;
- const x=fill.enabled?0:cardPadding(c)+p.x,y=fill.enabled?0:cardPadding(c)+g.photoTop+(g.photoShiftY??-p.y),right=g.width+cardPadding(c)*2;
- const forward=([px,py])=>({x:x+ox+scale*(co*(px-ox)-si*(py-oy)),y:y+oy+scale*(si*(px-ox)+co*(py-oy))});
- const visible=clipPolygon([[0,0],[w,0],[w,h],[0,h]].map(forward),[['x',0,1],['x',right,-1],['y',0,1],['y',g.baseHeight,-1]]);
- if(polygonArea(visible)<1e-6)return {reserve:0,clip:'',bottom:0,extent:0,top:0,offset:0};
- const localY=visible.map(point=>oy+(-si*(point.x-x-ox)+co*(point.y-y-oy))/scale),sourceBottom=Math.min(h,Math.max(...localY)),sourceTop=Math.max(0,Math.min(...localY)),extent=Math.max(0,sourceBottom-sourceTop)*r.height/100,top=sourceBottom+r.gap,offset=h-sourceBottom;
- const corners=clipPolygon([[0,top],[w,top],[w,top+extent],[0,top+extent]].map(forward),[['x',0,1],['x',right,-1]]);
- if(polygonArea(corners)<1e-6)return {reserve:0,clip:'',bottom:0,extent:0,top:0,offset:0};
- const bottom=Math.max(...corners.map(p=>p.y)),reserve=Math.ceil(Math.max(0,bottom-g.baseHeight));
- const clip=[[0,0],[right,0],[right,g.baseHeight+reserve],[0,g.baseHeight+reserve]].map(([px,py])=>{const dx=px-x-ox,dy=py-y-oy;return `${Number((ox+(co*dx+si*dy)/scale).toFixed(4))}px ${Number((oy+(-si*dx+co*dy)/scale).toFixed(4))}px`;}).join(',');
- return {reserve,clip,bottom,extent,top,offset};
+
+export const FULL_PORTRAIT = Object.freeze({left:0,right:1,top:0,bottom:1});
+
+export function visiblePortraitBounds(data,width,height) {
+  let left=width,right=0,top=height,bottom=0;
+  for (let y=0;y<height;y++) for (let x=0;x<width;x++) {
+    if (data[(y*width+x)*4+3] < 5) continue;
+    left=Math.min(left,x);right=Math.max(right,x+1);top=Math.min(top,y);bottom=y+1;
+  }
+  return bottom > 0 ? {left:left/width,right:right/width,top:top/height,bottom:bottom/height} : null;
 }
-export function createAvatarReflectionNode(document,{owned=true,source='',placeholder=false}={}){
- const root=document.createElement('div');root.className=owned?'otl-avatar-reflection':'otl-avatar-reflection-preview';root.setAttribute('aria-hidden','true');
- const window=document.createElement('div'),mirror=document.createElement('div'),image=document.createElement(placeholder?'div':'img');window.className='otl-reflection-window';mirror.className='otl-reflection-source';
- for(const node of [root,window,mirror,image]){if(owned)node.setAttribute('data-otl-live-owned','');node.style.pointerEvents='none';}
- if(placeholder){image.textContent='头像';image.style.cssText='display:grid;place-items:center;background:#e1e3e6;color:#696d73;width:100%;height:100%;font:13px sans-serif';}
- else{image.alt='';image.setAttribute('aria-hidden','true');image.draggable=false;if(source)image.setAttribute('src',source);}
- mirror.append(image);window.append(mirror);root.append(window);return root;
+
+export function samplePortrait(document,image,box,framing,mask) {
+  const factor = 96/Math.max(box.width,box.height);
+  const width = Math.max(1,Math.round(box.width*factor)), height = Math.max(1,Math.round(box.height*factor));
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const context = canvas.getContext('2d',{willReadFrequently:true});
+  if (!context) return FULL_PORTRAIT;
+  const {x=50,y=50,zoom=100,fade,fadeStart=40} = framing;
+  function paint(includeSource) {
+    if (includeSource) {
+      let w=width,h=height;
+      if (box.fit === 'cover' || box.fit === 'contain') {
+        const scale = (box.fit === 'cover' ? Math.max : Math.min)(width/image.naturalWidth,height/image.naturalHeight);
+        w = image.naturalWidth*scale;
+        h = image.naturalHeight*scale;
+      }
+      context.save();
+      context.translate(width*x/100,height*y/100);
+      context.scale(zoom/100,zoom/100);
+      context.translate(-width*x/100,-height*y/100);
+      context.drawImage(image,(width-w)*x/100,(height-h)*y/100,w,h);
+      context.restore();
+    } else context.fillRect(0,0,width,height);
+    context.globalCompositeOperation = 'destination-in';
+    if (mask) {
+      const layer = document.createElement('canvas');
+      layer.width = width;
+      layer.height = height;
+      const target = layer.getContext('2d');
+      let w=width,h=height;
+      if (mask.ratio) {
+        w = Math.min(width,height*mask.ratio);
+        h = Math.min(height,width/mask.ratio);
+      }
+      target.drawImage(mask.image,(width-w)/2,(height-h)/2,w,h);
+      context.drawImage(layer,0,0);
+    }
+    if (fadeStart < 100 && ['down','left','right'].includes(fade)) {
+      const points = {down:[0,0,0,height],left:[width,0,0,0],right:[0,0,width,0]}[fade];
+      const gradient = context.createLinearGradient(...points);
+      gradient.addColorStop(fadeStart/100,'black');
+      gradient.addColorStop(1,'transparent');
+      context.fillStyle = gradient;
+      context.fillRect(0,0,width,height);
+    }
+    return visiblePortraitBounds(context.getImageData(0,0,width,height).data,width,height);
+  }
+  try {
+    // Animated sources can start on an empty frame. Keep this case conservative.
+    return paint(!/\.gif(?:$|[?#])|^data:image\/gif/iu.test(image.currentSrc));
+  } catch {
+    canvas.width = width;
+    try { return paint(false); }
+    catch { return FULL_PORTRAIT; }
+  }
 }
-export function createAvatarReflectionRuntime({document}){
- const records=new Map();
- function remove(msg){records.get(msg)?.remove();records.delete(msg);}
- function sync(msg,parent,image,enabled,hidden){
-  const source=image?.getAttribute('src');if(!enabled||hidden||!parent||!source){remove(msg);return null;}
-  let root=records.get(msg);if(root&&root.parentNode!==parent){remove(msg);root=null;}
-  if(!root){root=createAvatarReflectionNode(document);parent.append(root);records.set(msg,root);}
-  const copy=root.querySelector('img');if(copy.getAttribute('src')!==source)copy.setAttribute('src',source);return root;
- }
- function stop(){for(const root of records.values())root.remove();records.clear();}
- return {sync,remove,stop,get count(){return records.size;}};
-}
-export function styleStaticAvatarReflection(root,{avatarStyle,c,p,fill,g,effects,mask,sourceClip}){
- const r=reflectionGeometry(c,p,fill,g,effects);root.style.cssText=avatarStyle;
- Object.assign(root.style,{background:'transparent',border:'0',borderRadius:'0',maskImage:'none',webkitMaskImage:'none',overflow:'visible',clipPath:`polygon(${r.clip})`,pointerEvents:'none'});
- const window=root.firstElementChild,source=window.firstElementChild,image=source.firstElementChild;
- window.style.cssText=`position:absolute;left:0;top:${r.top||0}px;width:100%;height:${r.extent||0}px;overflow:hidden;pointer-events:none;mask-image:linear-gradient(#000,transparent);-webkit-mask-image:linear-gradient(#000,transparent);opacity:${effects.reflection.strength/100}`;
- source.style.cssText=`position:relative;top:${-(r.offset||0)}px;width:100%;height:${g.photoHeight}px;transform:scaleY(-1);transform-origin:50% 50%;overflow:hidden;clip-path:polygon(${sourceClip});mask-image:${mask};-webkit-mask-image:${mask};mask-composite:intersect;-webkit-mask-composite:source-in;mask-mode:alpha;mask-size:contain;mask-position:center;mask-repeat:no-repeat;-webkit-mask-size:contain;-webkit-mask-position:center;-webkit-mask-repeat:no-repeat;border-radius:${effects.frame?0:p.radius}px;pointer-events:none`;
- if(fill.enabled&&!effects.frame)source.style.borderRadius=`${c.radius}px ${c.radius}px 0 0`;
- image.style.transform=`scale(${effects.zoom/100})`;image.style.transformOrigin=`${fill.x}% ${fill.y}%`;image.style.filter=`brightness(${effects.brightness/100}) saturate(${effects.saturation/100})`;
- return r;
-}
-export const REFLECTION_CSS=`
-.otl-avatar-reflection{position:absolute!important;left:0!important;top:0!important;pointer-events:none!important;box-sizing:border-box!important;transform-origin:50% 100%!important;transition:none!important;z-index:1!important}
-.otl-avatar-reflection .otl-reflection-window{position:absolute!important;left:0!important;width:100%!important;overflow:hidden!important;pointer-events:none!important;mask-image:linear-gradient(#000,transparent)!important;-webkit-mask-image:linear-gradient(#000,transparent)!important;mask-size:100% 100%!important;mask-repeat:no-repeat!important;opacity:var(--otl-reflection-opacity)!important}
-.otl-avatar-reflection .otl-reflection-source{position:relative!important;top:calc(0px - var(--otl-reflection-source-offset,0px))!important;width:100%!important;height:var(--ol-photo-height)!important;transform:scaleY(-1)!important;transform-origin:50% 50%!important;overflow:hidden!important;clip-path:polygon(var(--sc-avatar-clip))!important;pointer-events:none!important}
-.otl-avatar-reflection img{position:relative!important;display:block!important;box-sizing:border-box!important;width:100%!important;height:100%!important;min-width:0!important;max-width:none!important;object-fit:cover!important;border:0!important;box-shadow:none!important;outline:0!important;pointer-events:none!important;transform-origin:var(--otl-reflection-origin)!important;transform:scale(var(--otl-reflection-zoom))!important;filter:brightness(var(--otl-reflection-brightness)) saturate(var(--otl-reflection-saturation))!important;object-position:var(--otl-reflection-object)!important}
-body.documentstyle .otl-avatar-reflection,body.hideChatAvatars .otl-avatar-reflection,[data-otl-live-avatar-hidden=true] .otl-avatar-reflection{display:none!important}
-`;

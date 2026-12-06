@@ -1,0 +1,57 @@
+import {rgba} from './glass-material.mjs';
+import {TAVERN_DRAWERS,TAVERN_PLAIN_POPUP} from './tavern-page-roots.mjs';
+
+export const SHARED_BUTTON_NUMBERS = Object.freeze({opacity:[0,100],radius:[0,32],hoverOpacity:[0,100]});
+const fields = ['color','background','opacity','borderColor','radius','hover','hoverOpacity'];
+const buttons = ':is(button,.menu_button,input[type=button],input[type=submit]):not(.select2-results__option)';
+const dangerous = ':is(.red_button,.redWarningBG,.warning,.danger,.btn-danger,.delete_entry_button,.deleteChat,.delete_alternate_greeting,.userDelete,.fa-trash,.fa-trash-can,.fa-trash-alt,.fa-skull,[data-preset-manager-delete],[data-action="remove"],[data-action="delete"],[data-action^="delete-"],#delete_oai_preset,#ui-preset-delete-button,#rm_group_delete)';
+const disabled = ':is(:disabled,[disabled],.disabled,[aria-disabled=true])';
+const usable = ':not('+dangerous+','+dangerous+' *,'+disabled+','+disabled+' *):not(:has('+dangerous+'))';
+const selected = ':is(.active,.toggled,.toggleEnabled,[aria-pressed=true],[aria-selected=true],label.menu_button:has(> input[type=checkbox]:checked))';
+const popupButton = ':is(.popup-button-cancel,.popup-button-close)';
+
+export function normalizeSharedButtons(value) {
+  if (!value || typeof value !== 'object' || Array.isArray(value) || Object.keys(value).some(key=>!fields.includes(key)))
+    throw Error('共用按钮样式无效。');
+  const result = {};
+  for (const key of fields) {
+    const raw = value[key];
+    if (raw === undefined) continue;
+    if (Object.hasOwn(SHARED_BUTTON_NUMBERS,key)) {
+      const [min,max] = SHARED_BUTTON_NUMBERS[key];
+      if (!Number.isInteger(raw) || raw < min || raw > max) throw Error('请输入 '+min+'–'+max+' 的整数。');
+      result[key] = raw;
+    } else {
+      const hex = typeof raw === 'string' && raw.trim();
+      if (!hex || !/^#[\da-f]{6}$/iu.test(hex)) throw Error('请输入完整的 6 位颜色代码。');
+      result[key] = hex.toLowerCase();
+    }
+  }
+  return result;
+}
+
+export function sharedButtonsCss(scope,value,owner) {
+  if (!value || owner && owner !== TAVERN_PLAIN_POPUP && !TAVERN_DRAWERS.includes(owner)) return '';
+  const roots = owner === TAVERN_PLAIN_POPUP ? [] : owner ? [owner] : TAVERN_DRAWERS;
+  const targets = roots.map(root=>scope+' '+root+' '+buttons+usable);
+  if (!owner || owner === TAVERN_PLAIN_POPUP) targets.push(scope+' '+TAVERN_PLAIN_POPUP+' '+popupButton+usable);
+  const rule = (state,declarations)=>targets.map(target=>target+state).join(',')+'{'+declarations+'}';
+  const {color,borderColor,radius,background,opacity,hover,hoverOpacity} = value;
+  const common = [
+    color && 'color:'+color+'!important',
+    borderColor && 'border-color:'+borderColor+'!important',
+    radius !== undefined && 'border-radius:'+radius+'px!important',
+  ].filter(Boolean).join(';');
+  const paint = (hex,alpha)=>'background-color:'+rgba(hex,(alpha ?? 100)/100)+'!important';
+  const css = [];
+  if (common) css.push(rule('',common));
+  if (background) {
+    const normal = ':not('+selected+')', fill = paint(background,opacity);
+    css.push('@media (hover:hover){'+rule(normal+':not(:hover)',fill)+'}', '@media (hover:none){'+rule(normal,fill)+'}');
+  }
+  if (hover) {
+    const fill = paint(hover,hoverOpacity);
+    css.push(rule(selected,fill), '@media (hover:hover){'+rule(':hover',fill)+'}');
+  }
+  return css.join('\n');
+}

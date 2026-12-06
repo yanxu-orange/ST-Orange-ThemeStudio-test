@@ -1,8 +1,12 @@
 import {uniqueId} from './unique-id.mjs';
 import {validEmbeddedImage, validImageUrl} from './image-sources.mjs';
+import {normalizeFontDescriptor} from './font-library.mjs';
 
 export const ASSET_LIBRARY_DB = 'orange.theme-lab.mobile-test.assets.v1';
 export const ASSET_LIBRARY_STORE = 'images';
+export const WORKBENCH_ASSET_DB = 'huijing.workbench.v2.assets';
+const ICON_STORE = 'icons';
+const PREFERENCES_STORE = 'preferences';
 
 export class AssetLibraryError extends Error {
   constructor(code, message, cause) {
@@ -42,6 +46,7 @@ function readRecord(value) {
  */
 export function createAssetLibrary({indexedDB = globalThis.indexedDB, databaseName = ASSET_LIBRARY_DB,
   createId = () => uniqueId(), now = () => Date.now()} = {}) {
+  const catalog = databaseName === WORKBENCH_ASSET_DB;
   let database = null, opening = null, closed = false;
 
   function open() {
@@ -52,12 +57,14 @@ export function createAssetLibrary({indexedDB = globalThis.indexedDB, databaseNa
     opening = new Promise((resolve, reject) => {
       let request, settled = false;
       const fail = error => { if (!settled) { settled = true; reject(storageError(error)); } };
-      try { request = indexedDB.open(databaseName, 1); }
+      try { request = indexedDB.open(databaseName, catalog ? 2 : 1); }
       catch (error) { fail(error); return; }
       request.onupgradeneeded = () => {
         if (settled || closed) { request.transaction.abort(); return; }
         try {
           if (!request.result.objectStoreNames.contains(ASSET_LIBRARY_STORE)) request.result.createObjectStore(ASSET_LIBRARY_STORE, {keyPath: 'id'});
+          if (catalog && !request.result.objectStoreNames.contains(ICON_STORE)) request.result.createObjectStore(ICON_STORE, {keyPath: 'id'});
+          if (catalog && !request.result.objectStoreNames.contains(PREFERENCES_STORE)) request.result.createObjectStore(PREFERENCES_STORE);
         } catch (error) { request.transaction.abort(); fail(error); }
       };
       request.onerror = () => fail(request.error);
@@ -73,39 +80,75 @@ export function createAssetLibrary({indexedDB = globalThis.indexedDB, databaseNa
     return opening;
   }
 
-  async function transaction(mode, operation) {
+  async function transaction(mode, operation, storeName = ASSET_LIBRARY_STORE) {
     const db = await open();
     return new Promise((resolve, reject) => {
       let tx, request, result;
       try {
-        tx = db.transaction(ASSET_LIBRARY_STORE, mode);
+        tx = db.transaction(storeName, mode);
         // Only transaction completion confirms a durable write. A request can
         // succeed and still be rolled back by a later quota/abort failure.
         tx.oncomplete = () => resolve(result);
         tx.onerror = () => reject(storageError(tx.error || request?.error));
         tx.onabort = () => reject(storageError(tx.error || request?.error));
-        request = operation(tx.objectStore(ASSET_LIBRARY_STORE));
+        request = operation(tx.objectStore(storeName));
         if (request) request.onsuccess = () => { result = request.result; };
       } catch (error) { try { tx?.abort(); } catch {} reject(storageError(error)); }
     });
   }
 
+  function changeFonts(edit) {
+    return transaction('readwrite',store=>{
+      const request = store.get('fonts');
+      request.onsuccess = ()=>store.put(edit(request.result ?? []),'fonts');
+    },PREFERENCES_STORE);
+  }
+
   return {
-    async list() {
-      const records = await transaction('readonly', store => store.getAll());
+    async list(collection) {
+      const records = await transaction('readonly', store => store.getAll(),collection === 'icons' ? ICON_STORE : ASSET_LIBRARY_STORE);
       return records.map(readRecord).sort((a, b) => b.createdAt - a.createdAt || a.id.localeCompare(b.id));
     },
-    async add(input) {
+    async add(input,collection) {
       const record = createAssetRecord(input, {id: createId(), createdAt: now()});
-      await transaction('readwrite', store => store.add(record));
+      await transaction('readwrite', store => store.add(record),collection === 'icons' ? ICON_STORE : ASSET_LIBRARY_STORE);
       return structuredClone(record);
     },
     async get(id) { return readRecord(await transaction('readonly', store => store.get(id))); },
-    async remove(id) { await transaction('readwrite', store => store.delete(id)); },
+    async remove(id,collection) {
+      await transaction('readwrite', store => store.delete(id),collection === 'icons' ? ICON_STORE : ASSET_LIBRARY_STORE);
+    },
     async removeMany(ids) {
       await transaction('readwrite', store => {
         for (const id of ids) store.delete(id);
       });
+    },
+    async hiddenImages() {
+      const values = await transaction('readonly',store=>store.get('hiddenImages'),PREFERENCES_STORE);
+      return new Set(Array.isArray(values) ? values : []);
+    },
+    async setImageHidden(ids,hidden) {
+      await transaction('readwrite',store=>{
+        const request = store.get('hiddenImages');
+        request.onsuccess = ()=>{
+          const next = new Set(Array.isArray(request.result) ? request.result : []);
+          for (const id of ids) if (hidden) next.add(id);else next.delete(id);
+          store.put([...next],'hiddenImages');
+        };
+      },PREFERENCES_STORE);
+    },
+    async listFonts() {
+      const value = await transaction('readonly',store=>store.get('fonts'),PREFERENCES_STORE);
+      return (value ?? []).map(({id,revision,name,faces})=>({id,revision,...normalizeFontDescriptor({name,faces})}));
+    },
+    async saveFont(value,id) {
+      const descriptor = normalizeFontDescriptor(value);
+      const record = {id:id ?? createId(),revision:createId(),...descriptor};
+      await changeFonts(items=>[record,...items.filter(item=>item.id !== record.id)]);
+      return record;
+    },
+    async removeFont(id) {
+      await changeFonts(items=>items.filter(item=>item.id !== id));
     },
     close() { closed = true; database?.close(); database = null; },
   };

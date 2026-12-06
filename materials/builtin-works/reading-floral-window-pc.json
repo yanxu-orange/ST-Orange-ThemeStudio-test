@@ -1,0 +1,1274 @@
+{
+  "overrides": {
+    "chatWidth": {
+      "mode": "shared",
+      "max": 756
+    },
+    "cardLayout": {
+      "mode": "limit",
+      "max": 740,
+      "gap": 20,
+      "gutter": 8,
+      "padding": 16
+    },
+    "cardAppearance": {
+      "base": {
+        "color": "#fcfbfa",
+        "opacity": 100
+      },
+      "radius": 20,
+      "border": {
+        "range": "all",
+        "edges": [
+          "top",
+          "right",
+          "bottom",
+          "left"
+        ],
+        "source": "custom",
+        "color": "#edc5c9",
+        "width": 1,
+        "style": "solid"
+      },
+      "shadow": false,
+      "accent": "#a26371"
+    },
+    "body": "#583b3d",
+    "bodyText": {
+      "fontSource": "library",
+      "font": "source-han-serif-cn",
+      "size": 19,
+      "lineHeight": 1.7000000000000002,
+      "paragraphGap": 5,
+      "inset": 20,
+      "paddingLeft": 24,
+      "paddingRight": 24,
+      "indent": false
+    },
+    "bodyPanel": {
+      "enabled": true,
+      "color": "#fffefd",
+      "borderColor": "#f0ddd7",
+      "radius": 14,
+      "paddingY": 20,
+      "artwork": {
+        "slots": {
+          "corner": "reading-floral-ref-body-book",
+          "topLeft": "reading-floral-ref-body-left",
+          "topRight": "reading-floral-ref-body-leaves"
+        },
+        "images": {
+          "reading-floral-ref-body-book": {
+            "file": "reading/floral-reference/body-book.png",
+            "name": "花窗 · 正文右下书花"
+          },
+          "reading-floral-ref-body-left": {
+            "file": "reading/floral-reference/body-left.png",
+            "name": "花窗 · 正文左角细纹"
+          },
+          "reading-floral-ref-body-leaves": {
+            "file": "reading/floral-reference/body-leaves.png",
+            "name": "花窗 · 正文右角叶影"
+          }
+        },
+        "veil": 10
+      }
+    },
+    "sendArt": {
+      "layers": [
+        {
+          "id": "reading-floral-input-leaves",
+          "name": "输入区花叶",
+          "side": "right",
+          "vertical": "bottom",
+          "x": 2,
+          "y": 1,
+          "width": 35,
+          "widthUnit": "px",
+          "rotation": 0,
+          "offsetUnit": "px",
+          "opacity": 42,
+          "kind": "image",
+          "asset": "reading-floral-ref-body-leaves",
+          "cover": false,
+          "imageSizing": {
+            "mode": "manual",
+            "fit": "contain",
+            "height": 17.06611570247934,
+            "heightUnit": "px",
+            "lockRatio": true,
+            "ratio": 2.0508474576271185,
+            "driver": "width",
+            "focalX": 50,
+            "focalY": 50
+          }
+        }
+      ],
+      "images": {
+        "reading-floral-ref-body-leaves": {
+          "file": "reading/floral-reference/body-leaves.png",
+          "name": "花窗 · 正文右角叶影"
+        }
+      }
+    },
+    "footerArt": {
+      "layers": [
+        {
+          "id": "reading-floral-divider",
+          "name": "书页分隔线",
+          "side": "left",
+          "vertical": "top",
+          "x": 0,
+          "y": 0,
+          "width": 100,
+          "widthUnit": "percent",
+          "rotation": 0,
+          "offsetUnit": "px",
+          "opacity": 100,
+          "scope": "both",
+          "kind": "image",
+          "asset": "reading-floral-ref-divider",
+          "cover": false,
+          "imageSizing": {
+            "mode": "manual",
+            "fit": "fill",
+            "height": 26,
+            "heightUnit": "px",
+            "lockRatio": false,
+            "ratio": 24.916666666666668,
+            "driver": "width",
+            "focalX": 50,
+            "focalY": 50
+          }
+        }
+      ],
+      "images": {
+        "reading-floral-ref-divider": {
+          "file": "reading/floral-reference/divider.png",
+          "name": "花窗 · 翻页花线"
+        }
+      }
+    },
+    "metadata": {
+      "mode": "common",
+      "common": {
+        "layout": {
+          "mode": "row",
+          "belowAvatar": true
+        },
+        "name": {
+          "region": "header",
+          "flow": "overlay",
+          "align": "left",
+          "x": 106,
+          "y": 0,
+          "color": "#713640",
+          "size": 30,
+          "fontSource": "library",
+          "font": "source-han-serif-cn",
+          "weight": 700,
+          "widthMode": "auto"
+        },
+        "time": {
+          "region": "header",
+          "flow": "overlay",
+          "align": "left",
+          "x": 24,
+          "y": 0,
+          "color": "#633c42",
+          "size": 17,
+          "fontSource": "library",
+          "font": "source-han-serif-cn",
+          "weight": 600,
+          "widthMode": "manual",
+          "width": 54
+        }
+      }
+    },
+    "avatarDecor": {
+      "art": [
+        {
+          "id": "heading-book",
+          "name": "姓名书花",
+          "side": "left",
+          "vertical": "top",
+          "x": 8,
+          "y": 421,
+          "width": 78,
+          "widthUnit": "px",
+          "rotation": 0,
+          "offsetUnit": "px",
+          "opacity": 100,
+          "scope": "both",
+          "kind": "image",
+          "asset": "reading-floral-ref-book",
+          "cover": false,
+          "imageSizing": {
+            "mode": "manual",
+            "fit": "contain",
+            "height": 56.244897959183675,
+            "heightUnit": "px",
+            "lockRatio": true,
+            "ratio": 1.3867924528301887,
+            "driver": "width",
+            "focalX": 50,
+            "focalY": 50
+          }
+        },
+        {
+          "id": "heading-date",
+          "name": "时间日历",
+          "side": "left",
+          "vertical": "top",
+          "x": 305,
+          "y": 429,
+          "width": 24,
+          "widthUnit": "px",
+          "rotation": 0,
+          "offsetUnit": "px",
+          "opacity": 100,
+          "scope": "both",
+          "kind": "image",
+          "asset": "reading-floral-ref-calendar",
+          "cover": false,
+          "imageSizing": {
+            "mode": "manual",
+            "fit": "contain",
+            "height": 25.75609756097561,
+            "heightUnit": "px",
+            "lockRatio": true,
+            "ratio": 0.9318181818181818,
+            "driver": "width",
+            "focalX": 50,
+            "focalY": 50
+          }
+        },
+        {
+          "id": "heading-quill",
+          "name": "标题羽毛",
+          "side": "right",
+          "vertical": "top",
+          "x": 6,
+          "y": 422,
+          "width": 84,
+          "widthUnit": "px",
+          "rotation": 0,
+          "offsetUnit": "px",
+          "opacity": 100,
+          "scope": "both",
+          "kind": "image",
+          "asset": "reading-floral-ref-quill",
+          "cover": false,
+          "imageSizing": {
+            "mode": "manual",
+            "fit": "contain",
+            "height": 57.61538461538462,
+            "heightUnit": "px",
+            "lockRatio": true,
+            "ratio": 1.4579439252336448,
+            "driver": "width",
+            "focalX": 50,
+            "focalY": 50
+          }
+        },
+        {
+          "id": "heading-underline",
+          "name": "姓名花线",
+          "side": "left",
+          "vertical": "top",
+          "x": 109,
+          "y": 455,
+          "width": 150,
+          "widthUnit": "px",
+          "rotation": 0,
+          "offsetUnit": "px",
+          "opacity": 100,
+          "scope": "both",
+          "kind": "image",
+          "asset": "reading-floral-ref-underline",
+          "cover": false,
+          "imageSizing": {
+            "mode": "manual",
+            "fit": "contain",
+            "height": 16.373239436619716,
+            "heightUnit": "px",
+            "lockRatio": true,
+            "ratio": 9.161290322580646,
+            "driver": "width",
+            "focalX": 50,
+            "focalY": 50
+          }
+        }
+      ],
+      "text": [],
+      "order": [
+        "art:heading-book",
+        "art:heading-date",
+        "art:heading-quill",
+        "art:heading-underline"
+      ],
+      "attached": {
+        "layers": [
+          {
+            "id": "reading-floral-frame",
+            "name": "花叶相框",
+            "side": "left",
+            "vertical": "top",
+            "x": 0,
+            "y": 0,
+            "width": 100,
+            "widthUnit": "percent",
+            "rotation": 0,
+            "offsetUnit": "px",
+            "opacity": 100,
+            "scope": "both",
+            "kind": "image",
+            "asset": "reading-floral-ref-frame",
+            "cover": false,
+            "imageSizing": {
+              "mode": "manual",
+              "fit": "fill",
+              "height": 100,
+              "heightUnit": "percent",
+              "lockRatio": false,
+              "ratio": 1.7647058823529411,
+              "driver": "width",
+              "focalX": 50,
+              "focalY": 50
+            }
+          }
+        ],
+        "order": [
+          "avatar",
+          "reading-floral-frame"
+        ]
+      }
+    },
+    "avatarArea": {
+      "mode": "common",
+      "common": 419
+    },
+    "avatarPhoto": {
+      "mode": "common",
+      "common": {
+        "display": "fill",
+        "framing": {
+          "x": 50,
+          "y": 22
+        }
+      }
+    },
+    "avatarScale": {
+      "width": 708,
+      "textScale": "fixed",
+      "bases": {},
+      "working": {
+        "avatarArea": {
+          "mode": "common",
+          "common": 419
+        },
+        "avatarPhoto": {
+          "mode": "common",
+          "common": {
+            "display": "fill",
+            "framing": {
+              "x": 50,
+              "y": 22
+            }
+          }
+        },
+        "avatarDecor": {
+          "art": [
+            {
+              "id": "heading-book",
+              "name": "姓名书花",
+              "side": "left",
+              "vertical": "top",
+              "x": 8,
+              "y": 421,
+              "width": 78,
+              "widthUnit": "px",
+              "rotation": 0,
+              "offsetUnit": "px",
+              "opacity": 100,
+              "scope": "both",
+              "kind": "image",
+              "asset": "reading-floral-ref-book",
+              "cover": false,
+              "imageSizing": {
+                "mode": "manual",
+                "fit": "contain",
+                "height": 56.244897959183675,
+                "heightUnit": "px",
+                "lockRatio": true,
+                "ratio": 1.3867924528301887,
+                "driver": "width",
+                "focalX": 50,
+                "focalY": 50
+              }
+            },
+            {
+              "id": "heading-date",
+              "name": "时间日历",
+              "side": "left",
+              "vertical": "top",
+              "x": 305,
+              "y": 429,
+              "width": 24,
+              "widthUnit": "px",
+              "rotation": 0,
+              "offsetUnit": "px",
+              "opacity": 100,
+              "scope": "both",
+              "kind": "image",
+              "asset": "reading-floral-ref-calendar",
+              "cover": false,
+              "imageSizing": {
+                "mode": "manual",
+                "fit": "contain",
+                "height": 25.75609756097561,
+                "heightUnit": "px",
+                "lockRatio": true,
+                "ratio": 0.9318181818181818,
+                "driver": "width",
+                "focalX": 50,
+                "focalY": 50
+              }
+            },
+            {
+              "id": "heading-quill",
+              "name": "标题羽毛",
+              "side": "right",
+              "vertical": "top",
+              "x": 6,
+              "y": 422,
+              "width": 84,
+              "widthUnit": "px",
+              "rotation": 0,
+              "offsetUnit": "px",
+              "opacity": 100,
+              "scope": "both",
+              "kind": "image",
+              "asset": "reading-floral-ref-quill",
+              "cover": false,
+              "imageSizing": {
+                "mode": "manual",
+                "fit": "contain",
+                "height": 57.61538461538462,
+                "heightUnit": "px",
+                "lockRatio": true,
+                "ratio": 1.4579439252336448,
+                "driver": "width",
+                "focalX": 50,
+                "focalY": 50
+              }
+            },
+            {
+              "id": "heading-underline",
+              "name": "姓名花线",
+              "side": "left",
+              "vertical": "top",
+              "x": 109,
+              "y": 455,
+              "width": 150,
+              "widthUnit": "px",
+              "rotation": 0,
+              "offsetUnit": "px",
+              "opacity": 100,
+              "scope": "both",
+              "kind": "image",
+              "asset": "reading-floral-ref-underline",
+              "cover": false,
+              "imageSizing": {
+                "mode": "manual",
+                "fit": "contain",
+                "height": 16.373239436619716,
+                "heightUnit": "px",
+                "lockRatio": true,
+                "ratio": 9.161290322580646,
+                "driver": "width",
+                "focalX": 50,
+                "focalY": 50
+              }
+            }
+          ],
+          "text": [],
+          "order": [
+            "art:heading-book",
+            "art:heading-date",
+            "art:heading-quill",
+            "art:heading-underline"
+          ],
+          "attached": {
+            "layers": [
+              {
+                "id": "reading-floral-frame",
+                "name": "花叶相框",
+                "side": "left",
+                "vertical": "top",
+                "x": 0,
+                "y": 0,
+                "width": 708,
+                "widthUnit": "px",
+                "rotation": 0,
+                "offsetUnit": "px",
+                "opacity": 100,
+                "scope": "both",
+                "kind": "image",
+                "asset": "reading-floral-ref-frame",
+                "cover": false,
+                "imageSizing": {
+                  "mode": "manual",
+                  "fit": "fill",
+                  "height": 419,
+                  "heightUnit": "px",
+                  "lockRatio": false,
+                  "ratio": 1.7647058823529411,
+                  "driver": "width",
+                  "focalX": 50,
+                  "focalY": 50
+                }
+              }
+            ],
+            "order": [
+              "avatar",
+              "reading-floral-frame"
+            ]
+          }
+        },
+        "metadata": {
+          "mode": "common",
+          "common": {
+            "layout": {
+              "mode": "row",
+              "belowAvatar": true
+            },
+            "name": {
+              "region": "header",
+              "flow": "overlay",
+              "align": "left",
+              "x": 106,
+              "y": 0,
+              "color": "#713640",
+              "size": 30,
+              "fontSource": "library",
+              "font": "source-han-serif-cn",
+              "weight": 700,
+              "widthMode": "auto"
+            },
+            "time": {
+              "region": "header",
+              "flow": "overlay",
+              "align": "left",
+              "x": 24,
+              "y": 0,
+              "color": "#633c42",
+              "size": 17,
+              "fontSource": "library",
+              "font": "source-han-serif-cn",
+              "weight": 600,
+              "widthMode": "manual",
+              "width": 382.32
+            }
+          }
+        }
+      }
+    },
+    "avatarDecorAssets": {
+      "images": {
+        "reading-floral-ref-book": {
+          "file": "reading/floral-reference/book.png",
+          "name": "花窗 · 姓名书花"
+        },
+        "reading-floral-ref-calendar": {
+          "file": "reading/floral-reference/calendar.png",
+          "name": "花窗 · 日历"
+        },
+        "reading-floral-ref-quill": {
+          "file": "reading/floral-reference/quill.png",
+          "name": "花窗 · 羽毛墨水"
+        },
+        "reading-floral-ref-underline": {
+          "file": "reading/floral-reference/underline.png",
+          "name": "花窗 · 姓名细花线"
+        },
+        "reading-floral-ref-frame": {
+          "file": "reading/floral-reference/frame.png",
+          "name": "花窗 · 原图花窗相框"
+        }
+      }
+    },
+    "topbarAppearance": {
+      "background": "#fffaf5",
+      "borderColor": "#e9c5c7",
+      "border": "show",
+      "iconSize": 23,
+      "gap": 4,
+      "buttonSize": 38,
+      "padY": 4,
+      "borderWidth": 1,
+      "radius": 6
+    },
+    "topIcons": {
+      "buttons": {
+        "presets": {
+          "kind": "image",
+          "id": "reading-flat-topbar-ai-config-button"
+        },
+        "connection": {
+          "kind": "image",
+          "id": "reading-flat-topbar-sys-settings-button"
+        },
+        "formatting": {
+          "kind": "image",
+          "id": "reading-flat-topbar-advanced-formatting-button"
+        },
+        "worldbook": {
+          "kind": "image",
+          "id": "reading-flat-topbar-wi-sp-button"
+        },
+        "settings": {
+          "kind": "image",
+          "id": "reading-flat-topbar-user-settings-button"
+        },
+        "backgrounds": {
+          "kind": "image",
+          "id": "reading-flat-topbar-backgrounds-button"
+        },
+        "extensions": {
+          "kind": "image",
+          "id": "reading-flat-topbar-extensions-settings-button"
+        },
+        "personas": {
+          "kind": "image",
+          "id": "reading-flat-topbar-persona-management-button"
+        },
+        "characters": {
+          "kind": "image",
+          "id": "reading-flat-topbar-rightnavholder"
+        }
+      },
+      "images": {
+        "reading-flat-topbar-ai-config-button": {
+          "file": "reading/flat/topbar-ai-config-button.png",
+          "name": "窗边读札 · 生成参数"
+        },
+        "reading-flat-topbar-sys-settings-button": {
+          "file": "reading/flat/topbar-sys-settings-button.png",
+          "name": "窗边读札 · API连接"
+        },
+        "reading-flat-topbar-advanced-formatting-button": {
+          "file": "reading/flat/topbar-advanced-formatting-button.png",
+          "name": "窗边读札 · 回复格式"
+        },
+        "reading-flat-topbar-wi-sp-button": {
+          "file": "reading/flat/topbar-wi-sp-button.png",
+          "name": "窗边读札 · 世界书"
+        },
+        "reading-flat-topbar-user-settings-button": {
+          "file": "reading/flat/topbar-user-settings-button.png",
+          "name": "窗边读札 · 用户设置"
+        },
+        "reading-flat-topbar-backgrounds-button": {
+          "file": "reading/flat/topbar-backgrounds-button.png",
+          "name": "窗边读札 · 背景"
+        },
+        "reading-flat-topbar-extensions-settings-button": {
+          "file": "reading/flat/topbar-extensions-settings-button.png",
+          "name": "窗边读札 · 扩展"
+        },
+        "reading-flat-topbar-persona-management-button": {
+          "file": "reading/flat/topbar-persona-management-button.png",
+          "name": "窗边读札 · 用户人设"
+        },
+        "reading-flat-topbar-rightnavholder": {
+          "file": "reading/flat/topbar-rightnavholder.png",
+          "name": "窗边读札 · 角色卡"
+        }
+      }
+    },
+    "composer": {
+      "color": "#583b3d",
+      "background": {
+        "enabled": true,
+        "color": "#f4f0f1",
+        "opacity": 100,
+        "radius": 7
+      },
+      "minHeight": 50
+    },
+    "sendFrame": {
+      "layout": "stacked",
+      "color": "#faf9f8",
+      "borderColor": "#e9c5c7",
+      "borderWidth": 1,
+      "borderColorMode": "solid",
+      "padX": 8,
+      "padY": 8,
+      "radius": 9
+    },
+    "sendTools": {
+      "iconSize": 22,
+      "gap": 6,
+      "size": 38
+    },
+    "input": {
+      "enabled": true,
+      "idle": "水光潋滟晴方好",
+      "generating": "",
+      "color": "#633c42",
+      "size": 16
+    },
+    "sendIcons": {
+      "buttons": {
+        "options_button": {
+          "kind": "image",
+          "id": "reading-flat-input-options_button"
+        },
+        "extensionsMenuButton": {
+          "kind": "image",
+          "id": "reading-flat-input-extensionsmenubutton"
+        },
+        "send_but": {
+          "kind": "image",
+          "id": "reading-flat-input-send_but"
+        },
+        "mes_stop": {
+          "kind": "image",
+          "id": "reading-flat-input-mes_stop"
+        }
+      },
+      "images": {
+        "reading-flat-input-options_button": {
+          "file": "reading/flat/input-options_button.png",
+          "name": "窗边读札 · 菜单"
+        },
+        "reading-flat-input-extensionsmenubutton": {
+          "file": "reading/flat/input-extensionsmenubutton.png",
+          "name": "窗边读札 · 魔棒工具"
+        },
+        "reading-flat-input-send_but": {
+          "file": "reading/flat/input-send_but.png",
+          "name": "窗边读札 · 发送"
+        },
+        "reading-flat-input-mes_stop": {
+          "file": "reading/flat/input-mes_stop.png",
+          "name": "窗边读札 · 停止"
+        }
+      }
+    },
+    "sharedText": {
+      "color": "#583b3d",
+      "muted": "#79505a",
+      "accent": "#81484d",
+      "size": 14
+    },
+    "sharedPanel": {
+      "background": "#fffaf5",
+      "radius": 8,
+      "borderWidth": 1,
+      "borderColor": "#e9c5c7"
+    },
+    "sharedTitles": {
+      "color": "#583b3d",
+      "background": "#f9ede8",
+      "size": 16,
+      "weight": 600,
+      "radius": 5
+    },
+    "sharedButtons": {
+      "color": "#583b3d",
+      "background": "#fff7f3",
+      "hover": "#f9ede8",
+      "radius": 5,
+      "borderColor": "#e9c5c7"
+    },
+    "sharedFields": {
+      "color": "#583b3d",
+      "background": "#fffdf9",
+      "radius": 5,
+      "borderColor": "#e9c5c7",
+      "focusColor": "#81484d"
+    },
+    "pageHeadContent": {
+      "pages": {
+        "home": {
+          "layers": [
+            {
+              "id": "reading-floral-page-title",
+              "kind": "text",
+              "text": "窗边读札",
+              "size": 23,
+              "lineHeight": 1.35,
+              "align": "left",
+              "weight": 600,
+              "fontSource": "library",
+              "font": "source-han-serif-cn",
+              "color": "#583b3d",
+              "scaleX": 1,
+              "x": 5,
+              "y": 57,
+              "widthMode": "percent",
+              "width": 64,
+              "visible": false
+            }
+          ],
+          "image": {
+            "asset": "reading-floral-mobile-header-home",
+            "fit": "cover",
+            "x": 50,
+            "y": 50
+          },
+          "geometry": {
+            "mode": "fixed",
+            "height": 156
+          }
+        },
+        "presets": {
+          "layers": [
+            {
+              "id": "reading-floral-page-title",
+              "kind": "text",
+              "text": "预设",
+              "size": 21,
+              "lineHeight": 1.35,
+              "align": "left",
+              "weight": 600,
+              "fontSource": "library",
+              "font": "source-han-serif-cn",
+              "color": "#583b3d",
+              "scaleX": 1,
+              "x": 5,
+              "y": 16,
+              "widthMode": "percent",
+              "width": 64,
+              "visible": false
+            }
+          ],
+          "image": {
+            "asset": "reading-floral-mobile-header-presets-sunny-windmill",
+            "fit": "cover",
+            "x": 90,
+            "y": 10
+          },
+          "geometry": {
+            "mode": "fixed",
+            "height": 72
+          }
+        },
+        "connection": {
+          "layers": [
+            {
+              "id": "reading-floral-page-title",
+              "kind": "text",
+              "text": "API",
+              "size": 21,
+              "lineHeight": 1.35,
+              "align": "left",
+              "weight": 600,
+              "fontSource": "library",
+              "font": "source-han-serif-cn",
+              "color": "#583b3d",
+              "scaleX": 1,
+              "x": 5,
+              "y": 16,
+              "widthMode": "percent",
+              "width": 64,
+              "visible": false
+            }
+          ],
+          "image": {
+            "asset": "reading-floral-mobile-header-connection-sailboat",
+            "fit": "cover",
+            "x": 50,
+            "y": 50
+          },
+          "geometry": {
+            "mode": "fixed",
+            "height": 110
+          }
+        },
+        "worldbook": {
+          "layers": [
+            {
+              "id": "reading-floral-page-title",
+              "kind": "text",
+              "text": "世界书",
+              "size": 21,
+              "lineHeight": 1.35,
+              "align": "left",
+              "weight": 600,
+              "fontSource": "library",
+              "font": "source-han-serif-cn",
+              "color": "#583b3d",
+              "scaleX": 1,
+              "x": 5,
+              "y": 16,
+              "widthMode": "percent",
+              "width": 64,
+              "visible": false
+            }
+          ],
+          "image": {
+            "asset": "reading-floral-mobile-header-worldbook-moonlit-meadow",
+            "fit": "cover",
+            "x": 54,
+            "y": 50
+          },
+          "geometry": {
+            "mode": "fixed",
+            "height": 102
+          }
+        },
+        "settings": {
+          "layers": [
+            {
+              "id": "reading-floral-page-title",
+              "kind": "text",
+              "text": "设置",
+              "size": 21,
+              "lineHeight": 1.35,
+              "align": "left",
+              "weight": 600,
+              "fontSource": "library",
+              "font": "source-han-serif-cn",
+              "color": "#583b3d",
+              "scaleX": 1,
+              "x": 5,
+              "y": 16,
+              "widthMode": "percent",
+              "width": 64,
+              "visible": false
+            }
+          ],
+          "image": {
+            "asset": "reading-floral-mobile-header-settings-snow-cottage",
+            "fit": "cover",
+            "x": 50,
+            "y": 50
+          },
+          "geometry": {
+            "mode": "fixed",
+            "height": 100
+          }
+        },
+        "backgrounds": {
+          "layers": [
+            {
+              "id": "reading-floral-page-title",
+              "kind": "text",
+              "text": "背景",
+              "size": 21,
+              "lineHeight": 1.35,
+              "align": "left",
+              "weight": 600,
+              "fontSource": "library",
+              "font": "source-han-serif-cn",
+              "color": "#583b3d",
+              "scaleX": 1,
+              "x": 5,
+              "y": 16,
+              "widthMode": "percent",
+              "width": 64,
+              "visible": false
+            }
+          ],
+          "image": {
+            "asset": "reading-floral-mobile-header-backgrounds",
+            "fit": "cover",
+            "x": 50,
+            "y": 50
+          },
+          "geometry": {
+            "mode": "fixed",
+            "height": 100
+          }
+        },
+        "extensions": {
+          "layers": [
+            {
+              "id": "reading-floral-page-title",
+              "kind": "text",
+              "text": "扩展",
+              "size": 21,
+              "lineHeight": 1.35,
+              "align": "left",
+              "weight": 600,
+              "fontSource": "library",
+              "font": "source-han-serif-cn",
+              "color": "#583b3d",
+              "scaleX": 1,
+              "x": 5,
+              "y": 16,
+              "widthMode": "percent",
+              "width": 64,
+              "visible": false
+            }
+          ],
+          "image": {
+            "asset": "reading-floral-mobile-header-extensions",
+            "fit": "cover",
+            "x": 50,
+            "y": 50
+          },
+          "geometry": {
+            "mode": "fixed",
+            "height": 90
+          }
+        },
+        "personas": {
+          "layers": [
+            {
+              "id": "reading-floral-page-title",
+              "kind": "text",
+              "text": "人设",
+              "size": 21,
+              "lineHeight": 1.35,
+              "align": "left",
+              "weight": 600,
+              "fontSource": "library",
+              "font": "source-han-serif-cn",
+              "color": "#583b3d",
+              "scaleX": 1,
+              "x": 5,
+              "y": 16,
+              "widthMode": "percent",
+              "width": 64,
+              "visible": false
+            }
+          ],
+          "image": {
+            "asset": "reading-floral-mobile-header-personas-coast",
+            "fit": "cover",
+            "x": 50,
+            "y": 50
+          },
+          "geometry": {
+            "mode": "fixed",
+            "height": 96
+          }
+        },
+        "characters": {
+          "layers": [
+            {
+              "id": "reading-floral-page-title",
+              "kind": "text",
+              "text": "角色",
+              "size": 21,
+              "lineHeight": 1.35,
+              "align": "left",
+              "weight": 600,
+              "fontSource": "library",
+              "font": "source-han-serif-cn",
+              "color": "#583b3d",
+              "scaleX": 1,
+              "x": 5,
+              "y": 16,
+              "widthMode": "percent",
+              "width": 64,
+              "visible": false
+            }
+          ],
+          "image": {
+            "asset": "reading-floral-mobile-header-characters-snow-lake",
+            "fit": "cover",
+            "x": 50,
+            "y": 50
+          },
+          "geometry": {
+            "mode": "fixed",
+            "height": 74
+          }
+        },
+        "formatting": {
+          "layers": [
+            {
+              "id": "reading-floral-page-title",
+              "kind": "text",
+              "text": "回复格式",
+              "size": 21,
+              "lineHeight": 1.35,
+              "align": "left",
+              "weight": 600,
+              "fontSource": "library",
+              "font": "source-han-serif-cn",
+              "color": "#583b3d",
+              "scaleX": 1,
+              "x": 5,
+              "y": 16,
+              "widthMode": "percent",
+              "width": 64,
+              "visible": false
+            }
+          ],
+          "image": {
+            "asset": "reading-floral-mobile-header-formatting-reed-lake",
+            "fit": "cover",
+            "x": 50,
+            "y": 50
+          },
+          "geometry": {
+            "mode": "fixed",
+            "height": 110
+          }
+        }
+      },
+      "images": {
+        "reading-floral-mobile-header-home": {
+          "file": "reading/floral-mobile/header-home.png",
+          "name": "手机花窗 · 树下小憩"
+        },
+        "reading-floral-mobile-header-presets-sunny-windmill": {
+          "file": "reading/floral-mobile/header-presets-sunny-windmill.png",
+          "name": "手机花窗 · 晴日风车"
+        },
+        "reading-floral-mobile-header-connection-sailboat": {
+          "file": "reading/floral-mobile/header-connection-sailboat.png",
+          "name": "手机花窗 · 帆船灯塔"
+        },
+        "reading-floral-mobile-header-worldbook-moonlit-meadow": {
+          "file": "reading/floral-mobile/header-worldbook-moonlit-meadow.png",
+          "name": "手机花窗 · 月下花坡"
+        },
+        "reading-floral-mobile-header-settings-snow-cottage": {
+          "file": "reading/floral-mobile/header-settings-snow-cottage.png",
+          "name": "手机花窗 · 雪屋暖窗"
+        },
+        "reading-floral-mobile-header-backgrounds": {
+          "file": "reading/floral-mobile/header-backgrounds.png",
+          "name": "手机花窗 · 月下云霞"
+        },
+        "reading-floral-mobile-header-extensions": {
+          "file": "reading/floral-mobile/header-extensions.png",
+          "name": "手机花窗 · 风过草野"
+        },
+        "reading-floral-mobile-header-personas-coast": {
+          "file": "reading/floral-mobile/header-personas-coast.png",
+          "name": "手机花窗 · 海岸飞鸟"
+        },
+        "reading-floral-mobile-header-characters-snow-lake": {
+          "file": "reading/floral-mobile/header-characters-snow-lake.png",
+          "name": "手机花窗 · 雪山映湖"
+        },
+        "reading-floral-mobile-header-formatting-reed-lake": {
+          "file": "reading/floral-mobile/header-formatting-reed-lake.png",
+          "name": "手机花窗 · 芦苇与湖面"
+        }
+      }
+    },
+    "pageHeaderAppearance": {},
+    "presetContent": {
+      "slider": "flow"
+    },
+    "reasoningStyle": {
+      "title": {
+        "content": "思考过程",
+        "arrow": false,
+        "background": {
+          "mode": "none"
+        },
+        "paddingX": 0,
+        "paddingY": 8,
+        "minHeight": 0,
+        "radius": 0,
+        "size": 14
+      },
+      "body": {
+        "background": "none",
+        "radius": 0,
+        "borderWidth": 0,
+        "borderColor": "#cccccc",
+        "borderStyle": "solid",
+        "paddingX": 12,
+        "paddingY": 12,
+        "backgroundColor": "#ffffff",
+        "size": 15
+      },
+      "images": {}
+    },
+    "messageButtons": {
+      "roles": {
+        "common": {
+          "appearance": {
+            "fontSize": 16,
+            "colorSource": "custom",
+            "color": "#713640"
+          },
+          "edit": {
+            "region": "footer",
+            "mode": "text",
+            "x": 0,
+            "y": 0,
+            "text": "编辑"
+          },
+          "more": {
+            "region": "footer",
+            "mode": "text",
+            "x": 0,
+            "y": 0,
+            "text": "更多"
+          }
+        }
+      },
+      "buttons": {},
+      "images": {}
+    },
+    "nativeStats": {
+      "roles": {
+        "common": {
+          "floor": {
+            "appearance": {
+              "source": "custom",
+              "size": 12,
+              "colorSource": "custom",
+              "color": "#613c40"
+            },
+            "region": "footer",
+            "before": "NO.",
+            "after": "",
+            "icon": {
+              "style": "maiden",
+              "size": 16
+            }
+          },
+          "tokens": {
+            "appearance": {
+              "source": "custom",
+              "size": 12,
+              "colorSource": "custom",
+              "color": "#613c40"
+            },
+            "region": "footer",
+            "icon": {
+              "style": "maiden",
+              "size": 16
+            }
+          },
+          "time": {
+            "appearance": {
+              "source": "custom",
+              "size": 12,
+              "colorSource": "custom",
+              "color": "#613c40"
+            },
+            "region": "footer",
+            "icon": {
+              "style": "maiden",
+              "size": 16
+            }
+          }
+        }
+      }
+    },
+    "swipeGroup": {
+      "arrangement": "compact",
+      "region": "footer",
+      "gap": 6,
+      "x": 0,
+      "size": 12,
+      "y": 0,
+      "colorSource": "custom",
+      "color": "#713640"
+    }
+  }
+}
