@@ -48,7 +48,7 @@ const nativeReasoningBody = ' > .mes_block > details.mes_reasoning_details[open]
 
 export const staticExportFields = [
   'sendTools','sendFrame','sendIcons','sharedGlass','sendMaterial','sharedText','sharedPanel','sharedTitles','sharedButtons',
-  'sharedFields','extensionManager','operationNotices','pageAppearance','pageSurfaces','pageHeaderAppearance','pageToolbars','worldEntries','presetContent',
+  'sharedFields','extensionManager','regexEditor','operationNotices','pageAppearance','pageSurfaces','pageHeaderAppearance','pageToolbars','worldEntries','presetContent',
   'topbarAppearance','topIcons','homeNative','homeRecentMaterial','reasoningStyle','reasoningActions','nativeStats',
   'swipeGroup','swipeButtons','swipeCounter',
   'input','avatarArea','avatarPhoto','avatarScale','avatarMaskAssets','messageButtons','metadata',...staticArtFields,

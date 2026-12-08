@@ -315,6 +315,7 @@ const objects = {
   sharedButtons: {name:'按钮样式', section:'共用外观 / 页面默认样式', field:''},
   sharedTitles: {name:'各页面标题', section:'共用外观 / 页面默认样式', field:'', absent:'打开酒馆页面可预览原生标题。'},
   extensionManager:{name:'管理扩展弹窗',section:'页面 · 扩展',field:''},
+  regexEditor:{name:'正则编辑弹窗',section:'页面 · 扩展',field:''},
   operationNotices:{name:'操作通知',section:'共用外观',field:''},
   sharedPanel: {name:'共用背景板', section:'共用外观 / 页面默认样式', field:''},
   sharedText: {name:'字体与文字颜色', section:'共用外观 / 页面默认样式', field:''},
@@ -2659,7 +2660,7 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
     const item = objects[selection];
     if (!item) return;
     const editing = isEdit;
-    const available = ['extensionManager','operationNotices'].includes(selection) || selection === 'sharedFields' || selection === 'sharedButtons' || selection === 'sharedPanel' || selection === 'sharedText' || selection === 'sharedGlass' || selection === 'chatWidth' || selection === 'metadataScope' || selection === 'metadataLayout' && !!paint.metadata.geometry(metadataRole,'header') || preview.available(selection);
+    const available = ['extensionManager','regexEditor','operationNotices'].includes(selection) || selection === 'sharedFields' || selection === 'sharedButtons' || selection === 'sharedPanel' || selection === 'sharedText' || selection === 'sharedGlass' || selection === 'chatWidth' || selection === 'metadataScope' || selection === 'metadataLayout' && !!paint.metadata.geometry(metadataRole,'header') || preview.available(selection);
     operationAppearance.present(selection,draft.current(selection),editing && !busy && !workLibrary.preview);
     const chosen = isArt(selection) ? artValue(selection,true) : selection === 'avatarText' ? avatarDraftValue('avatarDecor',true)?.text : draft.current(selection);
     reasoningEditor.present(reasoningSection(),draft.current('reasoningStyle'),editing && !busy,paint.reasoningImageStatus(),draft.current('reasoning'));
@@ -2819,7 +2820,7 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
       status.textContent = '';
       return;
     }
-    if (selection === 'extensionManager' || selection === 'operationNotices') {
+    if (['extensionManager','regexEditor','operationNotices'].includes(selection)) {
       status.textContent = '';
       return;
     }

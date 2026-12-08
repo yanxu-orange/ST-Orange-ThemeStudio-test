@@ -41,11 +41,11 @@ import {normalizeSwipeCounter} from './swipe-counter.mjs';
 import {hasMessageButtons,normalizeMessageButtons} from './message-buttons.mjs';
 import {normalizeNativeStats} from './native-stats.mjs';
 
-export const WORK_VERSION = 61;
+export const WORK_VERSION = 62;
 export const MAX_WORK_BYTES = Math.ceil(MAX_WORK_IMAGE_BYTES/3)*4 + 64 * 1024;
 export const EMPTY_WORK_STATE = Object.freeze({saved:null,applied:null,resume:null});
 
-const fields = ['gear','body','reasoning','reasoningStyle','reasoningActions','reasoningArt','swipeGroup','swipeButtons','swipeCounter','messageButtons','nativeStats','fontRefs','input','composer','sendTools','sendFrame','sendIcons','sharedGlass','sendMaterial','sendArt','chatWidth','cardLayout','cardAppearance','bodyText','bodyPanel','footerText','footerArt','cardArt','sharedText','sharedPanel','sharedTitles','sharedButtons','sharedFields','pageAppearance','pageSurfaces','pageHeaderAppearance','pageHeadContent','worldEntries','presetContent','pageToolbars','extensionManager','operationNotices','topIcons','topbarAppearance','topbarIsland','homeNative','homeRecentMaterial','chatWallpaper','floralMobileFinish','avatarArea','avatarPhoto','avatarScale','avatarMaskAssets','avatarDecor','avatarDecorAssets','metadata'];
+const fields = ['gear','body','reasoning','reasoningStyle','reasoningActions','reasoningArt','swipeGroup','swipeButtons','swipeCounter','messageButtons','nativeStats','fontRefs','input','composer','sendTools','sendFrame','sendIcons','sharedGlass','sendMaterial','sendArt','chatWidth','cardLayout','cardAppearance','bodyText','bodyPanel','footerText','footerArt','cardArt','sharedText','sharedPanel','sharedTitles','sharedButtons','sharedFields','pageAppearance','pageSurfaces','pageHeaderAppearance','pageHeadContent','worldEntries','presetContent','pageToolbars','extensionManager','regexEditor','operationNotices','topIcons','topbarAppearance','topbarIsland','homeNative','homeRecentMaterial','chatWallpaper','floralMobileFinish','avatarArea','avatarPhoto','avatarScale','avatarMaskAssets','avatarDecor','avatarDecorAssets','metadata'];
 const object = value => !!value && typeof value === 'object' && !Array.isArray(value);
 const controls = /[\u0000-\u001f\u007f]/u;
 
@@ -237,7 +237,7 @@ export function normalizeWork(input) {
     } else if (key === 'presetContent') {
       const settings = normalizePresetContent(value);
       if (Object.keys(settings).length) overrides.presetContent = settings;
-    } else if (key === 'extensionManager' || key === 'operationNotices') {
+    } else if (['extensionManager','regexEditor','operationNotices'].includes(key)) {
       const appearance = normalizeOperationAppearance(key,value);
       if (Object.keys(appearance).length) overrides[key] = appearance;
     } else if (key === 'pageToolbars') {
@@ -421,6 +421,7 @@ export function readWorkFile(text) {
   if (data.version < 53 && Object.hasOwn(data.overrides ?? {},'nativeStats')) throw Error('文件版本不支持统计信息设置。');
   if (data.version < 55 && (Object.hasOwn(data.overrides ?? {},'fontRefs') || collectFontRefs(data.overrides).size))
     throw Error('文件版本不支持外链字体。');
+  if (data.version < 62 && Object.hasOwn(data.overrides ?? {},'regexEditor')) throw Error('文件版本不支持正则编辑弹窗样式。');
   if (data.version < 61 && ['extensionManager','operationNotices'].some(key=>Object.hasOwn(data.overrides ?? {},key)))
     throw Error('文件版本不支持弹窗与操作通知样式。');
   if (data.version < 60 && data.overrides?.floralMobileFinish !== undefined) throw Error('文件版本不支持手机版花窗样式。');
@@ -472,7 +473,7 @@ export function readWorkFile(text) {
 
 export function writeWorkFile(work) {
   const normalized = normalizeWork(work);
-  return JSON.stringify({format:WORK_FORMAT,version:normalized.overrides.extensionManager || normalized.overrides.operationNotices ? WORK_VERSION : normalized.overrides.floralMobileFinish ? 60 : 59,...normalized},null,2)+'\n';
+  return JSON.stringify({format:WORK_FORMAT,version:normalized.overrides.regexEditor ? WORK_VERSION : normalized.overrides.extensionManager || normalized.overrides.operationNotices ? 61 : normalized.overrides.floralMobileFinish ? 60 : 59,...normalized},null,2)+'\n';
 }
 
 export function workFilename(name) {

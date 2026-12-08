@@ -7,6 +7,9 @@ const defaults = {
   extensionManager:{background:'#ffffff',text:'#344567',border:'#ccd5e8',radius:8,backdrop:'#354561',backdropOpacity:32,
     cardBackground:'#ffffff',cardBorder:'#c5cee2',cardRadius:10,buttonColor:'#72809a',buttonBackground:'#f4f5fb',
     buttonSelected:'#e2e9f9',checked:'#7489b7',closeBackground:'#657aa5'},
+  regexEditor:{background:'#ffffff',text:'#344567',border:'#ccd5e8',radius:8,backdrop:'#354561',backdropOpacity:32,
+    fieldBackground:'#f7f9fc',fieldText:'#344567',fieldBorder:'#b9c6dc',fieldFocus:'#536c9a',checked:'#647aa6',
+    buttonText:'#344567',buttonBackground:'#f2f5fb',buttonHover:'#e7edf9',buttonSelected:'#ccd9f0',saveBackground:'#657aa5'},
   operationNotices:{background:'#ffffff',text:'#344567',border:'#d4dced',radius:4,info:'#788bb7',success:'#6b977d',warning:'#b39762',error:'#b57780'},
 };
 const groups = {
@@ -14,6 +17,11 @@ const groups = {
     ['弹窗',[['background','底色'],['text','文字颜色'],['border','边框颜色'],['radius','圆角',32],['backdrop','遮罩颜色'],['backdropOpacity','遮罩不透明度',100,'%']]],
     ['扩展列表',[['cardBackground','列表卡片底色'],['cardBorder','列表卡片边框'],['cardRadius','列表卡片圆角',32],['checked','勾选颜色']]],
     ['操作按钮',[['buttonColor','图标颜色'],['buttonBackground','按钮底色'],['buttonSelected','悬停与选中底色'],['closeBackground','关闭按钮底色']]],
+  ],
+  regexEditor:[
+    ['弹窗',[['background','底色'],['text','文字颜色'],['border','边框颜色'],['radius','圆角',32],['backdrop','遮罩颜色'],['backdropOpacity','遮罩不透明度',100,'%']]],
+    ['输入框和勾选框',[['fieldBackground','输入框底色'],['fieldText','输入框文字颜色'],['fieldBorder','输入框边框'],['fieldFocus','输入时边框颜色'],['checked','勾选颜色']]],
+    ['测试模式与底部按钮',[['buttonText','按钮文字颜色'],['buttonBackground','按钮底色'],['buttonHover','悬停底色'],['buttonSelected','测试模式开启时底色'],['saveBackground','保存按钮底色']]],
   ],
   operationNotices:[
     ['通知外观',[['background','底色'],['text','文字颜色'],['border','边框颜色'],['radius','圆角',32]]],
@@ -34,7 +42,9 @@ const contrast=hex=>{
   const [r,g,b] = [1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255).map(c=>c<=.04045 ? c/12.92 : ((c+.055)/1.055)**2.4);
   return .2126*r+.7152*g+.0722*b > .179 ? '#151a25' : '#fff';
 };
-const managerSelector=TAVERN_PLAIN_POPUP+':has(.extensions_info)';
+// Regex uses an .extensions_info description too; identify the actual extension list.
+const managerSelector=TAVERN_PLAIN_POPUP+':has(.extensions_info :is(.extension_block,.extensions_toolbar))';
+const regexSelector=TAVERN_PLAIN_POPUP+':has(#regex_editor_template .regex_editor)';
 const noticeSelector='#toast-container > .toast';
 const icons = {
   info:'M12 11v5m0-8h.01',success:'m7.5 12 3 3 6-6',warning:'M12 7v5m0 4h.01',error:'m8 8 8 8m0-8-8 8',
@@ -66,6 +76,33 @@ ${close}{background-color:${v.closeBackground}!important;color:${contrast(v.clos
 `;
 }
 
+function regexEditorCss(scope,style,example) {
+  if (!style || !Object.keys(style).length) return '';
+  const v = {...defaults.regexEditor,...style};
+  const root = scope+' '+(example ? '[data-operation-regex-example]' : regexSelector);
+  const editor = root+' .regex_editor';
+  const field = editor+' :is(input:not([type=checkbox],[type=radio],[type=button],[type=submit]),textarea,select):not(:disabled)';
+  const toggle = editor+' #regex_test_mode_toggle';
+  const active = editor+':has(#regex_test_mode:not(.displayNone,[hidden])) #regex_test_mode_toggle';
+  const cancel = root+' .popup-controls .popup-button-cancel';
+  const save = root+' .popup-controls .popup-button-ok';
+  const checked = editor+' input[type=checkbox]:checked:not(:disabled)';
+  return `
+${root}{background-color:${v.background}!important;color:${v.text}!important;border:1px solid ${v.border}!important;border-radius:${v.radius}px!important}
+${root}::backdrop{background-color:color-mix(in srgb,${v.backdrop} ${v.backdropOpacity}%,transparent)!important}
+${root} .popup-controls{border-color:${v.border}!important}
+${editor} :is(h3,label,small){color:${v.text}!important}
+${field}{background-color:${v.fieldBackground}!important;color:${v.fieldText}!important;border-color:${v.fieldBorder}!important}
+${field}:focus{border-color:${v.fieldFocus}!important}
+${checked}{accent-color:${v.checked}!important;background-color:${v.checked}!important;border-color:${v.checked}!important;--SmartThemeCheckboxTickColor:${contrast(v.checked)}}
+${checked}::before{box-shadow:inset 1em 1em ${contrast(v.checked)}!important}
+${toggle},${cancel}{background-color:${v.buttonBackground}!important;color:${v.buttonText}!important;border-color:${v.border}!important}
+@media(hover:hover){${toggle}:hover,${cancel}:hover{background-color:${v.buttonHover}!important}}
+${active},${active}:hover,${root} [data-regex-sample-selected]{background-color:${v.buttonSelected}!important;color:${v.buttonText}!important;border-color:${v.border}!important}
+${save}{background-color:${v.saveBackground}!important;color:${contrast(v.saveBackground)}!important;border-color:${v.saveBackground}!important}
+`;
+}
+
 function noticesCss(scope,style,example) {
   if (!style || !Object.keys(style).length) return '';
   const v = {...defaults.operationNotices,...style};
@@ -80,7 +117,7 @@ ${Object.keys(icons).map(type=>root+'.toast-'+type+'{--hj-toast-accent:'+v[type]
 `;
 }
 export const operationAppearanceCss=(scope,values,example=false)=>
-  extensionManagerCss(scope,values.extensionManager,example)+noticesCss(scope,values.operationNotices,example);
+  extensionManagerCss(scope,values.extensionManager,example)+regexEditorCss(scope,values.regexEditor,example)+noticesCss(scope,values.operationNotices,example);
 
 const managerSample=`<div data-operation-manager-example><div class="extensions_info">
   <div class="extension_block"><span class="extension_toggle"><input type="checkbox" checked tabindex="-1"></span>
@@ -88,16 +125,22 @@ const managerSample=`<div data-operation-manager-example><div class="extensions_
   <div class="extension_block"><span class="extension_toggle"><input type="checkbox" tabindex="-1"></span>
     <span>酒馆笔记</span><span class="extension_actions"><span class="menu_button">↻</span></span></div>
   </div><div class="popup-controls"><span class="popup-button-close menu_button">关闭</span></div></div>`;
+const regexSample=`<div data-operation-regex-example><div class="regex_editor">
+  <strong>正则编辑</strong>
+  <div class="bar-actions"><span id="regex_test_mode_toggle" class="menu_button">测试模式</span><span data-regex-sample-selected class="menu_button">测试模式 · 已开启</span></div>
+  <label>查找表达式<input class="text_pole" type="text" value="示例文字" tabindex="-1"></label>
+  <label><input type="checkbox" checked tabindex="-1">仅改变显示</label>
+  </div><div class="popup-controls bar-actions"><span class="popup-button-ok menu_button">保存</span><span class="popup-button-cancel menu_button">取消</span></div></div>`;
 const noticeSample=`<div data-operation-toasts><div class="toast toast-info"><strong class="toast-title">扩展操作进行中</strong><div class="toast-message">正在下载更新。</div></div>
   <div class="toast toast-success"><strong class="toast-title">已完成</strong><div class="toast-message">更新已下载。</div></div>
   <div class="toast toast-warning"><strong class="toast-title">需要重开酒馆</strong><div class="toast-message">重开后生效。</div></div>
   <div class="toast toast-error"><strong class="toast-title">更新失败</strong><div class="toast-message">请检查网络后重试。</div></div></div>`;
 export const operationAppearanceMarkup=Object.entries(groups).map(([kind,sections])=>`<section class="composer-fields" data-operation-editor="${kind}" hidden>
-  <label class="field">外观<select data-operation-mode><option value="">${kind==='extensionManager'?'沿用共用外观':'沿用酒馆外观'}</option><option value="custom">独立设置</option></select></label>
-  <p class="subtle">${kind==='extensionManager'?'在酒馆的「扩展」里打开「管理扩展」即可查看。':'美化酒馆弹出的提示、成功、警告和错误消息。'}</p>
+  <label class="field">外观<select data-operation-mode><option value="">${kind==='operationNotices'?'沿用酒馆外观':'沿用共用外观'}</option><option value="custom">独立设置</option></select></label>
+  <p class="subtle">${kind==='extensionManager'?'在酒馆的「扩展」里打开「管理扩展」即可查看。':kind==='regexEditor'?'在酒馆的「扩展／正则」里打开一条正则即可查看。':'美化酒馆弹出的提示、成功、警告和错误消息。'}</p>
   <div data-operation-settings hidden>${sections.map(([name,fields])=>`<fieldset><legend>${name}</legend>${fields.map(([id,label,max,unit])=>
     `<label class="field">${label}<span class="composer-value"><input data-operation-value="${id}" ${max===undefined?'type="color"':`type="number" min="0" max="${max}" step="1"`}> ${unit??(max===undefined?'':'px')}</span></label>`).join('')}</fieldset>`).join('')}
-    <fieldset><legend>示意预览</legend><div data-operation-example inert>${kind==='extensionManager'?managerSample:noticeSample}</div></fieldset>
+    <fieldset><legend>示意预览</legend><div data-operation-example inert>${kind==='extensionManager'?managerSample:kind==='regexEditor'?regexSample:noticeSample}</div></fieldset>
   </div><p data-operation-status role="status"></p></section>`).join('');
 export const operationAppearanceStyles=`
 [data-operation-manager-example]{padding:8px}
@@ -105,6 +148,11 @@ export const operationAppearanceStyles=`
 [data-operation-manager-example] .extension_actions{margin-inline-start:auto}
 [data-operation-manager-example] .menu_button{display:inline-block;padding:3px 8px;border:1px solid;border-radius:4px}
 [data-operation-manager-example] .popup-controls{text-align:center;border-top:1px solid;padding-top:6px;margin-top:7px}
+[data-operation-regex-example]{padding:8px}
+[data-operation-regex-example] label{display:block;margin-block:6px}
+[data-operation-regex-example] input[type=text]{display:block;width:100%;box-sizing:border-box;border:1px solid}
+[data-operation-regex-example] .menu_button{display:inline-block;padding:4px 7px;border:1px solid;border-radius:4px}
+[data-operation-regex-example] .popup-controls{border-top:1px solid;padding-top:6px;margin-top:7px}
 [data-operation-toasts] .toast{padding:7px 8px 7px 45px;margin-bottom:5px}
 `;
 
