@@ -117,8 +117,7 @@ export const mobileWorkbenchStyles = `
 .mobile-separator:focus-visible{outline-offset:-2px}
 .mobile-edit-controls [data-mobile-status]{margin:0}
 .mobile-edit-controls [data-mobile-status]:empty{display:none}
-.launcher[data-mobile-launcher]{top:calc(var(--hj-mobile-edge,100dvh) - max(8px,env(safe-area-inset-bottom,0px)));bottom:auto;
- left:max(8px,env(safe-area-inset-left,0px));transform:translateY(-100%)}
+.launcher[data-mobile-launcher]{bottom:auto;transform:translateY(-100%)}
 @media(max-height:500px){
   .mobile-top{min-height:48px;padding-block:2px}
   .mobile-work .work-notice:not(:empty){max-height:1.4em}

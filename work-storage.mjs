@@ -4,6 +4,7 @@ import {uniqueId} from './unique-id.mjs';
 export const WORK_DB = 'huijing.workbench.v2';
 const STORE = 'work';
 const KEY = 'current';
+const LAST_APPLIED = 'last:applied';
 const RECORD_VERSION = 1;
 const LIBRARY_INDEX = 'library:index';
 const HIDDEN_BUILTINS = 'library:hidden-builtins';
@@ -47,9 +48,9 @@ export function createWorkStorage(indexedDB = globalThis.indexedDB) {
   async function transact(action,work) {
     const db = await open();
     return new Promise((resolve,reject) => {
-      let state, failure;
+      let state, canEnable = false, failure;
       const tx = db.transaction(STORE,action ? 'readwrite' : 'readonly');
-      tx.oncomplete = () => resolve(state);
+      tx.oncomplete = () => resolve({...state,canEnable});
       tx.onabort = () => reject(failure || tx.error || Error('作品操作未完成。'));
       tx.onerror = () => { failure ??= tx.error; };
       const store = tx.objectStore(STORE);
@@ -57,9 +58,32 @@ export function createWorkStorage(indexedDB = globalThis.indexedDB) {
       request.onsuccess = () => {
         try {
           state = currentState(request.result);
+          const commit = () => store.put({version:RECORD_VERSION,state},KEY);
+          if (action === 'enable') {
+            const previous = store.get(LAST_APPLIED);
+            previous.onsuccess = () => {
+              try {
+                if (state.applied) return;
+                if (previous.result?.version !== RECORD_VERSION) throw Error('没有可启用的上次美化。');
+                state = {...state,applied:normalizeWork(previous.result.work)};
+                commit();
+                store.delete(LAST_APPLIED);
+              } catch (error) { failure = error;tx.abort(); }
+            };
+            return;
+          }
+          const priorApplied = state.applied;
           if (action) {
             state = nextWorkState(state,action,work);
-            store.put({version:RECORD_VERSION,state},KEY);
+            commit();
+          }
+          if (action === 'stop' && priorApplied) {
+            store.put({version:RECORD_VERSION,work:priorApplied},LAST_APPLIED);
+            canEnable = true;
+          } else if (action === 'apply') store.delete(LAST_APPLIED);
+          else if (!state.applied) {
+            const previous = store.getKey(LAST_APPLIED);
+            previous.onsuccess = () => { canEnable = previous.result !== undefined; };
           }
         } catch (error) {
           failure = error;
@@ -115,7 +139,14 @@ export function createWorkStorage(indexedDB = globalThis.indexedDB) {
         get(KEY,current=>{
           const state = nextWorkState(currentState(current),action,work);
           store.put({version:RECORD_VERSION,state},KEY);
-          done(state);
+          if (action === 'apply') {
+            store.delete(LAST_APPLIED);
+            done({...state,canEnable:false});
+          } else if (state.applied) done({...state,canEnable:false});
+          else {
+            const previous=store.getKey(LAST_APPLIED);
+            previous.onsuccess=()=>done({...state,canEnable:previous.result!==undefined});
+          }
         });
       });
     });

@@ -100,6 +100,16 @@ button,input,textarea,select{font:inherit;color:inherit}button{cursor:pointer;ba
 button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid #6367a4;outline-offset:2px}
 .launcher{position:fixed;left:14px;bottom:14px;z-index:10025;display:flex;gap:6px;align-items:center;flex-wrap:wrap;max-width:min(460px,calc(100vw - 28px))}
 .launcher button{color:#2f335b;background:#f1effa}.launcher [role=status]:not(:empty){padding:5px 8px;border-radius:6px;background:#fff}
+.launcher [data-float-butterfly]{display:none}
+.launcher[data-mobile-launcher]{left:auto;right:max(10px,env(safe-area-inset-right,0px));top:calc(var(--hj-mobile-edge,100dvh) - max(68px,calc(env(safe-area-inset-bottom,0px) + 58px)));display:block}
+.launcher[data-mobile-launcher] :is([data-open-work-library],[data-stop],[data-float-desktop-label]){display:none}
+.launcher[data-mobile-launcher] [data-open]{display:grid;place-items:center;border-radius:50%;width:44px;height:44px;padding:0;background:#534158;border:1px solid #ffffff47;box-shadow:0 2px 9px #22152f3b}
+.launcher[data-mobile-launcher] [data-float-butterfly]{display:block;width:23px;height:23px;pointer-events:none}
+.launcher [data-float-menu]{position:absolute;z-index:1;inset:auto 0 calc(100% + 8px) auto;width:max-content;max-inline-size:calc(100vw - 24px);padding:4px;border:1px solid #e3dbe7;border-radius:10px;background:#fff;box-shadow:0 4px 16px #25152e30}
+.launcher [data-float-menu]>button{display:block;width:100%;min-inline-size:132px;min-block-size:44px;text-align:start;white-space:nowrap;padding:7px 11px;background:#fff;border-color:transparent}
+.launcher [data-float-menu]>button:focus-visible,.launcher [data-float-menu]>button:hover{background:#f3eef8;outline-offset:-2px}
+.launcher[data-mobile-launcher] [role=status]{position:absolute;inset:2px calc(100% + 6px) auto auto;width:max-content;max-width:min(245px,calc(100vw - 74px));overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.launcher[data-mobile-launcher]:has([data-float-menu]:not([hidden])) [role=status]{visibility:hidden}
 .workbench{position:fixed;inset:0;z-index:9999;background:#f7f7fc;display:grid;grid-template-rows:auto minmax(0,1fr)}
 .workbench:not([data-workbench-mobile]){block-size:100dvh}
 .workbench[data-chat-opening]{background:transparent}
@@ -347,7 +357,7 @@ export function installPcWorkbench(document) {
   host.id = 'huijing-v2-workbench';
   const shadow = host.attachShadow({mode:'open'});
   shadow.innerHTML = `<style>${styles}${birdWorkbenchStyles}${mobileWorkbenchStyles}${canvasPositionStyles}${workLibraryStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style>
-    <div class="launcher"><button type="button" data-open>打开绘境 2.0</button><button type="button" data-open-work-library>作品库</button><button type="button" data-stop hidden>停用绘境美化</button><span data-closed-status role="status"></span></div>
+    <div class="launcher"><button type="button" data-open aria-label="打开绘境 2.0"><span data-float-desktop-label>打开绘境 2.0</span><img data-float-butterfly alt="" src="${new URL('./materials/workbench/workshop-butterfly.svg',import.meta.url).href}"></button><div id="huijing-float-quick" data-float-menu role="group" aria-label="绘境快捷操作" hidden><button type="button" data-float-open>打开工作台</button><button type="button" data-float-toggle></button></div><button type="button" data-open-work-library>作品库</button><button type="button" data-stop hidden>停用绘境美化</button><span data-closed-status role="status"></span></div>
     <section class="workbench" data-workbench-skin="bird" aria-label="绘境 2.0 工作台" hidden>
       <header class="bar">
         <div class="brand"><strong>绘境 · 美化工坊</strong><img src="${birdMark}" alt=""></div>
@@ -3207,12 +3217,13 @@ export function installPcWorkbench(document) {
     if (busy || dialog.open || workLibrary.preview || tutorialReturn) return;
     positionTools.close();
     assetPanel.close();
-    const message = action === 'stop' ? closedNotice : notice;
+    const external = action === 'stop' || action === 'enable';
+    const message = external ? closedNotice : notice;
     let work, applied = false;
-    try { if (action !== 'stop') work = workSnapshot({includePreview:action !== 'save'}); }
+    try { if (!external) work = workSnapshot({includePreview:action !== 'save'}); }
     catch (error) { message.textContent = error.message; return; }
     setBusy(true);
-    message.textContent = {save:'正在保存作品…',apply:'正在应用到酒馆…',stop:'正在停用绘境美化…'}[action];
+    message.textContent = {save:'正在保存作品…',apply:'正在应用到酒馆…',stop:'正在停用绘境美化…',enable:'正在启用上次美化…'}[action];
     try {
       works = await workStorage.write(action,work);
       if (action === 'apply') {
@@ -3226,7 +3237,7 @@ export function installPcWorkbench(document) {
         notice.textContent = '';
       } else {
         renderWork();
-        closedNotice.textContent = '已停用绘境美化。';
+        closedNotice.textContent = action === 'enable' ? '已启用「'+works.applied.name+'」。' : '已停用绘境美化。';
       }
     } catch (error) { message.textContent = '操作失败，原状态已保留。'+error.message; }
     finally {
@@ -3520,7 +3531,10 @@ export function installPcWorkbench(document) {
       renderCanvasPosition();
     },
   });
-  function syncEnvironment() { environment.sync({opened,applied:!!works.applied,ready:!launcher.disabled,busy}); }
+  function syncEnvironment() {
+    environment.sync({opened,applied:!!works.applied,ready:!launcher.disabled,busy});
+    syncFloatingMenu();
+  }
 
   function syncLibraryProtection() {
     const active = !!workLibrary.preview;
@@ -4083,7 +4097,47 @@ export function installPcWorkbench(document) {
   pcFileControl.addEventListener('focusout',event=>{
     if (!pcFileControl.contains(event.relatedTarget)) closePcFileMenu();
   });
-  launcher.addEventListener('click',openWorkbench);
+  const floatMenu = find('[data-float-menu]');
+  const floatOpen = find('[data-float-open]');
+  const floatToggle = find('[data-float-toggle]');
+  const mobileFloating = ()=>!responsive.matches && !launcher.closest('.launcher').hidden;
+  function closeFloatingMenu(restore=false) {
+    if (floatMenu.hidden) return;
+    floatMenu.hidden = true;
+    launcher.setAttribute('aria-expanded','false');
+    if (restore) launcher.focus({preventScroll:true});
+  }
+  function syncFloatingMenu() {
+    const available=mobileFloating() && !!(works.applied || works.canEnable);
+    if (!available || opened || busy) closeFloatingMenu();
+    if (available) {
+      launcher.setAttribute('aria-controls',floatMenu.id);
+      launcher.setAttribute('aria-expanded',String(!floatMenu.hidden));
+    } else {
+      launcher.removeAttribute('aria-controls');
+      launcher.removeAttribute('aria-expanded');
+    }
+    launcher.setAttribute('aria-label',available ? '绘境快捷菜单' : '打开绘境 2.0');
+    const label=works.applied ? '停用美化' : '启用上次美化';
+    if (floatToggle.textContent!==label) floatToggle.textContent=label;
+  }
+  launcher.addEventListener('click',()=>{
+    if (!mobileFloating() || !(works.applied || works.canEnable)) { openWorkbench();return; }
+    if (!floatMenu.hidden) { closeFloatingMenu(true);return; }
+    floatMenu.hidden=false;
+    launcher.setAttribute('aria-expanded','true');
+    floatOpen.focus({preventScroll:true});
+  });
+  floatOpen.addEventListener('click',()=>{ closeFloatingMenu();openWorkbench(); });
+  floatToggle.addEventListener('click',()=>{ closeFloatingMenu(true);void write(works.applied ? 'stop' : 'enable'); });
+  document.addEventListener('pointerdown',event=>{
+    if (!floatMenu.hidden && !event.composedPath().includes(floatMenu) && !event.composedPath().includes(launcher))
+      closeFloatingMenu();
+  },true);
+  for (const node of [floatMenu,launcher]) node.addEventListener('keydown',event=>{
+    if (event.key!=='Escape' || floatMenu.hidden) return;
+    event.preventDefault();event.stopPropagation();closeFloatingMenu(true);
+  });
   workName.addEventListener('input',syncWorkStatus);
   find('[data-open-work-library]').addEventListener('click',()=>{
     openWorkbench();
