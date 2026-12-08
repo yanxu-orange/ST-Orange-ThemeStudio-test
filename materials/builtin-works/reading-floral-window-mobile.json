@@ -1,5 +1,10 @@
 {
   "overrides": {
+    "chatWallpaper": {
+      "mode": "solid",
+      "color": "#f8f7f5",
+      "images": {}
+    },
     "chatWidth": {
       "mode": "shared",
       "max": 390

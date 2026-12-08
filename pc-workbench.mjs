@@ -80,7 +80,7 @@ import {cardLayoutMarkup,chatLayoutMarkup,createChatLayoutEditor} from './chat-l
 import {CHAT_CARD,normalizeCardLayout,normalizeChatWidth} from './chat-layout.mjs';
 import {AVATAR_DECOR_CARDS,avatarDropOffsets,avatarRegion,pointInAvatarRegion} from './avatar-decor-paint.mjs';
 import {normalizeCardAppearance} from './card-appearance.mjs';
-import {CHAT_WALLPAPER_TARGET,chatWallpaperOpening,replaceChatWallpaper} from './chat-wallpaper.mjs';
+import {CHAT_SOLID_DEFAULT,CHAT_WALLPAPER_TARGET,chatWallpaperOpening,replaceChatWallpaper} from './chat-wallpaper.mjs';
 import {AVATAR_DESIGN_WIDTH,AVATAR_MEASUREMENT,CHAT_AVATAR,normalizeAvatarArea,normalizeAvatarPhoto,normalizeAvatarScale,startAvatarScale} from './chat-avatar.mjs';
 import {avatarEditorMarkup,createAvatarEditors} from './chat-avatar-editor.mjs';
 import {createCardAppearanceEditor} from './card-appearance-editor.mjs';
@@ -572,8 +572,9 @@ export function installPcWorkbench(document) {
               ${nativeStatsMarkup}
               <div class="composer-fields" data-chat-wallpaper hidden>
                 <label class="field">聊天背景<select data-wallpaper-mode>
-                  <option value="native">跟随酒馆背景</option><option value="image">方案壁纸</option>
+                  <option value="native">跟随酒馆背景</option><option value="solid">纯色</option><option value="image">方案壁纸</option>
                 </select></label>
+                <label class="field" data-wallpaper-color-row hidden>背景颜色<input type="color" data-wallpaper-color></label>
                 <div class="field" data-wallpaper-choice hidden><span data-wallpaper-name>方案壁纸</span>
                   <button type="button" data-wallpaper-choose>选择图片</button>
                 </div>
@@ -1169,12 +1170,20 @@ export function installPcWorkbench(document) {
   });
   const wallpaperMode = find('[data-wallpaper-mode]');
   const wallpaperChoose = find('[data-wallpaper-choose]');
+  const wallpaperColor = find('[data-wallpaper-color]');
   wallpaperMode.addEventListener('change',()=>{
     if (!isEdit || busy || selection !== 'chatWallpaper') return;
     assetPanel.close();
     const previous = draft.get('chatWallpaper');
     const mode = wallpaperMode.value;
-    draft.commit('chatWallpaper',mode === 'image' || previous?.asset ? {images:{},...previous,mode} : null);
+    draft.commit('chatWallpaper',mode !== 'native' || previous?.asset || previous?.color ? {images:{},...previous,mode} : null);
+    renderWork();
+    syncProperties();
+  });
+  wallpaperColor.addEventListener('change',()=>{
+    const previous = draft.get('chatWallpaper');
+    if (!isEdit || busy || selection !== 'chatWallpaper' || previous?.mode !== 'solid') return;
+    draft.commit('chatWallpaper',{...previous,color:wallpaperColor.value});
     renderWork();
     syncProperties();
   });
@@ -2616,8 +2625,10 @@ export function installPcWorkbench(document) {
       const showAsset = chosen?.mode === 'image';
       const asset = chosen?.images?.[chosen.asset];
       const feedback = find('[data-wallpaper-status]');
-      wallpaperMode.disabled = wallpaperChoose.disabled = !editing || busy;
-      wallpaperMode.value = showAsset ? 'image' : 'native';
+      wallpaperMode.disabled = wallpaperChoose.disabled = wallpaperColor.disabled = !editing || busy;
+      wallpaperMode.value = chosen?.mode ?? 'native';
+      find('[data-wallpaper-color-row]').hidden = chosen?.mode !== 'solid';
+      wallpaperColor.value = chosen?.color ?? CHAT_SOLID_DEFAULT;
       find('[data-wallpaper-choice]').hidden = !showAsset;
       find('[data-wallpaper-name]').textContent = asset?.name ?? '方案壁纸';
       wallpaperChoose.textContent = asset ? '更换图片' : '选择图片';
@@ -3191,7 +3202,7 @@ export function installPcWorkbench(document) {
     const dirty = !tutorialReturn && hasUnsavedWork();
     const savedLabel = mobile.active ? '已保存' : '已保存「'+editingBaseline.name+'」。';
     const text = tutorialReturn ? '教程练习 · 完成后恢复草稿' : dirty ? '有未保存的修改' : baselineSaved ? savedLabel :
-      editingBaseline.name === DEFAULT_WORK_NAME && !Object.keys(editingBaseline.overrides).length ? '尚未保存作品' : '暂无未保存的修改';
+      editingBaseline.name === DEFAULT_WORK_NAME && !Object.keys(editingBaseline.overrides).length ? '尚未保存作品' : mobile.active ? '草稿' : '暂无未保存的修改';
     if (saveState.textContent !== text) saveState.textContent = text;
     saveState.toggleAttribute('data-unsaved',dirty);
   }
@@ -3625,7 +3636,7 @@ export function installPcWorkbench(document) {
     baselineSaved = sameWorkValue(editingBaseline,works.saved);
     loadDraft(editingBaseline);
     refreshFontChoices();
-    notice.textContent = works.applied ? '酒馆当前应用「'+works.applied.name+'」。' : '';
+    notice.textContent = responsive.matches && works.applied ? '酒馆当前应用「'+works.applied.name+'」。' : '';
     syncViewport();
   }
   const tutorial = createPcTutorial(document,find('[data-pc-tutorial]'),{

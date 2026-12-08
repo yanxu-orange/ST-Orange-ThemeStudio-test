@@ -11,7 +11,6 @@ export function mobilePreviewHeight(space,share) {
 
 export const mobileHeaderMarkup = bird=>`<header class="mobile-top" data-mobile-header hidden>
   <div class="mobile-work">
-    <img src="${bird}" alt="">
     <div><button type="button" data-mobile-rename aria-label="修改作品名称" aria-haspopup="dialog"><span data-mobile-work-name></span></button>
       <div data-mobile-status-slot></div></div>
   </div>
@@ -51,8 +50,7 @@ export const mobileWorkbenchStyles = `
 .workbench[data-workbench-mobile] .bar{display:none}
 .workbench[data-workbench-mobile] button{touch-action:manipulation}
 .mobile-top{display:grid;grid-template-columns:minmax(0,1fr) auto 44px 44px;align-items:center;gap:4px;padding:6px 8px;border-bottom:1px solid #e3e4ef;background:#fff;min-height:58px}
-.mobile-work{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px;align-items:center}
-.mobile-work img{width:31px;height:24px;object-fit:contain}
+.mobile-work{display:grid;grid-template-columns:minmax(0,1fr);padding-inline-start:5px;align-items:center}
 .mobile-work>div{position:relative;min-width:0}
 .mobile-work [data-mobile-rename]{border:0;background:transparent;width:100%;min-height:44px;display:block;text-align:left;font-weight:700;padding:3px 0 16px;line-height:1.5}
 .mobile-work [data-mobile-work-name]{display:block;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}

@@ -3,24 +3,28 @@ import {normalizeWorkImages} from './send-icon-assets.mjs';
 import {uniqueId} from './unique-id.mjs';
 
 export const CHAT_WALLPAPER_TARGET = '#sheld > #chat';
-const modes = ['native','image'];
+const modes = ['native','solid','image'];
+export const CHAT_SOLID_DEFAULT = '#f8f7f5';
 
 export function normalizeChatWallpaper(value) {
   if (!value || typeof value !== 'object' || Array.isArray(value) ||
-      !modes.includes(value.mode) || Object.keys(value).some(key=>!['mode','asset','images'].includes(key)))
+      !modes.includes(value.mode) || Object.keys(value).some(key=>!['mode','asset','images','color'].includes(key)))
     throw Error('聊天背景设置无效。');
   const {mode,asset} = value;
+  const color = value.color;
+  if (color !== undefined && (typeof color !== 'string' || !/^#[0-9a-f]{6}$/iu.test(color)))
+    throw Error('聊天背景颜色无效。');
   if (asset !== undefined && (typeof asset !== 'string' || !/^[\w-]{1,80}$/u.test(asset) ||
       Object.hasOwn(Object.prototype,asset))) throw Error('聊天壁纸素材无效。');
   const images = normalizeWorkImages(value.images, new Set(asset ? [asset] : []));
-  return {mode,...(asset ? {asset} : {}),images};
+  return {mode,...(asset ? {asset} : {}),...(color || mode === 'solid' ? {color:(color ?? CHAT_SOLID_DEFAULT).toLowerCase()} : {}),images};
 }
 
 export function replaceChatWallpaper(value,asset,makeId=uniqueId) {
   const same = value?.asset && value.images[value.asset]?.image === asset.image;
   const id = same ? value.asset : makeId();
   const images = same ? value.images : {[id]:{name:asset.name,image:asset.image}};
-  return normalizeChatWallpaper({mode:'image',asset:id,images});
+  return normalizeChatWallpaper({mode:'image',asset:id,images,...(value?.color ? {color:value.color} : {})});
 }
 
 export function chatWallpaperCss(scope,url) {
@@ -40,7 +44,8 @@ export function createChatWallpaperPaint(view,scope,onChange) {
   const resource = createWorkImageSource(view,onChange);
   function render(value) {
     const source = value?.mode === 'image' ? value.images[value.asset]?.image : undefined;
-    return chatWallpaperCss(scope,resource.read(source));
+    const imageCss=chatWallpaperCss(scope,resource.read(source));
+    return value?.mode === 'solid' ? scope+' '+CHAT_WALLPAPER_TARGET+'{background-image:none!important;background-color:'+value.color+'!important}' : imageCss;
   }
   return {render,status:resource.status};
 }
