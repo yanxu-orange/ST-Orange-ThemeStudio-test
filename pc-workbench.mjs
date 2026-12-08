@@ -1,3 +1,4 @@
+import {installLauncherDrag} from './island-drag.mjs';
 import {createSharedFieldsEditor,sharedFieldsMarkup} from './shared-fields-editor.mjs';
 import {sharedFieldsHelpButton,sharedFieldsHelpMarkup,sharedFieldsHelpStyles} from './shared-fields-help.mjs';
 import {SHARED_NATIVE_FIELD,normalizeSharedFields} from './shared-fields.mjs';
@@ -103,9 +104,15 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 .launcher [data-float-butterfly]{display:none}
 .launcher[data-mobile-launcher]{left:auto;right:max(10px,env(safe-area-inset-right,0px));top:calc(var(--hj-mobile-edge,100dvh) - max(68px,calc(env(safe-area-inset-bottom,0px) + 58px)));display:block}
 .launcher[data-mobile-launcher] :is([data-open-work-library],[data-stop],[data-float-desktop-label]){display:none}
-.launcher[data-mobile-launcher] [data-open]{display:grid;place-items:center;border-radius:50%;width:44px;height:44px;padding:0;background:#534158;border:1px solid #ffffff47;box-shadow:0 2px 9px #22152f3b}
+.launcher[data-mobile-launcher][data-floating-placed]{transform:none}
+.launcher[data-mobile-launcher]{--launcher-safe-left:env(safe-area-inset-left,0px);--launcher-safe-right:env(safe-area-inset-right,0px);--launcher-safe-top:env(safe-area-inset-top,0px);--launcher-safe-bottom:env(safe-area-inset-bottom,0px)}
+.launcher[data-mobile-launcher] [data-open]{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:grab;display:grid;place-items:center;border-radius:50%;width:44px;height:44px;padding:0;background:#534158;border:1px solid #ffffff47;box-shadow:0 2px 9px #22152f3b}
 .launcher[data-mobile-launcher] [data-float-butterfly]{display:block;width:23px;height:23px;pointer-events:none}
 .launcher [data-float-menu]{position:absolute;z-index:1;inset:auto 0 calc(100% + 8px) auto;width:max-content;max-inline-size:calc(100vw - 24px);padding:4px;border:1px solid #e3dbe7;border-radius:10px;background:#fff;box-shadow:0 4px 16px #25152e30}
+.launcher[data-dragging] [data-open]{cursor:grabbing}
+.launcher[data-floating-side=left] [data-float-menu]{right:auto;left:0}
+.launcher[data-floating-below] [data-float-menu]{top:calc(100% + 8px);bottom:auto}
+.launcher[data-mobile-launcher][data-floating-side=left] [role=status]{left:calc(100% + 6px);right:auto}
 .launcher [data-float-menu]>button{display:block;width:100%;min-inline-size:132px;min-block-size:44px;text-align:start;white-space:nowrap;padding:7px 11px;background:#fff;border-color:transparent}
 .launcher [data-float-menu]>button:focus-visible,.launcher [data-float-menu]>button:hover{background:#f3eef8;outline-offset:-2px}
 .launcher[data-mobile-launcher] [role=status]{position:absolute;inset:2px calc(100% + 6px) auto auto;width:max-content;max-width:min(245px,calc(100vw - 74px));overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -4186,7 +4193,47 @@ export function installPcWorkbench(document) {
   const floatMenu = find('[data-float-menu]');
   const floatOpen = find('[data-float-open]');
   const floatToggle = find('[data-float-toggle]');
-  const mobileFloating = ()=>!responsive.matches && !launcher.closest('.launcher').hidden;
+  const floatRoot = launcher.closest('.launcher');
+  const mobileFloating = ()=>!responsive.matches && !floatRoot.hidden;
+  let floatDrag, floatComposerObserver;
+  function syncFloatingDrag() {
+    if (!mobileFloating()) {
+      if (!floatDrag) return;
+      floatComposerObserver?.disconnect();
+      floatComposerObserver = null;
+      floatDrag.destroy();
+      floatDrag = null;
+      for (const key of ['left','right','top','bottom']) floatRoot.style.removeProperty(key);
+      for (const key of ['data-floating-placed','data-floating-side','data-floating-below']) floatRoot.removeAttribute(key);
+      return;
+    }
+    if (floatDrag) { floatDrag.sync();return; }
+    const composer = document.getElementById('form_sheld');
+    floatRoot.setAttribute('data-floating-placed','');
+    floatDrag = installLauncherDrag({launcher:floatRoot,handle:launcher,touchTap:true,key:'huijing.workbench.v2.floating.position',
+      region() {
+        const viewport = view.visualViewport, top = viewport?.offsetTop ?? 0;
+        const bottom = top+(viewport?.height || view.innerHeight);
+        const box = composer?.getBoundingClientRect();
+        return {bottom:box?.height && box.top > top+60 && box.top < bottom ? box.top : bottom};
+      },
+      defaultTop({top,height}) {
+        const viewport = view.visualViewport;
+        return Math.min(top,(viewport?.offsetTop ?? 0)+(viewport?.height || view.innerHeight)-height-68);
+      },
+      onDragStart:()=>closeFloatingMenu(),
+      onPosition({left,top,width}) {
+        const viewport = view.visualViewport, start = viewport?.offsetLeft ?? 0;
+        const halfway = start+(viewport?.width || view.innerWidth)/2;
+        floatRoot.dataset.floatingSide = left+width/2 < halfway ? 'left' : 'right';
+        floatRoot.toggleAttribute('data-floating-below',top-(viewport?.offsetTop ?? 0) < 108);
+      },
+    });
+    if (composer && view.ResizeObserver) {
+      floatComposerObserver = new view.ResizeObserver(()=>floatDrag?.sync());
+      floatComposerObserver.observe(composer);
+    }
+  }
   function closeFloatingMenu(restore=false) {
     if (floatMenu.hidden) return;
     floatMenu.hidden = true;
@@ -4194,6 +4241,7 @@ export function installPcWorkbench(document) {
     if (restore) launcher.focus({preventScroll:true});
   }
   function syncFloatingMenu() {
+    syncFloatingDrag();
     const available=mobileFloating() && !!(works.applied || works.canEnable);
     if (!available || opened || busy) closeFloatingMenu();
     if (available) {
