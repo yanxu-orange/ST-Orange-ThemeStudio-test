@@ -36,6 +36,7 @@ export const workLibraryStyles = `
 .work-library-card details{margin-top:6px}
 .work-library-card summary{font-size:12px;width:max-content}
 .work-library-card details div{margin-top:5px}
+.workbench[data-workbench-mobile] .work-library [data-work-library-flat-actions]>button{min-block-size:44px;min-inline-size:44px;white-space:nowrap}
 [data-work-library-status]:empty{display:none}
 `;
 
@@ -45,7 +46,8 @@ export function createWorkLibrary(document,root,{storage,builtins=[],snapshot,us
   const title = find('[data-work-library-title]'), status = find('[data-work-library-status]');
   const confirm = find('[data-work-library-dialog]'), previewBox = find('[data-work-library-preview]');
   const save = find('[data-work-library-save]'), start = find('[data-work-library-new]');
-  let session, trigger;
+  let session, trigger, flatActions;
+  const mobileCards = ()=>!!panel.closest('[data-workbench-mobile]');
   const localTime = new Intl.DateTimeFormat(undefined,{dateStyle:'short',timeStyle:'medium'});
   function detail(entry) {
     if (entry.builtin) return '内置作品';
@@ -86,6 +88,7 @@ export function createWorkLibrary(document,root,{storage,builtins=[],snapshot,us
   function renderRows() {
     const current = session;
     if (!current) return;
+    flatActions = mobileCards();
     const focused = root.activeElement;
     const focusedAction = focused?.dataset.workLibraryAction;
     const focusedCard = focused?.closest('[data-work-library-key]')?.dataset.workLibraryKey;
@@ -121,17 +124,25 @@ export function createWorkLibrary(document,root,{storage,builtins=[],snapshot,us
       }
       if (entry.hidden) card.append(cardButton('恢复到列表',entry,'restore'));
       else {
-        const quick = document.createElement('div'), more = document.createElement('details'), summary = document.createElement('summary');
-        const controls = document.createElement('div');
-        quick.className = controls.className = 'work-library-actions';
-        summary.textContent = '管理';
+        const quick = document.createElement('div');
+        quick.className = 'work-library-actions';
         quick.append(cardButton('预览',entry,'preview'),cardButton('继续编辑',entry,'edit'));
-        controls.append(cardButton('应用',entry,'apply'));
-        if (!entry.builtin) controls.append(cardButton('覆盖',entry,'overwrite'));
-        controls.append(cardButton('移除',entry,'remove'));
-        more.append(summary,controls);
-        card.append(quick,more);
-        if (focusedCard === entry.id && controls.querySelector('[data-work-library-action="'+focusedAction+'"]')) more.open = true;
+        card.append(quick);
+        const secondary = [cardButton('应用',entry,'apply'),
+          ...entry.builtin ? [] : [cardButton('覆盖',entry,'overwrite')],cardButton('移除',entry,'remove')];
+        if (flatActions) {
+          quick.dataset.workLibraryFlatActions = '';
+          quick.append(...secondary);
+        } else {
+          const more = document.createElement('details'), summary = document.createElement('summary');
+          const controls = document.createElement('div');
+          controls.className = 'work-library-actions';
+          summary.textContent = '管理';
+          controls.append(...secondary);
+          more.append(summary,controls);
+          card.append(more);
+          if (focusedCard === entry.id && controls.querySelector('[data-work-library-action="'+focusedAction+'"]')) more.open = true;
+        }
       }
       if (entry.hidden) removed.append(card);
       else list.append(card);
@@ -256,5 +267,5 @@ export function createWorkLibrary(document,root,{storage,builtins=[],snapshot,us
   for (const [selector,action] of [['[data-work-library-continue]','edit'],['[data-work-library-apply]','apply']])
     find(selector).addEventListener('click',()=>void attempt(current=>current.preview &&
       use(current,action,current.preview.work,current.preview.entry)));
-  return {open,close,get active() { return !!session; },get preview() { return session?.preview; }};
+  return {open,close,syncLayout(){if(session && flatActions !== mobileCards()) renderRows();},get active() { return !!session; },get preview() { return session?.preview; }};
 }

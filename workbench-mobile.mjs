@@ -12,7 +12,7 @@ export function mobilePreviewHeight(space,share) {
 export const mobileHeaderMarkup = bird=>`<header class="mobile-top" data-mobile-header hidden>
   <div class="mobile-work">
     <div><button type="button" data-mobile-rename aria-label="修改作品名称" aria-haspopup="dialog"><span data-mobile-work-name></span></button>
-      <div data-mobile-status-slot></div></div>
+    </div>
   </div>
   <div class="mobile-quick-actions" data-mobile-quick-actions></div>
   <button type="button" class="mobile-icon" data-mobile-assets aria-label="素材库" title="素材库" aria-haspopup="dialog"><img src="${bird}" alt=""></button>
@@ -41,6 +41,7 @@ export const mobileWorkbenchMarkup = `<div class="mobile-edit-controls" data-mob
     <button type="button" data-mobile-panel="inspector" aria-pressed="false">属性</button>
     <button type="button" data-mobile-panel="layers" aria-pressed="false">图层</button>
   </div>
+  <div data-mobile-status-slot></div>
   <p class="subtle" role="status" data-mobile-status></p>
 </div>`;
 
@@ -49,14 +50,21 @@ export const mobileWorkbenchStyles = `
  padding-block:env(safe-area-inset-top,0px) env(safe-area-inset-bottom,0px);padding-inline:env(safe-area-inset-left,0px) env(safe-area-inset-right,0px)}
 .workbench[data-workbench-mobile] .bar{display:none}
 .workbench[data-workbench-mobile] button{touch-action:manipulation}
-.mobile-top{display:grid;grid-template-columns:minmax(0,1fr) auto 44px 44px;align-items:center;gap:4px;padding:6px 8px;border-bottom:1px solid #e3e4ef;background:#fff;min-height:58px}
+.mobile-top{display:grid;grid-template-columns:minmax(0,1fr) auto 44px 44px;align-items:center;gap:4px;padding:2px 8px;border-bottom:1px solid #e3e4ef;background:#fff;min-height:49px}
 .mobile-work{display:grid;grid-template-columns:minmax(0,1fr);padding-inline-start:5px;align-items:center}
 .mobile-work>div{position:relative;min-width:0}
-.mobile-work [data-mobile-rename]{border:0;background:transparent;width:100%;min-height:44px;display:block;text-align:left;font-weight:700;padding:3px 0 16px;line-height:1.5}
+.mobile-work [data-mobile-rename]{border:0;background:transparent;width:100%;min-height:44px;display:block;text-align:left;font-weight:700;padding:0;line-height:1.5}
 .mobile-work [data-mobile-work-name]{display:block;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
-.mobile-work [data-mobile-status-slot]{position:absolute;inset-inline:0;bottom:1px;pointer-events:none}
-.mobile-work:has([data-work-notice]:not(:empty)) [data-mobile-status-slot]{position:relative;margin-top:-15px;pointer-events:auto}
-.mobile-work .work-notice:not(:empty){margin:0;font-size:11px;max-height:2.8em;overflow:auto;overflow-wrap:anywhere;line-height:1.3}
+[data-mobile-status-slot]{position:relative}
+[data-mobile-status-slot] [data-work-save-state]:not([data-tutorial-status]){
+  position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+[data-mobile-status-slot] [data-work-save-state]:not([data-tutorial-status])+[data-work-notice]::before{content:none}
+[data-mobile-status-slot] .work-notice{margin:0;padding:0 8px;font-size:11px;overflow-wrap:anywhere}
+[data-mobile-status-slot] .work-notice:not(:has([data-tutorial-status], [data-work-notice]:not(:empty))){block-size:0;padding:0}
+.mobile-quick-actions [data-save]{position:relative}
+.mobile-quick-actions [data-save][data-mobile-dirty]::after{
+  content:"";position:absolute;inset:5px 5px auto auto;inline-size:6px;block-size:6px;
+  border-radius:50%;background:#ffe2a5;pointer-events:none}
 .mobile-quick-actions{display:flex;align-items:center;gap:4px}
 .mobile-quick-actions button,.mobile-icon{min-height:44px;min-width:44px;padding:0 7px}
 .mobile-icon{border:0;background:transparent;font-size:21px}

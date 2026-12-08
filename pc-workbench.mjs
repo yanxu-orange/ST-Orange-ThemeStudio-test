@@ -677,6 +677,7 @@ export function installPcWorkbench(document) {
   const previewStage = find('.preview-stage');
   const choices = [...shadow.querySelectorAll('[data-object]')];
   const undo = find('[data-undo]');
+  const saveButton = find('[data-save]');
   const inherit = find('[data-inherit]');
   const colorField = find('[data-color-field]');
   const hex = find('[data-color-field] input[type=text]');
@@ -3146,6 +3147,7 @@ export function installPcWorkbench(document) {
     launcher.disabled = busy;
     workbench.hidden = !opened;
     mobile.sync(opened);
+    workLibrary.syncLayout();
     if (tutorialReturn && tutorialReturn.phone === responsive.matches) finishTutorial();
     tutorialCourseControl.hidden = !responsive.matches;
     if (!responsive.matches) {
@@ -3269,6 +3271,8 @@ export function installPcWorkbench(document) {
       editingBaseline.name === DEFAULT_WORK_NAME && !Object.keys(editingBaseline.overrides).length ? '尚未保存作品' : mobile.active ? '草稿' : '暂无未保存的修改';
     if (saveState.textContent !== text) saveState.textContent = text;
     saveState.toggleAttribute('data-unsaved',dirty);
+    saveState.toggleAttribute('data-tutorial-status',!!tutorialReturn);
+    saveButton.toggleAttribute('data-mobile-dirty',dirty);
   }
   function allowDiscard(importing,message) {
     if (!hasUnsavedWork()) return Promise.resolve(true);
