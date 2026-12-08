@@ -32,9 +32,10 @@ import {CHAT_AVATAR} from './chat-avatar.mjs';
 import {AVATAR_ART_NODE,AVATAR_TEXT_NODE,visibleAvatarDecorBounds} from './avatar-decor-paint.mjs';
 import {AVATAR_ATTACHED_NODE,visibleAvatarAttachment} from './avatar-attached-paint.mjs';
 import {METADATA_TARGETS} from './chat-metadata.mjs';
+import {OPERATION_APPEARANCE_TARGETS} from './operation-appearance.mjs';
 import {GROUP_CAPTION,GROUP_CAPTION_TARGET} from './chat-metadata-paint.mjs';
 
-const SELECT_TARGETS = {gear:GEAR, body:BODY_TEXT, reasoning:REASONING_HEADER,reasoningBody:REASONING_BODY,reasoningActions:REASONING_ACTION_ROW,reasoningArt:REASONING_ART_NODE,
+const SELECT_TARGETS = {...OPERATION_APPEARANCE_TARGETS,gear:GEAR, body:BODY_TEXT, reasoning:REASONING_HEADER,reasoningBody:REASONING_BODY,reasoningActions:REASONING_ACTION_ROW,reasoningArt:REASONING_ART_NODE,
   input:INPUT_SELECTOR, composer:INPUT_SELECTOR, sendTools:SEND_TOOL_TARGET, sendFrame:SEND_FRAME,sendArt:SEND_FRAME+','+ART_SURFACE+'>img',
   cardLayout:CHAT_CARD,footerText:FOOTER_TEXT_NODE,footerArt:FOOTER_ART_NODE,cardArt:CARD_ART_NODE,swipeGroup:SWIPE_GROUP_TARGET,sharedTitles:PAGE_TITLE_TEXT,...SEND_BUTTON_TARGETS};
 for (const [id,{selector}] of Object.entries(HOME_OBJECTS)) SELECT_TARGETS[id] = selector;
@@ -93,6 +94,14 @@ for (const page of Object.keys(PAGE_TOOLBAR_LABELS)) {
   DRAWER_TARGETS.add(object);
 }
 const drawerScope = TAVERN_DRAWERS.join(',');
+const operationOpeners = {
+  extensionManager:'#extensions_details',
+  regexEditor:'.regex_settings :is(#open_regex_editor,#open_preset_editor,#open_scoped_editor,.edit_existing_regex)',
+};
+for (const [id,selector] of Object.entries(operationOpeners))
+  SELECT_TARGETS[id] += ','+TAVERN_PAGES.extensions.root+'.openDrawer '+selector;
+const regexDisclosure = '.regex_settings > .inline-drawer > .inline-drawer-toggle';
+const operationDialogExit = '.popup-button-cancel,.popup-button-close';
 const ordinaryDrawers = Object.entries(TAVERN_PAGES).filter(([page])=>!['presets','worldbook','characters'].includes(page))
   .map(([,entry])=>entry.root).join(',');
 const drawerOpeners = Object.values(TAVERN_PAGES).map(page=>page.opener+' > .drawer-toggle').join(',');
@@ -304,7 +313,25 @@ export function createTavernPreview(document, {onSelect, onTargetsChange, onFiel
     return selection?.isCollapsed === false && node.contains(selection.anchorNode) && node.contains(selection.focusNode);
   }
   function previewControl(element) {
-    if (!edit || typeof element?.closest !== 'function' || element.closest(nativeDialog)) return null;
+    if (!edit || typeof element?.closest !== 'function') return null;
+    for (const [id,selector] of Object.entries(OPERATION_APPEARANCE_TARGETS)) {
+      const surface = element.closest(selector);
+      if (!visible(surface)) continue;
+      // Keep an exit available if the host opened a modal while the workbench is editing.
+      if (surface.matches('dialog') && (element.closest(operationDialogExit) ||
+          id === 'extensionManager' && element.closest('.popup-button-ok'))) return null;
+      return {id,node:surface};
+    }
+    if (element.closest(nativeDialog)) return null;
+    const extensions = element.closest(TAVERN_PAGES.extensions.root);
+    if (visibleTitle(extensions)) {
+      for (const [id,selector] of Object.entries(operationOpeners)) {
+        const launcher = element.closest(selector);
+        if (visible(launcher) && !launcher.matches(inactiveControl)) return {id,node:launcher};
+      }
+      // This only expands the list, so users can reach its editor entry without leaving Edit.
+      if (element.closest(regexDisclosure)) return null;
+    }
     const recent = element.closest(SELECT_TARGETS.homeRecentMaterial);
     if (visible(recent)) return {id:!element.closest(nativeInteraction) && hasSelectedText(recent) ? null : 'homeRecentMaterial',node:recent};
     const action = element.closest(welcomeAction);
@@ -348,12 +375,12 @@ export function createTavernPreview(document, {onSelect, onTargetsChange, onFiel
   function pointerDown(event) {
     if (event.button !== 0) return;
     const control = previewControl(event.target);
-    if (control && control.node.matches(nativeInteraction)) intercept(event);
+    if (control && (Object.hasOwn(OPERATION_APPEARANCE_TARGETS,control.id) || control.node.matches(nativeInteraction))) intercept(event);
   }
   function protectedTextField(element) {
     if (!edit || !element?.matches?.(SHARED_NATIVE_FIELD+',[contenteditable=true]') || element.matches('select')) return false;
     return element.matches(INPUT_SELECTOR) && visible(element) ||
-      !!element.closest(drawerScope) && !!previewControl(element);
+      !!element.closest(drawerScope+','+OPERATION_APPEARANCE_TARGETS.regexEditor) && !!previewControl(element);
   }
   function protectTextChange(event) {
     if (protectedTextField(event.target)) intercept(event);

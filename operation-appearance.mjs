@@ -46,6 +46,9 @@ const contrast=hex=>{
 const managerSelector=TAVERN_PLAIN_POPUP+':has(.extensions_info :is(.extension_block,.extensions_toolbar))';
 const regexSelector=TAVERN_PLAIN_POPUP+':has(#regex_editor_template .regex_editor)';
 const noticeSelector='#toast-container > .toast';
+export const OPERATION_APPEARANCE_TARGETS=Object.freeze({
+  extensionManager:managerSelector,regexEditor:regexSelector,operationNotices:noticeSelector,
+});
 const icons = {
   info:'M12 11v5m0-8h.01',success:'m7.5 12 3 3 6-6',warning:'M12 7v5m0 4h.01',error:'m8 8 8 8m0-8-8 8',
 };

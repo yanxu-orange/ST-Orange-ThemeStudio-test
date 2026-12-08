@@ -2541,7 +2541,17 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
   fieldHelp.addEventListener('keydown',event=>{if (event.key === 'Escape' && !event.isComposing) event.stopPropagation();});
   const preview = createTavernPreview(document,{
     avatarRole:()=>avatarDraftValue('avatarPhoto')?.mode === 'separate' ? avatarRole : null,
-    onSelect: (id,node) => selectObject(id === 'input' ? inputSelection : id,node),
+    onSelect: (id,node) => {
+      const selectedId = id === 'input' ? inputSelection : id;
+      const isOperation = ['extensionManager','regexEditor','operationNotices'].includes(selectedId);
+      if (isOperation) {
+        const entry = choices.find(choice=>choice.dataset.object === selectedId);
+        for (let group=entry?.parentElement; group; group=group.parentElement)
+          if (group.matches('details')) group.open=true;
+        selectObject(selectedId,node);
+        if (!mobile.active) entry?.scrollIntoView({block:'nearest',inline:'nearest'});
+      } else selectObject(selectedId,node);
+    },
     statsRole:()=>selectedStatsRole() === 'common' ? undefined : selectedStatsRole(),
     onTargetsChange: () => syncProperties(),
     onFieldExampleHidden:()=>clearFieldEffect('示例控件已收起，可以重新查看效果。'),
