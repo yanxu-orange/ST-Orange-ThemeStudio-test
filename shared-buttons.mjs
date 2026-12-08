@@ -7,6 +7,7 @@ const buttons = ':is(button,.menu_button,input[type=button],input[type=submit]):
 const dangerous = ':is(.red_button,.redWarningBG,.warning,.danger,.btn-danger,.delete_entry_button,.deleteChat,.delete_alternate_greeting,.userDelete,.fa-trash,.fa-trash-can,.fa-trash-alt,.fa-skull,[data-preset-manager-delete],[data-action="remove"],[data-action="delete"],[data-action^="delete-"],#delete_oai_preset,#ui-preset-delete-button,#rm_group_delete)';
 const disabled = ':is(:disabled,[disabled],.disabled,[aria-disabled=true])';
 const usable = ':not('+dangerous+','+dangerous+' *,'+disabled+','+disabled+' *):not(:has('+dangerous+'))';
+export const SHARED_BUTTON_TARGET = buttons+usable;
 const selected = ':is(.active,.toggled,.toggleEnabled,[aria-pressed=true],[aria-selected=true],label.menu_button:has(> input[type=checkbox]:checked))';
 const popupButton = ':is(.popup-button-cancel,.popup-button-close)';
 
@@ -33,7 +34,7 @@ export function normalizeSharedButtons(value) {
 export function sharedButtonsCss(scope,value,owner) {
   if (!value || owner && owner !== TAVERN_PLAIN_POPUP && !TAVERN_DRAWERS.includes(owner)) return '';
   const roots = owner === TAVERN_PLAIN_POPUP ? [] : owner ? [owner] : TAVERN_DRAWERS;
-  const targets = roots.map(root=>scope+' '+root+' '+buttons+usable);
+  const targets = roots.map(root=>scope+' '+root+' '+SHARED_BUTTON_TARGET);
   if (!owner || owner === TAVERN_PLAIN_POPUP) targets.push(scope+' '+TAVERN_PLAIN_POPUP+' '+popupButton+usable);
   const rule = (state,declarations)=>targets.map(target=>target+state).join(',')+'{'+declarations+'}';
   const {color,borderColor,radius,background,opacity,hover,hoverOpacity} = value;

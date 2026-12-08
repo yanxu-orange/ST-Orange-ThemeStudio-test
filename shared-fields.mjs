@@ -4,10 +4,11 @@ export const SHARED_FIELD_ROOT = ':is('+[...TAVERN_DRAWERS,TAVERN_PLAIN_POPUP].j
 export const SHARED_FIELD_RADIUS = [0,32];
 const keys = ['color','background','borderColor','focusColor','radius'];
 const disabled = ':not(:disabled,[disabled],[aria-disabled="true"])';
-const nativeField = ':is(input:not([type]),input[type=text],input[type=search],input[type=number],input[type=password],input[type=email],input[type=url],input[type=tel],textarea,select)'+
+export const SHARED_NATIVE_FIELD = ':is(input:not([type]),input[type=text],input[type=search],input[type=number],input[type=password],input[type=email],input[type=url],input[type=tel],textarea,select)'+
   ':not(.select2-hidden-accessible,.select2-search__field)'+disabled;
 const select2 = 'select.select2-hidden-accessible'+disabled+' + .select2-container:not(.select2-container--disabled)';
 const select2Selection = ' > .selection > .select2-selection:not([aria-disabled="true"])';
+export const SHARED_SELECT2_FIELD = select2+select2Selection;
 const retainedText = ':is(.select2-selection__rendered,.select2-selection__choice__display)';
 const nativeOptionState = ':is(.select2-results__option--highlighted,.select2-results__option--selected,.select2-results__option--disabled,[aria-selected="true"],[aria-disabled="true"])';
 const searchField = '.select2-search__field'+disabled;
@@ -45,9 +46,9 @@ const rule = (selector,css)=>css ? selector+'{'+css+'}' : '';
 export function sharedFieldsCss(scope,value,owner=SHARED_FIELD_ROOT) {
   if (!value) return '';
   const root = scope+' '+owner;
-  const fields = root+' '+nativeField;
+  const fields = root+' '+SHARED_NATIVE_FIELD;
   const container = root+' '+select2;
-  const selection = container+select2Selection;
+  const selection = root+' '+SHARED_SELECT2_FIELD;
   const search = selection+' '+searchField;
   return [
     rule([fields,selection,search].join(','),declarations(value)),

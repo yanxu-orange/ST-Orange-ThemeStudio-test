@@ -23,7 +23,7 @@ export const mobileHeaderMarkup = bird=>`<header class="mobile-top" data-mobile-
   <div data-mobile-menu-actions>
     <section data-mobile-menu-work><h3>作品</h3></section>
     <section data-mobile-menu-files><h3>导入与导出</h3></section>
-    <section data-mobile-menu-tools><h3>工作台</h3></section>
+    <section data-mobile-menu-tools><h3>工作台</h3><button type="button" data-start-mobile-tutorial>新手教程</button><button type="button" data-start-mobile-reading>跟做《少女之书（一）》</button></section>
   </div>
 </dialog>
 <dialog class="mobile-sheet" data-mobile-rename-dialog aria-labelledby="huijing-mobile-rename-title">
@@ -35,7 +35,6 @@ export const mobileHeaderMarkup = bird=>`<header class="mobile-top" data-mobile-
 export const mobileWorkbenchMarkup = `<div class="mobile-edit-controls" data-mobile-only hidden>
   <div class="mobile-height-strip">
     <div class="mobile-separator" role="separator" aria-label="手机预览高度" aria-orientation="horizontal" aria-valuemin="20" aria-valuemax="75" tabindex="0" data-mobile-splitter></div>
-    <button type="button" data-height-adjust>调整高度</button>
     <div class="mobile-height-actions" data-height-actions hidden>
       <button type="button" data-height-reset>重置</button>
       <button type="button" data-height-confirm>完成</button>
@@ -83,9 +82,8 @@ export const mobileWorkbenchStyles = `
 .mobile-sheet form input{width:100%;min-height:44px;border:1px solid #e3e4ef;border-radius:7px;padding:6px 9px}
 .mobile-sheet form .bar-actions{justify-content:flex-end;margin-top:8px}
 .workbench[data-workbench-mobile] .columns{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,var(--hj-mobile-preview,54%)) auto minmax(0,1fr);overflow:hidden}
-.workbench[data-workbench-mobile] .preview{grid-row:1;grid-template-rows:auto minmax(0,1fr);min-height:0;overflow:hidden}
-.workbench[data-workbench-mobile] .preview-bar{min-height:47px;padding:2px 8px}
-.workbench[data-workbench-mobile] .preview-bar h2{font-size:13px}
+.workbench[data-workbench-mobile] .preview{grid-row:1;grid-template-rows:minmax(0,1fr);min-height:0;overflow:hidden;padding:0;gap:0}
+.workbench[data-workbench-mobile] .preview-bar{display:none}
 .workbench[data-workbench-mobile] .preview-bar .switches>.segment:first-child,.workbench[data-workbench-mobile] .preview-status{display:none}
 .workbench[data-workbench-mobile] .preview .segment>button{min-width:44px;min-height:40px;padding:3px 7px}
 .workbench[data-workbench-mobile] .preview-stage{padding:0;border-radius:0;overflow:hidden}
@@ -97,16 +95,25 @@ export const mobileWorkbenchStyles = `
 .workbench[data-workbench-mobile] .inspector{padding:10px 12px;min-width:0}
 .workbench[data-workbench-mobile] .inspector :is(button,select,input:not([type=checkbox],[type=file],[type=hidden])){min-height:36px;min-width:0;max-width:100%}
 .workbench[data-workbench-mobile] .inspector fieldset{min-width:0}
+.mobile-number-nudge{display:none}
+.workbench[data-workbench-mobile] .inspector .composer-value:has(.mobile-number-nudge){display:flex;align-items:center;gap:2px;white-space:nowrap}
+.workbench[data-workbench-mobile] .inspector .composer-value:has(.mobile-number-nudge)>input{flex:1;width:0}
+.workbench[data-workbench-mobile] .inspector button.mobile-number-nudge{display:inline-grid;place-content:center;flex:0 0 36px;width:36px;min-width:36px;min-height:42px;padding:0;font-size:18px;border:0;background:#f0eef7}
+.workbench[data-workbench-mobile] label.field:has(.mobile-number-nudge){grid-template-columns:minmax(0,1fr) minmax(148px,1.1fr)}
 .workbench[data-workbench-mobile] .tree :is(button,summary){min-height:44px}
 .workbench[data-workbench-mobile][data-mobile-section=directory] .inspector,.workbench[data-workbench-mobile]:not([data-mobile-section=directory]) .directory{display:none}
 .mobile-edit-controls{grid-row:2;background:white;border-block:1px solid #e3e4ef}
-.mobile-edit-controls>.segment{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:0;gap:4px;padding:3px 8px}
+.mobile-edit-controls>.segment{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto;border:0;gap:3px;padding:3px 6px}
+.mobile-edit-controls>.segment>.segment{align-items:stretch;margin-inline-start:4px;padding:0 0 0 4px;border:0;border-inline-start:1px solid #e3e4ef;border-radius:0}
+.mobile-edit-controls>.segment>.segment>button{min-width:44px;min-height:44px;font-weight:650}
 .mobile-edit-controls>.segment>button{min-height:44px;font-weight:650}
-.mobile-height-strip{position:relative;min-height:34px;border-bottom:1px solid #e3e4ef}
-.mobile-height-strip>button,.mobile-height-actions{position:absolute;inset-inline-end:8px;inset-block:1px}
+.mobile-height-strip{position:relative;min-height:22px;border-bottom:1px solid #e3e4ef}
+.mobile-height-strip[data-height-editing]{min-height:34px}
+.mobile-height-actions{position:absolute;inset-inline-end:8px;inset-block:1px}
 .mobile-height-strip button{padding:3px 7px;font-size:12px}
 .mobile-height-actions{display:flex;gap:4px}
-.mobile-separator{height:33px;width:100%;position:relative;cursor:ns-resize;touch-action:none}
+.mobile-separator{height:21px;width:100%;position:relative;cursor:ns-resize;touch-action:none}
+.mobile-height-strip[data-height-editing] .mobile-separator{height:33px}
 .mobile-separator::after{content:"";position:absolute;left:50%;top:calc(50% - 2px);width:42px;height:4px;transform:translateX(-50%);border-radius:4px;background:#a69cca}
 .mobile-separator:focus-visible{outline-offset:-2px}
 .mobile-edit-controls [data-mobile-status]{margin:0}
@@ -119,17 +126,47 @@ export const mobileWorkbenchStyles = `
 }
 `;
 
-export function createMobileWorkbench(root,view,{desktop,readShare,saveShare,focusDesktop,onViewportMove,onSelectPanel,onRename}={}) {
+export function createMobileWorkbench(root,view,{desktop,readShare,saveShare,focusDesktop,onViewportMove,onSelectPanel,onRename,nudgeDefault}={}) {
   const workbench = root.querySelector('.workbench');
   const columns = root.querySelector('.columns'), launcher = root.querySelector('.launcher');
   const directory = root.querySelector('.directory'), inspector = root.querySelector('.inspector');
   const heightPref = root.querySelector('[data-mobile-height-preference]');
+  for (const input of inspector.querySelectorAll(':is([data-avatar-photo],[data-avatar-framing],[data-avatar-area]) input[type=number], [data-body-text-value="size"],[data-body-text-value="lineHeight"]')) {
+    if (!input.parentElement.classList.contains('composer-value')) continue;
+    for (const direction of [-1,1]) {
+      const control=view.document.createElement('button');
+      control.type='button';
+      control.className='mobile-number-nudge';
+      control.textContent=direction < 0 ? '−' : '+';
+      const label=input.closest('label')?.childNodes[0]?.textContent.trim() || '数值';
+      control.setAttribute('aria-label',(direction < 0 ? '减小' : '增大')+label);
+      control.addEventListener('pointerdown',event=>event.preventDefault());
+      control.addEventListener('click',event=>{
+        event.preventDefault();
+        if (!mobile || input.disabled) return;
+        const min=input.min === '' ? -Infinity : Number(input.min), max=input.max === '' ? Infinity : Number(input.max);
+        const step=Number(input.step) || 1;
+        const current=Number.isFinite(input.valueAsNumber) ? input.valueAsNumber : (nudgeDefault?.(input) ?? 0);
+        const snapped=(Number.isFinite(min) ? min : 0);
+        const next=Math.min(max,Math.max(min,snapped+(Math.round((current-snapped)/step)+direction)*step));
+        const value=String(Number(next.toFixed(5)));
+        if (input.value === value) return;
+        input.value=value;
+        input.dispatchEvent(new view.Event('change',{bubbles:true}));
+      });
+      if (direction < 0) input.before(control);
+      else input.after(control);
+    }
+  }
   directory.tabIndex = -1;
   const controls = root.querySelector('[data-mobile-only]');
   const buttons = [...controls.querySelectorAll('[data-mobile-panel]')];
   const splitter = controls.querySelector('[data-mobile-splitter]');
-  const adjust = controls.querySelector('[data-height-adjust]');
   const actions = controls.querySelector('[data-height-actions]');
+  const tabs=buttons[0].parentElement;
+  const modes=root.querySelector('[aria-label="交互模式"]');
+  const modeAnchor=view.document.createComment('preview modes');
+  modes.before(modeAnchor);
   const notice = controls.querySelector('[data-mobile-status]');
   const header = root.querySelector('[data-mobile-header]');
   const more = header.querySelector('[data-mobile-more]');
@@ -159,6 +196,8 @@ export function createMobileWorkbench(root,view,{desktop,readShare,saveShare,foc
   let section = 'directory', pending, drag, opened = false, mobile = false, redraw;
 
   function moveToolbar(on) {
+    if (on) tabs.append(modes);
+    else modeAnchor.after(modes);
     for (const {node,target,anchor} of toolbar) {
       if (on) target.append(node);
       else anchor.after(node);
@@ -215,7 +254,7 @@ export function createMobileWorkbench(root,view,{desktop,readShare,saveShare,foc
     workbench.style.setProperty('--hj-mobile-height',height+'px');
     workbench.style.setProperty('--hj-mobile-sheet-bottom',Math.max(0,view.innerHeight-top-height)+'px');
     actions.hidden = pending === undefined;
-    adjust.hidden = pending !== undefined;
+    actions.parentElement.toggleAttribute('data-height-editing',pending !== undefined);
     const share = pending ?? readShare();
     splitter.setAttribute('aria-valuenow',String(share));
     splitter.setAttribute('aria-valuetext','预览目标比例 '+share+'%');
@@ -260,7 +299,7 @@ export function createMobileWorkbench(root,view,{desktop,readShare,saveShare,foc
     stopDrag();
     if (!saveShare(pending)) { notice.textContent = '未能保存手机工作台高度。';return; }
     cancel();
-    adjust.focus({preventScroll:true});
+    splitter.focus({preventScroll:true});
   }
 
   for (const button of buttons) button.addEventListener('click',()=>{
@@ -268,7 +307,6 @@ export function createMobileWorkbench(root,view,{desktop,readShare,saveShare,foc
     if (onSelectPanel?.(next,button) !== false) show(next,true);
   });
   function editHeight() { begin();splitter.focus({preventScroll:true}); }
-  adjust.addEventListener('click',editHeight);
   controls.querySelector('[data-height-reset]').addEventListener('click',()=>{ pending = defaultShare;present();splitter.focus({preventScroll:true}); });
   controls.querySelector('[data-height-confirm]').addEventListener('click',finish);
   splitter.addEventListener('pointerdown',event=>{
@@ -299,7 +337,7 @@ export function createMobileWorkbench(root,view,{desktop,readShare,saveShare,foc
     if (!['ArrowUp','ArrowDown','Home','End','Escape','Enter',' '].includes(event.key)) return;
     event.preventDefault();
     event.stopPropagation();
-    if (event.key === 'Escape') { cancel();adjust.focus({preventScroll:true});return; }
+    if (event.key === 'Escape') { cancel();splitter.focus({preventScroll:true});return; }
     if (event.key === 'Enter' || event.key === ' ') {
       if (pending === undefined) begin();
       else finish();

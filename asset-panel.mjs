@@ -270,9 +270,12 @@ export function createAssetPanel(document,shadow,{choose,onClose,onOpen,onFontsC
     updateManagement(current);
     let cards = [];
     if (builtin && icon) cards = Object.entries(BUILTIN_ICONS).map(([id,asset])=>card(current,{kind:'icon',id,name:asset.name},asset.url));
-    else if (!current.loading && builtin) cards = Object.values(BUILTIN_IMAGES)
-      .filter(item=>current.hidden.has(item.id) === (!current.target && current.showHidden))
-      .map(asset=>card(current,asset,asset.url));
+    else if (!current.loading && builtin) {
+      const builtinImages = Object.values(BUILTIN_IMAGES)
+        .filter(item=>current.hidden.has(item.id) === (!current.target && current.showHidden));
+      const practice = current.target?.practiceImage;
+      cards = [...(practice ? [card(current,practice,practice.image)] : []),...builtinImages.map(asset=>card(current,asset,asset.url))];
+    }
     else if (!current.loading) cards = current.collections[current.tab].map(asset=>card(current,{...asset,kind:'image'},asset.image));
     grid.replaceChildren(...cards);
     if (!cards.length && !current.loading) grid.textContent = builtin ? '这里暂时没有图片。' : icon ? '还没有添加本地图标。' : '还没有添加本地图片。';
@@ -293,7 +296,7 @@ export function createAssetPanel(document,shadow,{choose,onClose,onOpen,onFontsC
   function open(target,source,tab='icons',{imagesOnly=false,label,autoSelectUpload=false,allowShapes=false}={}) {
     if (session) close();
     const initial = imagesOnly || !target ? 'images' : tab;
-    session = {target,trigger:source,tab:initial,categorySources:{images:target ? 'mine' : 'builtin',icons:'builtin'},
+    session = {target,trigger:source,tab:initial,categorySources:{images:target && !target.practiceImage ? 'mine' : 'builtin',icons:'builtin'},
       imagesOnly,autoSelectUpload,allowShapes:!target || allowShapes,
       collections:{images:[],icons:[]},hidden:new Set(),selected:new Set(),showHidden:false,loading:true,listing:0};
     if (!target) {

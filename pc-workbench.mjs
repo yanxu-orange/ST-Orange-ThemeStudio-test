@@ -1,4 +1,5 @@
 import {createSharedFieldsEditor,sharedFieldsMarkup} from './shared-fields-editor.mjs';
+import {sharedFieldsHelpButton,sharedFieldsHelpMarkup,sharedFieldsHelpStyles} from './shared-fields-help.mjs';
 import {normalizeSharedFields} from './shared-fields.mjs';
 import {createSharedButtonsEditor,sharedButtonsMarkup} from './shared-buttons-editor.mjs';
 import {normalizeSharedButtons} from './shared-buttons.mjs';
@@ -31,6 +32,7 @@ import {normalizeTopbarIsland} from './topbar-island.mjs';
 import {HOME_OBJECTS,normalizeHomeNative} from './home-native.mjs';
 import {createHomeNativeEditor,homeNativeMarkup} from './home-native-editor.mjs';
 import {createTavernPreview} from './tavern-preview.mjs';
+import {TAVERN_PAGES,pageObjectId} from './tavern-page-roots.mjs';
 import {createTavernPaint} from './tavern-paint.mjs';
 import {editReasoningStyle,replaceReasoningImage} from './reasoning-style.mjs';
 import {createReasoningStyleEditor,reasoningEditorMarkup} from './reasoning-style-editor.mjs';
@@ -54,16 +56,17 @@ import {assetPanelMarkup, createAssetPanel} from './asset-panel.mjs';
 import {avatarMaskReferences,normalizeAvatarMaskAssets,prepareAvatarMask,verifyAvatarMaskAssets} from './avatar-mask.mjs';
 import {avatarDecorReferences,normalizeAvatarDecor,normalizeAvatarDecorAssets,updateAvatarDecor} from './avatar-decor.mjs';
 import {AVATAR_IN_ORDER,attachedForRole,moveAttached,preserveAttachedEdit,updateAttached} from './avatar-attached.mjs';
-import {METADATA_TARGETS,designedMetadata,normalizeMetadata} from './chat-metadata.mjs';
+import {METADATA_TARGETS,designedMetadata,metadataItem,normalizeMetadata} from './chat-metadata.mjs';
+import {metadataGeometry} from './chat-metadata-paint.mjs';
 import {createMetadataEditor,metadataEditorMarkup} from './chat-metadata-editor.mjs';
 import {BUILTIN_ICONS,SEND_BUTTONS,ensureWorkImageBudget,imageBytes,replaceSendIcon,verifyWorkImages} from './send-icon-assets.mjs';
 import {createGlassEditor,localMaterialMarkup,sharedGlassMarkup} from './glass-editor.mjs';
 import {resolveSendMaterial} from './glass-material.mjs';
 import {ART_LIMIT,createShapeLayer,moveArtLayer,putArtImage,reshapeArt} from './send-art-model.mjs';
 import {createSendArtEditor,editArtLayer,pageHeadArtMarkup,sendArtMarkup} from './send-art-editor.mjs';
-import {pageObjectId} from './tavern-page-roots.mjs';
 import {createWorkLibrary,workLibraryConfirm,workLibraryMarkup,workLibraryStyles} from './work-library.mjs';
 import {createBuiltinWorks} from './builtin-works.mjs';
+import {createPcTutorial,pcTutorialCoursesMarkup,pcTutorialMarkup,pcTutorialStyle} from './pc-tutorial.mjs';
 import {createThemeExportDialog,themeExportMarkup,themeExportStyles} from './theme-export-dialog.mjs';
 import {canvasAlignmentRegion,canvasPositionMarkup,canvasPositionOverlay,canvasPositionStyles,createCanvasPosition} from './canvas-position.mjs';
 import {birdWorkbenchStyles} from './workbench-bird.mjs';
@@ -78,7 +81,7 @@ import {CHAT_CARD,normalizeCardLayout,normalizeChatWidth} from './chat-layout.mj
 import {AVATAR_DECOR_CARDS,avatarDropOffsets,avatarRegion,pointInAvatarRegion} from './avatar-decor-paint.mjs';
 import {normalizeCardAppearance} from './card-appearance.mjs';
 import {CHAT_WALLPAPER_TARGET,chatWallpaperOpening,replaceChatWallpaper} from './chat-wallpaper.mjs';
-import {AVATAR_DESIGN_WIDTH,AVATAR_MEASUREMENT,normalizeAvatarArea,normalizeAvatarPhoto,normalizeAvatarScale,startAvatarScale} from './chat-avatar.mjs';
+import {AVATAR_DESIGN_WIDTH,AVATAR_MEASUREMENT,CHAT_AVATAR,normalizeAvatarArea,normalizeAvatarPhoto,normalizeAvatarScale,startAvatarScale} from './chat-avatar.mjs';
 import {avatarEditorMarkup,createAvatarEditors} from './chat-avatar-editor.mjs';
 import {createCardAppearanceEditor} from './card-appearance-editor.mjs';
 import {bodyTextMarkup,createBodyTextEditor} from './body-text-editor.mjs';
@@ -98,6 +101,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 .launcher{position:fixed;left:14px;bottom:14px;z-index:10025;display:flex;gap:6px;align-items:center;flex-wrap:wrap;max-width:min(460px,calc(100vw - 28px))}
 .launcher button{color:#2f335b;background:#f1effa}.launcher [role=status]:not(:empty){padding:5px 8px;border-radius:6px;background:#fff}
 .workbench{position:fixed;inset:0;z-index:9999;background:#f7f7fc;display:grid;grid-template-rows:auto minmax(0,1fr)}
+.workbench:not([data-workbench-mobile]){block-size:100dvh}
 .workbench[data-chat-opening]{background:transparent}
 .workbench[data-chat-opening]::before{content:"";position:absolute;inset:var(--huijing-v2-chat-opening);z-index:-1;box-shadow:0 0 0 100vmax #f7f7fc;pointer-events:none}
 .bar{z-index:1;background:#fff;min-height:70px;border-bottom:1px solid #e3e4ef;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:12px 20px}
@@ -342,24 +346,44 @@ export function installPcWorkbench(document) {
   const host = document.createElement('div');
   host.id = 'huijing-v2-workbench';
   const shadow = host.attachShadow({mode:'open'});
-  shadow.innerHTML = `<style>${styles}${birdWorkbenchStyles}${mobileWorkbenchStyles}${canvasPositionStyles}${workLibraryStyles}${themeExportStyles}</style>
+  shadow.innerHTML = `<style>${styles}${birdWorkbenchStyles}${mobileWorkbenchStyles}${canvasPositionStyles}${workLibraryStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style>
     <div class="launcher"><button type="button" data-open>打开绘境 2.0</button><button type="button" data-open-work-library>作品库</button><button type="button" data-stop hidden>停用绘境美化</button><span data-closed-status role="status"></span></div>
     <section class="workbench" data-workbench-skin="bird" aria-label="绘境 2.0 工作台" hidden>
-      <header class="bar"><div><div class="brand"><strong>绘境 · 美化工坊</strong><img src="${birdMark}" alt=""></div><p class="work-notice" data-work-status role="status"><span data-work-save-state></span><span data-work-notice></span></p></div><div class="bar-actions">
-        <div class="workbench-tools" role="group" aria-label="工作台工具">
-          <button type="button" data-work-library-button aria-pressed="false">作品库</button>
-          <button type="button" data-library aria-pressed="false">素材库</button>
-          <button type="button" data-workbench-layers aria-pressed="false">图层</button>
-          <button type="button" data-workbench-settings-button aria-pressed="false">工作台设置</button>
+      <header class="bar">
+        <div class="brand"><strong>绘境 · 美化工坊</strong><img src="${birdMark}" alt=""></div>
+        <div class="workbench-document">
+          <label class="work-name"><span>作品名称</span><input type="text" maxlength="80" data-work-name></label>
+          <p class="work-notice" data-work-status role="status"><span data-work-save-state></span><span data-work-notice></span></p>
         </div>
-        <label class="work-name">作品名称<input type="text" maxlength="80" data-work-name></label>
-        <button type="button" data-undo disabled>撤销</button><button type="button" data-save>保存作品</button>
-        <button type="button" data-apply>应用到酒馆</button><button type="button" data-import>导入工程</button>
-        <input type="file" accept=".json,application/json" data-file hidden><button type="button" data-export title="可导回绘境继续编辑" aria-description="可导回绘境继续编辑">导出可编辑工程</button>
-        <button type="button" data-export-theme title="可从酒馆的主题设置导入" aria-description="可从酒馆的主题设置导入">导出酒馆主题</button>
-        <button type="button" data-close>退出工作台</button>
+        <div class="bar-actions">
+        <div class="workbench-tools" role="group" aria-label="工作台工具">
+          <div class="workbench-library-tools" role="group" aria-label="作品与素材">
+            <button type="button" data-work-library-button aria-pressed="false">作品库</button>
+            <button type="button" data-library aria-pressed="false">素材库</button>
+          </div>
+          <button type="button" data-workbench-layers aria-pressed="false">图层</button>
+        </div>
+        <div class="workbench-bar-secondary" role="group" aria-label="更多工作台操作">
+          <div class="workbench-file-control" data-pc-file-control>
+            <button type="button" data-pc-file-button aria-expanded="false" aria-controls="pc-workbench-files">导入与导出</button>
+            <div class="workbench-file-panel" id="pc-workbench-files" data-pc-file-panel role="group" aria-label="导入与导出" popover="manual" hidden>
+              <button type="button" data-import><span class="workbench-file-icon" aria-hidden="true">⇥</span>导入工程</button>
+              <button type="button" data-export title="可导回绘境继续编辑" aria-description="可导回绘境继续编辑"><span class="workbench-file-icon" aria-hidden="true">⇤</span>导出可编辑工程</button>
+              <button type="button" data-export-theme title="可从酒馆的主题设置导入" aria-description="可从酒馆的主题设置导入"><span class="workbench-file-icon" aria-hidden="true">↗</span>导出酒馆主题</button>
+            </div>
+          </div>
+          <input type="file" accept=".json,application/json" data-file hidden>
+          ${pcTutorialCoursesMarkup}
+          <button type="button" data-workbench-settings-button aria-pressed="false">工作台设置</button>
+          <button type="button" data-close>退出工作台</button>
+        </div>
+        <div class="workbench-bar-write" role="group" aria-label="保存与应用">
+          <button type="button" data-save>保存作品</button>
+          <button type="button" data-apply>应用到酒馆</button>
+        </div>
       </div></header>
       ${mobileHeaderMarkup(birdMark)}
+      <div data-pc-tour-slot hidden></div>
       <div class="columns">
         <nav class="directory" aria-label="编辑目录">
           <header class="directory-heading"><h2>编辑目录</h2><input type="search" data-directory-search aria-label="查找设置" placeholder="查找设置"><p role="status" data-directory-search-status></p></header>
@@ -369,7 +393,7 @@ export function installPcWorkbench(document) {
               <button type="button" data-object="sharedPanel">共用背景板</button>
               <button type="button" data-object="sharedTitles">各页面标题</button>
               <button type="button" data-object="sharedButtons">按钮样式</button>
-              <button type="button" data-object="sharedFields">输入框与下拉框</button>
+              <div class="directory-fields-row"><button type="button" data-object="sharedFields">输入框与下拉框</button>${sharedFieldsHelpButton('directory')}</div>
               <button type="button" data-object="sharedGlass">玻璃效果</button>
             </div></details>
           </div></details>
@@ -455,6 +479,7 @@ export function installPcWorkbench(document) {
         </nav>
         <section class="preview" aria-label="酒馆预览">
           <header class="preview-bar"><h2>酒馆预览</h2><div class="switches">
+            <button type="button" data-undo disabled>撤销</button>
             <div class="segment" role="group" aria-label="预览宽度">
               <button type="button" data-width="desktop" aria-pressed="true">桌面</button><button type="button" data-width="phone" aria-pressed="false">模拟手机宽度</button>
             </div>
@@ -473,7 +498,7 @@ export function installPcWorkbench(document) {
           ${workbenchSettingsMarkup}
           <div data-no-selection><h2>属性</h2><p class="subtle">在预览或目录里选择要编辑的对象。</p><button type="button" data-home-work-library>打开作品库</button></div>
           <div data-properties hidden>
-            <p class="crumb" data-property-crumb></p><div class="property-title"><h2 data-property-heading tabindex="-1"></h2></div>
+            <p class="crumb" data-property-crumb></p><div class="property-title"><h2 data-property-heading tabindex="-1"></h2>${sharedFieldsHelpButton('property')}</div>
             <p class="subtle" data-scope-message hidden></p>
             <div class="segment input-properties" role="group" aria-label="输入框属性" data-input-properties hidden>
               <button type="button" data-input-property="composer" aria-pressed="false">样式与高度</button>
@@ -503,6 +528,10 @@ export function installPcWorkbench(document) {
               ${sharedPanelMarkup}
               ${sharedTitlesMarkup}
               ${sharedButtonsMarkup}
+              <div class="shared-fields-effect" data-shared-fields-effect hidden>
+                <button type="button" data-shared-fields-view>查看效果</button>
+                <p class="subtle" role="status" data-shared-fields-effect-status></p>
+              </div>
               ${sharedFieldsMarkup}
               ${sharedGlassMarkup}
               ${sharedTextMarkup}
@@ -582,13 +611,27 @@ export function installPcWorkbench(document) {
       <h2 id="avatar-scale-confirm-title">关闭头像区缩放？</h2>
       <p id="avatar-scale-confirm-detail">关闭后会恢复开启前的头像区设置，撤回缩放期间对头像区的修改。</p>
       <div class="bar-actions"><button value="stay" autofocus>继续编辑</button><button value="restore">关闭并恢复</button></div>
-    </form></dialog><div data-avatar-material-drop aria-hidden="true" hidden></div>${artCropMarkup}${canvasPositionOverlay}${workLibraryConfirm}${themeExportMarkup}`;
+    </form></dialog><div data-avatar-material-drop aria-hidden="true" hidden></div>${artCropMarkup}${canvasPositionOverlay}${workLibraryConfirm}${themeExportMarkup}${sharedFieldsHelpMarkup}`;
+  shadow.querySelector('style').textContent += pcTutorialStyle;
+  const tutorialMarkup = document.createElement('template');
+  tutorialMarkup.innerHTML = pcTutorialMarkup;
+  shadow.append(tutorialMarkup.content);
   document.body.append(host);
   const find = selector => shadow.querySelector(selector);
   const launcher = find('[data-open]');
   const stop = find('[data-stop]');
   const workbench = find('.workbench');
+  const pcFileControl = find('[data-pc-file-control]');
+  const pcFileButton = find('[data-pc-file-button]');
+  const pcFilePanel = find('[data-pc-file-panel]');
   const workName = find('[data-work-name]');
+  const tutorialEntry = find('[data-start-pc-tutorial]');
+  const tutorialCourseControl = find('[data-pc-tutorial-entry]');
+  const mobileTutorialEntry = find('[data-start-mobile-tutorial]');
+  const mobileReadingEntry = find('[data-start-mobile-reading]');
+  const tutorialCourses = find('#pc-tutorial-courses');
+  const tutorialDirectory = find('.directory');
+  const tutorialSearch = find('[data-directory-search]');
   const fileField = find('[data-file]');
   const notice = find('[data-work-notice]');
   const saveState = find('[data-work-save-state]');
@@ -1112,8 +1155,8 @@ export function installPcWorkbench(document) {
     syncProperties();
   });
   wallpaperChoose.addEventListener('click',()=>{
-    if (isEdit && !busy && selection === 'chatWallpaper' && draft.get('chatWallpaper')?.mode === 'image')
-      assetPanel.open({section:selection,wallpaper:true},wallpaperChoose,'images',{imagesOnly:true,label:'聊天背景 / 方案壁纸'});
+    if (!isEdit || busy || selection !== 'chatWallpaper' || draft.get('chatWallpaper')?.mode !== 'image') return;
+    assetPanel.open({section:selection,wallpaper:true},wallpaperChoose,'images',{imagesOnly:true,label:'聊天背景 / 方案壁纸'});
   });
   const homeNativeEditor = createHomeNativeEditor(shadow,{
     readColor(id,key) {
@@ -1174,6 +1217,7 @@ export function installPcWorkbench(document) {
   });
   let works = {...EMPTY_WORK_STATE};
   let opened = false, mounted = false, draft, isEdit = true, selection = '', busy = true;
+  let tutorialReturn;
   let avatarMoveGroup;
   let editingBaseline = null, baselineSaved = false, dirtyCache;
   let inputSelection = 'input';
@@ -1319,7 +1363,7 @@ export function installPcWorkbench(document) {
   const bodyTextEditor = createBodyTextEditor(shadow,{
     pickPanelArt(slot,control) {
       if (isEdit && !busy && selection === 'body' && draft.get('bodyPanel')?.enabled)
-        assetPanel.open({section:selection,bodyArtSlot:slot},control,'images',{imagesOnly:true,label:'正文底纹 / '+BODY_ART_SLOTS[slot]});
+        assetPanel.open({section:selection,bodyArtSlot:slot,...(slot === 'corner' ? tutorialReturn?.phoneReading ? readingTutorialImage('body-book','正文右下书花') : readingTutorialImage('body-leaves','正文角叶') : {})},control,'images',{imagesOnly:true,label:'正文底纹 / '+BODY_ART_SLOTS[slot]});
     },
     removePanelArt(slot) {
       if (isEdit && !busy && selection === 'body' && draft.get('bodyPanel')?.enabled)
@@ -1965,7 +2009,9 @@ export function installPcWorkbench(document) {
     select(id) { selectedArtwork[selection] = id; presentEditor(); },
     addShape:addArtworkShape,
     chooseImage(id,control) {
-      assetPanel.open({section:selection,layer:id},control,'images',{imagesOnly:true,allowShapes:!id,label:id ? '更换装饰图片' : '添加装饰'});
+      const example = selection === 'avatarArt' ? readingTutorialImage('banner','仰脸小猫横幅') :
+        selection === 'avatarAttached' ? readingTutorialImage('frame','花窗相框') : {};
+      assetPanel.open({section:selection,layer:id,...example},control,'images',{imagesOnly:true,allowShapes:!id,label:id ? '更换装饰图片' : '添加装饰'});
     },
     uploadImage(control) {
       if (selection !== 'avatarArt' || !isEdit || busy) return;
@@ -2363,11 +2409,28 @@ export function installPcWorkbench(document) {
     presentEditor();
   }
 
+  const fieldEffectBox = find('[data-shared-fields-effect]');
+  const fieldEffectView = find('[data-shared-fields-view]');
+  const fieldEffectStatus = find('[data-shared-fields-effect-status]');
+  const fieldHelp = find('#shared-fields-help');
+  const fieldHelpForProperty = find('[data-shared-fields-info="property"]');
+  let fieldEffectRun=0, fieldEffectPending=false, fieldEffectMissing=false, fieldEffectPage='', fieldHelpTrigger;
+  for (const button of shadow.querySelectorAll('[data-shared-fields-info]')) button.addEventListener('click',()=>{
+    if (fieldHelp.open) return;
+    fieldHelpTrigger=button;
+    fieldHelp.showModal();
+  });
+  fieldHelp.addEventListener('close',()=>{
+    if (opened && fieldHelpTrigger?.getClientRects().length) fieldHelpTrigger.focus({preventScroll:true});
+    fieldHelpTrigger=null;
+  });
+  fieldHelp.addEventListener('keydown',event=>{if (event.key === 'Escape' && !event.isComposing) event.stopPropagation();});
   const preview = createTavernPreview(document,{
     avatarRole:()=>avatarDraftValue('avatarPhoto')?.mode === 'separate' ? avatarRole : null,
     onSelect: (id,node) => selectObject(id === 'input' ? inputSelection : id,node),
     statsRole:()=>selectedStatsRole() === 'common' ? undefined : selectedStatsRole(),
     onTargetsChange: () => syncProperties(),
+    onFieldExampleHidden:()=>clearFieldEffect('示例控件已收起，可以重新查看效果。'),
     artLayer:()=>paint.art.layer(selectedArtwork.sendArt),
     scopedArtLayer:section=>selectedArtwork[section],
     footerArtAt:event=>paint.footer.pick(event),
@@ -2380,6 +2443,54 @@ export function installPcWorkbench(document) {
     avatarAttachedAt:(event,onPhoto)=>paint.avatarAttached.pick(event,onPhoto),
     metadataRole:()=>avatarDraftValue('metadata')?.mode === 'separate' ? metadataRole : null,
     metadataCaptionAt:event=>paint.metadata.pickCaption(event),
+  });
+  function presentFieldEffect(message='') {
+    fieldEffectView.textContent=fieldEffectPending || fieldEffectPage ? '取消查看' : '查看效果';
+    fieldEffectStatus.textContent=message;
+  }
+  function clearFieldEffect(message) {
+    fieldEffectRun++;
+    fieldEffectPending=false;
+    fieldEffectMissing=false;
+    fieldEffectPage='';
+    preview.clearFieldExample();
+    presentFieldEffect(message);
+  }
+  const usesSharedFields = id=>draft?.current('pageAppearance')?.[id]?.fields?.mode !== 'custom';
+  fieldEffectView.addEventListener('click',async()=>{
+    if (selection !== 'sharedFields' || !mounted || !responsive.matches || busy || workLibrary.preview) return;
+    if (fieldEffectPage || fieldEffectPending) { clearFieldEffect(); return; }
+    const run=++fieldEffectRun;
+    fieldEffectPending=true;
+    fieldEffectMissing=false;
+    presentFieldEffect('正在查找沿用共用外观的控件…');
+    const stillActive=()=>run===fieldEffectRun && mounted && responsive.matches && selection==='sharedFields';
+    const pageIds=Object.keys(TAVERN_PAGES);
+    const alreadyOpen=pageIds.filter(tutorialPageOpen);
+    const independent=alreadyOpen.find(id=>!usesSharedFields(id)) ?? (!alreadyOpen.some(usesSharedFields) && !usesSharedFields('presets') ? 'presets' : null);
+    const candidates=[...new Set([...alreadyOpen,'presets','settings',...pageIds])];
+    for (const id of candidates) {
+      if (!usesSharedFields(id) || !document.querySelector(TAVERN_PAGES[id].root) || !document.querySelector(TAVERN_PAGES[id].opener)) continue;
+      const wasOpen=tutorialPageOpen(id);
+      if (!wasOpen) {
+        if (tutorialReturn?.basic) tutorialReturn.fieldEffectPage=id;
+        await preview.openPage(id);
+      }
+      if (!stillActive()) return;
+      if (!usesSharedFields(id) || !preview.showPageFieldExample(id)) {
+        if (!wasOpen && tutorialPageOpen(id)) await preview.closePage(id);
+        if (!stillActive()) return;
+        continue;
+      }
+      fieldEffectPending=false;
+      fieldEffectPage=id;
+      const skipped=independent ? `「${TAVERN_PAGES[independent].name}」页已独立设置。` : '';
+      presentFieldEffect(`${skipped}已在「${TAVERN_PAGES[id].name}」页标出示例控件。`);
+      return;
+    }
+    const skipped=independent ? `「${TAVERN_PAGES[independent].name}」页已独立设置。` : '';
+    clearFieldEffect(`${skipped}暂未找到可标出的共用控件。仍可修改颜色。`);
+    fieldEffectMissing=true;
   });
   const resizeObserver = new view.ResizeObserver(updateLayout);
   let wallpaperTarget;
@@ -2417,6 +2528,11 @@ export function installPcWorkbench(document) {
   function syncProperties() {
     if (!mounted) return;
     syncWorkStatus();
+    if (fieldEffectPage && !usesSharedFields(fieldEffectPage))
+      clearFieldEffect(`「${TAVERN_PAGES[fieldEffectPage].name}」页已独立设置，可以重新查看共用效果。`);
+    fieldHelpForProperty.hidden=selection !== 'sharedFields';
+    fieldEffectBox.hidden=selection !== 'sharedFields' || !responsive.matches;
+    fieldEffectView.disabled=busy || !!workLibrary.preview;
     assetPanel.syncDrag();
     undo.disabled = busy || !!workLibrary.preview || !isEdit || !draft.canUndo;
     positionTools.refresh();
@@ -2739,11 +2855,16 @@ export function installPcWorkbench(document) {
     if (isArt(selection)) syncArtSelection();
     if (Object.hasOwn(textEditors,selection)) syncTextSelection(selection === 'avatarText' ? avatarDraftValue('avatarDecor',true)?.text : draft.current('footerText'));
     syncLibraryProtection();
+    const focusMobile=mobile.active && isEdit && !workLibrary.preview && (
+      ['avatarArea','avatarPhoto','avatarFraming','avatarText','cardLayout','cardArt','body','metadataName','metadataTime','metadataLayout','messageButtons'].includes(selection) ||
+      inAvatar(selection));
+    preview.mobileLayout(mobile.active,focusMobile);
     preview.present(isEdit && !workLibrary.preview,selection,node);
     syncProperties();
   }
-  function selectObject(id,node) {
+  function selectObject(id,node,{focusHeading=true}={}) {
     const objectChanged = id !== selection;
+    if (objectChanged && selection === 'sharedFields') clearFieldEffect();
     workLibrary.close();
     positionTools.close();
     environment.close();
@@ -2783,6 +2904,7 @@ export function installPcWorkbench(document) {
     }
     isEdit = true;
     selection = id;
+    tutorialReturn?.sharedExample?.reset();
     mobile.show('inspector',false,{resetScroll:objectChanged});
     if (avatarChoice) avatarRole = nextAvatarRole;
     if (id === 'messageButtons' && node) messageRole = node.closest('.mes')?.getAttribute('is_user') === 'true' ? 'user' : 'ai';
@@ -2825,7 +2947,18 @@ export function installPcWorkbench(document) {
     textEditors.avatarText.reset();
     for (const field of sendTools) field.removeAttribute('aria-invalid');
     presentEditor(node);
-    find('[data-property-heading]').focus({preventScroll:true});
+    if (objectChanged && mobile.active && (avatarChoice || id === 'avatarArea' || inAvatar(id))) {
+      view.requestAnimationFrame(()=>{
+        if (!opened || !mounted || !mobile.active || !isEdit || selection !== id) return;
+        const card=node?.closest(CHAT_CARD) || preview.targetFor('avatarPhoto')?.closest(CHAT_CARD);
+        const chat=card?.closest('#chat');
+        if (!chat) return;
+        // Reveal the start of the selected message, not the composer or the document.
+        const cardTop=card.getBoundingClientRect().top, bounds=chat.getBoundingClientRect();
+        if (cardTop < bounds.top || cardTop > bounds.bottom-70) chat.scrollTop+=cardTop-bounds.top;
+      });
+    }
+    if (focusHeading) find('[data-property-heading]').focus({preventScroll:true});
   }
   function commit(next) {
     draft.commit(selection,next);
@@ -2912,10 +3045,19 @@ export function installPcWorkbench(document) {
     launcher.disabled = busy;
     workbench.hidden = !opened;
     mobile.sync(opened);
+    if (tutorialReturn && tutorialReturn.phone === responsive.matches) finishTutorial();
+    tutorialCourseControl.hidden = !responsive.matches;
+    if (!responsive.matches) {
+      clearFieldEffect();
+      fieldEffectBox.hidden=true;
+      closeTutorialCourses();
+      closePcFileMenu();
+    }
+    if (responsive.matches && selection === 'sharedFields') fieldEffectBox.hidden=false;
     if (mobile.active && layers.active) mobile.show('layers');
     syncEnvironment();
     if (!opened) return;
-    if (mounted) { syncWorkStatus();updateLayout();return; }
+    if (mounted) { presentEditor();updateLayout();return; }
     mounted = preview.start();
     if (!mounted) { close(); return; }
     wallpaperTarget = document.querySelector(CHAT_WALLPAPER_TARGET);
@@ -2927,6 +3069,11 @@ export function installPcWorkbench(document) {
   }
   function close() {
     if (!opened) return;
+    clearFieldEffect();
+    fieldHelp.close();
+    closeTutorialCourses();
+    closePcFileMenu();
+    if (tutorialReturn) finishTutorial();
     avatarScaleConfirm.close('stay');
     themeExport.close();
     workLibrary.close();
@@ -2957,6 +3104,7 @@ export function installPcWorkbench(document) {
     return normalizeWork({name:effectiveWorkName(),overrides:draft.snapshot(options)});
   }
   function loadDraft(work) {
+    clearFieldEffect();
     const snapshot = work ?? {name:DEFAULT_WORK_NAME,overrides:{}};
     avatarMoveGroup = undefined;
     draft = createSampleDraft(snapshot.overrides,id=>fontChoices[id]);
@@ -3014,9 +3162,9 @@ export function installPcWorkbench(document) {
   function syncWorkStatus() {
     if (!draft || !editingBaseline) return;
     mobile.setTitle(effectiveWorkName());
-    const dirty = hasUnsavedWork();
+    const dirty = !tutorialReturn && hasUnsavedWork();
     const savedLabel = mobile.active ? '已保存' : '已保存「'+editingBaseline.name+'」。';
-    const text = dirty ? '有未保存的修改' : baselineSaved ? savedLabel :
+    const text = tutorialReturn ? '教程练习 · 完成后恢复草稿' : dirty ? '有未保存的修改' : baselineSaved ? savedLabel :
       editingBaseline.name === DEFAULT_WORK_NAME && !Object.keys(editingBaseline.overrides).length ? '尚未保存作品' : '暂无未保存的修改';
     if (saveState.textContent !== text) saveState.textContent = text;
     saveState.toggleAttribute('data-unsaved',dirty);
@@ -3037,6 +3185,7 @@ export function installPcWorkbench(document) {
   }
   async function requestClose() {
     if (busy || dialog.open) return;
+    if (tutorialReturn) { finishTutorial(); return; }
     positionTools.close();
     assetPanel.close();
     artCrop.close();
@@ -3055,7 +3204,7 @@ export function installPcWorkbench(document) {
     syncEnvironment();
   }
   async function write(action) {
-    if (busy || dialog.open || workLibrary.preview) return;
+    if (busy || dialog.open || workLibrary.preview || tutorialReturn) return;
     positionTools.close();
     assetPanel.close();
     const message = action === 'stop' ? closedNotice : notice;
@@ -3096,7 +3245,7 @@ export function installPcWorkbench(document) {
     view.setTimeout(() => view.URL.revokeObjectURL(url),1000);
   }
   function exportWork() {
-    if (busy || workLibrary.preview) return;
+    if (busy || workLibrary.preview || tutorialReturn) return;
     positionTools.close();
     assetPanel.close();
     try {
@@ -3108,7 +3257,7 @@ export function installPcWorkbench(document) {
   async function importWork() {
     const file = fileField.files?.[0];
     fileField.value = '';
-    if (!file || busy || dialog.open || workLibrary.preview) return;
+    if (!file || busy || dialog.open || workLibrary.preview || tutorialReturn) return;
     positionTools.close();
     environment.close();
     closeLayers();
@@ -3128,7 +3277,7 @@ export function installPcWorkbench(document) {
       notice.textContent = '导入失败。'+error.message;
     }
     finally { setBusy(false); }
-    if (!work || !opened || !await allowDiscard(true)) return;
+    if (!work || !opened || tutorialReturn || !await allowDiscard(true) || !opened || busy || tutorialReturn) return;
     loadDraft(work);
     renderWork();
     presentEditor();
@@ -3143,15 +3292,34 @@ export function installPcWorkbench(document) {
     onClose(restore) { environment.close(restore);presentEditor(); },
   });
   attachDirectorySearch(find('.directory'));
+  const builtinWorks = createBuiltinWorks();
   const workLibrary = createWorkLibrary(document,shadow,{
     storage:workStorage.library,
-    builtins:createBuiltinWorks(),
+    builtins:builtinWorks,
     snapshot:()=>workSnapshot({includePreview:false}),
     useWork:useLibraryWork,
     onChange() { if (opened && mounted) { renderWork();presentEditor(); } },
   });
   const mobile = createMobileWorkbench(shadow,view,{
     desktop:responsive,
+    nudgeDefault(input) {
+      const key=input.dataset.avatarValue ?? input.dataset.bodyTextValue;
+      const card=preview.targetFor('avatarPhoto')?.closest(CHAT_CARD);
+      const avatar=card?.querySelector('.mesAvatarWrapper .avatar');
+      const box=avatar?.getBoundingClientRect();
+      const liveStyle=avatar && view.getComputedStyle(avatar);
+      if (key === 'widthPx' || key === 'height') return box?.[key === 'widthPx' ? 'width' : 'height'] || 52;
+      if (key === 'widthPercent') return box && card?.clientWidth ? box.width/card.clientWidth*100 : undefined;
+      if (key === 'radius') return Number.parseFloat(liveStyle?.borderTopLeftRadius) || 0;
+      if (key === 'common' || key === 'ai' || key === 'user') return preview.targetFor('avatarArea')?.getBoundingClientRect().height || 0;
+      if (key === 'scale' || key === 'brightness' || key === 'contrast' || key === 'saturation' || key === 'zoom') return 100;
+      if (key === 'size' || key === 'lineHeight') {
+        const body=preview.targetFor('body');
+        const style=body && view.getComputedStyle(body);
+        const size=Number.parseFloat(style?.fontSize) || 16;
+        return key === 'size' ? size : (Number.parseFloat(style?.lineHeight)/size || 1.4);
+      }
+    },
     readShare:()=>environment.mobileShare,
     saveShare:value=>environment.saveMobileShare(value),
     focusDesktop() {
@@ -3334,12 +3502,20 @@ export function installPcWorkbench(document) {
   function syncLibraryProtection() {
     const active = !!workLibrary.preview;
     mobile.setDisabled(busy,active);
-    for (const control of shadow.querySelectorAll('[data-save],[data-apply],[data-import],[data-export],[data-export-theme],[data-work-name],[data-mode]'))
+    for (const control of shadow.querySelectorAll('[data-save],[data-apply],[data-import],[data-export],[data-export-theme]'))
+      control.disabled = busy || active || !!tutorialReturn;
+    for (const control of shadow.querySelectorAll('[data-work-name],[data-mode]'))
       control.disabled = busy || active;
+    for (const control of shadow.querySelectorAll('[data-work-library-button],[data-workbench-settings-button]'))
+      control.disabled = busy || !!tutorialReturn;
+    find('[data-close]').disabled = busy;
+    tutorialEntry.disabled = mobileTutorialEntry.disabled = mobileReadingEntry.disabled = busy || active || !!tutorialReturn;
+    pcFileButton.disabled = busy || active || !!tutorialReturn;
+    if (pcFileButton.disabled) closePcFileMenu();
     find('[data-work-library-button]').setAttribute('aria-pressed',String(workLibrary.active));
   }
   function openWorkLibrary(control) {
-    if (busy) return;
+    if (busy || tutorialReturn) return;
     positionTools.close();
     assetPanel.close();
     closeLayers();
@@ -3350,12 +3526,12 @@ export function installPcWorkbench(document) {
   }
 
   async function useLibraryWork(action,work,source,active) {
-    if (!opened || !mounted || busy || dialog.open) return false;
+    if (!opened || !mounted || busy || dialog.open || tutorialReturn) return false;
     const label = work?.name;
     const description = action === 'apply' ? '应用「'+label+'」会替换工作台里的当前草稿。库内作品继续保留。'
       : label ? '继续编辑「'+label+'」会替换工作台里的当前草稿。库内作品继续保留。'
       : '从空白开始会替换工作台里的当前草稿。库内作品继续保留。';
-    if (!await allowDiscard(false,description) || !active() || !opened || busy) return false;
+    if (!await allowDiscard(false,description) || !active() || !opened || busy || tutorialReturn) return false;
     const transition = action === 'edit' ? 'resume' : 'apply';
     setBusy(true);
     try {
@@ -3397,6 +3573,493 @@ export function installPcWorkbench(document) {
     notice.textContent = works.applied ? '酒馆当前应用「'+works.applied.name+'」。' : '';
     syncViewport();
   }
+  const tutorial = createPcTutorial(document,find('[data-pc-tutorial]'),{
+    tourSlot:find('[data-pc-tour-slot]'),
+    hasChat:()=>preview.available('body'),
+    isEditing:()=>isEdit,
+    onChooseChat({mobile:mobileLesson}) {
+      const previousMode = isEdit;
+      if (isEdit) setWorkbenchMode(false);
+      if (tutorialPageOpen('presets')) void preview.closePage('presets');
+      if (mobileLesson) void preview.openPage('characters');
+      return ()=>{
+        if (tutorialPageOpen('characters')) void preview.closePage('characters');
+        if (isEdit !== previousMode) setWorkbenchMode(previousMode);
+      };
+    },
+    onExit:finishTutorial,
+  });
+  function setTutorialWidth(width) {
+    slot.dataset.width = width;
+    for (const button of workbench.querySelectorAll('button[data-width]'))
+      button.setAttribute('aria-pressed',String(button.dataset.width === width));
+  }
+  function closeTutorialCourses(restoreFocus=false) {
+    if (tutorialCourses.hidden) return;
+    tutorialCourses.hidden = true;
+    tutorialCourses.hidePopover();
+    tutorialEntry.setAttribute('aria-expanded','false');
+    if (restoreFocus && !tutorialCourseControl.hidden) tutorialEntry.focus({preventScroll:true});
+  }
+  function closePcFileMenu(restoreFocus=false) {
+    if (pcFilePanel.hidden) return;
+    pcFilePanel.hidden = true;
+    pcFilePanel.hidePopover();
+    pcFileButton.setAttribute('aria-expanded','false');
+    if (restoreFocus && !pcFileButton.disabled && responsive.matches) pcFileButton.focus({preventScroll:true});
+  }
+  function positionPcMenu(panel,trigger) {
+    const bounds = trigger.getBoundingClientRect();
+    panel.style.top = `${bounds.bottom + 6}px`;
+    panel.style.right = `${Math.max(8,view.innerWidth - bounds.right)}px`;
+  }
+  function openPcMenu(panel,trigger) {
+    positionPcMenu(panel,trigger);
+    panel.hidden = false;
+    panel.showPopover();
+    trigger.setAttribute('aria-expanded','true');
+  }
+  function setTutorialSearch(query) {
+    if (tutorialSearch.value === query) return;
+    tutorialSearch.value = query;
+    tutorialSearch.dispatchEvent(new view.Event('input',{bubbles:true}));
+  }
+  function tutorialDirectoryTarget(id) {
+    const button = choices.find(choice=>choice.dataset.object === id);
+    return {
+      target:()=>button,
+      reveal() {
+        if (button.hidden) setTutorialSearch('');
+        for (let branch = button.closest('details'); branch; branch = branch.parentElement.closest('details')) branch.open = true;
+      },
+    };
+  }
+  function finishTutorial() {
+    if (!tutorialReturn) return;
+    tutorial.stop();
+    tutorialReturn.sharedExample?.dispose();
+    const previous = tutorialReturn;
+    tutorialReturn = null;
+    positionTools.close();
+    environment.close();
+    closeLayers();
+    assetPanel.close();
+    artCrop.close();
+    loadDraft({name:previous.name,overrides:{}});
+    draft = previous.draft;
+    editingBaseline = previous.editingBaseline;
+    baselineSaved = previous.baselineSaved;
+    ({selection,isEdit,avatarRole,metadataRole,inputSelection,messageRole,statsRole,pendingIcon} = previous);
+    Object.assign(selectedArtwork,previous.artwork);
+    Object.assign(selectedText,previous.text);
+    setTutorialSearch('');
+    for (const [branch,wasOpen] of previous.directoryDetails) branch.open = wasOpen;
+    setTutorialSearch(previous.search);
+    for (const [element,wasOpen] of previous.details) if (element.isConnected) element.open = wasOpen;
+    setTutorialWidth(previous.width);
+    notice.textContent = previous.notice;
+    renderWork();
+    presentEditor();
+    if (previous.phone) mobile.show(previous.mobileSection);
+    updateLayout();
+    tutorialDirectory.scrollTop = previous.directoryScroll;
+    if (previous.chat?.isConnected) previous.chat.scrollTop=previous.chatScrollTop;
+    setBusy(true);
+    void restoreTutorialPages(previous.pages).finally(()=>{
+      setBusy(false);
+      if (opened && mounted && responsive.matches && !tutorialEntry.disabled && tutorialEntry.getClientRects().length)
+        tutorialEntry.focus({preventScroll:true});
+    });
+  }
+  const tutorialPageIds = Object.keys(TAVERN_PAGES);
+  const tutorialPageOpen = id=>!!document.querySelector(TAVERN_PAGES[id].root)?.classList.contains('openDrawer');
+  async function restoreTutorialPages(original) {
+    await preview.waitForPageNavigation();
+    for (const id of tutorialPageIds) {
+      if (!opened || tutorialReturn) return;
+      if (!original.has(id) && tutorialPageOpen(id)) await preview.closePage(id);
+    }
+    for (const id of original) {
+      if (!opened || tutorialReturn) return;
+      if (!tutorialPageOpen(id)) await preview.openPage(id);
+    }
+  }
+  function readingTutorialImage(key,name) {
+    if (!(tutorialReturn?.basic || tutorialReturn?.phoneReading) || tutorial.exampleImage !== key) return {};
+    const file=key+'.png', folder=tutorialReturn.phoneReading ? 'floral-reference' : 'desktop-portrait';
+    const url=new URL('./materials/builtin-works/images/reading/'+folder+'/'+file,import.meta.url).href;
+    return {practiceImage:{kind:'image',id:'tutorial-reading-'+key,name,file,url,image:url}};
+  }
+  function tutorialDirectoryGroup(label) {
+    return [...find('.tree').children].map(branch=>branch.querySelector(':scope > summary'))
+      .find(summary=>summary?.textContent.trim() === label);
+  }
+  function tutorialMetadataOrigin(key) {
+    const id=key === 'name' ? 'metadataName' : 'metadataTime';
+    if (selection !== id || !isEdit) return null;
+    const settings=avatarDraftValue('metadata');
+    const area=metadataItem(settings,metadataRole,key)?.region ?? 'header';
+    if (area !== 'header') return null;
+    const card=preview.targetFor(id)?.closest(CHAT_CARD);
+    const frame=slot.getBoundingClientRect();
+    const geometry=card && metadataGeometry(card,view,'header');
+    if (!geometry || geometry.top < frame.top+8 || geometry.top > frame.bottom-24) return null;
+    const right=Math.min(frame.right-14,geometry.left+geometry.width);
+    const left=Math.max(frame.left+12,right-83);
+    return right-left >= 60 ? {top:geometry.top,left,width:right-left} : null;
+  }
+  function basicSharedExample() {
+    const practice=tutorialReturn;
+    const title=['#respective-presets-block .standoutHeader','#range_block_openai .standoutHeader'];
+    const targets={
+      sharedText:['#range_block_openai label:not(.menu_button)', '#respective-presets-block .standoutHeader strong span'],
+      sharedPanel:[],
+      sharedTitles:title,
+      sharedButtons:['#respective-presets-block [data-preset-manager-import]', '#import_oai_preset', '#respective-presets-block [data-preset-manager-export]', '#export_oai_preset'],
+    };
+    let section='', pending=false, openedHere=false, failed='', tint=null, run=0;
+    const root=()=>document.querySelector(TAVERN_PAGES.presets.root);
+    function dispose() {
+      tint?.remove(); tint=null;
+      section='';pending=false;failed='';run++;
+    }
+    function close() {
+      const closePage=openedHere;
+      openedHere=false;
+      dispose();
+      if (closePage) void Promise.resolve(preview.waitForPageNavigation()).then(()=>{
+        if (tutorialReturn === practice && !section && tutorialPageOpen('presets')) return preview.closePage('presets');
+      });
+    }
+    async function toggle(id) {
+      if (section === id) {close();return;}
+      const token=++run;
+      section=id;pending=true;failed='';
+      openedHere=!tutorialPageOpen('presets');
+      if (openedHere) await preview.openPage('presets');
+      if (tutorialReturn !== practice || token !== run) return;
+      pending=false;
+      if (!tutorialPageOpen('presets')) {section='';failed='未能打开预设面板，可以重试。';return;}
+      if (id === 'sharedText' && !draft.get('sharedPanel')?.background) {
+        tint=document.createElement('style');
+        tint.textContent='#left-nav-panel#left-nav-panel{background-color:#fdfaf9!important}';
+        document.head.append(tint);
+      }
+    }
+    function nextTarget(id) {
+      const drawer=root();
+      if (!drawer?.classList.contains('openDrawer')) return null;
+      if (id === 'sharedPanel') return drawer;
+      for (const selector of targets[id]) {
+        const node=[...drawer.querySelectorAll(selector)].find(node=>{
+          const rect=node.getBoundingClientRect(), css=view.getComputedStyle(node);
+          const box=drawer.getBoundingClientRect();
+          return rect.width > 10 && rect.height > 10 && css.visibility === 'visible' && rect.bottom > box.top && rect.top < box.bottom;
+        });
+        if (node) return node;
+      }
+      return null;
+    }
+    return {close,dispose,reset:()=>{ if (section && selection !== section) close(); },for(id) {
+      if (section === id && !pending && !tutorialPageOpen('presets')) {openedHere=false;dispose();}
+      if (selection !== id || !isEdit) return null;
+      const active=section === id && !pending;
+      const target=active ? nextTarget(id) : null;
+      return {active,pending:section === id && pending,target,
+        status:failed || (active && !target ? '当前预设页没有可标出的示例控件。' : ''),
+        toggle:()=>void toggle(id)};
+    }};
+  }
+  function tutorialSteps() {
+    const guide = (title,copy,selector,arrowEdge) => ({title,copy,target:()=>find(selector),arrowEdge});
+    const directoryGroup = (label,title,copy)=>({title,copy,chapter:'编辑目录',arrowEdge:'right',target:()=>tutorialDirectoryGroup(label)});
+    return [
+      guide('左侧 · 编辑目录','按区域找要改的地方，例如头像、正文和消息输入区。','.directory-heading','right'),
+      {...guide('中间 · 酒馆预览','这里会实时显示修改后的样子。','.preview-slot','top'),outlineOnly:true},
+      {title:'右侧 · 属性',copy:'选中一个区域后，这里会显示它的设置，例如颜色、尺寸和位置。',arrowEdge:'left',
+        target:()=>find('[data-no-selection]').hidden ? find('.property-title') : find('[data-no-selection] h2'),
+        enter:()=>selectObject(preview.available('avatarPhoto') ? 'avatarPhoto' : '',undefined,{focusHeading:false})},
+      guide('桌面与模拟手机宽度','切换宽度，可以看同一套美化在桌面和窄屏下的排版。','[aria-label="预览宽度"]','bottom'),
+      guide('编辑与体验','编辑｜点预览里想改的地方，右侧会打开对应设置。\n体验｜可以照常操作酒馆。','[aria-label="交互模式"]','bottom'),
+      guide('作品库与素材库','作品库：从空白开始，或打开现成作品。\n素材库：查找做美化用的图片和图标等素材。','.workbench-library-tools','top'),
+      guide('撤销','撤回刚才的修改。','[data-undo]','bottom'),
+      directoryGroup('共用外观','共用外观','共用外观是给酒馆各个页面设置默认外观的地方。页面也可以单独设置。'),
+      directoryGroup('酒馆顶栏','酒馆顶栏','酒馆顶栏是预览上方的一排入口。这里可以改顶栏的背景、间距和每个图标。'),
+      directoryGroup('首页','首页','首页是打开聊天前的界面。这里可以改酒馆标志、首页装饰和最近聊天卡片。'),
+      directoryGroup('聊天','聊天','这里管理头像区、正文、思维链、消息底部和消息输入区。'),
+      directoryGroup('页面 · 预设','各个页面','预设、API、世界书等各有自己的目录。这里可以调整单个页面的背景、标题和内容。完成引导后会回到原来的草稿。'),
+    ];
+  }
+  function basicTutorialSteps() {
+    const configure = (id,title,copy,target,{chapter='卡片与头像区',requiresChat=true,intro='',...options}={})=>{
+      const directory=tutorialDirectoryTarget(id);
+      const path=`${objects[id].section} / ${objects[id].name}`.replaceAll(' / ',' → ');
+      return {
+        title,chapter,requiresChat,followTarget:true,...options,
+        copy:()=>selection === id ? (typeof copy === 'function' ? copy() : copy) : `${intro}在左侧目录打开「${path}」。`,
+        target:()=>selection === id ? target() : directory.target(),
+        reveal:()=>{ if (selection !== id) directory.reveal(); },
+      };
+    };
+    const control = selector=>()=>find(selector);
+    const color = selector=>()=>find(selector).closest('.composer-color');
+    const section = selector=>()=>find(selector).closest('fieldset') ?? find(selector);
+    const withColor = (id,title,selector,copy,example,options={})=>configure(id,title,copy,color(selector),{
+      ...options,sampleColor:()=>selection === id ? example : '',
+    });
+    const sharedExample=tutorialReturn.sharedExample=basicSharedExample();
+    const sharedColor = (id,title,selector,copy,example)=>withColor(id,title,selector,
+      copy+' 把示例色值填到右侧色值框，按 Tab 确认。点「查看效果」可在预设面板里看变化。',example,{
+        chapter:'共用外观',requiresChat:false,effect:()=>sharedExample.for(id),leave:sharedExample.close,
+      });
+    const closeSharedPreview=()=>{
+      const current=tutorialReturn;
+      const page=current?.fieldEffectPage;
+      if (!page || current.pages.has(page)) return;
+      void Promise.resolve(preview.waitForPageNavigation()).then(()=>{
+        if (tutorialReturn === current && tutorialPageOpen(page)) return preview.closePage(page);
+      });
+    };
+    const exampleInLibrary = key=>{
+      const builtin=find('[data-material-source="builtin"]');
+      return builtin.getAttribute('aria-pressed') === 'true' ? find(`[data-material-id="tutorial-reading-${key}"]`) : builtin;
+    };
+    const avatarArtPanel='[data-send-art-fields]';
+    const bannerExists=()=>!!artValue('avatarArt')?.layers.length;
+    const bodyPanelOpen=()=>!!draft.get('bodyPanel')?.enabled;
+    const hasBodyColor=()=>!!draft.get('body');
+    const metadataPositioned=key=>metadataItem(avatarDraftValue('metadata'),metadataRole,key)?.y !== undefined;
+    const metadataStep=(key,title,copy,example)=>{
+      const id=key === 'name' ? 'metadataName' : 'metadataTime';
+      return configure(id,title,copy,()=>metadataPositioned(key) ? find('[data-metadata-item] [data-metadata-picker]').closest('.composer-color') :
+        find('[data-metadata-item] [data-metadata-value="flow"]').closest('fieldset'),{
+        chapter:'名字与时间',sampleColor:()=>selection === id ? example : '',origin:()=>tutorialMetadataOrigin(key),
+      });
+    };
+    const bottomChapter='消息底部与输入区';
+    const hasSendBackground=()=>!!draft.get('sendFrame')?.color;
+    const hasCustomSendBorder=()=>draft.get('sendFrame')?.borderColorMode === 'solid';
+    const imagePanelOptions=(sectionId,exampleImage)=>({exampleImage,leave:()=>assetPanel.closeTarget(sectionId)});
+    return [
+      {title:'《少女之书（二）》桌面版',chapter:'成品预览',
+        result:new URL('./materials/tutorial/reading-desktop-result.png',import.meta.url).href,
+        copy:'跟着这张成品预览，从空白做出主要布局和配色。引导中的修改只用于练习，完成或退出后会回到原来的草稿。'},
+      {title:'页面的默认外观',chapter:'共用外观',
+        copy:'共用外观给各页面设置默认样式。单独改了某页的背景，只覆盖背景；按钮仍可沿用共用外观。',
+        target:()=>tutorialDirectoryGroup('共用外观')},
+      sharedColor('sharedText','默认文字颜色','[data-shared-text-picker="color"]',
+        '这里改设置面板等页面的默认文字颜色。','#52393A'),
+      sharedColor('sharedPanel','共用背景板','[data-shared-panel-picker="background"]',
+        '这里改打开的设置面板背景，不是聊天预览的底色。','#FDFAF9'),
+      sharedColor('sharedTitles','各页面标题','[data-shared-title-picker="background"]',
+        '「文本框」里的「底色」改的是标题文字背后的色块。','#F2E7E9'),
+      sharedColor('sharedButtons','按钮样式','[data-shared-button-picker="background"]',
+        '「底色」改的是设置面板里的按钮背景。','#FCF5F5'),
+      configure('sharedFields','输入框与下拉框',()=>fieldEffectPage ?
+        '「背景色」用在沿用共用外观的输入框和下拉框上。' : fieldEffectMissing ?
+        '暂时没有可以标出的控件。这里仍可以改背景色，也可以点「下一步」继续。' :
+        '「查看效果」会打开有示例控件的酒馆页面，通常是预设页，并标出一个控件。也可以直接调整「背景色」。',
+      ()=>fieldEffectPage || fieldEffectMissing ? color('[data-shared-field-picker="background"]')() : fieldEffectView,{
+        chapter:'共用外观',requiresChat:false,sampleColor:()=>selection === 'sharedFields' ? '#FFFDFC' : '',
+        leave:()=>{ clearFieldEffect(); closeSharedPreview(); },
+      }),
+      withColor('cardLayout','消息卡片','[data-card-picker="baseColor"]',
+        '消息卡片包住头像和正文。这里把「底色」设成暖白，再在「边框」里把「圆角」设为 20 px。','#FDF9F5',{
+        intro:'消息卡片包住头像和正文。',
+      }),
+      configure('avatarArea','头像区高度','「头像区总高度」可设为 270 px，给下一步的横幅留出位置。',
+        control('[data-avatar-area] [data-avatar-value="common"]')),
+      configure('avatarArt','放入头像区横幅',()=>assetPanel.active ?
+        '在素材库的「内置」里，把「仰脸小猫横幅」拖到预览中的头像区。' : bannerExists() ?
+        '横幅位于头像区顶部。「调整尺寸」中可把宽度单位设为「%」、宽度设为 100。关闭「锁定比例」后可单独把高度设为约 190 px。' :
+        '点「从素材库选」，下一步把横幅拖到预览中的头像区。',
+      ()=>assetPanel.active ? exampleInLibrary('banner') : bannerExists() ? find(avatarArtPanel+' [data-art-image-size]') : find(avatarArtPanel+' [data-art-add]'),
+      imagePanelOptions('avatarArt','banner')),
+      configure('avatarPhoto','小圆头像',
+        '头像用「普通显示」。把「头像比例」设为「自由比例」后，「头像宽度」和「头像高度」都可以设为 88 px。圆角设为 44 px，开启「贴齐头像区底部」，头像就会留在横幅下方。',
+        section('[data-avatar-photo] [data-avatar-value="widthPx"]')),
+      metadataStep('name','名字位置与颜色',
+        '名字在头像区下方。「文字摆放」设为「叠在当前区域上」，预览里的虚线标着「上下移动」的 0。示例可填 192 px。「文字样式」中可用 24 px 的字号和深棕色，让名字在浅底上清楚可见。','#52393A'),
+      metadataStep('time','时间位置与颜色',
+        '时间在名字下方。「文字摆放」也用「叠在当前区域上」，示例可填 224 px。「文字样式」中可用 15 px 的字号和稍浅的棕粉色。','#87646B'),
+      configure('body','正文文字与排版',()=>hasBodyColor() ?
+        '正文是消息的阅读区。「字号」可设为 18 px，「行高」可设为 1.5。' : '正文是消息的阅读区。先用「文字颜色」给正文换成深棕色。',
+      ()=>hasBodyColor() ? find('[data-body-text-value="lineHeight"]').closest('fieldset') : colorField,{
+        chapter:'正文',intro:'正文是消息的阅读区。',sampleColor:()=>selection === 'body' && !hasBodyColor() ? '#52393A' : '',
+      }),
+      configure('body','正文背景卡片',()=>assetPanel.active ?
+        '在「内置」里点击「正文角叶」，就会放到正文背景卡片的右下角。' :
+        bodyPanelOpen() ? '「底色」可以设成浅暖白。在「正文底纹」的「右下角」选择图片，可以放进原作的角叶。' :
+        '这张卡片只给正文垫底，不包括头像区。开启「显示背景卡片」后，可改底色和底纹。',
+      ()=>assetPanel.active ? exampleInLibrary('body-leaves') : bodyPanelOpen() ?
+        find('[data-body-panel-picker="color"]').closest('fieldset') : find('[data-body-panel-value="enabled"]'),{
+        chapter:'正文',...imagePanelOptions('body','body-leaves'),sampleColor:()=>selection === 'body' && bodyPanelOpen() && !assetPanel.active ? '#FFFCF9' : '',
+      }),
+      configure('messageButtons','消息底部的按钮',
+        '消息底部可以放「编辑」和「更多」。分别把这两个按钮的「所在区域」选为「消息底部」。',
+        section('[data-action-group="edit"] [name="region"]'),{chapter:bottomChapter,intro:'消息底部可以放操作按钮。'}),
+      configure('sendFrame','消息输入区外框',
+        '消息输入区在聊天画面最下方。「底色」为整条输入区铺底。「边框颜色」选「自定义颜色」后会出现「色号」，可用浅粉色和 1 px 的边框。',
+        ()=>!hasSendBackground() ? color('[data-send-frame-picker="color"]')() : hasCustomSendBorder() ?
+          color('[data-send-frame-picker="borderColor"]')() : find('[data-send-frame-value="borderColorMode"]'),{
+          chapter:bottomChapter,sampleColor:()=>selection === 'sendFrame' ? hasSendBackground() ? '#EAB8C3' : '#FDF9F5' : '',
+        }),
+      {title:'体验当前美化',chapter:'体验与完成',copy:'切到「体验」，可以边看现在的美化效果，边照常操作酒馆。',target:()=>find('[data-mode="experience"]')},
+      {title:'引导结束',chapter:'体验与完成',copy:'引导中的修改只用于预览。完成后会回到进入引导前的草稿。'},
+    ];
+  }
+  function mobileTutorialSteps(reading=false) {
+    const directoryButton=find('[data-mobile-panel="directory"]');
+    const propertyButton=find('[data-mobile-panel="inspector"]');
+    const editButton=find('[data-mode="edit"]');
+    const experienceButton=find('[data-mode="experience"]');
+    const change = (id,title,path,copy,field,exampleImage)=>{
+      const directory=tutorialDirectoryTarget(id);
+      return {title,outlineOnly:true,requiresChat:true,exampleImage,
+        enter(){
+          mobile.show(selection === id ? 'inspector' : 'directory');
+          directory.reveal();
+        },
+        leave:()=>assetPanel.closeTarget(id),
+        reveal(){if (mobile.section === 'directory') directory.reveal();},
+        copy:()=>selection === id && mobile.section === 'inspector' && isEdit ? (typeof copy === 'function' ? copy() : copy) :
+          !isEdit ? '先点下方的「编辑」，再到目录找这项设置。' : '在「目录」点'+path+'。下半屏会切到属性。',
+        target:()=>!isEdit ? editButton : selection === id && mobile.section === 'inspector' ?
+          (typeof field === 'function' ? field() : find(field)) : mobile.section === 'directory' ? directory.target() :
+          selection === id ? propertyButton : directoryButton,
+      };
+    };
+    const chatStep={title:'打开一段聊天',requiresChat:true,outlineOnly:true,
+      copy:'上方已经有聊天。接下来用这条消息练习，不用发消息。',target:()=>slot};
+    const experience={title:'看看读起来怎么样',requiresChat:true,outlineOnly:true,
+      copy:'点下方的「体验」，滑动看看正文。想继续调，再切回「编辑」。',target:()=>experienceButton};
+    const finish={title:'练习完成',copy:'点「完成引导」会回到原草稿。刚才学到的设置，可以用在自己的作品里。'};
+    if (reading) {
+      const art='[data-send-art-fields] ';
+      const asset=key=>find('[data-material-source="builtin"]').getAttribute('aria-pressed') === 'true' ?
+        find('[data-material-id="tutorial-reading-'+key+'"]') : find('[data-material-source="builtin"]');
+      const hasFrame=()=>!!artValue('avatarAttached')?.layers.length;
+      const bodyBg=()=>!!draft.get('bodyPanel')?.enabled;
+      return [
+        {title:'跟做《少女之书（一）》',copy:'从空白做出手机花窗主题的聊天页。角色头像用你选的那张；练习不会覆盖原草稿。'},
+        chatStep,
+        change('cardLayout','消息卡片底色','「聊天 / 整条消息 / 卡片样式」',
+          '把「底色」填成 #FCFBFA。往下找到「边框」，把「圆角」设为 10 px。','[data-card-look="baseColor"]'),
+        change('avatarArea','给花窗留出位置','「聊天 / 头像区 / 头像区高度与整体缩放」',
+          '把「头像区总高度」设为 221 px。现在只是留空间，还没放相框。','[data-avatar-area] [data-avatar-value="common"]'),
+        change('avatarPhoto','让头像铺满顶部','「聊天 / 头像区 / 头像 / 头像尺寸与位置」',
+          '找到「显示方式」，选「铺满卡片顶部」。先用角色原有的头像当照片。','[data-avatar-photo] [data-avatar-value="display"]'),
+        change('avatarAttached','套上花窗相框','「聊天 / 头像区 / 头像 / 随头像移动的装饰」',
+          ()=>assetPanel.active ? '在素材库的「内置」点「花窗相框」，不用拖。' : !hasFrame() ? '点「添加图片」，从素材库选花窗相框。' :
+            '在「调整尺寸」关闭「锁定比例」，宽度设为 100%，高度设为 221 px。相框就会盖到头像上。',
+          ()=>assetPanel.active ? asset('frame') : find(art+(hasFrame() ? '[data-art-image-size] [data-art-value="width"]' : '[data-art-add]')),'frame'),
+        change('metadataLayout','名字和时间排在头像下','「聊天 / 头像区 / 名字与时间 / 文字排列」',
+          '把「排列方式」选为「名字与时间横排」，再选「接在铺满头像下方」。',
+          '[data-metadata-layout] [data-metadata-value="arrangement"]'),
+        change('body','正文用深棕色','「聊天 / 正文 / 文字与排版」',
+          '把「文字颜色」填成 #583B3D，字号设为 14，行高设为 1.7。手机上先看能不能舒服地读。',
+          '[data-body-text-value="size"]'),
+        change('body','给正文加右下角装饰','「聊天 / 正文 / 文字与排版」',
+          ()=>assetPanel.active ? '在「内置」点「正文右下书花」。这次也只需点一下。' : !bodyBg() ?
+            '开启「显示背景卡片」。这层只在正文后面，不会盖住头像区。' :
+            '「底色」用 #FFFEFD；在「正文底纹」的「右下角」点「选择图片」。',
+          ()=>assetPanel.active ? asset('body-book') : find(bodyBg() ? '[data-body-art-pick="corner"]' : '[data-body-panel-value="enabled"]'),'body-book'),
+        change('sendFrame','给消息输入区收尾','「聊天 / 消息输入区 / 外框」',
+          '把「底色」填成 #FAF9F8，把「圆角」设为 9 px。这里只改最下方的整条输入区。',
+          '[data-send-frame-value="color"]'),
+        experience,finish,
+      ];
+    }
+    return [
+      {title:'手机美化入门',outlineOnly:true,copy:'上半屏看酒馆，下半屏在「目录」找设置、在「属性」里修改。练习单独进行，完成或退出都会回到原草稿。',target:()=>find('[aria-label="手机编辑栏"]')},
+      chatStep,
+      change('cardLayout','给消息卡片换底色','「聊天 / 整条消息 / 卡片样式」',
+        '在下方把「底色」填成 #FDF9F5，点输入框外确认。上方的整条消息会换成浅色。','[data-card-look="baseColor"]'),
+      change('body','把正文调大一点','「聊天 / 正文 / 文字与排版」',
+        '在下方把「字号」填成 18，点输入框外确认。观察上面变大的是正文，不是名字或时间。','[data-body-text-value="size"]'),
+      experience,finish,
+    ];
+  }
+  async function startTutorial(course) {
+    const phoneReading=course === 'mobile-reading', phone=phoneReading || course === 'mobile', rightLayout=()=>phone !== responsive.matches;
+    if (!mounted || !rightLayout() || busy || tutorialReturn || dialog.open || workLibrary.preview) return;
+    const basic = course === 'basic';
+    closeTutorialCourses();
+    themeExport.close();
+    setBusy(true);
+    try {
+      const work = phone ? {name:phoneReading ? '少女之书（一）· 引导' : '手机美化 · 引导',overrides:{}} : basic ? {name:'少女之书（二）· 引导',overrides:{}} :
+        {...await builtinWorks.find(item=>item.id==='reading-desktop-portrait').load(),name:'少女之书（二）· 示例'};
+      if (!mounted || !rightLayout()) return;
+      const chat = document.querySelector('#chat');
+      const firstAvatar = document.querySelector(CHAT_AVATAR);
+      const search = tutorialSearch.value, directoryScroll = tutorialDirectory.scrollTop;
+      setTutorialSearch('');
+      tutorialReturn = {basic,phone,phoneReading,mobileSection:mobile.section,pages:new Set(tutorialPageIds.filter(tutorialPageOpen)),
+        draft,editingBaseline,baselineSaved,selection,isEdit,avatarRole,metadataRole,inputSelection,messageRole,statsRole,pendingIcon,
+        name:workName.value,width:slot.dataset.width,notice:notice.textContent,artwork:{...selectedArtwork},text:{...selectedText},chat,chatScrollTop:chat?.scrollTop,
+        search,directoryScroll,directoryDetails:[...tutorialDirectory.querySelectorAll('details')].map(element=>[element,element.open]),
+        details:[...document.querySelectorAll('#chat details.mes_reasoning_details')].map(element=>[element,element.open])};
+      workLibrary.close();
+      positionTools.close();
+      environment.close();
+      closeLayers();
+      assetPanel.close();
+      artCrop.close();
+      isEdit=true;
+      selection='';
+      avatarRole=firstAvatar?.closest(CHAT_CARD)?.getAttribute('is_user') === 'true' ? 'user' : 'ai';
+      editingBaseline=work;
+      baselineSaved=false;
+      loadDraft(editingBaseline);
+      setTutorialWidth(phone ? 'phone' : 'desktop');
+      if (phone) mobile.show('directory');
+      notice.textContent='';
+      renderWork();
+      presentEditor();
+      updateLayout();
+      tutorial.start(phone ? mobileTutorialSteps(phoneReading) : basic ? basicTutorialSteps() : tutorialSteps(),{tour:!phone && !basic,mobile:phone});
+    } catch(error) {
+      if (tutorialReturn) finishTutorial();
+      notice.textContent='新手教程未能打开。'+error.message;
+    } finally { setBusy(false); }
+  }
+  mobileTutorialEntry.addEventListener('click',()=>void startTutorial('mobile'));
+  mobileReadingEntry.addEventListener('click',()=>void startTutorial('mobile-reading'));
+  tutorialEntry.addEventListener('click',()=>{
+    closePcFileMenu();
+    if (!tutorialCourses.hidden) { closeTutorialCourses(); return; }
+    openPcMenu(tutorialCourses,tutorialEntry);
+    tutorialCourses.querySelector('[data-pc-course]').focus({preventScroll:true});
+  });
+  for (const course of tutorialCourses.querySelectorAll('[data-pc-course]'))
+    course.addEventListener('click',()=>void startTutorial(course.dataset.pcCourse));
+  tutorialCourses.querySelector('[data-pc-course-close]').addEventListener('click',()=>closeTutorialCourses(true));
+  tutorialCourseControl.addEventListener('keydown',event=>{
+    if (!tutorialCourses.hidden && event.key === 'Escape') {
+      event.stopPropagation();
+      closeTutorialCourses(true);
+    }
+  });
+  view.addEventListener('pointerdown',event=>{
+    if (!tutorialCourses.hidden && !event.composedPath().includes(tutorialCourseControl)) closeTutorialCourses();
+    if (!pcFilePanel.hidden && !event.composedPath().includes(pcFileControl)) closePcFileMenu();
+  },true);
+  pcFileButton.addEventListener('click',()=>{
+    if (pcFileButton.disabled || tutorialReturn) return;
+    if (!pcFilePanel.hidden) { closePcFileMenu(true); return; }
+    closeTutorialCourses();
+    openPcMenu(pcFilePanel,pcFileButton);
+    pcFilePanel.querySelector('button:not(:disabled)')?.focus({preventScroll:true});
+  });
+  pcFileControl.addEventListener('keydown',event=>{
+    if (event.key !== 'Escape' || event.isComposing || pcFilePanel.hidden) return;
+    event.stopPropagation();
+    closePcFileMenu(true);
+  });
+  pcFileControl.addEventListener('focusout',event=>{
+    if (!pcFileControl.contains(event.relatedTarget)) closePcFileMenu();
+  });
   launcher.addEventListener('click',openWorkbench);
   workName.addEventListener('input',syncWorkStatus);
   find('[data-open-work-library]').addEventListener('click',()=>{
@@ -3423,14 +4086,19 @@ export function installPcWorkbench(document) {
   find('[data-save]').addEventListener('click',() => write('save'));
   find('[data-apply]').addEventListener('click',() => write('apply'));
   stop.addEventListener('click',() => write('stop'));
-  find('[data-import]').addEventListener('click',() => { positionTools.close();environment.close();closeLayers();workLibrary.close();assetPanel.close();presentEditor();fileField.click(); });
+  find('[data-import]').addEventListener('click',() => {
+    if (tutorialReturn) return;
+    closePcFileMenu(true);positionTools.close();environment.close();closeLayers();workLibrary.close();assetPanel.close();presentEditor();fileField.click();
+  });
   fileField.addEventListener('change',importWork);
-  find('[data-export]').addEventListener('click',exportWork);
+  find('[data-export]').addEventListener('click',()=>{ closePcFileMenu(true);exportWork(); });
   find('[data-export-theme]').addEventListener('click',event=>{
-    if (busy || dialog.open || workLibrary.preview) return;
+    if (busy || dialog.open || workLibrary.preview || tutorialReturn) return;
+    const control = pcFilePanel.contains(event.currentTarget) ? pcFileButton : event.currentTarget;
+    closePcFileMenu();
     positionTools.close();
     assetPanel.close();
-    try { void themeExport.open(workSnapshot(),mobile.actionAnchor(event.currentTarget)); }
+    try { void themeExport.open(workSnapshot(),mobile.actionAnchor(control)); }
     catch (error) { notice.textContent = error.message; }
   });
   undo.addEventListener('click',() => { positionTools.close();layers.cancelMove();assetPanel.close();reasoningActionsEditor.clear();draft.undo();renderWork();presentEditor(); });
@@ -3592,22 +4260,29 @@ export function installPcWorkbench(document) {
       status.textContent = '请输入六位 HEX 色号';
     }
   });
-  for (const button of workbench.querySelectorAll('button[data-mode]')) button.addEventListener('click',() => {
+  function setWorkbenchMode(editing) {
     positionTools.close();
     artCrop.close();
+    if (!editing) tutorialReturn?.sharedExample?.close();
     pendingIcon = '';
-    isEdit = button.dataset.mode === 'edit';
+    isEdit = editing;
     assetPanel.changeMode();
     presentEditor();
-  });
+  }
+  for (const button of workbench.querySelectorAll('button[data-mode]'))
+    button.addEventListener('click',()=>setWorkbenchMode(button.dataset.mode === 'edit'));
   for (const button of workbench.querySelectorAll('button[data-width]')) button.addEventListener('click',() => {
-    for (const option of workbench.querySelectorAll('button[data-width]')) option.setAttribute('aria-pressed',String(option === button));
-    slot.dataset.width = button.dataset.width;
+    if (tutorialReturn && button.dataset.width === 'phone') finishTutorial();
+    setTutorialWidth(button.dataset.width);
     updateLayout();
   });
   responsive.addEventListener('change',syncViewport);
   resizeObserver.observe(slot);
   view.addEventListener('resize',updateLayout);
+  view.addEventListener('resize',()=>{
+    if (!tutorialCourses.hidden) positionPcMenu(tutorialCourses,tutorialEntry);
+    if (!pcFilePanel.hidden) positionPcMenu(pcFilePanel,pcFileButton);
+  });
   syncViewport();
   syncEnvironment();
   workStorage.load().then(state => {
