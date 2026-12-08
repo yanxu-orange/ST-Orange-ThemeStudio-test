@@ -137,11 +137,14 @@ ${nativeBar} #top-settings-holder > #WI-SP-button > #WorldInfo.openDrawer{top:ca
 ${nativeBar} body:not(.movingUI) #top-settings-holder > #WI-SP-button > #WorldInfo.openDrawer:not([style*="left:"],[style*="right:"]){left:${left}px;right:calc(100vw - ${left+width}px);max-width:${width}px}
 ${nativeBar} body:not(.movingUI) #top-settings-holder > #ai-config-button > #left-nav-panel.openDrawer{left:${left}px!important;right:auto!important;top:calc(${top}px + ${toolbar})!important;max-width:${width}px;max-height:${viewHeight}}
 ${nativeBar} body:not(.movingUI) #top-settings-holder > #rightNavHolder > #right-nav-panel.openDrawer{left:auto!important;right:calc(100vw - ${left+width}px)!important;top:calc(${top}px + ${toolbar})!important;max-width:${width}px;max-height:${viewHeight}}
-${SCOPE}[${MOBILE}] #top-settings-holder > .drawer > #user-settings-block.openDrawer{
- position:fixed!important;inset:calc(${top}px + ${toolbar}) auto auto ${left}px!important;width:${width}px!important;
- min-width:0!important;max-width:${width}px!important;box-sizing:border-box!important;margin:0!important;transform:none!important;
- height:auto!important;min-height:0!important;max-height:${viewHeight}!important;overflow:auto!important;overscroll-behavior:contain
+/* Mobile native drawers default to viewport coordinates. Anchor all nine to the preview instead. */
+${nativeBar}[${MOBILE}] #top-settings-holder > .drawer > :is(${drawerScope}).openDrawer{
+ ${area};inset:calc(${top}px + ${toolbar}) auto auto ${left}px!important;box-sizing:border-box!important;translate:none!important;
+ height:auto!important;min-height:0!important;max-height:${viewHeight}!important;overflow-y:auto!important;overscroll-behavior:contain
 }
+${nativeBar}[${MOBILE}] #top-settings-holder > .drawer > :is(#left-nav-panel,#right-nav-panel).openDrawer{height:${viewHeight}!important;overflow:hidden!important}
+${nativeBar}[${MOBILE}] #top-settings-holder > .drawer > #Backgrounds.openDrawer #bg_tabs{min-height:0}
+${nativeBar}[${MOBILE}] #top-settings-holder > .drawer > #Backgrounds.openDrawer .bg_tab_panel{min-height:0}
 ${SCOPE}[${MOBILE_FOCUS}] #sheld #form_sheld{display:none!important}
 ${SCOPE} #chat{min-height:0!important;overflow-y:auto!important;overscroll-behavior:contain}
 ${SCOPE} #chat[data-huijing-v2-position-dragging]{overflow-anchor:none!important}

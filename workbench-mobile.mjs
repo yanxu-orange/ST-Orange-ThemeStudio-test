@@ -95,6 +95,9 @@ export const mobileWorkbenchStyles = `
 .workbench[data-workbench-mobile] .inspector{padding:10px 12px;min-width:0}
 .workbench[data-workbench-mobile] .inspector :is(button,select,input:not([type=checkbox],[type=file],[type=hidden])){min-height:36px;min-width:0;max-width:100%}
 .workbench[data-workbench-mobile] .inspector fieldset{min-width:0}
+.workbench[data-workbench-mobile] .inspector label.field:has(>select:only-child){grid-template-columns:minmax(0,1fr) minmax(0,1.3fr)}
+.workbench[data-workbench-mobile] .inspector label.field>select:only-child{width:100%;min-height:44px}
+.workbench[data-workbench-mobile] .inspector [data-layer-panel] label.field:has(>:is([data-layer-group],[data-layer-destination])){grid-template-columns:72px minmax(0,1fr)}
 .mobile-number-nudge{display:none}
 .workbench[data-workbench-mobile] .inspector .composer-value:has(.mobile-number-nudge){display:flex;align-items:center;gap:2px;white-space:nowrap}
 .workbench[data-workbench-mobile] .inspector .composer-value:has(.mobile-number-nudge)>input{flex:1;width:0}
