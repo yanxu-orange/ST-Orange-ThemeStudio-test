@@ -24,7 +24,7 @@ export function createFooterTextPaint(document) {
   const view = document.defaultView;
   const mounted = new Map(), flows = new WeakMap();
   const artwork = createArtImages(document,{trackAnimation:true});
-  let settings, art, style, scheduled = false;
+  let settings, art, style, splitDivider, scheduled = false;
 
   function measure(items) {
     const visible = items.map(({root,flow,images,layers})=>{
@@ -96,7 +96,10 @@ export function createFooterTextPaint(document) {
       const entry = mounted.get(block) ?? create(block);
       const {root,flow,images} = entry;
       entry.layers = layers;
-      const before = block.querySelector(tail);
+      const divider = splitDivider && !items.length && layers.length === 1 && layers[0].id === 'reading-floral-divider';
+      root.toggleAttribute('data-huijing-v2-floral-divider',!!divider);
+      const text = divider && block.querySelector(':scope > .mes_text');
+      const before = text ? (text.nextElementSibling === root ? root.nextElementSibling : text.nextElementSibling) : block.querySelector(tail);
       if (root.parentNode !== block || root.nextElementSibling !== before) block.insertBefore(root,before);
       const old = new Map([...flow.children].filter(node=>node.dataset.huijingV2FooterTextId).map(node=>[node.dataset.huijingV2FooterTextId,node]));
       let cursor = flow.firstElementChild;
@@ -154,9 +157,10 @@ export function createFooterTextPaint(document) {
     if (relevant && !scheduled) { scheduled = true; queueMicrotask(reconcile); }
   });
   return {
-    render(items,nextArt) {
+    render(items,nextArt,nextSplit=false) {
       const next = items?.some(item=>item.visible !== false && item.content.trim()) ? items : undefined;
-      if (next === settings && nextArt === art) return;
+      if (next === settings && nextArt === art && splitDivider === nextSplit) return;
+      splitDivider = nextSplit;
       if ((next || nextArt) && !settings && !art) observer?.observe(document.body,{subtree:true,childList:true,attributes:true,
         attributeFilter:['is_user','is_system','type','class','mesid','hidden']});
       if (!next && !nextArt) observer?.disconnect();

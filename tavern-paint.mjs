@@ -36,6 +36,7 @@ import {createTopbarAppearancePaint} from './topbar-appearance.mjs';
 import {createTopbarIsland} from './topbar-island.mjs';
 import {HOME_OBJECTS,homeNativeCss,homeVersionFont} from './home-native.mjs';
 import {createChatWallpaperPaint} from './chat-wallpaper.mjs';
+import {createFloralFullPortraits,floralMobileFinishCss} from './floral-mobile-finish.mjs';
 import {chatAvatarCss,createWideBodyPaint} from './chat-avatar.mjs';
 import {createAvatarMaskPaint} from './avatar-mask-paint.mjs';
 import {createAvatarEffectsPaint} from './avatar-effects-paint.mjs';
@@ -138,6 +139,7 @@ export function createTavernPaint(document,onPreviewPaintChange) {
   const bodyArt = createBodyArtSource(view,()=>render(current,frameWidth,frameBounds));
   const avatarMasks = createAvatarMaskPaint(view,()=>render(current,frameWidth,frameBounds));
   const avatarEffects = createAvatarEffectsPaint(document);
+  const floralPortraits = createFloralFullPortraits(document);
   const wideBody = createWideBodyPaint(document);
   const avatarDecor = createAvatarDecorPaint(document);
   const avatarAttached = createAvatarAttachedPaint(document);
@@ -205,7 +207,7 @@ export function createTavernPaint(document,onPreviewPaintChange) {
       chatAvatarCss(SCOPE,values.avatarArea,values.avatarPhoto,values.cardLayout?.padding,values.avatarScale,
         resolveAvatarMask,values.bodyText?.flow),
       metadataStyleCss(SCOPE,metadataSettings,values.avatarScale,sharedFont),
-      cardGlass(values.cardAppearance?.material,values.sharedGlass)].filter(Boolean).join('\n');
+      cardGlass(values.cardAppearance?.material,values.sharedGlass),floralMobileFinishCss(SCOPE,values)].filter(Boolean).join('\n');
     root.toggleAttribute(ACTIVE,!!(css || values.worldEntries || values.presetContent || inputCopyForState(values.input) || inputCopyForState(values.input,true)));
     if (css) {
       if (!paint) {
@@ -227,7 +229,9 @@ export function createTavernPaint(document,onPreviewPaintChange) {
     fitComposer(composer,fontEpoch);
     toolGap.set(values.sendTools?.gap !== undefined);
     art.render(values.sendArt);
-    footer.render(values.footerText,values.footerArt);
+    const mobileFloral=values.floralMobileFinish === true && view.innerWidth < 980;
+    floralPortraits(mobileFloral);
+    footer.render(values.footerText,values.footerArt,mobileFloral);
     cardArt.render(values.cardArt);
     reasoningArt.render(values.reasoningArt);
     avatarEffects.render(values.avatarPhoto,values.avatarScale,resolveAvatarMask);

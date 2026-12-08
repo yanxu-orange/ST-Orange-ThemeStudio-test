@@ -8,7 +8,7 @@ const block = ' > .mes_block', head = block+' > .ch_name', normal = head+' > .me
 const paths = {edit:normal+' > .mes_edit',more:normal+' > .extraMesButtonsHint'};
 export const MESSAGE_BUTTON_TARGETS = Object.values(paths).map(path=>CHAT_CARD+path).join(',');
 const trayPath = normal+' > .extraMesButtons', toolbarPath = head+' > .mes_edit_buttons';
-const footer = ':is([data-huijing-v2-footer-text],.otl-footer,.otl-native-footer,.lantai-latest-summary,.lantai-workshop-results,.lantai-round-record,.lantai-world-briefing)';
+const footer = ':is([data-huijing-v2-footer-text],.otl-footer,.otl-native-footer,.lantai-latest-summary,.lantai-workshop-results,.lantai-round-record,.lantai-world-briefing):not([data-huijing-v2-floral-divider])';
 const shifted = 'data-huijing-v2-message-shift', artwork = 'data-huijing-v2-message-art', expanded = 'data-huijing-v2-message-tools';
 const reserve = 'data-huijing-v2-message-button-space', textMark = '[data-huijing-v2-message-label]';
 const tx = '--huijing-v2-message-x', ty = '--huijing-v2-message-y', width = '--huijing-v2-message-lane';

@@ -16,7 +16,7 @@ const arrowPaths = Object.values(buttonPaths).flat();
 const pending = 'data-huijing-v2-swipe-measuring';
 const present = 'data-huijing-v2-swipe-visible';
 const allNodes = ':is(.swipe_left,.swipe_right,.swipes-counter)';
-const footerNodes = ':is([data-huijing-v2-stats-row],[data-huijing-v2-message-button-space="footer"],[data-huijing-v2-footer-text],.otl-footer,.otl-native-footer,.lantai-latest-summary,.lantai-workshop-results,.lantai-round-record,.lantai-world-briefing)';
+const footerNodes = ':is([data-huijing-v2-stats-row],[data-huijing-v2-message-button-space="footer"],[data-huijing-v2-footer-text],.otl-footer,.otl-native-footer,.lantai-latest-summary,.lantai-workshop-results,.lantai-round-record,.lantai-world-briefing):not([data-huijing-v2-floral-divider])';
 export const SWIPE_GROUP_TARGET = cardSelector+' > .mes_block > '+row+','+cardSelector+countPaths[0];
 export const swipeButtonTargets = side=>buttonPaths[side].map(path=>cardSelector+path);
 export const swipeCounterTargets = countPaths.map(path=>cardSelector+path);

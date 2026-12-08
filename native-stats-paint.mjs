@@ -8,7 +8,7 @@ const row = 'data-huijing-v2-stats-row', cell = 'data-huijing-v2-stats-cell';
 const active = 'data-huijing-v2-stat', caption = 'data-huijing-v2-stat-caption', format = 'data-huijing-v2-stat-format';
 const aligned = 'data-huijing-v2-stat-align';
 const size = '--huijing-v2-stat-size', x = '--huijing-v2-stat-x', y = '--huijing-v2-stat-y';
-const trailing = ':is([data-huijing-v2-message-button-space="footer"],[data-huijing-v2-footer-text],.otl-footer,.otl-native-footer,.lantai-latest-summary,.lantai-workshop-results,.lantai-round-record,.lantai-world-briefing)';
+const trailing = ':is([data-huijing-v2-message-button-space="footer"],[data-huijing-v2-footer-text],.otl-footer,.otl-native-footer,.lantai-latest-summary,.lantai-workshop-results,.lantai-round-record,.lantai-world-briefing):not([data-huijing-v2-floral-divider])';
 const selectors = Object.values(STAT_ITEMS).map(item=>item.selector).join(',');
 const nativeOff = {floor:'no-mesIDDisplay',tokens:'no-tokenCount',time:'no-timer'};
 const rowSelector = '['+row+']', cellSelector = '['+cell+']', keySelector = id=>'['+active+'="'+id+'"]';

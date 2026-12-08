@@ -40,11 +40,11 @@ import {normalizeSwipeCounter} from './swipe-counter.mjs';
 import {hasMessageButtons,normalizeMessageButtons} from './message-buttons.mjs';
 import {normalizeNativeStats} from './native-stats.mjs';
 
-export const WORK_VERSION = 59;
+export const WORK_VERSION = 60;
 export const MAX_WORK_BYTES = Math.ceil(MAX_WORK_IMAGE_BYTES/3)*4 + 64 * 1024;
 export const EMPTY_WORK_STATE = Object.freeze({saved:null,applied:null,resume:null});
 
-const fields = ['gear','body','reasoning','reasoningStyle','reasoningActions','reasoningArt','swipeGroup','swipeButtons','swipeCounter','messageButtons','nativeStats','fontRefs','input','composer','sendTools','sendFrame','sendIcons','sharedGlass','sendMaterial','sendArt','chatWidth','cardLayout','cardAppearance','bodyText','bodyPanel','footerText','footerArt','cardArt','sharedText','sharedPanel','sharedTitles','sharedButtons','sharedFields','pageAppearance','pageSurfaces','pageHeaderAppearance','pageHeadContent','worldEntries','presetContent','pageToolbars','topIcons','topbarAppearance','topbarIsland','homeNative','homeRecentMaterial','chatWallpaper','avatarArea','avatarPhoto','avatarScale','avatarMaskAssets','avatarDecor','avatarDecorAssets','metadata'];
+const fields = ['gear','body','reasoning','reasoningStyle','reasoningActions','reasoningArt','swipeGroup','swipeButtons','swipeCounter','messageButtons','nativeStats','fontRefs','input','composer','sendTools','sendFrame','sendIcons','sharedGlass','sendMaterial','sendArt','chatWidth','cardLayout','cardAppearance','bodyText','bodyPanel','footerText','footerArt','cardArt','sharedText','sharedPanel','sharedTitles','sharedButtons','sharedFields','pageAppearance','pageSurfaces','pageHeaderAppearance','pageHeadContent','worldEntries','presetContent','pageToolbars','topIcons','topbarAppearance','topbarIsland','homeNative','homeRecentMaterial','chatWallpaper','floralMobileFinish','avatarArea','avatarPhoto','avatarScale','avatarMaskAssets','avatarDecor','avatarDecorAssets','metadata'];
 const object = value => !!value && typeof value === 'object' && !Array.isArray(value);
 const controls = /[\u0000-\u001f\u007f]/u;
 
@@ -254,6 +254,9 @@ export function normalizeWork(input) {
     } else if (key === 'homeRecentMaterial') {
       const material = normalizeSendMaterial(value,'最近聊天卡片');
       if (material.mode !== 'native' || material.source !== 'shared' || material.custom) overrides.homeRecentMaterial = material;
+    } else if (key === 'floralMobileFinish') {
+      if (value !== true) throw Error('手机花窗样式无效。');
+      overrides.floralMobileFinish = true;
     } else if (key === 'chatWallpaper') {
       const wallpaper = normalizeChatWallpaper(value);
       if (wallpaper.mode !== 'native' || wallpaper.asset) overrides.chatWallpaper = wallpaper;
@@ -414,6 +417,7 @@ export function readWorkFile(text) {
   if (data.version < 53 && Object.hasOwn(data.overrides ?? {},'nativeStats')) throw Error('文件版本不支持统计信息设置。');
   if (data.version < 55 && (Object.hasOwn(data.overrides ?? {},'fontRefs') || collectFontRefs(data.overrides).size))
     throw Error('文件版本不支持外链字体。');
+  if (data.version < 60 && data.overrides?.floralMobileFinish !== undefined) throw Error('文件版本不支持手机版花窗样式。');
   if (data.version < 58 && data.overrides?.bodyText?.flow !== undefined) throw Error('文件版本不支持正文通栏。');
   if (data.version < 57 && (data.overrides?.bodyPanel?.artwork !== undefined || data.overrides?.reasoningStyle?.title?.overlay !== undefined ||
       Object.values(data.overrides?.nativeStats?.roles ?? {}).some(role=>
@@ -461,7 +465,8 @@ export function readWorkFile(text) {
 }
 
 export function writeWorkFile(work) {
-  return JSON.stringify({format:WORK_FORMAT,version:WORK_VERSION,...normalizeWork(work)},null,2)+'\n';
+  const normalized = normalizeWork(work);
+  return JSON.stringify({format:WORK_FORMAT,version:normalized.overrides.floralMobileFinish ? WORK_VERSION : 59,...normalized},null,2)+'\n';
 }
 
 export function workFilename(name) {
