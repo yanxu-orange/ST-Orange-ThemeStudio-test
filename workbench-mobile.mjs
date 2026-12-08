@@ -16,6 +16,7 @@ export const mobileHeaderMarkup = bird=>`<header class="mobile-top" data-mobile-
       <div data-mobile-status-slot></div></div>
   </div>
   <div class="mobile-quick-actions" data-mobile-quick-actions></div>
+  <button type="button" class="mobile-icon" data-mobile-assets aria-label="素材库" title="素材库" aria-haspopup="dialog"><img src="${bird}" alt=""></button>
   <button type="button" class="mobile-icon" data-mobile-more aria-label="更多" aria-haspopup="dialog">···</button>
 </header>
 <dialog class="mobile-sheet" data-mobile-menu aria-labelledby="huijing-mobile-menu-title">
@@ -49,7 +50,7 @@ export const mobileWorkbenchStyles = `
  padding-block:env(safe-area-inset-top,0px) env(safe-area-inset-bottom,0px);padding-inline:env(safe-area-inset-left,0px) env(safe-area-inset-right,0px)}
 .workbench[data-workbench-mobile] .bar{display:none}
 .workbench[data-workbench-mobile] button{touch-action:manipulation}
-.mobile-top{display:grid;grid-template-columns:minmax(0,1fr) auto 44px;align-items:center;gap:4px;padding:6px 8px;border-bottom:1px solid #e3e4ef;background:#fff;min-height:58px}
+.mobile-top{display:grid;grid-template-columns:minmax(0,1fr) auto 44px 44px;align-items:center;gap:4px;padding:6px 8px;border-bottom:1px solid #e3e4ef;background:#fff;min-height:58px}
 .mobile-work{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px;align-items:center}
 .mobile-work img{width:31px;height:24px;object-fit:contain}
 .mobile-work>div{position:relative;min-width:0}
@@ -61,6 +62,9 @@ export const mobileWorkbenchStyles = `
 .mobile-quick-actions{display:flex;align-items:center;gap:4px}
 .mobile-quick-actions button,.mobile-icon{min-height:44px;min-width:44px;padding:0 7px}
 .mobile-icon{border:0;background:transparent;font-size:21px}
+.mobile-top [data-mobile-assets]{display:grid;place-items:center;padding:0}
+.mobile-top [data-mobile-assets]>img{width:35px;height:27px;object-fit:contain;pointer-events:none}
+.mobile-top .mobile-work{min-width:0}
 .mobile-quick-actions [data-undo]{font-size:20px}
 .mobile-quick-actions [data-save],.mobile-sheet button[type=submit]{background:#6367a4;border-color:#6367a4;color:#fff;font-weight:650}
 .mobile-sheet{position:fixed;inset:auto 0 var(--hj-mobile-sheet-bottom,0px);width:100%;max-width:none;

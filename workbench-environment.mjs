@@ -41,6 +41,14 @@ export function createWorkbenchEnvironment(document,root,{open,stop,onClose,onBa
   const stopScrollbars = document.createElement('style');
   stopScrollbars.dataset.huijingV2WorkbenchScrollbars = '';
   stopScrollbars.textContent = 'html[data-huijing-v2-preview] #chat{scrollbar-width:none!important}';
+  const entryStyle = document.createElement('style');
+  entryStyle.textContent = `
+#extensions_settings [data-huijing-v2-workbench-entry=extensions]{display:flex!important;flex-wrap:wrap;gap:6px;align-items:center;inline-size:100%;margin-block:4px 8px}
+#extensions_settings [data-huijing-v2-workbench-entry=extensions]>button{display:inline-flex;align-items:center;gap:7px;white-space:nowrap!important;flex:0 0 auto;min-block-size:36px;max-inline-size:100%;width:auto!important;writing-mode:horizontal-tb!important}
+#extensionsMenu [data-huijing-v2-workbench-entry=wand]>button{display:flex;align-items:center;gap:12px;inline-size:100%;text-align:start;white-space:nowrap}
+[data-huijing-v2-workbench-entry] img{display:block;width:17px;height:17px;object-fit:contain;flex:0 0 17px;pointer-events:none}
+`;
+  document.head.append(entryStyle);
   let value, opened = false, applied = false, ready = false, busy = true, report = '';
   const installed = new Map();
   try { value = normalizeWorkbenchPreferences(JSON.parse(view.localStorage.getItem(WORKBENCH_PREFERENCES_KEY))); }
@@ -64,8 +72,13 @@ export function createWorkbenchEnvironment(document,root,{open,stop,onClose,onBa
       control.className = key === 'wand' ? 'list-group-item flex-container flexGap5' : 'menu_button';
       node.append(control);
     }
-    openButton.textContent = '打开绘境 · 美化工坊';
-    stopButton.textContent = '停用绘境美化';
+    const icon = document.createElement('img');
+    icon.alt = '';
+    icon.src = new URL('./materials/workbench/workshop-butterfly.svg',import.meta.url).href;
+    const label = document.createElement('span');
+    label.textContent = key === 'wand' ? '绘境' : '打开绘境';
+    openButton.append(icon,label);
+    stopButton.textContent = '停用美化';
     openButton.addEventListener('click',open);
     stopButton.addEventListener('click',stop);
     target.append(node);

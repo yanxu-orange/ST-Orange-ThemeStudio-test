@@ -48,6 +48,12 @@ export function createAssetPanel(document,shadow,{choose,onClose,onOpen,onFontsC
   shapeDestinations=()=>[],preferredShapeDestination,canDrop=()=>false,dropTarget,showDrop}={}) {
   const get = selector=>shadow.querySelector(selector);
   const panel = get('[data-material-panel]');
+  const anchor = document.createComment('material-panel');
+  const full = document.createElement('dialog');
+  full.className = 'material-fullscreen';
+  full.setAttribute('aria-label','素材库');
+  panel.before(anchor);
+  shadow.append(full);
   const heading = get('[data-material-heading]');
   const grid = get('[data-material-items]');
   const status = get('[data-material-status]');
@@ -98,7 +104,7 @@ export function createAssetPanel(document,shadow,{choose,onClose,onOpen,onFontsC
   }
 
   const draggable = current=>session===current && !current.batch && !current.showHidden && !current.removal && !current.removing &&
-    canDrop(current.target);
+    !current.fullscreen && canDrop(current.target);
 
   function clearDrag() {
     if (!drag) return;
@@ -293,10 +299,10 @@ export function createAssetPanel(document,shadow,{choose,onClose,onOpen,onFontsC
     } catch (error) { if (session === current && listing === current.listing) status.textContent = error.message; }
     finally { if (session === current && listing === current.listing) { current.loading = false;render(); } }
   }
-  function open(target,source,tab='icons',{imagesOnly=false,label,autoSelectUpload=false,allowShapes=false}={}) {
+  function open(target,source,tab='icons',{imagesOnly=false,label,autoSelectUpload=false,allowShapes=false,fullscreen=false}={}) {
     if (session) close();
     const initial = imagesOnly || !target ? 'images' : tab;
-    session = {target,trigger:source,tab:initial,categorySources:{images:target && !target.practiceImage ? 'mine' : 'builtin',icons:'builtin'},
+    session = {target,trigger:source,tab:initial,fullscreen,categorySources:{images:target && !target.practiceImage ? 'mine' : 'builtin',icons:'builtin'},
       imagesOnly,autoSelectUpload,allowShapes:!target || allowShapes,
       collections:{images:[],icons:[]},hidden:new Set(),selected:new Set(),showHidden:false,loading:true,listing:0};
     if (!target) {
@@ -320,7 +326,12 @@ export function createAssetPanel(document,shadow,{choose,onClose,onOpen,onFontsC
     get('[data-material-path]').textContent = label ?? (target ? SEND_BUTTONS[target] : '');
     status.textContent = '';
     render();
-    onOpen?.();
+    if (fullscreen) {
+      full.append(panel);
+      full.showModal();
+      full.scrollTop=0;
+    }
+    onOpen?.({fullscreen});
     heading.focus({preventScroll:true});
     void list(session);
   }
@@ -336,6 +347,10 @@ export function createAssetPanel(document,shadow,{choose,onClose,onOpen,onFontsC
     stopIO(current);
     fonts.show(false);
     panel.hidden = true;
+    if (current.fullscreen) {
+      full.close();
+      anchor.after(panel);
+    }
     grid.replaceChildren();
     onClose?.();
     if (restoreFocus && current.trigger?.getClientRects().length) current.trigger.focus({preventScroll:true});
@@ -389,6 +404,7 @@ export function createAssetPanel(document,shadow,{choose,onClose,onOpen,onFontsC
     prompt(session,type,ids,hideText(session)+'所选 '+ids.length+' 张图片',batchSubmit,true);
   });
   get('[data-close-material]').addEventListener('click',()=>close(true));
+  full.addEventListener('cancel',event=>{event.preventDefault();close(true);});
   get('[data-material-cancel]').addEventListener('click',()=>{
     if (!session?.removal || session.removing) return;
     const {trigger} = session.removal;

@@ -155,6 +155,12 @@ nav button[aria-current]{border-left:3px solid #6367a4;background:#edeafb;color:
 .section button{margin:4px 10px 10px}.section [role=status]{margin:3px 10px 10px}
 .bar-actions :is([data-library],[data-workbench-layers])[aria-pressed=true]{background:#edeafb;font-weight:650}
 .material-head{display:flex;align-items:start;justify-content:space-between;gap:8px;margin-bottom:8px}
+.material-fullscreen{box-sizing:border-box;position:fixed;inset:0;inline-size:100%;block-size:100dvh;max-inline-size:none;max-block-size:none;margin:0 auto;border:0;background:#f7f7fc;color:#2f335b;padding:max(14px,env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-right,0px)) max(14px,env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px));overflow:auto;overscroll-behavior:contain}
+.material-fullscreen::backdrop{background:#f7f7fc}
+.material-fullscreen .material-head{align-items:center;background:#f7f7fc;position:sticky;top:0;z-index:1}
+.material-fullscreen .material-head h2{margin:4px 0;font-size:20px}
+.material-fullscreen .material-head button{min-height:44px}
+.material-fullscreen .asset-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .material-head h2{margin-bottom:4px}.material-head .crumb:empty{display:none}
 .asset-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:10px 0}
 .material-item{display:grid;justify-items:center;align-content:start;gap:5px;min-width:0;padding:8px 4px;border:1px solid #e3e4ef;border-radius:6px;font-size:12px;text-align:center;overflow-wrap:anywhere}
@@ -647,6 +653,14 @@ export function installPcWorkbench(document) {
   const saveState = find('[data-work-save-state]');
   const themeExport = createThemeExportDialog(document,shadow,{download:downloadJson});
   const closedNotice = find('[data-closed-status]');
+  let closedNoticeTimeout;
+  function reportClosed(text,dismiss=false) {
+    view.clearTimeout(closedNoticeTimeout);
+    closedNotice.textContent = text;
+    if (dismiss) closedNoticeTimeout = view.setTimeout(()=>{
+      if (closedNotice.textContent === text) closedNotice.textContent = '';
+    },3000);
+  }
   const dialog = find('.discard-dialog');
   const avatarScaleConfirm = find('[data-avatar-scale-confirm]');
   const avatarScaleToggle = find('[data-avatar-scale-toggle]');
@@ -2335,13 +2349,15 @@ export function installPcWorkbench(document) {
       commitSendIcon(asset);
       return true;
     },
-    onOpen() {
-      workLibrary.close();
-      positionTools.close();
-      mobile.show('inspector');
-      environment.close();
-      closeLayers();
-      find('[data-properties]').hidden = find('[data-no-selection]').hidden = true;
+    onOpen({fullscreen}={}) {
+      if (!fullscreen) {
+        workLibrary.close();
+        positionTools.close();
+        mobile.show('inspector');
+        environment.close();
+        closeLayers();
+        find('[data-properties]').hidden = find('[data-no-selection]').hidden = true;
+      }
       libraryButton.setAttribute('aria-pressed','true');
     },
     onClose() {
@@ -3223,13 +3239,15 @@ export function installPcWorkbench(document) {
     try { if (!external) work = workSnapshot({includePreview:action !== 'save'}); }
     catch (error) { message.textContent = error.message; return; }
     setBusy(true);
-    message.textContent = {save:'正在保存作品…',apply:'正在应用到酒馆…',stop:'正在停用绘境美化…',enable:'正在启用上次美化…'}[action];
+    const pendingMessage = {save:'正在保存作品…',apply:'正在应用到酒馆…',stop:'正在停用绘境美化…',enable:'正在启用上次美化…'}[action];
+    if (external) reportClosed(pendingMessage);
+    else message.textContent = pendingMessage;
     try {
       works = await workStorage.write(action,work);
       if (action === 'apply') {
         close();
         applied = true;
-        closedNotice.textContent = '已应用「'+work.name+'」。';
+        reportClosed('已应用「'+work.name+'」。',true);
       } else if (action === 'save') {
         editingBaseline = work;
         baselineSaved = true;
@@ -3237,7 +3255,7 @@ export function installPcWorkbench(document) {
         notice.textContent = '';
       } else {
         renderWork();
-        closedNotice.textContent = action === 'enable' ? '已启用「'+works.applied.name+'」。' : '已停用绘境美化。';
+        reportClosed(action === 'enable' ? '已启用「'+works.applied.name+'」。' : '已停用绘境美化。',true);
       }
     } catch (error) { message.textContent = '操作失败，原状态已保留。'+error.message; }
     finally {
@@ -3583,7 +3601,7 @@ export function installPcWorkbench(document) {
         notice.textContent = label ? '正在编辑「'+label+'」的副本。' : '';
       } else {
         close();
-        closedNotice.textContent = '已应用「'+work.name+'」。';
+        reportClosed('已应用「'+work.name+'」。',true);
       }
       return true;
     } finally {
@@ -4008,7 +4026,7 @@ export function installPcWorkbench(document) {
       ];
     }
     return [
-      {title:'手机美化入门',outlineOnly:true,copy:'上半屏看酒馆，下半屏在「目录」找设置、在「属性」里修改。练习单独进行，完成或退出都会回到原草稿。',target:()=>find('[aria-label="手机编辑栏"]')},
+      {title:'认识工作台',outlineOnly:true,copy:'上半屏看酒馆，下半屏找设置、改属性。点顶栏的小鸟可以打开素材库，关掉就回来。练习结束会回到原草稿。',target:()=>find('[data-mobile-assets]')},
       chatStep,
       change('cardLayout','给消息卡片换底色','「聊天 / 整条消息 / 卡片样式」',
         '在下方把「底色」填成 #FDF9F5，点输入框外确认。上方的整条消息会换成浅色。','[data-card-look="baseColor"]'),
@@ -4199,6 +4217,11 @@ export function installPcWorkbench(document) {
   layersButton.addEventListener('click',()=> {
     if (layers.active) { closeLayers(true);presentEditor(); }
     else openLayers(layerGroupFor(selection),layersButton);
+  });
+  const birdLibrary = find('[data-mobile-assets]');
+  birdLibrary.addEventListener('click',()=>{
+    if (busy || !mobile.active || workLibrary.preview) return;
+    assetPanel.open(null,birdLibrary,'images',{fullscreen:true});
   });
   libraryButton.addEventListener('click',()=> {
     if (assetPanel.active) assetPanel.close(true);
