@@ -94,7 +94,12 @@ export const mobileWorkbenchStyles = `
 .workbench[data-workbench-mobile] .inspector label.field:has(>select:only-child){grid-template-columns:minmax(0,1fr) minmax(0,1.3fr)}
 .workbench[data-workbench-mobile] .inspector label.field>select:only-child{width:100%;min-height:44px}
 .workbench[data-workbench-mobile] .inspector [data-layer-panel] label.field:has(>:is([data-layer-group],[data-layer-destination])){grid-template-columns:72px minmax(0,1fr)}
-.mobile-number-nudge{display:none}
+.mobile-number-nudge,.mobile-number-inherit{display:none}
+.workbench[data-workbench-mobile] .inspector label.field:has(.mobile-number-inherit){grid-template-columns:minmax(34px,1fr) minmax(194px,3.8fr)}
+.workbench[data-workbench-mobile] .inspector .composer-value:has(.mobile-number-inherit)>input{padding-inline:2px;text-align:center}
+.workbench[data-workbench-mobile] .inspector .composer-value:has(.mobile-number-inherit)>button{margin:0}
+.workbench[data-workbench-mobile] .inspector button.mobile-number-inherit{display:inline-grid;place-content:center;flex:0 0 40px;min-height:42px;padding:0;font-size:12px;border:0;background:#f0eef7}
+.workbench[data-workbench-mobile] .inspector .composer-value:has(>input:disabled)>button{opacity:.55}
 .workbench[data-workbench-mobile] .inspector .composer-value:has(.mobile-number-nudge){display:flex;align-items:center;gap:2px;white-space:nowrap}
 .workbench[data-workbench-mobile] .inspector .composer-value:has(.mobile-number-nudge)>input{flex:1;width:0}
 .workbench[data-workbench-mobile] .inspector button.mobile-number-nudge{display:inline-grid;place-content:center;flex:0 0 36px;width:36px;min-width:36px;min-height:42px;padding:0;font-size:18px;border:0;background:#f0eef7}
@@ -125,14 +130,33 @@ export function createMobileWorkbench(root,view,{desktop,readShare,saveShare,foc
   const columns = root.querySelector('.columns'), launcher = root.querySelector('.launcher');
   const directory = root.querySelector('.directory'), inspector = root.querySelector('.inspector');
   const heightPref = root.querySelector('[data-mobile-height-preference]');
-  for (const input of inspector.querySelectorAll(':is([data-avatar-photo],[data-avatar-framing],[data-avatar-area]) input[type=number], [data-body-text-value="size"],[data-body-text-value="lineHeight"]')) {
+  const inheritableNumbers = 'input[type=number]:is([data-shared-title-value],[data-shared-field-value="radius"])';
+  const inheritedPlaceholders = [];
+  for (const input of inspector.querySelectorAll(':is([data-avatar-photo],[data-avatar-framing],[data-avatar-area]) input[type=number], [data-body-text-value="size"],[data-body-text-value="lineHeight"],'+inheritableNumbers)) {
     if (!input.parentElement.classList.contains('composer-value')) continue;
+    const label=input.closest('label')?.childNodes[0]?.textContent.trim() || '数值';
+    if (input.matches(inheritableNumbers)) {
+      inheritedPlaceholders.push([input,input.placeholder]);
+      const button=view.document.createElement('button');
+      button.type='button';
+      button.className='mobile-number-inherit';
+      button.textContent='沿用';
+      button.setAttribute('aria-label',label+'：沿用酒馆');
+      button.title='沿用酒馆'+label;
+      button.addEventListener('pointerdown',event=>event.preventDefault());
+      button.addEventListener('click',event=>{
+        event.preventDefault();
+        if (!mobile || input.disabled || input.value === '') return;
+        input.value='';
+        input.dispatchEvent(new view.Event('change',{bubbles:true}));
+      });
+      input.parentElement.append(button);
+    }
     for (const direction of [-1,1]) {
       const control=view.document.createElement('button');
       control.type='button';
       control.className='mobile-number-nudge';
       control.textContent=direction < 0 ? '−' : '+';
-      const label=input.closest('label')?.childNodes[0]?.textContent.trim() || '数值';
       control.setAttribute('aria-label',(direction < 0 ? '减小' : '增大')+label);
       control.addEventListener('pointerdown',event=>event.preventDefault());
       control.addEventListener('click',event=>{
@@ -364,6 +388,8 @@ export function createMobileWorkbench(root,view,{desktop,readShare,saveShare,foc
       }
       if (next !== mobile) moveToolbar(next);
       mobile = next;
+      if (changing) for (const [input,placeholder] of inheritedPlaceholders)
+        input.placeholder = mobile ? '沿用酒馆' : placeholder;
       workbench.toggleAttribute('data-workbench-mobile',mobile);
       launcher.toggleAttribute('data-mobile-launcher',mobile);
       controls.hidden = heightPref.hidden = !mobile;

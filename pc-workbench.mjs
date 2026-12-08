@@ -1,10 +1,10 @@
 import {createSharedFieldsEditor,sharedFieldsMarkup} from './shared-fields-editor.mjs';
 import {sharedFieldsHelpButton,sharedFieldsHelpMarkup,sharedFieldsHelpStyles} from './shared-fields-help.mjs';
-import {normalizeSharedFields} from './shared-fields.mjs';
+import {SHARED_NATIVE_FIELD,normalizeSharedFields} from './shared-fields.mjs';
 import {createSharedButtonsEditor,sharedButtonsMarkup} from './shared-buttons-editor.mjs';
 import {normalizeSharedButtons} from './shared-buttons.mjs';
 import {createSharedTitlesEditor,sharedTitlesMarkup} from './shared-titles-editor.mjs';
-import {normalizeSharedTitles} from './shared-titles.mjs';
+import {PAGE_TITLES,normalizeSharedTitles} from './shared-titles.mjs';
 import {createSharedPanelEditor,sharedPanelMarkup} from './shared-panel-editor.mjs';
 import {normalizeSharedPanel} from './shared-panel.mjs';
 import {createSharedTextEditor,sharedTextMarkup} from './shared-text-editor.mjs';
@@ -3303,6 +3303,29 @@ export function installPcWorkbench(document) {
   const mobile = createMobileWorkbench(shadow,view,{
     desktop:responsive,
     nudgeDefault(input) {
+      const titleValue=input.dataset.sharedTitleValue;
+      const activePage=selection?.startsWith('page:') ? selection.split(':')[1] : null;
+      const openedPage=activePage ?? Object.keys(TAVERN_PAGES).find(id=>document.querySelector(TAVERN_PAGES[id].root)?.classList.contains('openDrawer'));
+      if (titleValue) {
+        const pairs=PAGE_TITLES[openedPage] ?? [];
+        const visible=node=>!!node?.getClientRects().length;
+        const selectedTitle=preview.targetFor(selection);
+        const row=pairs.find(([box,text=''])=>visible(selectedTitle) && selectedTitle.matches(box+text)) ??
+          pairs.find(([box,text=''])=>[...document.querySelectorAll(box+text)].some(visible));
+        const title=visible(selectedTitle) && row && selectedTitle.matches(row.join('')) ? selectedTitle :
+          row && [...document.querySelectorAll(row.join(''))].find(visible);
+        const target=titleValue === 'radius' ? title?.closest(row[0]) : title;
+        const style=target && view.getComputedStyle(target);
+        if (titleValue === 'radius') return Number.parseFloat(style?.borderTopLeftRadius) || 0;
+        const scale=Number.parseFloat(style?.getPropertyValue('--fontScale')) || 1;
+        return (Number.parseFloat(style?.fontSize) || 16*scale)/scale;
+      }
+      if (input.dataset.sharedFieldValue === 'radius') {
+        const pageRoot=openedPage && document.querySelector(TAVERN_PAGES[openedPage].root);
+        const target=document.querySelector('[data-huijing-v2-field-example]') ??
+          [...(pageRoot?.querySelectorAll(SHARED_NATIVE_FIELD) ?? [])].find(node=>node.getClientRects().length);
+        return target ? Number.parseFloat(view.getComputedStyle(target).borderTopLeftRadius) || 0 : 0;
+      }
       const key=input.dataset.avatarValue ?? input.dataset.bodyTextValue;
       const card=preview.targetFor('avatarPhoto')?.closest(CHAT_CARD);
       const avatar=card?.querySelector('.mesAvatarWrapper .avatar');
