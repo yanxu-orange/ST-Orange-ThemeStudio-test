@@ -90,7 +90,13 @@ export const avatarEditorMarkup = `
       ${framingNumber('brightness','亮度')}
       ${framingNumber('saturation','饱和度')}
     </fieldset>
-    <fieldset><legend>头像框</legend>
+    <fieldset data-avatar-frame-fields><legend>头像框</legend>
+      <div data-avatar-floral-frame hidden>
+        <label class="field" data-avatar-floral-visibility hidden><span>花叶相框</span>
+          <select data-avatar-floral-visible aria-label="花叶相框"><option value="on">显示</option><option value="off">隐藏</option></select>
+        </label>
+        <button type="button" data-avatar-floral-choose>添加花窗相框</button>
+      </div>
       ${choose('frame','选择头像框',[['','无'],...Object.entries(AVATAR_FRAME_PAIRS).map(([id,pair])=>[id,pair.name])])}
       <div class="field" data-avatar-frame-color hidden><span>头像框颜色</span><span class="composer-color">
         <input type="color" data-avatar-frame-picker aria-label="选择头像框颜色">

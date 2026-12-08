@@ -5,7 +5,7 @@
   "optional": [],
   "js": "index.js",
   "author": "yanxuorange",
-  "version": "2.0.0-test.9",
+  "version": "2.0.0-test.10",
   "minimum_client_version": "1.19.0",
   "auto_update": false
 }

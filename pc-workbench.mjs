@@ -898,6 +898,32 @@ export function installPcWorkbench(document) {
       catch (error) { return error.message; }
     },
   });
+  const floralFrameId = 'reading-floral-frame';
+  const isFloralFrame = layer=>layer.kind === 'image' && (layer.id === 'mobile-floral-avatar-frame' || draft.get('floralMobileFinish') === true && layer.id === floralFrameId);
+  const floralFrame = ()=>avatarDraftValue('avatarDecor')?.attached?.layers.find(isFloralFrame);
+  const floralFrameControls = find('[data-avatar-floral-frame]');
+  const floralFrameVisible = find('[data-avatar-floral-visible]');
+  const floralFrameChoose = find('[data-avatar-floral-choose]');
+  function saveFloralFrame(previous,layer,included) {
+    const scaled = !!draft.get('avatarScale');
+    const oldLayers = previous?.attached?.layers ?? [];
+    const next = oldLayers.some(item=>item.id === layer.id)
+      ? oldLayers.map(item=>item.id === layer.id ? layer : item) : [...oldLayers,layer];
+    const attached = updateAttached(previous?.attached,next,scaled);
+    commitAvatarDecor(normalizeAvatarDecor({...previous,attached},scaled),false,included);
+    renderWork();
+    syncProperties();
+  }
+  floralFrameVisible.addEventListener('change',()=>{
+    const frame = floralFrame();
+    if (selection !== 'avatarFraming' || !isEdit || busy || !frame) return;
+    saveFloralFrame(avatarDraftValue('avatarDecor'),{...frame,visible:floralFrameVisible.value === 'on'});
+  });
+  floralFrameChoose.addEventListener('click',()=>{
+    if (selection !== 'avatarFraming' || !isEdit || busy || (!floralFrame() && !tutorialReturn?.phoneReading)) return;
+    assetPanel.open({section:selection,floralFrame:true,...readingTutorialImage('frame','花窗相框')},floralFrameChoose,'images',
+      {imagesOnly:true,label:floralFrame() ? '更换相框图片' : '添加花窗相框'});
+  });
   let avatarRole = 'ai';
   let metadataRole = 'ai';
   function avatarDraftValue(id,previewValue=false) {
@@ -1482,7 +1508,7 @@ export function installPcWorkbench(document) {
   function artValue(section,previewValue=false) {
     if (!inAvatar(section)) return previewValue ? draft.current(section) : draft.get(section);
     const scene = avatarDraftValue('avatarDecor',previewValue);
-    const layers = section === 'avatarArt' ? scene?.art : scene?.attached?.layers;
+    const layers = section === 'avatarArt' ? scene?.art : scene?.attached?.layers.filter(layer=>!isFloralFrame(layer));
     if (!layers?.length) return null;
     const images = draft.get('avatarDecorAssets')?.images;
     return {layers,images:Object.fromEntries(layers.filter(layer=>layer.kind === 'image').map(layer=>[layer.asset,images[layer.asset]]))};
@@ -2079,7 +2105,10 @@ export function installPcWorkbench(document) {
         if (selection === 'avatarAttached') {
           const scene = avatarDraftValue('avatarDecor')?.attached;
           if (!scene) return;
-          commitArt(current,id,false,{order:moveAttached(scene.order,id,direction,target)});
+          const editableOrder = scene.order.filter(key=>!scene.layers.some(layer=>layer.id === key && isFloralFrame(layer)));
+          const moved = moveAttached(editableOrder,id,direction,target);
+          const order = scene.order.map(key=>editableOrder.includes(key) ? moved.shift() : key);
+          commitArt(current,id,false,{order});
         } else commitArt(listArtwork(selection,current,layers=>moveArtLayer(layers,id,direction)),id);
         artEditor.focusLayer(id);
       });
@@ -2343,6 +2372,25 @@ export function installPcWorkbench(document) {
         commitPageSurfaces(target.settingsPanel ? replaceSettingsPanelImage(previous,asset) : replacePageImage(previous,target.page,asset));
         return true;
       }
+      if (target?.floralFrame) {
+        const current = draft, previous = avatarDraftValue('avatarDecor'), frame = floralFrame();
+        const active = ()=>opened && mounted && isEdit && !busy && draft === current && selection === 'avatarFraming' &&
+          avatarDraftValue('avatarDecor') === previous && (frame || tutorialReturn?.phoneReading);
+        if (!active() || asset.kind !== 'image') return false;
+        const info = await inspectImageBlob(dataUrlToBlob(asset.image));
+        if (!valid() || !active()) return false;
+        const images = draft.get('avatarDecorAssets')?.images ?? {};
+        const imageId = Object.keys(images).find(id=>images[id].image === asset.image) ?? uniqueId();
+        const layer = frame ? {...frame,asset:imageId,visible:true} : {
+          id:'mobile-floral-avatar-frame',name:'花叶相框',scope:'both',kind:'image',asset:imageId,
+          side:'left',vertical:'top',x:0,y:0,width:100,widthUnit:'percent',rotation:0,offsetUnit:'px',opacity:100,cover:false,
+          imageSizing:{mode:'manual',fit:'fill',height:100,heightUnit:'percent',ratio:info.width/info.height,
+            lockRatio:false,driver:'width',focalX:50,focalY:50},
+        };
+        if (frame?.imageSizing.lockRatio) layer.imageSizing = {...frame.imageSizing,ratio:info.width/info.height};
+        saveFloralFrame(previous,layer,{[imageId]:images[imageId] ?? {name:asset.name,image:asset.image}});
+        return true;
+      }
       if (isArt(section)) {
         if (!opened || !mounted || !isEdit || busy || selection !== section || asset.kind !== 'image') return false;
         const current = draft;
@@ -2386,7 +2434,9 @@ export function installPcWorkbench(document) {
   }
   const layers = createLayerPanel(document,shadow,{
     editing:()=>isEdit && !busy,
-    rows:group=>layerRows(group,getLayerValue,avatarDraftValue('avatarDecor'),avatarDraftValue('metadata')),
+    rows:group=>layerRows(group,getLayerValue,avatarDraftValue('avatarDecor'),avatarDraftValue('metadata')).map(part=>({...part,
+      rows:part.rows.map(entry=>group === 'avatarAttached' && entry.id === floralFrame()?.id
+        ? {...entry,object:'avatarFraming',kind:'头像框'} : entry)})),
     targets:(group,entry)=>layerMoveTargets(group,entry,getLayerValue,layerMoveBudget()),
     move(group,entry,target) {
       const changes = moveLayerToGroup(group,entry,target,getLayerValue,{hasImageSpace:layerMoveBudget()});
@@ -2476,6 +2526,7 @@ export function installPcWorkbench(document) {
     avatarTextEntry:()=>selectedText.avatarText,
     avatarDecorAt:event=>paint.avatarDecor.pick(event),
     avatarAttachedAt:(event,onPhoto)=>paint.avatarAttached.pick(event,onPhoto),
+    isAvatarFrameLayer:id=>id === floralFrame()?.id,
     metadataRole:()=>avatarDraftValue('metadata')?.mode === 'separate' ? metadataRole : null,
     metadataCaptionAt:event=>paint.metadata.pickCaption(event),
   });
@@ -2611,6 +2662,12 @@ export function installPcWorkbench(document) {
     scope.hidden = !message;
     if (scope.textContent !== message) scope.textContent = message;
     if (['avatarArea','avatarPhoto','avatarFraming'].includes(selection)) {
+      const frame = selection === 'avatarFraming' ? floralFrame() : null;
+      floralFrameControls.hidden = !frame && !(selection === 'avatarFraming' && tutorialReturn?.phoneReading);
+      find('[data-avatar-floral-visibility]').hidden = !frame;
+      floralFrameVisible.value = frame?.visible === false ? 'off' : 'on';
+      floralFrameVisible.disabled = floralFrameChoose.disabled = !editing || busy;
+      floralFrameChoose.textContent = frame ? '更换相框图片' : '添加花窗相框';
       avatarEditors.present(selection,avatarDraftValue(selection === 'avatarFraming' ? 'avatarPhoto' : selection,true),avatarRole,editing && !busy,
         draft.current('avatarScale'),selection === 'avatarArea' ? avatarScaleReference() : 0,draft.get('avatarMaskAssets')?.images);
       status.textContent = '';
@@ -2759,7 +2816,7 @@ export function installPcWorkbench(document) {
       const options = artOptions(selection);
       const attached = selection === 'avatarAttached' ? avatarDraftValue('avatarDecor',true)?.attached : null;
       const display = attached && chosen ? {...chosen,layers:chosen.layers.map(layer=>attachedForRole(attached,layer,attachedRole(layer)))} : chosen;
-      if (selection === 'avatarAttached') Object.assign(options,{attachedOrder:attached?.order ?? [AVATAR_IN_ORDER],fixedPixels:!!draft.get('avatarScale')});
+      if (selection === 'avatarAttached') Object.assign(options,{attachedOrder:attached?.order.filter(id=>id === AVATAR_IN_ORDER || chosen?.layers.some(layer=>layer.id === id)) ?? [AVATAR_IN_ORDER],fixedPixels:!!draft.get('avatarScale')});
       if (selection === 'avatarArt') options.uploadAndInsert = true;
       artEditor.present(display,selectedArtwork[selection],editing && !busy,artGeometry(selection),options);
       status.textContent = artAreas[selection] && selectedArtwork[selection] && !available ? item.absent : '';
@@ -3029,7 +3086,7 @@ export function installPcWorkbench(document) {
       const layers = next?.layers ?? [];
       let decor;
       if (section === 'avatarAttached') {
-        const attached = updateAttached(current?.attached,layers,scaled,order,copied,override);
+        const attached = updateAttached(current?.attached,[...layers,...current?.attached?.layers.filter(isFloralFrame) ?? []],scaled,order,copied,override);
         decor = normalizeAvatarDecor({...current,attached},scaled);
         if (!decor.order.length && !decor.attached) decor = null;
       } else decor = updateAvatarDecor(current,'art',layers,scaled);
@@ -4004,7 +4061,7 @@ export function installPcWorkbench(document) {
       const art='[data-send-art-fields] ';
       const asset=key=>find('[data-material-source="builtin"]').getAttribute('aria-pressed') === 'true' ?
         find('[data-material-id="tutorial-reading-'+key+'"]') : find('[data-material-source="builtin"]');
-      const hasFrame=()=>!!artValue('avatarAttached')?.layers.length;
+      const hasFrame=()=>!!floralFrame();
       const bodyBg=()=>!!draft.get('bodyPanel')?.enabled;
       return [
         {title:'跟做《少女之书（一）》',copy:'从空白做出手机花窗主题的聊天页。角色头像用你选的那张；练习不会覆盖原草稿。'},
@@ -4015,10 +4072,10 @@ export function installPcWorkbench(document) {
           '把「头像区总高度」设为 221 px。现在只是留空间，还没放相框。','[data-avatar-area] [data-avatar-value="common"]'),
         change('avatarPhoto','让头像铺满顶部','「聊天 / 头像区 / 头像 / 头像尺寸与位置」',
           '找到「显示方式」，选「铺满卡片顶部」。先用角色原有的头像当照片。','[data-avatar-photo] [data-avatar-value="display"]'),
-        change('avatarAttached','套上花窗相框','「聊天 / 头像区 / 头像 / 随头像移动的装饰」',
-          ()=>assetPanel.active ? '在素材库的「内置」点「花窗相框」，不用拖。' : !hasFrame() ? '点「添加图片」，从素材库选花窗相框。' :
-            '在「调整尺寸」关闭「锁定比例」，宽度设为 100%，高度设为 221 px。相框就会盖到头像上。',
-          ()=>assetPanel.active ? asset('frame') : find(art+(hasFrame() ? '[data-art-image-size] [data-art-value="width"]' : '[data-art-add]')),'frame'),
+        change('avatarFraming','套上花窗相框','「聊天 / 头像区 / 头像 / 取景与效果」',
+          ()=>assetPanel.active ? '在素材库的「内置」点「花窗相框」，不用拖。' : !hasFrame() ?
+            '在「头像框」里点「添加花窗相框」，再从素材库选图。' : '花叶相框已盖在头像上，换头像时相框还在。',
+          ()=>assetPanel.active ? asset('frame') : find(hasFrame() ? '[data-avatar-floral-visible]' : '[data-avatar-floral-choose]'),'frame'),
         change('metadataLayout','名字和时间排在头像下','「聊天 / 头像区 / 名字与时间 / 文字排列」',
           '把「排列方式」选为「名字与时间横排」，再选「接在铺满头像下方」。',
           '[data-metadata-layout] [data-metadata-value="arrangement"]'),

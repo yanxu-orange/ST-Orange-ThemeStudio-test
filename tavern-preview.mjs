@@ -153,7 +153,7 @@ ${SCOPE} [${FIELD_EXAMPLE}]{outline:2px solid #a594ca!important;outline-offset:2
 `;
 }
 
-export function createTavernPreview(document, {onSelect, onTargetsChange, onFieldExampleHidden, artLayer, artAt, footerEntry,scopedArtLayer,footerArtAt,cardArtAt,reasoningArtAt,avatarRole,avatarTextEntry,avatarDecorAt,avatarAttachedAt,metadataRole,metadataCaptionAt,statsRole} = {}) {
+export function createTavernPreview(document, {onSelect, onTargetsChange, onFieldExampleHidden, artLayer, artAt, footerEntry,scopedArtLayer,footerArtAt,cardArtAt,reasoningArtAt,avatarRole,avatarTextEntry,avatarDecorAt,avatarAttachedAt,isAvatarFrameLayer,metadataRole,metadataCaptionAt,statsRole} = {}) {
   const root = document.documentElement;
   const view = document.defaultView;
   const owned = new Map();
@@ -397,7 +397,7 @@ export function createTavernPreview(document, {onSelect, onTargetsChange, onFiel
     }
     if (visible(avatar) && !avatar.matches('[hidden],[aria-disabled="true"]')) {
       const attachment = !element.closest('a,button,input,select,textarea,[role=button]') && avatarAttachedAt?.(event,true);
-      return attachment ? {id:'avatarAttached',node:attachment} : {id:selected === 'avatarFraming' ? 'avatarFraming' : 'avatarPhoto',node:avatar};
+      return attachment ? {id:isAvatarFrameLayer?.(attachment.dataset.huijingArtLayer) ? 'avatarFraming' : 'avatarAttached',node:isAvatarFrameLayer?.(attachment.dataset.huijingArtLayer) ? avatar : attachment} : {id:selected === 'avatarFraming' ? 'avatarFraming' : 'avatarPhoto',node:avatar};
     }
     if (visible(area)) return !area.disabled && !area.readOnly ? {id:'input',node:area} : null;
     if (element.matches('#form_sheld,#send_form,#nonQRFormItems,#leftSendForm,#rightSendForm')) {
@@ -421,7 +421,8 @@ export function createTavernPreview(document, {onSelect, onTargetsChange, onFiel
         const groupCaption = metadataCaptionAt?.(event);
         if (groupCaption) return {id:'avatarText',node:groupCaption};
         const attachment = avatarAttachedAt?.(event,false);
-        if (attachment) return {id:'avatarAttached',node:attachment};
+        if (attachment) return isAvatarFrameLayer?.(attachment.dataset.huijingArtLayer)
+          ? {id:'avatarFraming',node:attachment.closest('.mes')?.querySelector(CHAT_AVATAR)} : {id:'avatarAttached',node:attachment};
         const avatarDecor = avatarDecorAt?.(event);
         if (avatarDecor) return avatarDecor;
       }
