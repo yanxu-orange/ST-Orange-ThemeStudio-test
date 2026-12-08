@@ -1,3 +1,4 @@
+import {createOperationAppearanceEditor,normalizeOperationAppearance,operationAppearanceMarkup,operationAppearanceStyles} from './operation-appearance.mjs';
 import {installLauncherDrag} from './island-drag.mjs';
 import {createSharedFieldsEditor,sharedFieldsMarkup} from './shared-fields-editor.mjs';
 import {sharedFieldsHelpButton,sharedFieldsHelpMarkup,sharedFieldsHelpStyles} from './shared-fields-help.mjs';
@@ -313,6 +314,8 @@ const objects = {
   sharedFields: {name:'输入框与下拉框', section:'共用外观 / 页面默认样式', field:''},
   sharedButtons: {name:'按钮样式', section:'共用外观 / 页面默认样式', field:''},
   sharedTitles: {name:'各页面标题', section:'共用外观 / 页面默认样式', field:'', absent:'打开酒馆页面可预览原生标题。'},
+  extensionManager:{name:'管理扩展弹窗',section:'页面 · 扩展',field:''},
+  operationNotices:{name:'操作通知',section:'共用外观',field:''},
   sharedPanel: {name:'共用背景板', section:'共用外观 / 页面默认样式', field:''},
   sharedText: {name:'字体与文字颜色', section:'共用外观 / 页面默认样式', field:''},
   sharedGlass: {name:'玻璃效果', section:'共用外观 / 页面默认样式', field:'共用玻璃'},
@@ -369,7 +372,8 @@ export function installPcWorkbench(document) {
   const host = document.createElement('div');
   host.id = 'huijing-v2-workbench';
   const shadow = host.attachShadow({mode:'open'});
-  shadow.innerHTML = `<style>${styles}${birdWorkbenchStyles}${mobileWorkbenchStyles}${canvasPositionStyles}${workLibraryStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style>
+  shadow.innerHTML = `<style>${styles}${birdWorkbenchStyles}${mobileWorkbenchStyles}${canvasPositionStyles}${workLibraryStyles}
+${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style>
     <div class="launcher"><button type="button" data-open aria-label="打开绘境 2.0"><span data-float-desktop-label>打开绘境 2.0</span><img data-float-butterfly alt="" src="${new URL('./materials/workbench/workshop-butterfly.svg',import.meta.url).href}"></button><div id="huijing-float-quick" data-float-menu role="group" aria-label="绘境快捷操作" hidden><button type="button" data-float-open>打开工作台</button><button type="button" data-float-toggle></button></div><button type="button" data-open-work-library>作品库</button><button type="button" data-stop hidden>停用绘境美化</button><span data-closed-status role="status"></span></div>
     <section class="workbench" data-workbench-skin="bird" aria-label="绘境 2.0 工作台" hidden>
       <header class="bar">
@@ -419,6 +423,7 @@ export function installPcWorkbench(document) {
               <div class="directory-fields-row"><button type="button" data-object="sharedFields">输入框与下拉框</button>${sharedFieldsHelpButton('directory')}</div>
               <button type="button" data-object="sharedGlass">玻璃效果</button>
             </div></details>
+            <button type="button" data-object="operationNotices">操作通知</button>
           </div></details>
           <details open><summary>酒馆顶栏</summary><div class="subtree">
             <button type="button" data-object="${topbarAppearanceObject}">顶栏样式</button>
@@ -549,6 +554,7 @@ export function installPcWorkbench(document) {
               ${composerEditorMarkup}
               ${sendFrameMarkup}
               ${sharedPanelMarkup}
+              ${operationAppearanceMarkup}
               ${sharedTitlesMarkup}
               ${sharedButtonsMarkup}
               <div class="shared-fields-effect" data-shared-fields-effect hidden>
@@ -750,6 +756,20 @@ export function installPcWorkbench(document) {
       if (note.textContent !== message) note.textContent = message;
     }
   }
+  const operationAppearance = createOperationAppearanceEditor(shadow,{
+    update(id,next) {
+      if (!mounted || !isEdit || busy || workLibrary.preview || selection !== id) return '';
+      try {
+        draft.commit(id,next && normalizeOperationAppearance(id,next));
+        renderWork();
+        syncProperties();
+        return '';
+      } catch(error) {
+        syncProperties();
+        return error.message;
+      }
+    },
+  });
   const paint = createTavernPaint(document,()=>{ if (mounted) syncProperties(); });
   let statsRole = 'ai';
   const statsItem = ()=>selection === 'statsScope' ? 'scope' : objects[selection]?.stat;
@@ -2639,7 +2659,8 @@ export function installPcWorkbench(document) {
     const item = objects[selection];
     if (!item) return;
     const editing = isEdit;
-    const available = selection === 'sharedFields' || selection === 'sharedButtons' || selection === 'sharedPanel' || selection === 'sharedText' || selection === 'sharedGlass' || selection === 'chatWidth' || selection === 'metadataScope' || selection === 'metadataLayout' && !!paint.metadata.geometry(metadataRole,'header') || preview.available(selection);
+    const available = ['extensionManager','operationNotices'].includes(selection) || selection === 'sharedFields' || selection === 'sharedButtons' || selection === 'sharedPanel' || selection === 'sharedText' || selection === 'sharedGlass' || selection === 'chatWidth' || selection === 'metadataScope' || selection === 'metadataLayout' && !!paint.metadata.geometry(metadataRole,'header') || preview.available(selection);
+    operationAppearance.present(selection,draft.current(selection),editing && !busy && !workLibrary.preview);
     const chosen = isArt(selection) ? artValue(selection,true) : selection === 'avatarText' ? avatarDraftValue('avatarDecor',true)?.text : draft.current(selection);
     reasoningEditor.present(reasoningSection(),draft.current('reasoningStyle'),editing && !busy,paint.reasoningImageStatus(),draft.current('reasoning'));
     reasoningActionsEditor.present(selection === 'reasoningActions',draft.current('reasoningActions'),editing && !busy,paint.reasoningActionIconStatus);
@@ -2795,6 +2816,10 @@ export function installPcWorkbench(document) {
     }
     if (selection === 'sharedTitles') {
       sharedTitlesEditor.present(chosen,editing && !busy);
+      status.textContent = '';
+      return;
+    }
+    if (selection === 'extensionManager' || selection === 'operationNotices') {
       status.textContent = '';
       return;
     }

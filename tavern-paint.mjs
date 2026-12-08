@@ -1,3 +1,4 @@
+import {operationAppearanceCss} from './operation-appearance.mjs';
 import {sharedFieldsCss} from './shared-fields.mjs';
 import {createSelect2PortalPaint} from './select2-portals.mjs';
 import {sharedButtonsCss} from './shared-buttons.mjs';
@@ -186,7 +187,7 @@ export function createTavernPaint(document,onPreviewPaintChange) {
       ...pageTitles.map(region=>sharedTitlesCss(SCOPE,region.value,region.id)),
       pageHeadNativeCss(SCOPE,values.pageHeaderAppearance,isReplaced),pageToolbarLayoutCss(SCOPE,values.pageToolbars),
       ...buttonRegions.map(({owner,value})=>sharedButtonsCss(SCOPE,value,owner)),
-      ...fieldRegions.map(({owner,value})=>sharedFieldsCss(SCOPE,value,owner)),
+      ...fieldRegions.map(({owner,value})=>sharedFieldsCss(SCOPE,value,owner)),operationAppearanceCss(SCOPE,values),
       footerFamily && SCOPE+' '+FOOTER_TEXT_NODE+'{font-family:'+footerFamily+'}',
       ...Object.keys(COLOR_TARGETS).map(id => objectColorCss(id,id === 'reasoning' && values.reasoningStyle?.title?.colorSource ? null : values[id])),
       reasoning.render(SCOPE,values.reasoningStyle,values.sharedText,values.reasoning,values.avatarScale?.width),

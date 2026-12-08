@@ -1,0 +1,147 @@
+import {TAVERN_PLAIN_POPUP} from './tavern-page-roots.mjs';
+
+// These settings paint native UI only. They never trigger extension actions or change notification behavior.
+const colorPattern = /^#[0-9a-f]{6}$/iu;
+const limited = max=>value=>Number.isFinite(value) && value >= 0 && value <= max;
+const defaults = {
+  extensionManager:{background:'#ffffff',text:'#344567',border:'#ccd5e8',radius:8,backdrop:'#354561',backdropOpacity:32,
+    cardBackground:'#ffffff',cardBorder:'#c5cee2',cardRadius:10,buttonColor:'#72809a',buttonBackground:'#f4f5fb',
+    buttonSelected:'#e2e9f9',checked:'#7489b7',closeBackground:'#657aa5'},
+  operationNotices:{background:'#ffffff',text:'#344567',border:'#d4dced',radius:4,info:'#788bb7',success:'#6b977d',warning:'#b39762',error:'#b57780'},
+};
+const groups = {
+  extensionManager:[
+    ['弹窗',[['background','底色'],['text','文字颜色'],['border','边框颜色'],['radius','圆角',32],['backdrop','遮罩颜色'],['backdropOpacity','遮罩不透明度',100,'%']]],
+    ['扩展列表',[['cardBackground','列表卡片底色'],['cardBorder','列表卡片边框'],['cardRadius','列表卡片圆角',32],['checked','勾选颜色']]],
+    ['操作按钮',[['buttonColor','图标颜色'],['buttonBackground','按钮底色'],['buttonSelected','悬停与选中底色'],['closeBackground','关闭按钮底色']]],
+  ],
+  operationNotices:[
+    ['通知外观',[['background','底色'],['text','文字颜色'],['border','边框颜色'],['radius','圆角',32]]],
+    ['分类颜色',[['info','提示'],['success','成功'],['warning','警告'],['error','错误']]],
+  ],
+};
+export function normalizeOperationAppearance(kind,raw) {
+  if (!Object.hasOwn(groups,kind) || !raw || typeof raw !== 'object' || Array.isArray(raw)) throw Error('外观设置无效。');
+  const rules = new Map(groups[kind].flatMap(([,fields])=>fields).map(([id,,max])=>[id,max===undefined ? value=>typeof value==='string'&&colorPattern.test(value) : limited(max)]));
+  const result = {};
+  for (const [id,value] of Object.entries(raw)) {
+    if (!rules.get(id)?.(value)) throw Error('颜色或数值超出可用范围。');
+    result[id] = typeof value === 'string' ? value.toLowerCase() : value;
+  }
+  return result;
+}
+const contrast=hex=>{
+  const [r,g,b] = [1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255).map(c=>c<=.04045 ? c/12.92 : ((c+.055)/1.055)**2.4);
+  return .2126*r+.7152*g+.0722*b > .179 ? '#151a25' : '#fff';
+};
+const managerSelector=TAVERN_PLAIN_POPUP+':has(.extensions_info)';
+const noticeSelector='#toast-container > .toast';
+const icons = {
+  info:'M12 11v5m0-8h.01',success:'m7.5 12 3 3 6-6',warning:'M12 7v5m0 4h.01',error:'m8 8 8 8m0-8-8 8',
+};
+function icon(type) {
+  return "url(\"data:image/svg+xml,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="'+icons[type]+'"/></svg>')+'\")';
+}
+
+function extensionManagerCss(scope,style,example) {
+  if (!style || !Object.keys(style).length) return '';
+  const v = {...defaults.extensionManager,...style};
+  const root=scope+' '+(example ? '[data-operation-manager-example]' : managerSelector);
+  const info=root+' .extensions_info';
+  const buttons=info+' :is(.extension_actions,.extensions_toolbar,.third_party_toolbar) .menu_button:not(:is(.red_button,.redWarningBG,.btn_delete,.btn_clean,[disabled],.disabled,[aria-disabled=true]))';
+  const close=root+' :is(.popup-button-close,.popup-button-ok)';
+  const checked=info+' .extension_toggle input[type=checkbox]:checked:not(:disabled)';
+  return `
+${root}{background-color:${v.background}!important;color:${v.text}!important;border:1px solid ${v.border}!important;border-radius:${v.radius}px!important}
+${root}::backdrop{background-color:color-mix(in srgb,${v.backdrop} ${v.backdropOpacity}%,transparent)!important}
+${root} .popup-controls{border-color:${v.border}!important}
+${info} .extensions_toolbar{background-color:${v.background}!important;color:${v.text}!important}
+${info} .extension_block{background-color:${v.cardBackground}!important;border:1px solid ${v.cardBorder}!important;border-radius:${v.cardRadius}px!important}
+${buttons}{background-color:${v.buttonBackground}!important;color:${v.buttonColor}!important;border-color:${v.cardBorder}!important}
+${buttons}:is(.active,.toggled,[aria-pressed=true],[aria-selected=true],:focus-visible){background-color:${v.buttonSelected}!important}
+@media(hover:hover){${buttons}:hover{background-color:${v.buttonSelected}!important}}
+${checked}{accent-color:${v.checked}!important;background-color:${v.checked}!important;border-color:${v.checked}!important;--SmartThemeCheckboxTickColor:${contrast(v.checked)}}
+${checked}::before{box-shadow:inset 1em 1em ${contrast(v.checked)}!important}
+${close}{background-color:${v.closeBackground}!important;color:${contrast(v.closeBackground)}!important;border-color:${v.closeBackground}!important}
+`;
+}
+
+function noticesCss(scope,style,example) {
+  if (!style || !Object.keys(style).length) return '';
+  const v = {...defaults.operationNotices,...style};
+  const root=scope+' '+(example ? '[data-operation-toasts] > .toast' : noticeSelector);
+  return `
+${root}{--hj-toast-accent:${v.info};position:relative;max-inline-size:calc(100vw - 24px);background-color:${v.background}!important;color:${v.text}!important;border:1px solid ${v.border}!important;border-inline-start:3px solid var(--hj-toast-accent)!important;border-radius:${v.radius}px!important;background-image:none!important}
+${root}:is(.toast-info,.toast-success,.toast-warning,.toast-error)::before{content:"";pointer-events:none;position:absolute;inset-inline-start:15px;inset-block-start:50%;transform:translateY(-50%);width:22px;height:22px;background:var(--hj-toast-accent);mask:var(--hj-toast-icon) center/contain no-repeat}
+${root} :is(.toast-title,.toast-message,.toast-close-button){color:${v.text}!important;text-shadow:none}
+${root} .toast-message a{color:inherit!important;text-decoration:underline}
+${root} .toast-progress{background-color:var(--hj-toast-accent)!important}
+${Object.keys(icons).map(type=>root+'.toast-'+type+'{--hj-toast-accent:'+v[type]+';--hj-toast-icon:'+icon(type)+'}').join('\n')}
+`;
+}
+export const operationAppearanceCss=(scope,values,example=false)=>
+  extensionManagerCss(scope,values.extensionManager,example)+noticesCss(scope,values.operationNotices,example);
+
+const managerSample=`<div data-operation-manager-example><div class="extensions_info">
+  <div class="extension_block"><span class="extension_toggle"><input type="checkbox" checked tabindex="-1"></span>
+    <span>绘境 2.0 测试版</span><span class="extension_actions"><span class="menu_button">↻</span></span></div>
+  <div class="extension_block"><span class="extension_toggle"><input type="checkbox" tabindex="-1"></span>
+    <span>酒馆笔记</span><span class="extension_actions"><span class="menu_button">↻</span></span></div>
+  </div><div class="popup-controls"><span class="popup-button-close menu_button">关闭</span></div></div>`;
+const noticeSample=`<div data-operation-toasts><div class="toast toast-info"><strong class="toast-title">扩展操作进行中</strong><div class="toast-message">正在下载更新。</div></div>
+  <div class="toast toast-success"><strong class="toast-title">已完成</strong><div class="toast-message">更新已下载。</div></div>
+  <div class="toast toast-warning"><strong class="toast-title">需要重开酒馆</strong><div class="toast-message">重开后生效。</div></div>
+  <div class="toast toast-error"><strong class="toast-title">更新失败</strong><div class="toast-message">请检查网络后重试。</div></div></div>`;
+export const operationAppearanceMarkup=Object.entries(groups).map(([kind,sections])=>`<section class="composer-fields" data-operation-editor="${kind}" hidden>
+  <label class="field">外观<select data-operation-mode><option value="">${kind==='extensionManager'?'沿用共用外观':'沿用酒馆外观'}</option><option value="custom">独立设置</option></select></label>
+  <p class="subtle">${kind==='extensionManager'?'在酒馆的「扩展」里打开「管理扩展」即可查看。':'美化酒馆弹出的提示、成功、警告和错误消息。'}</p>
+  <div data-operation-settings hidden>${sections.map(([name,fields])=>`<fieldset><legend>${name}</legend>${fields.map(([id,label,max,unit])=>
+    `<label class="field">${label}<span class="composer-value"><input data-operation-value="${id}" ${max===undefined?'type="color"':`type="number" min="0" max="${max}" step="1"`}> ${unit??(max===undefined?'':'px')}</span></label>`).join('')}</fieldset>`).join('')}
+    <fieldset><legend>示意预览</legend><div data-operation-example inert>${kind==='extensionManager'?managerSample:noticeSample}</div></fieldset>
+  </div><p data-operation-status role="status"></p></section>`).join('');
+export const operationAppearanceStyles=`
+[data-operation-manager-example]{padding:8px}
+[data-operation-manager-example] .extension_block{display:flex;align-items:center;gap:8px;padding:7px;margin-block:4px;min-width:0}
+[data-operation-manager-example] .extension_actions{margin-inline-start:auto}
+[data-operation-manager-example] .menu_button{display:inline-block;padding:3px 8px;border:1px solid;border-radius:4px}
+[data-operation-manager-example] .popup-controls{text-align:center;border-top:1px solid;padding-top:6px;margin-top:7px}
+[data-operation-toasts] .toast{padding:7px 8px 7px 45px;margin-bottom:5px}
+`;
+
+export function createOperationAppearanceEditor(root,{update}) {
+  const sampleStyle = root.ownerDocument.createElement('style');
+  root.append(sampleStyle);
+  const panels = [...root.querySelectorAll('[data-operation-editor]')].map(pane=>{
+    const id = pane.dataset.operationEditor;
+    const mode = pane.querySelector('[data-operation-mode]');
+    const settings = pane.querySelector('[data-operation-settings]');
+    const controls = [...pane.querySelectorAll('[data-operation-value]')];
+    const status = pane.querySelector('[data-operation-status]');
+    mode.addEventListener('change',()=>{status.textContent = update(id,mode.value ? {...defaults[id]} : null) || '';});
+    for (const control of controls) control.addEventListener('change',()=>{
+      const current = Object.fromEntries(controls.map(input=>[input.dataset.operationValue,input.type==='number' ? Number(input.value) : input.value]));
+      if (control.type==='number' && !control.value.trim()) current[control.dataset.operationValue]=defaults[id][control.dataset.operationValue];
+      status.textContent = update(id,current) || '';
+    });
+    return {id,pane,mode,settings,controls,status};
+  });
+  return {
+    present(id,style,editable) {
+      for (const panel of panels) {
+        const active = panel.id === id;
+        panel.pane.hidden = !active;
+        if (!active) { panel.status.textContent='';continue; }
+        panel.mode.value = style ? 'custom' : '';
+        panel.mode.disabled = !editable;
+        panel.settings.hidden = !style;
+        for (const control of panel.controls) {
+          control.disabled = !editable;
+          const value = style?.[control.dataset.operationValue] ?? defaults[id][control.dataset.operationValue];
+          if (String(value) !== control.value && (root.activeElement !== control || control.validity.valid)) control.value = value;
+        }
+      }
+      const css = style && Object.hasOwn(groups,id) ? operationAppearanceCss('[data-operation-example]',{[id]:style},true) : '';
+      if (sampleStyle.textContent !== css) sampleStyle.textContent = css;
+    },
+  };
+}

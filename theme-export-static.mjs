@@ -1,3 +1,4 @@
+import {operationAppearanceCss} from './operation-appearance.mjs';
 import {AVATAR_FRAME_PAIRS} from './avatar-framing.mjs';
 import {avatarMaskKind} from './avatar-mask-paint.mjs';
 import {CARD_SURFACE} from './card-appearance.mjs';
@@ -47,7 +48,7 @@ const nativeReasoningBody = ' > .mes_block > details.mes_reasoning_details[open]
 
 export const staticExportFields = [
   'sendTools','sendFrame','sendIcons','sharedGlass','sendMaterial','sharedText','sharedPanel','sharedTitles','sharedButtons',
-  'sharedFields','pageAppearance','pageSurfaces','pageHeaderAppearance','pageToolbars','worldEntries','presetContent',
+  'sharedFields','extensionManager','operationNotices','pageAppearance','pageSurfaces','pageHeaderAppearance','pageToolbars','worldEntries','presetContent',
   'topbarAppearance','topIcons','homeNative','homeRecentMaterial','reasoningStyle','reasoningActions','nativeStats',
   'swipeGroup','swipeButtons','swipeCounter',
   'input','avatarArea','avatarPhoto','avatarScale','avatarMaskAssets','messageButtons','metadata',...staticArtFields,
@@ -440,5 +441,6 @@ export async function staticThemeCss(values,store,warn) {
   const senderResources = await buttonImages(values.sendIcons,store,'消息输入区图标');
   const topResources = await buttonImages(values.topIcons,store,'酒馆顶栏图标');
   css.push(sendIconCss(scope,values.sendIcons,values.sendTools,...senderResources),topbarIconCss(scope,values.topIcons,null,...topResources));
+  css.push(operationAppearanceCss(scope,values));
   return {css:css.filter(Boolean).join('\n'),native};
 }

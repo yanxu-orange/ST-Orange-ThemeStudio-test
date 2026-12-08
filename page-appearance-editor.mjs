@@ -85,6 +85,7 @@ export const pageAppearanceDirectory = Object.entries(TAVERN_PAGES).map(([page,{
     </div></details>` : ''}
     ${page === 'presets' ? `<details open><summary>内容分组</summary><div class="subtree"><button type="button" data-object="${pageObjectId(page,'presetEntry')}">${presetContentGroups.presetEntry.name}</button></div></details>
       <details open><summary>柏宝箱</summary><div class="subtree"><button type="button" data-object="${pageObjectId(page,'baiGroup')}">${presetContentGroups.baiGroup.name}</button></div></details>` : ''}
+    ${page === 'extensions' ? '<button type="button" data-object="extensionManager">管理扩展弹窗</button>' : ''}
     ${page === 'settings' ? `<button type="button" data-object="${pageObjectId(page,'settingsPanels')}">设置面板</button>` : ''}
     ${Object.hasOwn(PAGE_TOOLBAR_LABELS,page) ? `<details open><summary>内容分组</summary><div class="subtree">
       <button type="button" data-object="${pageObjectId(page,'toolbar')}">${PAGE_TOOLBAR_LABELS[page]}</button>
