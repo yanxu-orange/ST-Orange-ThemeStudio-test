@@ -41,14 +41,6 @@ export function createWorkbenchEnvironment(document,root,{open,stop,onClose,onBa
   const stopScrollbars = document.createElement('style');
   stopScrollbars.dataset.huijingV2WorkbenchScrollbars = '';
   stopScrollbars.textContent = 'html[data-huijing-v2-preview] #chat{scrollbar-width:none!important}';
-  const entryStyle = document.createElement('style');
-  entryStyle.textContent = `
-#extensions_settings [data-huijing-v2-workbench-entry=extensions]{display:flex!important;flex-wrap:wrap;gap:6px;align-items:center;inline-size:100%;margin-block:4px 8px}
-#extensions_settings [data-huijing-v2-workbench-entry=extensions]>button{display:inline-flex;align-items:center;gap:7px;white-space:nowrap!important;flex:0 0 auto;min-block-size:36px;max-inline-size:100%;width:auto!important;writing-mode:horizontal-tb!important}
-#extensionsMenu [data-huijing-v2-workbench-entry=wand]>button{display:flex;align-items:center;gap:12px;inline-size:100%;text-align:start;white-space:nowrap}
-[data-huijing-v2-workbench-entry] img{display:block;width:17px;height:17px;object-fit:contain;flex:0 0 17px;pointer-events:none}
-`;
-  document.head.append(entryStyle);
   let value, opened = false, applied = false, ready = false, busy = true, report = '';
   const installed = new Map();
   try { value = normalizeWorkbenchPreferences(JSON.parse(view.localStorage.getItem(WORKBENCH_PREFERENCES_KEY))); }
@@ -64,23 +56,54 @@ export function createWorkbenchEnvironment(document,root,{open,stop,onClose,onBa
     if (previous?.node.parentElement === target) return;
     previous?.node.remove();
     const node = document.createElement('div');
-    node.className = 'extension_container';
+    node.className = key === 'wand' ? 'extension_container' : 'extension_container flex-container flexGap5';
     node.dataset.huijingV2WorkbenchEntry = key;
-    const openButton = document.createElement('button'), stopButton = document.createElement('button');
-    for (const control of [openButton,stopButton]) {
-      control.type = 'button';
-      control.className = key === 'wand' ? 'list-group-item flex-container flexGap5' : 'menu_button';
-      node.append(control);
+    function control(action) {
+      const row = document.createElement('div');
+      row.className = key === 'wand' ? 'interactable' : 'menu_button menu_button_icon';
+      row.tabIndex = 0;
+      row.setAttribute('role','button');
+      row.addEventListener('click',event=>{
+        if (row.getAttribute('aria-disabled') === 'true') {
+          event.preventDefault();
+          return;
+        }
+        action?.();
+      });
+      row.addEventListener('keydown',event=>{
+        if (event.key === ' ' && !event.repeat) {
+          event.preventDefault();
+          row.click();
+        }
+      });
+      node.append(row);
+      return row;
     }
-    const icon = document.createElement('img');
-    icon.alt = '';
-    icon.src = new URL('./materials/workbench/workshop-butterfly.svg',import.meta.url).href;
+    const openButton = control(open), stopButton = control(stop);
+    if (key === 'wand') {
+      const icon = document.createElement('img');
+      icon.className = 'extensionsMenuExtensionButton';
+      icon.alt = '';
+      icon.src = new URL('./materials/workbench/workshop-butterfly.svg',import.meta.url).href;
+      openButton.append(icon);
+    } else {
+      const icon = document.createElement('i');
+      icon.className = 'fa-solid fa-palette';
+      icon.setAttribute('aria-hidden','true');
+      openButton.append(icon);
+    }
     const label = document.createElement('span');
     label.textContent = key === 'wand' ? '绘境' : '打开绘境';
-    openButton.append(icon,label);
-    stopButton.textContent = '停用美化';
-    openButton.addEventListener('click',open);
-    stopButton.addEventListener('click',stop);
+    openButton.append(label);
+    if (key === 'wand') {
+      const icon = document.createElement('i');
+      icon.className = 'fa-solid fa-pause extensionsMenuExtensionButton';
+      icon.setAttribute('aria-hidden','true');
+      stopButton.append(icon);
+    }
+    const stopLabel = document.createElement('span');
+    stopLabel.textContent = '停用美化';
+    stopButton.append(stopLabel);
     target.append(node);
     installed.set(key,{node,openButton,stopButton});
   }
@@ -98,8 +121,11 @@ export function createWorkbenchEnvironment(document,root,{open,stop,onClose,onBa
     const canHideFloat = entries.some(key=>key !== 'floating' && value[key] && available(key));
     launcher.hidden = opened || !value.floating && canHideFloat;
     for (const {openButton,stopButton} of installed.values()) {
-      openButton.disabled = !ready;
-      stopButton.disabled = busy;
+      for (const [row,disabled] of [[openButton,!ready],[stopButton,busy]]) {
+        row.classList.toggle('disabled',disabled);
+        row.setAttribute('aria-disabled',String(disabled));
+        row.tabIndex = disabled ? -1 : 0;
+      }
       stopButton.hidden = !applied || opened;
       stopButton.style.display = stopButton.hidden ? 'none' : '';
     }
@@ -175,7 +201,7 @@ export function createWorkbenchEnvironment(document,root,{open,stop,onClose,onBa
     },
     focusEntry() {
       if (!launcher.hidden) { launcher.querySelector('[data-open]').focus({preventScroll:true});return; }
-      const fallback = [...installed.values()].find(({openButton})=>!openButton.disabled && openButton.getClientRects().length);
+      const fallback = [...installed.values()].find(({openButton})=>openButton.getAttribute('aria-disabled') !== 'true' && openButton.getClientRects().length);
       if (fallback) fallback.openButton.focus({preventScroll:true});
       else {
         const key = Object.keys(entryOpeners).find(key=>value[key] && available(key));

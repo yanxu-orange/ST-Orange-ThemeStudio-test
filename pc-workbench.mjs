@@ -107,8 +107,8 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 .launcher[data-mobile-launcher] :is([data-open-work-library],[data-stop],[data-float-desktop-label]){display:none}
 .launcher[data-mobile-launcher][data-floating-placed]{transform:none}
 .launcher[data-mobile-launcher]{--launcher-safe-left:env(safe-area-inset-left,0px);--launcher-safe-right:env(safe-area-inset-right,0px);--launcher-safe-top:env(safe-area-inset-top,0px);--launcher-safe-bottom:env(safe-area-inset-bottom,0px)}
-.launcher[data-mobile-launcher] [data-open]{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:grab;display:grid;place-items:center;border-radius:50%;width:44px;height:44px;padding:0;background:#534158;border:1px solid #ffffff47;box-shadow:0 2px 9px #22152f3b}
-.launcher[data-mobile-launcher] [data-float-butterfly]{display:block;width:23px;height:23px;pointer-events:none}
+.launcher[data-mobile-launcher] [data-open]{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:grab;display:grid;place-items:center;border-radius:50%;width:44px;height:44px;padding:0;color:var(--SmartThemeBodyColor,#555972);background:var(--SmartThemeBlurTintColor,#f7f6fb);border:1px solid var(--SmartThemeBorderColor,#d9dbe8);box-shadow:0 1px 4px #0002}
+.launcher[data-mobile-launcher] [data-float-butterfly]{display:block;width:23px;height:23px;pointer-events:none;background:currentColor;mask:var(--hj-float-icon) center/contain no-repeat}
 .launcher [data-float-menu]{position:absolute;z-index:1;inset:auto 0 calc(100% + 8px) auto;width:max-content;max-inline-size:calc(100vw - 24px);padding:4px;border:1px solid #e3dbe7;border-radius:10px;background:#fff;box-shadow:0 4px 16px #25152e30}
 .launcher[data-dragging] [data-open]{cursor:grabbing}
 .launcher[data-floating-side=left] [data-float-menu]{right:auto;left:0}
@@ -375,7 +375,7 @@ export function installPcWorkbench(document) {
   const shadow = host.attachShadow({mode:'open'});
   shadow.innerHTML = `<style>${styles}${birdWorkbenchStyles}${mobileWorkbenchStyles}${canvasPositionStyles}${workLibraryStyles}
 ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style>
-    <div class="launcher"><button type="button" data-open aria-label="打开绘境 2.0"><span data-float-desktop-label>打开绘境 2.0</span><img data-float-butterfly alt="" src="${new URL('./materials/workbench/workshop-butterfly.svg',import.meta.url).href}"></button><div id="huijing-float-quick" data-float-menu role="group" aria-label="绘境快捷操作" hidden><button type="button" data-float-open>打开工作台</button><button type="button" data-float-toggle></button></div><button type="button" data-open-work-library>作品库</button><button type="button" data-stop hidden>停用绘境美化</button><span data-closed-status role="status"></span></div>
+    <div class="launcher"><button type="button" data-open aria-label="打开绘境 2.0"><span data-float-desktop-label>打开绘境 2.0</span><span data-float-butterfly aria-hidden="true" style="--hj-float-icon:url('${new URL('./materials/workbench/workshop-butterfly.svg',import.meta.url).href}')"></span></button><div id="huijing-float-quick" data-float-menu role="group" aria-label="绘境快捷操作" hidden><button type="button" data-float-open>打开工作台</button><button type="button" data-float-toggle></button></div><button type="button" data-open-work-library>作品库</button><button type="button" data-stop hidden>停用绘境美化</button><span data-closed-status role="status"></span></div>
     <section class="workbench" data-workbench-skin="bird" aria-label="绘境 2.0 工作台" hidden>
       <header class="bar">
         <div class="brand"><strong>绘境 · 美化工坊</strong><img src="${birdMark}" alt=""></div>
