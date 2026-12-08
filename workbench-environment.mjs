@@ -23,7 +23,7 @@ export function normalizeWorkbenchPreferences(value) {
 export const workbenchSettingsMarkup = `<section class="workbench-settings" data-workbench-settings hidden>
   <header class="layer-panel-heading"><h2>工作台</h2><button type="button" data-workbench-settings-close>关闭工作台设置</button></header>
   <p class="subtle">设置保存在当前浏览器。</p>
-  <fieldset data-mobile-height-preference hidden><legend>手机工作台高度</legend><button type="button" data-open-height-adjust>调整预览与编辑栏的高度</button></fieldset>
+  <fieldset data-mobile-height-preference hidden><legend>手机工作台</legend><button type="button" data-reset-mobile-share>重置工作台比例</button></fieldset>
   <fieldset><legend>画布</legend><label><input type="checkbox" data-workbench-pref="snap">拖动时吸附边缘与中线</label>
     <label><input type="checkbox" data-workbench-pref="showTavernBackground">显示酒馆背景</label></fieldset>
   <fieldset><legend>滚动条</legend><label><input type="checkbox" data-workbench-pref="scrollbars">隐藏滚动条</label></fieldset>

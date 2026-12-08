@@ -35,10 +35,6 @@ export const mobileHeaderMarkup = bird=>`<header class="mobile-top" data-mobile-
 export const mobileWorkbenchMarkup = `<div class="mobile-edit-controls" data-mobile-only hidden>
   <div class="mobile-height-strip">
     <div class="mobile-separator" role="separator" aria-label="手机预览高度" aria-orientation="horizontal" aria-valuemin="20" aria-valuemax="75" tabindex="0" data-mobile-splitter></div>
-    <div class="mobile-height-actions" data-height-actions hidden>
-      <button type="button" data-height-reset>重置</button>
-      <button type="button" data-height-confirm>完成</button>
-    </div>
   </div>
   <div class="segment" role="group" aria-label="手机编辑栏">
     <button type="button" data-mobile-panel="directory" aria-pressed="true">目录</button>
@@ -111,12 +107,7 @@ export const mobileWorkbenchStyles = `
 .mobile-edit-controls>.segment>.segment>button{min-width:44px;min-height:44px;font-weight:650}
 .mobile-edit-controls>.segment>button{min-height:44px;font-weight:650}
 .mobile-height-strip{position:relative;min-height:22px;border-bottom:1px solid #e3e4ef}
-.mobile-height-strip[data-height-editing]{min-height:34px}
-.mobile-height-actions{position:absolute;inset-inline-end:8px;inset-block:1px}
-.mobile-height-strip button{padding:3px 7px;font-size:12px}
-.mobile-height-actions{display:flex;gap:4px}
 .mobile-separator{height:21px;width:100%;position:relative;cursor:ns-resize;touch-action:none}
-.mobile-height-strip[data-height-editing] .mobile-separator{height:33px}
 .mobile-separator::after{content:"";position:absolute;left:50%;top:calc(50% - 2px);width:42px;height:4px;transform:translateX(-50%);border-radius:4px;background:#a69cca}
 .mobile-separator:focus-visible{outline-offset:-2px}
 .mobile-edit-controls [data-mobile-status]{margin:0}
@@ -165,7 +156,6 @@ export function createMobileWorkbench(root,view,{desktop,readShare,saveShare,foc
   const controls = root.querySelector('[data-mobile-only]');
   const buttons = [...controls.querySelectorAll('[data-mobile-panel]')];
   const splitter = controls.querySelector('[data-mobile-splitter]');
-  const actions = controls.querySelector('[data-height-actions]');
   const tabs=buttons[0].parentElement;
   const modes=root.querySelector('[aria-label="交互模式"]');
   const modeAnchor=view.document.createComment('preview modes');
@@ -256,8 +246,6 @@ export function createMobileWorkbench(root,view,{desktop,readShare,saveShare,foc
     }
     workbench.style.setProperty('--hj-mobile-height',height+'px');
     workbench.style.setProperty('--hj-mobile-sheet-bottom',Math.max(0,view.innerHeight-top-height)+'px');
-    actions.hidden = pending === undefined;
-    actions.parentElement.toggleAttribute('data-height-editing',pending !== undefined);
     const share = pending ?? readShare();
     splitter.setAttribute('aria-valuenow',String(share));
     splitter.setAttribute('aria-valuetext','预览目标比例 '+share+'%');
@@ -292,34 +280,29 @@ export function createMobileWorkbench(root,view,{desktop,readShare,saveShare,foc
     notice.textContent = '';
     present();
   }
-  function begin() {
-    pending ??= readShare();
-    notice.textContent = '';
-    present();
-  }
-  function finish() {
-    if (pending === undefined) return;
+  function commitShare(share) {
     stopDrag();
-    if (!saveShare(pending)) { notice.textContent = '未能保存手机工作台高度。';return; }
-    cancel();
-    splitter.focus({preventScroll:true});
+    pending = undefined;
+    const saved = share === readShare() || saveShare(share);
+    notice.textContent = saved ? '' : '未能保存手机工作台比例。';
+    present();
+    return saved;
   }
 
   for (const button of buttons) button.addEventListener('click',()=>{
     const next = button.dataset.mobilePanel;
     if (onSelectPanel?.(next,button) !== false) show(next,true);
   });
-  function editHeight() { begin();splitter.focus({preventScroll:true}); }
-  controls.querySelector('[data-height-reset]').addEventListener('click',()=>{ pending = defaultShare;present();splitter.focus({preventScroll:true}); });
-  controls.querySelector('[data-height-confirm]').addEventListener('click',finish);
   splitter.addEventListener('pointerdown',event=>{
     if (!mobile || event.button !== 0 || drag) return;
     event.preventDefault();
     splitter.focus({preventScroll:true});
-    begin();
     const space = columns.clientHeight-controls.offsetHeight;
     if (space <= 0) return;
+    pending = readShare();
+    notice.textContent = '';
     drag = {id:event.pointerId,share:pending,y:event.clientY,space};
+    present();
     splitter.setPointerCapture(event.pointerId);
   });
   splitter.addEventListener('pointermove',event=>{
@@ -327,29 +310,21 @@ export function createMobileWorkbench(root,view,{desktop,readShare,saveShare,foc
     pending = mobileLayoutShare(drag.share+(event.clientY-drag.y)*100/drag.space);
     present();
   });
-  splitter.addEventListener('pointerup',event=>{ if (drag?.id === event.pointerId) stopDrag(); });
+  splitter.addEventListener('pointerup',event=>{ if (drag?.id === event.pointerId) commitShare(pending); });
   for (const type of ['pointercancel','lostpointercapture']) splitter.addEventListener(type,event=>{
     if (drag?.id !== event.pointerId) return;
-    pending = drag.share;
-    stopDrag();
-    present();
+    cancel();
   });
-  controls.addEventListener('keydown',event=>{
-    if (event.isComposing || event.target !== splitter && event.key !== 'Escape') return;
-    if (event.key === 'Escape' && pending === undefined) return;
-    if (!['ArrowUp','ArrowDown','Home','End','Escape','Enter',' '].includes(event.key)) return;
+  splitter.addEventListener('keydown',event=>{
+    if (event.isComposing) return;
+    if (event.key === 'Escape' && drag) {
+      event.preventDefault();event.stopPropagation();cancel();return;
+    }
+    if (drag || !['ArrowUp','ArrowDown','Home','End'].includes(event.key)) return;
     event.preventDefault();
     event.stopPropagation();
-    if (event.key === 'Escape') { cancel();splitter.focus({preventScroll:true});return; }
-    if (event.key === 'Enter' || event.key === ' ') {
-      if (pending === undefined) begin();
-      else finish();
-      return;
-    }
-    begin();
-    pending = mobileLayoutShare(event.key === 'Home' ? 20 : event.key === 'End' ? 75 :
-      pending+(event.key === 'ArrowUp' ? -4 : 4));
-    present();
+    commitShare(mobileLayoutShare(event.key === 'Home' ? 20 : event.key === 'End' ? 75 :
+      readShare()+(event.key === 'ArrowUp' ? -4 : 4)));
   });
   const resize = new view.ResizeObserver(present);
   resize.observe(columns);
@@ -369,7 +344,7 @@ export function createMobileWorkbench(root,view,{desktop,readShare,saveShare,foc
       rename.disabled = busy || protectedPreview;
     },
     show,
-    editHeight,
+    resetShare() { return commitShare(defaultShare); },
     sync(nextOpened) {
       opened = nextOpened;
       const next = !desktop.matches;

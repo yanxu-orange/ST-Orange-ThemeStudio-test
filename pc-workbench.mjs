@@ -4102,10 +4102,9 @@ export function installPcWorkbench(document) {
     catch (error) { notice.textContent = error.message; }
   });
   undo.addEventListener('click',() => { positionTools.close();layers.cancelMove();assetPanel.close();reasoningActionsEditor.clear();draft.undo();renderWork();presentEditor(); });
-  find('[data-open-height-adjust]').addEventListener('click',()=>{
-    environment.close();
-    presentEditor();
-    mobile.editHeight();
+  find('[data-reset-mobile-share]').addEventListener('click',()=>{
+    const saved = mobile.resetShare();
+    find('[data-workbench-preference-status]').textContent = saved ? '已恢复默认比例。' : '未能保存手机工作台比例。';
   });
   find('[data-workbench-settings-button]').addEventListener('click',()=>{
     if (environment.active) environment.close(true);
