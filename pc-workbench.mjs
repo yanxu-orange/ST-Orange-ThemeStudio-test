@@ -658,6 +658,7 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
   const workName = find('[data-work-name]');
   const tutorialEntry = find('[data-start-pc-tutorial]');
   const tutorialCourseControl = find('[data-pc-tutorial-entry]');
+  const mobileCourseToggle = find('[data-mobile-tutorial-toggle]');
   const mobileTutorialEntry = find('[data-start-mobile-tutorial]');
   const mobileReadingEntry = find('[data-start-mobile-reading]');
   const tutorialCourses = find('#pc-tutorial-courses');
@@ -3303,7 +3304,7 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
     mobile.setTitle(effectiveWorkName());
     const dirty = !tutorialReturn && hasUnsavedWork();
     const savedLabel = mobile.active ? '已保存' : '已保存「'+editingBaseline.name+'」。';
-    const text = tutorialReturn ? '教程练习 · 完成后恢复草稿' : dirty ? '有未保存的修改' : baselineSaved ? savedLabel :
+    const text = tutorialReturn ? '教程练习' : dirty ? '有未保存的修改' : baselineSaved ? savedLabel :
       editingBaseline.name === DEFAULT_WORK_NAME && !Object.keys(editingBaseline.overrides).length ? '尚未保存作品' : mobile.active ? '草稿' : '暂无未保存的修改';
     if (saveState.textContent !== text) saveState.textContent = text;
     saveState.toggleAttribute('data-unsaved',dirty);
@@ -3679,7 +3680,7 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
     for (const control of shadow.querySelectorAll('[data-work-library-button],[data-workbench-settings-button]'))
       control.disabled = busy || !!tutorialReturn;
     find('[data-close]').disabled = busy;
-    tutorialEntry.disabled = mobileTutorialEntry.disabled = mobileReadingEntry.disabled = busy || active || !!tutorialReturn;
+    tutorialEntry.disabled = mobileCourseToggle.disabled = mobileTutorialEntry.disabled = mobileReadingEntry.disabled = busy || active || !!tutorialReturn;
     pcFileButton.disabled = busy || active || !!tutorialReturn;
     if (pcFileButton.disabled) closePcFileMenu();
     find('[data-work-library-button]').setAttribute('aria-pressed',String(workLibrary.active));
@@ -3944,7 +3945,7 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
     const guide = (title,copy,selector,arrowEdge) => ({title,copy,target:()=>find(selector),arrowEdge});
     const directoryGroup = (label,title,copy)=>({title,copy,chapter:'编辑目录',arrowEdge:'right',target:()=>tutorialDirectoryGroup(label)});
     return [
-      guide('左侧 · 编辑目录','按区域找要改的地方，例如头像、正文和消息输入区。','.directory-heading','right'),
+      guide('左侧 · 编辑目录','按区域找要改的地方，例如头像、正文和消息输入区。先用示例作品熟悉工作台，结束后回到原作品。','.directory-heading','right'),
       {...guide('中间 · 酒馆预览','这里会实时显示修改后的样子。','.preview-slot','top'),outlineOnly:true},
       {title:'右侧 · 属性',copy:'选中一个区域后，这里会显示它的设置，例如颜色、尺寸和位置。',arrowEdge:'left',
         target:()=>find('[data-no-selection]').hidden ? find('.property-title') : find('[data-no-selection] h2'),
@@ -3957,7 +3958,7 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
       directoryGroup('酒馆顶栏','酒馆顶栏','酒馆顶栏是预览上方的一排入口。这里可以改顶栏的背景、间距和每个图标。'),
       directoryGroup('首页','首页','首页是打开聊天前的界面。这里可以改酒馆标志、首页装饰和最近聊天卡片。'),
       directoryGroup('聊天','聊天','这里管理头像区、正文、思维链、消息底部和消息输入区。'),
-      directoryGroup('页面 · 预设','各个页面','预设、API、世界书等各有自己的目录。这里可以调整单个页面的背景、标题和内容。完成引导后会回到原来的草稿。'),
+      directoryGroup('页面 · 预设','各个页面','预设、设置、世界书等页面，可以在各自的目录里改背景、标题和内容。'),
     ];
   }
   function basicTutorialSteps() {
@@ -3979,7 +3980,7 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
     });
     const sharedExample=tutorialReturn.sharedExample=basicSharedExample();
     const sharedColor = (id,title,selector,copy,example)=>withColor(id,title,selector,
-      copy+' 把示例色值填到右侧色值框，按 Tab 确认。点「查看效果」可在预设面板里看变化。',example,{
+      copy,example,{
         chapter:'共用外观',requiresChat:false,effect:()=>sharedExample.for(id),leave:sharedExample.close,
       });
     const closeSharedPreview=()=>{
@@ -4013,22 +4014,22 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
     return [
       {title:'《少女之书（二）》桌面版',chapter:'成品预览',
         result:new URL('./materials/tutorial/reading-desktop-result.png',import.meta.url).href,
-        copy:'跟着这张成品预览，从空白做出主要布局和配色。引导中的修改只用于练习，完成或退出后会回到原来的草稿。'},
+        copy:'跟着示例，从空白做出一页聊天美化，练习头像、正文和输入区的布局与配色。这是一份练习稿，结束后回到原作品。'},
       {title:'页面的默认外观',chapter:'共用外观',
-        copy:'共用外观给各页面设置默认样式。单独改了某页的背景，只覆盖背景；按钮仍可沿用共用外观。',
+        copy:'「共用外观」先给多个页面设一套默认样式，需要时再单独改某一页。',
         target:()=>tutorialDirectoryGroup('共用外观')},
       sharedColor('sharedText','默认文字颜色','[data-shared-text-picker="color"]',
-        '这里改设置面板等页面的默认文字颜色。','#52393A'),
+        '把示例色值填进「默认文字颜色」旁的色值框，按 Tab 确认。后面的颜色都可以这样改。点「查看效果」，在预设面板里看文字颜色的变化。','#52393A'),
       sharedColor('sharedPanel','共用背景板','[data-shared-panel-picker="background"]',
-        '这里改打开的设置面板背景，不是聊天预览的底色。','#FDFAF9'),
+        '填入示例色值，再点「查看效果」，看看预设面板的背景颜色。','#FDFAF9'),
       sharedColor('sharedTitles','各页面标题','[data-shared-title-picker="background"]',
-        '「文本框」里的「底色」改的是标题文字背后的色块。','#F2E7E9'),
+        '在「文本框」里改「底色」，给页面标题背后的色块换色。','#F2E7E9'),
       sharedColor('sharedButtons','按钮样式','[data-shared-button-picker="background"]',
         '「底色」改的是设置面板里的按钮背景。','#FCF5F5'),
       configure('sharedFields','输入框与下拉框',()=>fieldEffectPage ?
-        '「背景色」用在沿用共用外观的输入框和下拉框上。' : fieldEffectMissing ?
-        '暂时没有可以标出的控件。这里仍可以改背景色，也可以点「下一步」继续。' :
-        '「查看效果」会打开有示例控件的酒馆页面，通常是预设页，并标出一个控件。也可以直接调整「背景色」。',
+        '填入示例「背景色」，看看刚才标出的控件怎么变。' : fieldEffectMissing ?
+        '填入示例「背景色」，给输入框和下拉框换底色。' :
+        '点「查看效果」，先看这项设置会改到哪些输入框和下拉框。',
       ()=>fieldEffectPage || fieldEffectMissing ? color('[data-shared-field-picker="background"]')() : fieldEffectView,{
         chapter:'共用外观',requiresChat:false,sampleColor:()=>selection === 'sharedFields' ? '#FFFDFC' : '',
         leave:()=>{ clearFieldEffect(); closeSharedPreview(); },
@@ -4060,7 +4061,7 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
       configure('body','正文背景卡片',()=>assetPanel.active ?
         '在「内置」里点击「正文角叶」，就会放到正文背景卡片的右下角。' :
         bodyPanelOpen() ? '「底色」可以设成浅暖白。在「正文底纹」的「右下角」选择图片，可以放进原作的角叶。' :
-        '这张卡片只给正文垫底，不包括头像区。开启「显示背景卡片」后，可改底色和底纹。',
+        '开启「显示背景卡片」，给正文加一层底色。',
       ()=>assetPanel.active ? exampleInLibrary('body-leaves') : bodyPanelOpen() ?
         find('[data-body-panel-picker="color"]').closest('fieldset') : find('[data-body-panel-value="enabled"]'),{
         chapter:'正文',...imagePanelOptions('body','body-leaves'),sampleColor:()=>selection === 'body' && bodyPanelOpen() && !assetPanel.active ? '#FFFCF9' : '',
@@ -4075,7 +4076,7 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
           chapter:bottomChapter,sampleColor:()=>selection === 'sendFrame' ? hasSendBackground() ? '#EAB8C3' : '#FDF9F5' : '',
         }),
       {title:'体验当前美化',chapter:'体验与完成',copy:'切到「体验」，可以边看现在的美化效果，边照常操作酒馆。',target:()=>find('[data-mode="experience"]')},
-      {title:'引导结束',chapter:'体验与完成',copy:'引导中的修改只用于预览。完成后会回到进入引导前的草稿。'},
+      {title:'引导结束',chapter:'体验与完成',copy:'点「完成引导」，结束这次跟做。'},
     ];
   }
   function mobileTutorialSteps(reading=false) {
@@ -4100,10 +4101,10 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
       };
     };
     const chatStep={title:'打开一段聊天',requiresChat:true,outlineOnly:true,
-      copy:'上方已经有聊天。接下来用这条消息练习，不用发消息。',target:()=>slot};
+      copy:'接下来用上方的消息练习。',target:()=>slot};
     const experience={title:'看看读起来怎么样',requiresChat:true,outlineOnly:true,
       copy:'点下方的「体验」，滑动看看正文。想继续调，再切回「编辑」。',target:()=>experienceButton};
-    const finish={title:'练习完成',copy:'点「完成引导」会回到原草稿。刚才学到的设置，可以用在自己的作品里。'};
+    const finish={title:'练习完成',copy:'点「完成引导」，结束这次练习。'};
     if (reading) {
       const art='[data-send-art-fields] ';
       const asset=key=>find('[data-material-source="builtin"]').getAttribute('aria-pressed') === 'true' ?
@@ -4111,12 +4112,12 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
       const hasFrame=()=>!!floralFrame();
       const bodyBg=()=>!!draft.get('bodyPanel')?.enabled;
       return [
-        {title:'跟做《少女之书（一）》',copy:'从空白做出手机花窗主题的聊天页。角色头像用你选的那张；练习不会覆盖原草稿。'},
+        {title:'跟做《少女之书（一）》',copy:'从空白做一页手机聊天美化：给头像套上花窗，再调整名字、正文和输入区。这是一份练习稿，结束后回到原作品。'},
         chatStep,
         change('cardLayout','消息卡片底色','「聊天 / 整条消息 / 卡片样式」',
           '把「底色」填成 #FCFBFA。往下找到「边框」，把「圆角」设为 10 px。','[data-card-look="baseColor"]'),
         change('avatarArea','给花窗留出位置','「聊天 / 头像区 / 头像区高度与整体缩放」',
-          '把「头像区总高度」设为 221 px。现在只是留空间，还没放相框。','[data-avatar-area] [data-avatar-value="common"]'),
+          '把「头像区总高度」设为 221 px，给下一步的花窗相框留出空间。','[data-avatar-area] [data-avatar-value="common"]'),
         change('avatarPhoto','让头像铺满顶部','「聊天 / 头像区 / 头像 / 头像尺寸与位置」',
           '找到「显示方式」，选「铺满卡片顶部」。先用角色原有的头像当照片。','[data-avatar-photo] [data-avatar-value="display"]'),
         change('avatarFraming','套上花窗相框','「聊天 / 头像区 / 头像 / 取景与效果」',
@@ -4124,14 +4125,16 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
             '在「头像框」里点「添加花窗相框」，再从素材库选图。' : '花叶相框已盖在头像上，换头像时相框还在。',
           ()=>assetPanel.active ? asset('frame') : find(hasFrame() ? '[data-avatar-floral-visible]' : '[data-avatar-floral-choose]'),'frame'),
         change('metadataLayout','名字和时间排在头像下','「聊天 / 头像区 / 名字与时间 / 文字排列」',
-          '把「排列方式」选为「名字与时间横排」，再选「接在铺满头像下方」。',
-          '[data-metadata-layout] [data-metadata-value="arrangement"]'),
+          '先把「排列方式」选为「名字与时间横排」，再到下方出现的「名字与时间位置」，选择「接在铺满头像下方」。',
+          ()=>find('[data-metadata-row-position]').hidden
+            ? find('[data-metadata-layout] [data-metadata-value="arrangement"]')
+            : find('[data-metadata-value="belowAvatar"]')),
         change('body','正文用深棕色','「聊天 / 正文 / 文字与排版」',
           '把「文字颜色」填成 #583B3D，字号设为 14，行高设为 1.7。手机上先看能不能舒服地读。',
           '[data-body-text-value="size"]'),
         change('body','给正文加右下角装饰','「聊天 / 正文 / 文字与排版」',
-          ()=>assetPanel.active ? '在「内置」点「正文右下书花」。这次也只需点一下。' : !bodyBg() ?
-            '开启「显示背景卡片」。这层只在正文后面，不会盖住头像区。' :
+          ()=>assetPanel.active ? '在「内置」点「正文右下书花」，把它加到正文右下角。' : !bodyBg() ?
+            '开启「显示背景卡片」，给正文加一层底色。' :
             '「底色」用 #FFFEFD；在「正文底纹」的「右下角」点「选择图片」。',
           ()=>assetPanel.active ? asset('body-book') : find(bodyBg() ? '[data-body-art-pick="corner"]' : '[data-body-panel-value="enabled"]'),'body-book'),
         change('sendFrame','给消息输入区收尾','「聊天 / 消息输入区 / 外框」',
@@ -4141,12 +4144,12 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
       ];
     }
     return [
-      {title:'认识工作台',outlineOnly:true,copy:'上半屏看酒馆，下半屏找设置、改属性。点顶栏的小鸟可以打开素材库，关掉就回来。练习结束会回到原草稿。',target:()=>find('[data-mobile-assets]')},
+      {title:'认识工作台',outlineOnly:true,copy:'上半屏看酒馆，下半屏用「目录」找设置，在「属性」里修改。点顶栏的小鸟打开素材库。这是一份练习稿，结束后回到原作品。',target:()=>find('[data-mobile-assets]')},
       chatStep,
       change('cardLayout','给消息卡片换底色','「聊天 / 整条消息 / 卡片样式」',
         '在下方把「底色」填成 #FDF9F5，点输入框外确认。上方的整条消息会换成浅色。','[data-card-look="baseColor"]'),
       change('body','把正文调大一点','「聊天 / 正文 / 文字与排版」',
-        '在下方把「字号」填成 18，点输入框外确认。观察上面变大的是正文，不是名字或时间。','[data-body-text-value="size"]'),
+        '把「字号」设为 18，看看上半屏的消息正文怎么变。','[data-body-text-value="size"]'),
       experience,finish,
     ];
   }

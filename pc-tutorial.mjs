@@ -64,7 +64,7 @@ export const pcTutorialCoursesMarkup = `
   <button type="button" data-start-pc-tutorial aria-expanded="false" aria-controls="pc-tutorial-courses">新手教程</button>
   <section class="pc-tutorial-courses" id="pc-tutorial-courses" aria-label="选择教程" popover="manual" hidden>
     <button type="button" data-pc-course="workbench"><strong>认识工作台</strong><span>看看各区和常用按钮能做什么。</span></button>
-    <button type="button" data-pc-course="basic"><strong>制作《少女之书（二）》</strong><span>从空白开始，做出桌面版的主要布局和配色。</span></button>
+    <button type="button" data-pc-course="basic"><strong>跟做一页聊天美化</strong><span>以《少女之书（二）》为例，练习桌面版布局和配色。</span></button>
     <button type="button" data-pc-course-close>关闭</button>
   </section>
 </div>`;

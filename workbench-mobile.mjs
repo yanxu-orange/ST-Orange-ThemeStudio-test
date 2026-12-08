@@ -23,7 +23,11 @@ export const mobileHeaderMarkup = bird=>`<header class="mobile-top" data-mobile-
   <div data-mobile-menu-actions>
     <section data-mobile-menu-work><h3>作品</h3></section>
     <section data-mobile-menu-files><h3>导入与导出</h3></section>
-    <section data-mobile-menu-tools><h3>工作台</h3><button type="button" data-start-mobile-tutorial>新手教程</button><button type="button" data-start-mobile-reading>跟做《少女之书（一）》</button></section>
+    <section data-mobile-menu-tools><h3>工作台</h3><button type="button" data-mobile-tutorial-toggle aria-expanded="false" aria-controls="huijing-mobile-courses">新手教程</button>
+      <div id="huijing-mobile-courses" data-mobile-courses role="group" aria-label="选择教程" hidden>
+        <button type="button" data-start-mobile-tutorial>认识工作台</button>
+        <button type="button" data-start-mobile-reading>跟做一页聊天美化</button>
+      </div></section>
   </div>
 </dialog>
 <dialog class="mobile-sheet" data-mobile-rename-dialog aria-labelledby="huijing-mobile-rename-title">
@@ -83,6 +87,7 @@ export const mobileWorkbenchStyles = `
 .mobile-sheet section+section{border-top:1px solid #e3e4ef;padding-top:5px;margin-top:5px}
 .mobile-sheet :is(section,form) button{min-height:44px}
 .mobile-sheet section button{display:block;width:100%;border:0;text-align:left}
+.mobile-sheet [data-mobile-courses]{margin-inline-start:10px;padding-inline-start:8px;border-inline-start:2px solid #e3e4ef}
 .mobile-sheet [data-apply]{background:#edeafb;color:#45467e;font-weight:700}
 .mobile-sheet form label{display:grid;gap:4px}
 .mobile-sheet form input{width:100%;min-height:44px;border:1px solid #e3e4ef;border-radius:7px;padding:6px 9px}
@@ -199,6 +204,13 @@ export function createMobileWorkbench(root,view,{desktop,readShare,saveShare,foc
   const rename = header.querySelector('[data-mobile-rename]');
   const title = header.querySelector('[data-mobile-work-name]');
   const menu = root.querySelector('[data-mobile-menu]');
+  const tutorialToggle = menu.querySelector('[data-mobile-tutorial-toggle]');
+  const courses = menu.querySelector('[data-mobile-courses]');
+  function showCourses(show) {
+    courses.hidden = !show;
+    tutorialToggle.setAttribute('aria-expanded',String(show));
+  }
+  tutorialToggle.addEventListener('click',()=>showCourses(courses.hidden));
   const renameDialog = root.querySelector('[data-mobile-rename-dialog]');
   const renameForm = renameDialog.querySelector('form'), renameInput = renameForm.querySelector('input');
   const workName = root.querySelector('[data-work-name]');
@@ -233,7 +245,7 @@ export function createMobileWorkbench(root,view,{desktop,readShare,saveShare,foc
     else undo.removeAttribute('aria-label');
     save.textContent = on ? '保存' : desktopSave;
   }
-  more.addEventListener('click',()=>{ if (mobile && opened && !more.disabled && !menu.open) menu.showModal(); });
+  more.addEventListener('click',()=>{ if (mobile && opened && !more.disabled && !menu.open) { showCourses(false); menu.showModal(); } });
   rename.addEventListener('click',()=>{
     if (!mobile || !opened || rename.disabled || renameDialog.open) return;
     renameInput.value = workName.value;
@@ -261,7 +273,8 @@ export function createMobileWorkbench(root,view,{desktop,readShare,saveShare,foc
     if (event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom) dialog.close();
   });
   menu.addEventListener('click',event=>{
-    if (event.target.closest?.('[data-mobile-menu-actions] button')) menu.close();
+    const button = event.target.closest?.('[data-mobile-menu-actions] button');
+    if (button && button !== tutorialToggle) menu.close();
   },{capture:true});
 
   function present() {
