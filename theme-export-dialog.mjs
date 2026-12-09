@@ -5,13 +5,19 @@ export const themeExportMarkup = `<dialog class="discard-dialog theme-export-dia
     <h2 id="theme-export-title">导出酒馆主题</h2>
     <p data-theme-export-name></p>
     <p data-theme-export-filename hidden></p>
+    <section data-theme-export-notes hidden>
+      <h3>导出说明</h3>
+      <div data-theme-export-omitted>
+        <section data-theme-export-category="omitted" hidden><h4>独立主题不会携带</h4><ul></ul></section>
+        <section data-theme-export-category="fallback" hidden><h4>会保留简化效果</h4><ul></ul></section>
+        <section data-theme-export-category="separate" hidden><h4>可另行导入</h4><ul></ul></section>
+        <section data-theme-export-category="conditional" hidden><h4>部分浏览器可用</h4><ul></ul></section>
+      </div>
+      <p data-theme-export-original hidden>继续导出只会影响下载的文件，原作品不变。</p>
+    </section>
     <section data-theme-export-resources hidden>
       <h3>随主题携带的素材</h3>
       <div data-theme-export-list></div>
-    </section>
-    <section data-theme-export-notes hidden>
-      <h3>导出说明</h3>
-      <ul data-theme-export-omitted></ul>
     </section>
     <p data-theme-export-status role="status"></p>
     <div class="bar-actions">
@@ -36,6 +42,8 @@ export function createThemeExportDialog(document,shadow,{download}) {
   const find = selector=>dialog.querySelector('[data-theme-export-'+selector+']');
   const status = find('status'), submit = find('download');
   const list = find('list'), omitted = find('omitted'), closeButton = find('close');
+  const groups = new Map([...omitted.querySelectorAll('[data-theme-export-category]')].map(section=>
+    [section.dataset.themeExportCategory,section]));
   const formatter = new Intl.NumberFormat(undefined,{maximumFractionDigits:1});
   let trigger, session;
   function describe(resource) {
@@ -69,11 +77,17 @@ export function createThemeExportDialog(document,shadow,{download}) {
       }
       list.append(label);
     }
-    for (const {label,reason} of result.diagnostics) {
+    for (const {label,reason,category} of result.diagnostics) {
+      const group = groups.get(category) ?? groups.get('omitted');
+      group.hidden = false;
       const item = document.createElement('li');
       item.textContent = label+'。'+reason;
-      omitted.append(item);
+      group.querySelector('ul').append(item);
     }
+    const hasOmissions = result.diagnostics.some(note=>note.category === 'omitted');
+    find('original').hidden = !hasOmissions;
+    closeButton.textContent = hasOmissions ? '返回' : '关闭';
+    submit.textContent = hasOmissions ? '仍然导出' : '下载酒馆主题';
     status.textContent = result.available ? '' : '这份工程还没有可独立导出的美化。';
     submit.disabled = !result.available;
   }
@@ -82,7 +96,11 @@ export function createThemeExportDialog(document,shadow,{download}) {
     const pending = {};
     session = pending;
     trigger = control;
-    list.replaceChildren();omitted.replaceChildren();
+    list.replaceChildren();
+    find('original').hidden = true;
+    closeButton.textContent = '关闭';
+    submit.textContent = '下载酒馆主题';
+    for (const section of groups.values()) { section.hidden = true;section.querySelector('ul').replaceChildren(); }
     find('name').textContent = work.name;
     find('filename').hidden = true;
     find('resources').hidden = find('notes').hidden = submit.disabled = true;

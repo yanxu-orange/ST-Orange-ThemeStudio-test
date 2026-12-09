@@ -1,10 +1,11 @@
 import {operationAppearanceCss} from './operation-appearance.mjs';
 import {AVATAR_FRAME_PAIRS} from './avatar-framing.mjs';
-import {avatarMaskKind} from './avatar-mask-paint.mjs';
+import {avatarMaskKind,rasterMaskSvg} from './avatar-mask-paint.mjs';
 import {CARD_SURFACE} from './card-appearance.mjs';
 import {chatAvatarCss} from './chat-avatar.mjs';
 import {CHAT_CARD} from './chat-layout.mjs';
-import {metadataArrangement,metadataFonts,metadataItem,metadataPlacement,metadataStyleCss,METADATA_ITEMS} from './chat-metadata.mjs';
+import {metadataFonts,metadataStyleCss} from './chat-metadata.mjs';
+import {staticMetadataPlacement} from './theme-export-metadata.mjs';
 import {fontFamily} from './font-library.mjs';
 import {glassCss,resolveSendMaterial,rgba} from './glass-material.mjs';
 import {homeNativeCss,homeVersionFont} from './home-native.mjs';
@@ -34,8 +35,13 @@ import {independentCounterStyle,independentPrefixStyle} from './swipe-counter.mj
 import {swipeButtonTargets,swipeCounterTargets} from './swipe-group-paint.mjs';
 import {TAVERN_PAGES,TAVERN_PLAIN_POPUP,TAVERN_WELCOME} from './tavern-page-roots.mjs';
 import {themeCssString} from './theme-export-resources.mjs';
+import {exportCssSection} from './theme-export-format.mjs';
+import {staticSelect2Css} from './theme-export-select2.mjs';
+import {staticReasoningEntry} from './theme-export-reasoning-entry.mjs';
+import {staticIslandCss} from './theme-export-island.mjs';
 import {staticArtCss,staticArtFields,staticPageHeads} from './theme-export-art.mjs';
 import {staticMessageButtonsCss} from './theme-export-message-buttons.mjs';
+import {nativeStatOff,staticMessageLayout} from './theme-export-message-layout.mjs';
 import {TOPBAR_BACK,TOPBAR_HOLDER,topbarSurfaceCss} from './topbar-appearance.mjs';
 import {topbarIconCss} from './topbar-icons.mjs';
 import {worldEntriesCss} from './world-entries-paint.mjs';
@@ -123,23 +129,35 @@ async function avatarRules(values,store,warn) {
       const pair = AVATAR_FRAME_PAIRS[clean.frame];
       if (pair) {
         material.set(pair.frame,await store.png(new URL(pair.frame),pair.name,name+'框'));
-        if (mask === 'frame') material.set(pair.mask,await store.png(new URL(pair.mask),pair.name+'遮罩',name+'框遮罩'));
+        if (mask === 'frame') {
+          const label = name+'框遮罩', key = pair.mask+'|'+(clean.feather ?? 0);
+          if (!masks.has(key)) {
+            let url;
+            if (clean.feather) {
+              const {blob,source} = await store.pngData(new URL(pair.mask),label);
+              const {width,height} = await inspectImageBlob(blob);
+              url = store.softMask(rasterMaskSvg(source,width,height,clean.feather),label+'（柔化）');
+            } else url = await store.png(new URL(pair.mask),pair.name+'遮罩',label);
+            masks.set(key,{url,ratio:pair.ratio});
+          }
+        }
       }
       if (mask === 'custom' && clean.mask.asset) {
         const {asset} = clean.mask;
         const source = values.avatarMaskAssets.images[asset];
-        const dimensions = await inspectImageBlob(dataUrlToBlob(source.image));
-        masks.set(asset,{url:await store.image(source,name+'自定义遮罩'),ratio:dimensions.width/dimensions.height});
-      }
-      if (clean.feather && (mask === 'frame' || mask === 'custom')) {
-        delete clean.feather;
-        warn(field+'feather',name+'的图片遮罩柔化','图片遮罩保留，柔化暂需绘境运行。');
+        const {width,height} = await inspectImageBlob(dataUrlToBlob(source.image));
+        const label = name+'自定义遮罩';
+        const url = clean.feather
+          ? store.softMask(rasterMaskSvg(source.image,width,height,clean.feather),label+'（柔化）')
+          : await store.image(source,label);
+        masks.set(asset+'|'+(clean.feather ?? 0),{url,ratio:width/height});
       }
     }
   }
   const scaling = scale && {...scale,working:{...scale.working,avatarPhoto:photos}};
   return chatAvatarCss(scope,values.avatarArea,photos,values.cardLayout?.padding,scaling,
-    (asset,ratio)=>ratio ? {url:asset,ratio} : masks.get(asset),undefined,url=>material.get(url));
+    (asset,ratio,feather)=>masks.get(asset+'|'+(feather ?? 0)),
+    values.bodyText?.flow,url=>url.endsWith('-mask.png') ? url : material.get(url));
 }
 
 function topbarRules(value) {
@@ -218,7 +236,7 @@ async function styleReasoning(value,shared,legacy,store,warn) {
   const bg = heading.background;
   const url = bg?.mode === 'image' && (bg.opacity ?? 100)>0 ?
     await store.image(value.images[bg.asset],'思维链标题栏') : undefined;
-  if (overlay) warn('reasoningStyle.title.overlay','思维入口移到头像区','独立主题中的真实思维入口留在原生标题栏。');
+  if (overlay && url) warn('reasoningStyle.title.overlayBrowser','思维入口位置','支持 CSS 锚点且卡片达到设置宽度时，头像区保留可点击入口；其余情况使用原来的标题栏。','conditional');
   const title = value.title ? heading : undefined;
   const base = reasoningStyleCss(scope,{title,body:value.body},shared,legacy,url,nativeReasoningContent);
   const secondText = second?.enabled && second.content;
@@ -259,7 +277,9 @@ async function swipeRules(values,store,warn) {
   const {swipeGroup:common,swipeButtons:buttons,swipeCounter:count}=values;
   if (!common && !buttons && !count) return '';
   const rules = [];
-  const [image,builtin] = await buttonImages(buttons,store,'翻页按钮',side=>buttons.style[side]?.mode === 'material');
+  const moved = ['arrangement','region','x','y','gap'].some(k=>common?.[k]!==undefined);
+  const countMoved = moved || ['avatar','footer'].includes(count?.region);
+  const [image,builtin] = await buttonImages(buttons,store,'回复翻页',side=>buttons.style[side]?.mode === 'material');
   const chooseFont = async (item,where)=>{
     const id = item?.fontSource === 'library' ? item.font : sharedFontId(values.sharedText);
     const family = fontFamily(id);
@@ -271,12 +291,7 @@ async function swipeRules(values,store,warn) {
     ':not(.last_mes):has(> .swipeRightBlock > .swipes-counter.swipe-picker-enabled)');
   const colored = value=>value?.colorSource === 'theme' ? 'var(--SmartThemeBodyColor)' :
     value?.colorSource === 'custom' ? value.color : undefined;
-  if (common && ['region','x','y','arrangement','gap'].some(key=>common[key] !== undefined))
-    warn('swipeGroup.placement','翻页布局','独立主题中翻页控件沿用酒馆的位置。');
-  if (count?.format === 'current' || count?.pad || count?.hideSingle)
-    warn('swipeCounter.format','页码的格式与单页显隐','独立主题显示原生页码。');
-  if (count && ['region','x','y','align'].some(key=>count[key] !== undefined))
-    warn('swipeCounter.placement','页码位置','独立主题中页码沿用酒馆的位置。');
+
   for (const side of ['left','right']) {
     const target = swipeButtonTargets(side)[0], item = separateSwipeStyle(buttons,side);
     const choice = buttons?.style?.[side], icon = choice?.mode === 'material' ? buttons?.buttons?.[side] : undefined;
@@ -289,36 +304,53 @@ async function swipeRules(values,store,warn) {
       {visibility:'visible',opacity:.38,'pointer-events':'none',interactivity:'inert'}));
     if (!source && !text) {
       const originalSize = item?.fontSize ?? common?.size;
-      if (originalSize !== undefined) rules.push(rule(target+'::before',{'font-size':px(Math.min(originalSize,24))}));
-      if (originalSize > 24) warn('swipeButtons.'+side+'.size','翻页原生图标字号','独立主题按原生按钮可用空间保留显示与命中。');
+      if (originalSize !== undefined) rules.push(rule(target+'::before',{'font-size':px(moved?originalSize:Math.min(originalSize,24))}));
+      if (!moved && originalSize > 24) warn('swipeButtons.'+side+'.size','翻页原生图标字号','独立主题按原生按钮可用空间保留显示与命中。');
       continue;
     }
     const font = text && (await chooseFont(item,'翻页按钮文字') ?? 'var(--mainFontFamily,sans-serif)');
-    const extent = px(Math.min(25,choice?.imageSize ?? 25));
+    const extent = moved ? 'min('+px(choice?.imageSize ?? 25)+',100%)' : px(Math.min(25,choice?.imageSize ?? 25));
     rules.push(rule(target+'::before',{
       content:text ? themeCssString(text) : '""',display:'inline-block','pointer-events':'none',
       'max-inline-size':'100%','white-space':'nowrap','text-overflow':text ? 'ellipsis' : undefined,
-      overflow:text ? 'hidden' : undefined,'font-size':text ? px(Math.min(item?.fontSize ?? common?.size ?? 12,text.length>=2?12:24)) : undefined,
+      overflow:text ? 'hidden' : undefined,'font-size':text ? px(moved ? item?.fontSize ?? common?.size ?? 12 : Math.min(item?.fontSize ?? common?.size ?? 12,text.length>=2?12:24)) : undefined,
       'font-family':font,'font-weight':text ? item?.weight ?? 400 : undefined,
       'inline-size':source ? extent : undefined,'block-size':source ? extent : undefined,
     }));
     if (source) rules.push(scope+' '+target+'::before{'+buttonIconArtwork(icon.kind,source)+'}');
   }
   const target = swipeCounterTargets[0], numeric = independentCounterStyle(count), prefix = independentPrefixStyle(count);
-  const font = count && await chooseFont(numeric,'页码');
+
+  const font = count && await chooseFont(numeric,'翻页计数');
   const size = numeric?.size ?? common?.size;
-  rules.push(rule(target,{'font-size':size === undefined ? undefined : px(Math.min(size,14)),'font-weight':numeric?.weight,color:colored(numeric) ?? colored(common),
+  rules.push(rule(target,{'font-size':size === undefined ? undefined : px(countMoved?size:Math.min(size,14)),'font-weight':numeric?.weight,color:colored(numeric) ?? colored(common),
     'font-style':count?.italic === undefined ? undefined : count.italic ? 'italic' : 'normal','font-family':font}));
-  if (size > 14) warn('swipeCounter.height','放大的页码','独立主题维持原生页码区域的留位。');
+  if (!countMoved && size > 14) warn('swipeCounter.height','放大的页码','独立主题维持原生页码区域的留位。');
   if (common?.history === 'none' || common?.history === 'arrows') rules.push(rule(history(target),{display:'none'}));
   if (common?.history === 'both' || common?.history === 'count') rules.push(rule(
     historyEligible(target)+':not([hidden])',{visibility:'visible',opacity:.55,'pointer-events':'auto'}));
+  if (count?.format === 'current') {
+    const card = CHAT_CARD+'[is_user="false"][swipeid]';
+    const valueKey = '--huijing-export-swipe-index';
+    const digits = count.pad ? ', decimal-leading-zero' : '';
+    const num = 'huijing-swipe-number';
+    rules.push('@supports (z-index: attr(swipeid type(<integer>), 0)){'+
+      rule(card,{[valueKey]:'calc(attr(swipeid type(<integer>), 0) + 1)'})+
+      rule(target.replace('[is_user="false"]','[is_user="false"][swipeid]')+':not(:empty)',{
+        'counter-reset':num+' var('+valueKey+')','font-size':'0px'})+
+      rule(target.replace('[is_user="false"]','[is_user="false"][swipeid]')+':not(:empty)::after',{
+        content:'counter('+num+digits+') / ""','font-size':px(countMoved ? size : Math.min(size ?? 12,14)) ?? '12px',
+        'pointer-events':'none'})+'}');
+    warn('swipeCounter.indexBrowser','计数格式','支持读取酒馆回复序号的浏览器可仅显示序号，并按设置补零。旧浏览器保留完整计数。','conditional');
+  }
+  if (count?.hideSingle) rules.push(rule(target+':not(.swipe-picker-enabled)',{display:'none'}));
   if (count?.latest === 'hide') rules.push(rule(target.replace('[is_user="false"]','[is_user="false"].last_mes'),{display:'none'}));
   if (count?.prefix?.text) {
     const font = await chooseFont(prefix,'页码前文');
     rules.push(rule(target+'::before',{content:themeCssString(count.prefix.text)+' / ""',
       display:'inline','pointer-events':'none','margin-inline-end':px(count.prefix.gap ?? 0),
-      'font-family':font,'font-size':px(prefix?.size),'font-weight':prefix?.weight,color:colored(prefix)}));
+      'max-inline-size':'65%','text-overflow':'ellipsis',overflow:'hidden',
+      'font-family':font,'font-size':px(prefix?.size) ?? (count.format==='current' ? px(size ?? 12) : undefined),'font-weight':prefix?.weight,color:colored(prefix)}));
   }
   return rules.join('');
 }
@@ -334,12 +366,12 @@ async function statsRules(settings,shared,store,refs,warn,native) {
     const id = author?.fontSource === 'library' ? author.font : sharedFontId(shared);
     const font = fontFamily(id);
     const region = role === 'common' ? name : (role === 'ai'?'AI 的':'用户的')+name;
-    const target = CHAT_CARD+(role === 'common' ? '' : '[is_user="'+(role === 'user')+'"]')+
-      ' > .mesAvatarWrapper > '+selector+':not([hidden],:empty)';
-    if (item.region === 'footer' || item.x !== undefined || item.y !== undefined || item.align)
-      warn('nativeStats.'+role+'.'+key+'.placement',region+'的位置','独立主题保留此原生统计的位置。');
-    if (item.before !== undefined || item.after !== undefined)
-      warn('nativeStats.'+role+'.'+key+'.nativeFormat',region+'的前后文案','原生数字及楼层前缀继续显示。');
+    const target = 'body:not(.'+nativeStatOff[key]+') '+CHAT_CARD+(role === 'common' ? '' : '[is_user="'+(role === 'user')+'"]')+
+      ' > .mesAvatarWrapper > '+selector+':not([hidden],.displayNone,:empty)';
+    if (item.region !== 'footer' && (item.align || item.x !== undefined || item.y !== undefined))
+      output.push(rule(target,{'text-align':item.align,translate:px(item.x ?? 0)+' '+px(item.y ?? 0)}));
+    if (item.region === 'footer') native[fields[key]] = true;
+    const reformat = key==='floor' && (item.before !== undefined || item.after !== undefined);
     const appearance = rule(target,{'font-size':px(author?.size),'font-weight':author?.weight,
       color:author?.colorSource === 'custom' ? author.color : author?.colorSource === 'theme' ? 'var(--SmartThemeBodyColor)' : undefined,
       'font-family':font ? themeCssString(font)+',var(--mainFontFamily,sans-serif)' : undefined});
@@ -347,6 +379,20 @@ async function statsRules(settings,shared,store,refs,warn,native) {
       await store.fontFace(id,font,refs,region);
       output.push(appearance);
       native[fields[key]] = true;
+    }
+    if (reformat) {
+      const card = CHAT_CARD+(role === 'common' ? '' : '[is_user="'+(role==='user')+'"]');
+      const number = '--huijing-theme-native-floor';
+      const display = rule(card+'[mesid]',{[number]:'attr(mesid type(<integer>), 0)'})+
+        rule(target,{'counter-reset':'huijing-export-floor var('+number+')','font-size':'0'})+
+        rule(target+'::after',{
+          content:themeCssString(item.before ?? '#')+' counter(huijing-export-floor) '+themeCssString(item.after ?? '')+' / ""',
+          'font-size':px(author?.size) ?? 'calc(var(--mainFontSize,16px) * .75)',
+          'font-weight':author?.weight,'white-space':'pre-wrap',
+        });
+      output.push('@supports (z-index: attr(mesid type(<integer>), 0)){'+display+'}');
+      native[fields[key]] = true;
+      warn('nativeStats.'+role+'.'+key+'.nativeFormat',region+'前后文案','浏览器支持读取原生楼层编号时应用自定义前后文案，否则保留原生编号。','conditional');
     }
     const prefix = item.prefix?.text;
     const icon = item.icon?.style === 'maiden' && await store.vector(new URL(maidenStatIcon(key)),'少女之书 · '+name,region);
@@ -357,9 +403,9 @@ async function statsRules(settings,shared,store,refs,warn,native) {
     const family = fontFamily(prefixFont);
     if (family) await store.fontFace(prefixFont,family,refs,region+'前文');
     output.push(rule(target+'::before',{
-      content:themeCssString(prefix ?? ''),display:'inline-block','box-sizing':'content-box','vertical-align':'middle',
+      content:themeCssString(prefix ?? '')+' / ""',display:'inline-block','box-sizing':'content-box','vertical-align':'middle',
       'margin-inline-end':px(item.prefix?.gap ?? 4),
-      'font-size':px(prefixStyle?.size),'font-weight':prefixStyle?.weight,
+      'font-size':px(prefixStyle?.size) ?? (reformat ? 'calc(var(--mainFontSize,16px) * .75)' : undefined),'font-weight':prefixStyle?.weight,
       color:prefixStyle?.colorSource === 'custom' ? prefixStyle.color : prefixStyle?.colorSource === 'theme' ? 'var(--SmartThemeBodyColor)' : undefined,
       'font-family':family ? themeCssString(family)+',var(--mainFontFamily,sans-serif)' : undefined,
       ...icon ? {'min-height':size,'padding-inline-start':size,
@@ -371,7 +417,8 @@ async function statsRules(settings,shared,store,refs,warn,native) {
 }
 
 export async function staticThemeCss(values,store,warn) {
-  const native = {}, shared = values.sharedGlass, css = [];
+  const native = {}, shared = values.sharedGlass;
+  const commonCss = [], pageCss = [], messageCss = [], barCss = [];
   const font = (id,region)=>store.fontFace(id,fontFamily(id),values.fontRefs,region);
   const glass = (value,field,label)=>publicGlass(value,shared,field,label,warn);
   const recent = glass(values.homeRecentMaterial,'homeRecentMaterial','最近聊天卡片材质');
@@ -379,70 +426,76 @@ export async function staticThemeCss(values,store,warn) {
   const send = glass(values.sendMaterial,'sendMaterial','消息输入区外框材质');
   const topbar = values.topbarIsland?.enabled ? undefined : values.topbarAppearance;
   const bar = glass(topbar?.material,'topbarAppearance.material','酒馆顶栏材质');
-  css.push(sharedTextCss(scope,values.sharedText,[TAVERN_WELCOME]),sharedPanelCss(scope,values.sharedPanel,false,{recentGlass:recent?.type&&recent.type!=='none'}));
+  commonCss.push(sharedTextCss(scope,values.sharedText,[TAVERN_WELCOME]),sharedPanelCss(scope,values.sharedPanel,false,{recentGlass:recent?.type&&recent.type!=='none'}));
   await font(sharedFontId(values.sharedText),'共用文字');
   const materials = {};
   const pageSurfaces = values.pageSurfaces;
   for (const {id,owner,value} of pageAppearanceRegions(values,'text')) {
-    css.push(sharedTextCss(scope,value,[owner]));
+    pageCss.push(sharedTextCss(scope,value,[owner]));
     await font(sharedFontId(value),(TAVERN_PAGES[id].name)+'文字');
   }
-  for (const {id,value} of pageAppearanceRegions(values,'titles')) css.push(sharedTitlesCss(scope,value,id));
-  for (const {owner,value} of pageAppearanceRegions(values,'buttons')) css.push(sharedButtonsCss(scope,value,owner));
-  css.push(deleteButtonsCss(scope,values.sharedDeleteButtons,values.pageAppearance?.settings?.deleteThemeButton),
+  for (const {id,value} of pageAppearanceRegions(values,'titles')) pageCss.push(sharedTitlesCss(scope,value,id));
+  for (const {owner,value} of pageAppearanceRegions(values,'buttons')) pageCss.push(sharedButtonsCss(scope,value,owner));
+  pageCss.push(deleteButtonsCss(scope,values.sharedDeleteButtons,values.pageAppearance?.settings?.deleteThemeButton),
     settingsControlCss(scope,values.pageAppearance?.settings));
-  for (const {owner,value} of pageAppearanceRegions(values,'fields')) css.push(sharedFieldsCss(scope,value,owner));
-  css.push(sharedButtonsCss(scope,values.sharedButtons,TAVERN_PLAIN_POPUP),sharedFieldsCss(scope,values.sharedFields,TAVERN_PLAIN_POPUP));
-  if (values.sharedFields || Object.values(values.pageAppearance ?? {}).some(page=>page.fields?.mode === 'custom'))
-    warn('fields.externalSelect2','弹出到页面外的部分下拉列表','页面内的输入框与下拉框照常携带外观。');
+  const fieldRegions = pageAppearanceRegions(values,'fields');
+  for (const {owner,value} of fieldRegions) pageCss.push(sharedFieldsCss(scope,value,owner));
+  pageCss.push(sharedButtonsCss(scope,values.sharedButtons,TAVERN_PLAIN_POPUP),sharedFieldsCss(scope,values.sharedFields,TAVERN_PLAIN_POPUP));
+  pageCss.push(staticSelect2Css(fieldRegions,values.sharedFields));
   for (const {id,owner,value} of pageAppearanceRegions(values,'panel')) {
     const {image,material} = pageSurfaces?.pages[id] ?? {};
     const label = TAVERN_PAGES[id].name;
     const mat = glass(material,'pageSurfaces.'+id+'.material',label+'页面材质');
     materials[id] = mat;
     const url = image?.mode === 'image' && await store.image(pageSurfaces.images[image.asset],label+'页面背景图');
-    css.push(pageSurfaceCss(scope,owner,value,image,url,mat?.type&&mat.type!=='none'),glassCss(scope,mat,false,{target:owner}));
+    pageCss.push(pageSurfaceCss(scope,owner,value,image,url,mat?.type&&mat.type!=='none'),glassCss(scope,mat,false,{target:owner}));
   }
   const subsection = pageSurfaces?.pages.settings?.section?.image;
   const subUrl = subsection?.mode === 'image' && await store.image(pageSurfaces.images[subsection.asset],'设置面板背景图');
-  css.push(settingsPanelsCss(scope,values,subUrl));
+  pageCss.push(settingsPanelsCss(scope,values,subUrl));
   const worldImage = values.worldEntries?.card?.image;
   const worldUrl = worldImage?.mode === 'image' && await store.image(values.worldEntries.images[worldImage.asset],'世界书条目卡片背景图');
   const heads = await staticPageHeads(values,store,warn);
   const replaced = page=>heads.replacement.has(page);
-  css.push(worldEntriesCss(scope,values.worldEntries,worldSources(values,materials.worldbook),worldUrl),
+  pageCss.push(worldEntriesCss(scope,values.worldEntries,worldSources(values,materials.worldbook),worldUrl),
     presetContentCss(scope,values,presetSurface(values,materials.presets)),
     pageHeadNativeCss(scope,values.pageHeaderAppearance,replaced),heads.css,
     pageToolbarLayoutCss(scope,values.pageToolbars),homeNativeCss(scope,values.homeNative),
-    glassCss(scope,recent,false,{target:RECENT_CHAT_CARD,preserveNativeHover:true}),
-    glassCss(scope,card,false,{target:CARD_SURFACE}),sendFrameCss(scope,values.sendFrame),glassCss(scope,send,false),
+    glassCss(scope,recent,false,{target:RECENT_CHAT_CARD,preserveNativeHover:true}));
+  messageCss.push(glassCss(scope,card,false,{target:CARD_SURFACE}));
+  barCss.push(sendFrameCss(scope,values.sendFrame),glassCss(scope,send,false),
     sendToolRules(values.sendTools),inputCopyCss(values.input,warn));
   for (const id of nativeTitleFonts(values.pageHeaderAppearance,replaced)) await font(id,'页面副标题');
   await font(homeVersionFont(values.homeNative?.homeVersion),'首页版本');
   for (const id of reasoningFonts(values.reasoningStyle)) await font(id,'思维链文字');
-  css.push(await styleReasoning(values.reasoningStyle,values.sharedText,values.reasoning,store,warn));
-  css.push(await reasoningButtonsCss(values.reasoningActions,store),await swipeRules(values,store,warn));
-  css.push(await statsRules(values.nativeStats,values.sharedText,store,values.fontRefs,warn,native));
-  css.push(await avatarRules(values,store,warn));
+  messageCss.push(await styleReasoning(values.reasoningStyle,values.sharedText,values.reasoning,store,warn));
+  messageCss.push(await reasoningButtonsCss(values.reasoningActions,store),
+    exportCssSection('回复翻页',[await swipeRules(values,store,warn)]),
+    exportCssSection('统计信息',[await statsRules(values.nativeStats,values.sharedText,store,values.fontRefs,warn,native)]));
+  messageCss.push(await avatarRules(values,store,warn));
   const metadata = values.avatarScale ? values.avatarScale.working.metadata : values.metadata;
   const sharedFont = sharedFontId(values.sharedText);
-  css.push(metadataStyleCss(scope,metadata,values.avatarScale,sharedFont,themeCssString));
+  messageCss.push(metadataStyleCss(scope,metadata,values.avatarScale,sharedFont,themeCssString));
   for (const id of new Set(metadataFonts(metadata,sharedFont))) await font(id,'名字与时间');
-  for (const role of ['ai','user']) if (metadataArrangement(metadata,role) ||
-      METADATA_ITEMS.some(id=>metadataPlacement(metadataItem(metadata,role,id))))
-    warn('metadata.'+role+'.placement',(role==='ai'?'AI':'用户')+'名字与时间的位置',
-      '独立主题携带外观与前文，保留酒馆姓名和时间的原生位置。');
-  css.push(await staticMessageButtonsCss(values.messageButtons,store,warn,buttonImages));
-  css.push(await staticArtCss(values,store,warn,nativeReasoningBody));
+  messageCss.push(await staticMetadataPlacement(values,metadata,warn,store));
+  messageCss.push(await staticMessageButtonsCss(values.messageButtons,store,warn,buttonImages));
+  const art = await staticArtCss(values,store,warn,nativeReasoningBody);
+  messageCss.push(...art.message,exportCssSection('统计信息与回复翻页的位置',[staticMessageLayout(values,warn)]),
+    staticReasoningEntry(values,nativeReasoningContent));
+  barCss.push(...art.send);
   if (topbar) {
     const topbarScope = scope+' body:not([hidden])';
-    css.push(topbarSurfaceCss(topbarScope,topbar,shared),topbarRules(topbar),glassCss(topbarScope,bar,false,{target:TOPBAR_BACK}));
+    barCss.push(topbarSurfaceCss(topbarScope,topbar,shared),topbarRules(topbar),glassCss(topbarScope,bar,false,{target:TOPBAR_BACK}));
   }
-  if (values.topbarIsland?.enabled)
-    warn('topbarIsland.position','顶栏悬浮岛','独立主题使用酒馆原生顶栏。');
+  if (values.topbarIsland?.enabled) {
+    const island=values.topbarIsland;
+    const material=glass(island.appearance?.material,'topbarIsland.material','顶栏悬浮岛材质');
+    barCss.push(staticIslandCss(island,shared,material));
+    warn('topbarIsland.ball','顶栏悬浮岛','独立主题保留角落里的悬浮按钮栏；小球的点击收放和拖动需要绘境。','fallback');
+  }
   const senderResources = await buttonImages(values.sendIcons,store,'消息输入区图标');
   const topResources = await buttonImages(values.topIcons,store,'酒馆顶栏图标');
-  css.push(sendIconCss(scope,values.sendIcons,values.sendTools,...senderResources),topbarIconCss(scope,values.topIcons,null,...topResources));
-  css.push(operationAppearanceCss(scope,values));
-  return {css:css.filter(Boolean).join('\n'),native};
+  barCss.push(sendIconCss(scope,values.sendIcons,values.sendTools,...senderResources),topbarIconCss(scope,values.topIcons,null,...topResources));
+  pageCss.push(operationAppearanceCss(scope,values));
+  return {commonCss,pageCss,messageCss,barCss,native};
 }

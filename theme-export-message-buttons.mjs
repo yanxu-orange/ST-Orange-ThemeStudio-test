@@ -1,3 +1,4 @@
+import {messageAnchors,messageHeadingAnchors} from './theme-export-anchors.mjs';
 import {CHAT_CARD} from './chat-layout.mjs';
 import {buttonIconArtwork} from './send-icon-style.mjs';
 import {themeCssString} from './theme-export-resources.mjs';
@@ -7,7 +8,7 @@ const NATIVE_FOOTER = ':is(.otl-footer,.otl-native-footer,.lantai-latest-summary
 const rail = '--huijing-theme-controls-rail';
 const space = '--huijing-theme-controls-space';
 const neighbor = '--huijing-theme-controls-neighbor';
-const head = '--huijing-theme-controls-head';
+const head = messageAnchors.controlHeading;
 const lastContent = '--huijing-theme-controls-content';
 const visibleContent = ':is(.mes_text,.mes_reasoning_details[data-has-content="true"],.mes_media_wrapper:not(:empty),.mes_file_wrapper:not(:empty),.mes_bias:not(:empty)):not([hidden],.displayNone)';
 const hasPlacement = item=>['region','align','x','y'].some(key=>item?.[key]!==undefined);
@@ -89,8 +90,8 @@ export async function staticMessageButtonsCss(settings,store,warn,buttonImages) 
     const moved = ['edit','more'].filter(button=>hasPlacement(group[button]));
     if (!moved.length) continue;
     const foot = moved.filter(button=>group[button].region==='footer');
-    const rules = [rule(root,{position:'relative','anchor-scope':[rail,head,neighbor,lastContent].join(', ')}),
-      rule(root+' > .ch_name',{'anchor-name':head,position:'static'}),
+    const rules = [rule(root,{position:'relative','anchor-scope':[rail,head,neighbor,lastContent,'--huijing-metadata-reading'].join(', ')}),
+      rule(root+' > .ch_name',{'anchor-name':messageHeadingAnchors,position:'static'}),
       rule(root+ORIGINAL_GROUP,{position:'static',overflow:'visible'})];
     const lowered = moved.filter(button=>!foot.includes(button) && (group[button].y ?? 0)>0);
     const reserveByButton = lowered.filter(button=>!['center','bottom'].includes(group[button].align));
@@ -111,6 +112,8 @@ export async function staticMessageButtonsCss(settings,store,warn,buttonImages) 
       const reserve = 52+Math.max(...foot.map(button=>Math.max(0,group[button].y ?? 0)));
       rules.push(rule(root,{[space]:px(reserve)}),
         rule(root+' > :nth-last-child(1 of '+visibleContent+')',{'anchor-name':lastContent}),
+        rule(root+' > .mes_text:nth-last-child(1 of '+visibleContent+')',
+          {'anchor-name':lastContent+', --huijing-metadata-reading'}),
         rule(root+':where(:not(:has(> '+NATIVE_FOOTER+')))::after',{content:'""',display:'block','anchor-name':rail,
           'margin-block-start':'var('+space+')'}),
         rule(root+' > :nth-child(1 of '+NATIVE_FOOTER+')',{'anchor-name':rail,'margin-block-start':'var('+space+')'}));

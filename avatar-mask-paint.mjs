@@ -16,6 +16,12 @@ function shapeSvg(width,height,content,feather,stretch=false) {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"${stretch ? ' preserveAspectRatio="none"' : ''}>${filter}<g${feather ? ' filter="url(#soft)"' : ''}>${content}</g></svg>`;
 }
 const svgUrl = svg=>'data:image/svg+xml,'+encodeURIComponent(svg);
+// Source is a validated raster data URL, or an encoded bundled PNG.
+export function rasterMaskSvg(source,width,height,feather) {
+  const content = '<image href="'+source+'" width="'+width+'" height="'+height+'"/>';
+  return shapeSvg(width,height,content,feather);
+}
+
 
 export function avatarMaskShape(framing,pair,resolveRaster) {
   const kind = avatarMaskKind(framing), feather = framing.feather ?? 0;
@@ -94,8 +100,7 @@ export function createAvatarMaskPaint(view,onChange) {
       if (feather) {
         const embedded = native ? await blobToDataUrl(blob) : entry.source;
         if (entries.get(key) !== entry) return;
-        const content = `<image href="${embedded}" width="${width}" height="${height}"/>`;
-        const soft = new Blob([shapeSvg(width,height,content,feather)],{type:'image/svg+xml'});
+        const soft = new Blob([rasterMaskSvg(embedded,width,height,feather)],{type:'image/svg+xml'});
         if (!await decodedUrl(soft,entry,key,'soft')) return;
       }
       onChange();

@@ -84,14 +84,14 @@ function rule(selector,properties) {
   return selector+'{'+Object.entries(properties).map(([key,value])=>key+':'+value+'!important').join(';')+'}';
 }
 
-export function bodyTextCss(scope,value,panel,sharedFont,artUrls={}) {
+export function bodyTextCss(scope,value,panel,sharedFont,artUrls={},ref=(_,item)=>item,artRef) {
   if (!value && !panel?.enabled && !sharedFont) return '';
   value ??= {};
   const body = scope+' '+READING;
   const props = {}, paragraphs = {}, geometry = {};
   const font = fontFamily(activeBodyFont(value) ?? sharedFont);
-  if (font) props['font-family'] = '"'+font+'",var(--mainFontFamily,serif)';
-  if (value.size !== undefined) props['font-size'] = 'calc('+value.size+'px * var(--fontScale, 1))';
+  if (font) props['font-family'] = ref('bodyFont','"'+font+'",var(--mainFontFamily,serif)');
+  if (value.size !== undefined) props['font-size'] = 'calc('+ref('bodySize',value.size+'px')+' * var(--fontScale, 1))';
   if (value.weightMode === 'custom') props['font-weight'] = value.weight ?? 400;
   if (value.lineHeight !== undefined) props['line-height'] = value.lineHeight;
   const reserve = panel?.enabled ? 98 : 96;
@@ -117,13 +117,13 @@ export function bodyTextCss(scope,value,panel,sharedFont,artUrls={}) {
     ? rule(body+' :is(em,q):not(:is(blockquote *,pre *,code *))',{color:'inherit','text-shadow':'none'}) : '';
   const dialogueCss = value.dialogueColor
     ? rule(body+' :is(q,q :is(em,i,strong,b)):not(:is(blockquote *,pre *,code *,.mes_reasoning *))',
-      {color:value.dialogueColor,'text-shadow':'none'}) : '';
+      {color:ref('dialogueInk',value.dialogueColor),'text-shadow':'none'}) : '';
   const paragraphCss = rule(paragraphSelector(body),paragraphs)+inlineInk+dialogueCss;
   if (!panel?.enabled) return rule(body,{...props,...geometry})+paragraphCss;
   const current = {...BODY_PANEL_DEFAULTS,...panel};
   const border = '1px solid '+current.borderColor;
   const surface = scope+' '+BODY_TEXT;
-  const panelCss = rule(surface,{...geometry,...bodyPanelArtCss(artUrls,current.artwork?.veil,current.color),
+  const panelCss = rule(surface,{...geometry,...bodyPanelArtCss(artUrls,current.artwork?.veil,current.color,artRef),
     'background-color':current.color,'border-top':border,'border-right':border,'border-bottom':border,
     'border-left':line ? geometry['border-left'] : border,
     'border-radius':current.radius+'px','padding-block':current.paddingY+'px',

@@ -5,12 +5,16 @@ import {composerCss} from './composer-style.mjs';
 import {fontFamily} from './font-library.mjs';
 import {sharedFontId} from './shared-text.mjs';
 import {BODY,GEAR} from './tavern-paint.mjs';
-import {createThemeResources} from './theme-export-resources.mjs';
+import {createThemeResources,themeCssString} from './theme-export-resources.mjs';
 import {nativeReasoningTitle,staticExportFields,staticThemeCss} from './theme-export-static.mjs';
 import {normalizeWork} from './work-model.mjs';
+import {CHAT_WALLPAPER_TARGET} from './chat-wallpaper.mjs';
+import {staticWideBodyCss} from './theme-export-body-flow.mjs';
+import {floralMobileFinishCss} from './floral-mobile-finish.mjs';
+import {BODY_ART_FIELDS,createThemeExportFormat,exportCssSection} from './theme-export-format.mjs';
 
 const exported = new Set(['gear','body','reasoning','bodyText','bodyPanel','chatWidth','cardLayout','cardAppearance','composer','fontRefs',
-  'topbarIsland',...staticExportFields]);
+  'topbarIsland','chatWallpaper','floralMobileFinish',...staticExportFields]);
 const names = {
   input:'输入框自定义文案',sendTools:'发送按钮与工具尺寸',sendFrame:'消息输入区外框',sendIcons:'发送按钮与工具图标',
   sharedGlass:'共用玻璃',sendMaterial:'输入外框材质',sendArt:'输入区装饰',cardArt:'整条消息装饰',footerArt:'楼尾图片与形状',footerText:'楼尾装饰文字',
@@ -44,12 +48,17 @@ export async function prepareThemeExport(input,dependencies) {
   const store = createThemeResources(dependencies);
   const diagnostics = Object.keys(overrides).filter(key=>!exported.has(key)).map(key=>({
     field:key,label:names[key],
-    reason:key === 'chatWallpaper' ? '壁纸可留在工程或单独分享。' : '这一项尚未转换为独立主题。',
+    reason:'这一项尚未转换为独立主题。',category:'omitted',
   }));
-  const warn = (field,label,reason='这一项尚未转换为独立主题。')=>diagnostics.push({field,label,reason});
-  if (overrides.bodyText?.flow === 'wide') warn('bodyText.flow','正文占满卡片');
-  const colors = [
-    [GEAR+' > .fa-gear',overrides.gear],[BODY,overrides.body],
+  const warn = (field,label,reason='这一项尚未转换为独立主题。',category)=>diagnostics.push({
+    field,label:label ?? names[field] ?? field,reason,category:category ?? (
+      /anchorSupport|^(messageButtons\..*\.placement|metadata\..*\.reading)$/.test(field) ? 'conditional' :
+      /保底|沿用|原生位置|留位|磨砂|较大|可能|原生页码|原生顶栏/.test(reason) ? 'fallback' : 'omitted')
+  });
+  const format = createThemeExportFormat(), {ref} = format;
+  const gearCss = overrides.gear ? 'html '+GEAR+' > .fa-gear{color:'+overrides.gear+'!important}' : '';
+  const messageColors = [
+    [BODY,overrides.body && ref('bodyInk',overrides.body)],
     [nativeReasoningTitle,!overrides.reasoningStyle?.title?.colorSource && overrides.reasoning],
   ].flatMap(([target,value])=>value ? ['html '+target+'{color:'+value+'!important}'] : []);
 
@@ -64,20 +73,39 @@ export async function prepareThemeExport(input,dependencies) {
   await store.fontFace(composerFont,fontFamily(composerFont),overrides.fontRefs,'输入框');
   const composer = composerFont ? {...overrides.composer,font:composerFont} : overrides.composer;
   const staticFields = await staticThemeCss(overrides,store,warn);
-  const css = [
-    ...colors,
-    chatLayoutCss('html',overrides.chatWidth,overrides.cardLayout),
-    cardAppearanceCss('html',overrides.cardAppearance),
-    bodyTextCss('html',overrides.bodyText,panel,sharedFont,urls),
-    composerCss('html',composer,false),
-    staticFields.css,
-  ].filter(Boolean).join('\n');
+  const wallpaper = overrides.chatWallpaper;
+  if (wallpaper?.mode==='image' && wallpaper.images[wallpaper.asset])
+    warn('chatWallpaper.image','聊天壁纸图片','壁纸图片可单独导入酒馆，不会内嵌到主题。','separate');
+  const wallpaperCss = wallpaper?.mode==='solid' ?
+    'html '+CHAT_WALLPAPER_TARGET+'{background-image:none!important;background-color:'+wallpaper.color+'!important}' : '';
+  let floral = '';
+  if (overrides.floralMobileFinish === true) {
+    if (!overrides.bodyText?.dialogueColor) ref('dialogueInk','var(--huijing-theme-body-ink,'+(overrides.body ?? '#583b3d')+')');
+    const files = Object.fromEntries(await Promise.all(['divider-mobile-aligned','frame','book','quill','body-book']
+      .map(async name=>[name,await store.png(new URL('./materials/builtin-works/images/reading/floral-reference/'+name+'.png',import.meta.url),
+        '少女之书原生装饰','移动端欢迎卡') ])));
+    floral = floralMobileFinishCss('html',overrides,name=>'url('+themeCssString(files[name])+')',{portable:true});
+    warn('floralMobileFinish.portrait','少女之书手机端头像清晰度','独立主题保留酒馆现有头像图片，不会自动换成高清原图。','fallback');
+  }
+  const baseline = exportCssSection('聊天背景与布局',[wallpaperCss,chatLayoutCss('html',overrides.chatWidth,overrides.cardLayout)]);
+  const common = exportCssSection('共用外观',staticFields.commonCss);
+  const messages = exportCssSection('聊天',[
+    ...messageColors,cardAppearanceCss('html',overrides.cardAppearance),
+    bodyTextCss('html',overrides.bodyText,panel,sharedFont,urls,ref,(slot,value)=>ref(BODY_ART_FIELDS[slot],value)),
+    ...staticFields.messageCss,staticWideBodyCss(overrides,warn),
+  ]);
+  const controls = exportCssSection('酒馆顶栏与消息输入区',[
+    gearCss,composerCss('html',composer,false,ref),...staticFields.barCss,
+  ]);
+  const pages = exportCssSection('酒馆页面与弹窗',staticFields.pageCss);
+  const work = exportCssSection('作品专用样式',[floral]);
+  const css = [baseline,common,messages,controls,pages,work].filter(Boolean).join('\n');
 
   return {
     name,exportName,resources:store.list(),diagnostics,available:!!css,
     compile(replacements={}) {
       if (!css) throw Error('这份工程还没有可独立导出的美化。');
-      const customCss = store.render(css,replacements);
+      const customCss = store.render(css,replacements,format.print());
       return {file:exportName+'.json',theme:{name:exportName,custom_css:customCss,...staticFields.native}};
     },
   };

@@ -3,10 +3,10 @@ import {updateAvatarSource,releaseAvatarSource} from './avatar-source.mjs';
 import {TAVERN_DRAWERS,TAVERN_WELCOME} from './tavern-page-roots.mjs';
 import {PAGE_TITLES} from './shared-titles.mjs';
 
-const asset = file=>'url('+JSON.stringify(new URL('./materials/builtin-works/images/reading/floral-reference/'+file+'.png',import.meta.url).href)+')';
+const localAsset = file=>'url('+JSON.stringify(new URL('./materials/builtin-works/images/reading/floral-reference/'+file+'.png',import.meta.url).href)+')';
 // Original mobile print finishes. Opt-in on the mobile floral recipe only; all
 // controls are the host or workbench's existing elements, not cloned buttons.
-export function floralMobileFinishCss(scope,work) {
+export function floralMobileFinishCss(scope,work,asset=localAsset,{portable=false}={}) {
   if (work.floralMobileFinish !== true) return '';
   const s={...work.sharedText}, p={...work.sharedPanel}, h={...work.sharedTitles}, b={...work.sharedButtons};
   const ink=s.color ?? '#583b3d', muted=s.muted ?? '#79505a', paper=p.background ?? '#fffaf5';
@@ -22,10 +22,11 @@ export function floralMobileFinishCss(scope,work) {
   const body=message+' > .mes_block > .mes_text:not(:has(> #curEditTextarea))';
   const buttons=[cn+' :is(.welcomeShortcuts > .menu_button,.chatActions > .menu_button,.showMoreChats,.welcomeHeaderTitle > .mes_button)',welcomePrompt+' .drawer-opener.menu_button'].join(',');
   const base=work.cardAppearance?.base?.color ?? '#fcfbfa';
-  const bodyInk=work.body ?? '#583b3d';
+  const bodyInk=portable ? 'var(--huijing-theme-body-ink,'+(work.body ?? '#583b3d')+')' : (work.body ?? '#583b3d');
+  const portableDialogue=portable ? body+' :is(q,q :is(em,i,strong,b)):not(:is(blockquote *,pre *,code *,.mes_reasoning *)){color:var(--huijing-theme-dialogue-ink,'+bodyInk+')!important;text-shadow:none!important}' : '';
   const mobileBorder=work.cardAppearance?.border?.color ?? '#edc5c9';
   const wallpaper=work.chatWallpaper?.mode === 'solid' ? work.chatWallpaper.color : null;
-  const statSelectors=['floor','tokens','time'].map(id=>scope+' body '+CHAT_CARD+' > .mes_block > [data-huijing-v2-stats-row] [data-huijing-v2-stat="'+id+'"]::before{background-image:'+asset(id+'-mobile')+'!important}').join('\n');
+  const statSelectors=portable?'':['floor','tokens','time'].map(id=>scope+' body '+CHAT_CARD+' > .mes_block > [data-huijing-v2-stats-row] [data-huijing-v2-stat="'+id+'"]::before{background-image:'+asset(id+'-mobile')+'!important}').join('\n');
   return `@media(max-width:979px){
 ${cn}{background:${paper}!important;color:${ink}!important;border:${border}px solid ${edge}!important;border-radius:${radius}px!important;box-shadow:none!important}
 ${cn} .recentChatList > .recentChat{background:${paper}!important;color:${ink}!important;border:${border}px solid ${edge}!important;border-radius:${radius}px!important;box-shadow:none!important;text-shadow:none!important}
@@ -57,8 +58,9 @@ ${welcome} > .mes_block .name_text{color:#713640!important;font:700 18px/1.25 "T
 ${welcome} > .mes_block .timestamp{color:${muted}!important;background:${blush}!important;border-radius:12px;padding:1px 5px;font-size:10px!important}
 ${welcome} > .mes_block > .mes_text{color:${bodyInk}!important;text-shadow:none!important;box-sizing:border-box;margin:3px 0 6px!important;padding:11px!important;background:#fffefd ${asset('body-book')} right bottom/21% auto no-repeat!important;border:1px solid #f8eae5;border-radius:8px}
 ${welcome} > .mes_block > .mes_text :is(em,q,strong){color:inherit!important}
-${body},${body} :is(p,em,q,blockquote){color:${bodyInk}!important;text-shadow:none!important}
-${work.bodyText?.font === 'source-han-serif-cn' ? body+'{font-family:"Times New Roman","Huijing2SourceHanSerif",serif!important}' : ''}
+${body},${body} :is(p,em,blockquote)${!portable ? ','+body+' q' : ''}{color:${bodyInk}!important;text-shadow:none!important}
+${portableDialogue}
+${!portable && work.bodyText?.font === 'source-han-serif-cn' ? body+'{font-family:"Times New Roman","Huijing2SourceHanSerif",serif!important}' : ''}
 ${work.bodyText?.weightMode !== 'custom' ? body+'{font-weight:400!important}' : ''}
 ${line} .timestamp{background-color:${blush}!important;border-radius:999px!important;padding:3px 13px 3px 18px!important;white-space:nowrap!important}
 ${message} > .mes_block > [data-huijing-v2-stats-row]{column-gap:8px!important}

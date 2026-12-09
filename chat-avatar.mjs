@@ -19,6 +19,9 @@ const roleKeys = ['common','ai','user'];
 const selections = {widthUnit:['px','percent'],heightMode:['ratio','fixed'],ratio:Object.keys(AVATAR_RATIOS),display:['normal','fill']};
 const toggles = ['bottom','border','shadow'];
 const geometryKeys = ['widthUnit','widthPx','widthPercent','heightMode','ratio','height','scale','x','y','bottom','rotation'];
+export const hasExplicitAvatarGeometry = photo=>!!photo && geometryKeys.some(key=>Object.hasOwn(photo,key));
+export const wideBodyCompanion = ':is(.otl-footer,.otl-native-footer,.lantai-latest-summary,.lantai-workshop-results,.lantai-round-record,.lantai-world-briefing)';
+
 const object = value=>!!value && typeof value === 'object' && !Array.isArray(value);
 
 function scoped(raw,normalize) {
@@ -180,7 +183,7 @@ export function chatAvatarCss(scope,areas,photos,cardPadding=10,scaling,resolveR
     const avatar = wrapper+' > .avatar';
     const img = card+' > .mesAvatarWrapper > .avatar > img';
     const imageStyle = [];
-    const explicitGeometry = photo && geometryKeys.some(key=>Object.hasOwn(photo,key));
+    const explicitGeometry = hasExplicitAvatarGeometry(photo);
     const geometry = base || explicitGeometry;
     const nameLine = ' > .mes_block > .ch_name';
     const fill = photo?.display === 'fill';
@@ -223,7 +226,15 @@ export function chatAvatarCss(scope,areas,photos,cardPadding=10,scaling,resolveR
         block(editing+' > .ch_name > .flex1',['flex-basis:100%','min-inline-size:0']),
         block(editing+' > .ch_name > .mes_edit_buttons',['flex-wrap:wrap','max-inline-size:100%','row-gap:5px']));
     }
-    if (bodyFlow === 'wide') {
+    if (bodyFlow === 'wide' && portableFrame && explicitGeometry) {
+      // Keep the full-width body even when the exported footer makes .mes_block a grid.
+      const wide = photoCard+':not(.selected):not(:has(> .mes_block > '+wideBodyCompanion+'))';
+      const pad = cardPadding+'px';
+      css.push(block(wide,['position:relative']),
+        block(wide+' > .mesAvatarWrapper',['position:absolute','inset-inline-start:'+pad,'inset-block-start:'+pad,'inline-size:'+photoLane]),
+        block(wide+' > .mes_block',['position:relative','inline-size:100%','min-inline-size:0']),
+        block(wide+nameLine,['margin-inline-start:'+photoLane,'min-block-size:'+avatarReserve]));
+    } else if (bodyFlow === 'wide' && !portableFrame) {
       const wide = photoCard+'['+wideClass+']';
       const prop = name=>'var('+wideProperties[name]+',0px)';
       css.push(block(wide+' > .mesAvatarWrapper',['position:absolute','inset-inline-start:'+prop('x'),'inset-block-start:'+prop('y'),

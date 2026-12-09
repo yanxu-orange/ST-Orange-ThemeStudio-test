@@ -38,15 +38,15 @@ export function createBodyArtSource(view,onChange) {
     panel.artwork?.images[panel.artwork.slots[id]]?.image : undefined)]).filter(([,url])=>url));
 }
 
-export function bodyPanelArtCss(urls,veil,color) {
+export function bodyPanelArtCss(urls,veil,color,ref=(_,item)=>item) {
   const corners = !!(urls.topLeft || urls.topRight);
   const {corner,top,topLeft,topRight} = urls;
-  const url = source=>'url('+JSON.stringify(source)+')';
+  const url = (slot,source)=>ref(slot,'url('+JSON.stringify(source)+')');
   const drawing = [
-    corner && [url(corner),corners ? 'right bottom' : 'right 5px bottom 4px',corners ? 'clamp(68px,20.4%,142px) auto' : 'clamp(32px,10%,56px) auto'],
-    topLeft && [url(topLeft),'left top','clamp(18px,4.3%,30px) auto'],
-    topRight && [url(topRight),'right top','clamp(62px,21%,146px) auto'],
-    top && [url(top),'center top 3px','calc(100% - 10px) 24px'],
+    corner && [url('corner',corner),corners ? 'right bottom' : 'right 5px bottom 4px',corners ? 'clamp(68px,20.4%,142px) auto' : 'clamp(32px,10%,56px) auto'],
+    topLeft && [url('topLeft',topLeft),'left top','clamp(18px,4.3%,30px) auto'],
+    topRight && [url('topRight',topRight),'right top','clamp(62px,21%,146px) auto'],
+    top && [url('top',top),'center top 3px','calc(100% - 10px) 24px'],
   ].filter(Boolean);
   if (!drawing.length) return {};
   if (veil > 0) {

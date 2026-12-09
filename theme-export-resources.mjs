@@ -1,3 +1,4 @@
+import {exportCssSection} from './theme-export-format.mjs';
 import {blobToDataUrl} from './image-processing.mjs';
 import {FONT_LIBRARY} from './font-library.mjs';
 import {imageBytes,verifyWorkImages} from './send-icon-assets.mjs';
@@ -32,7 +33,7 @@ export function publicThemeUrl(value) {
 }
 
 export function createThemeResources({fetchFile=fetch,encode=blobToDataUrl,verify=verifyWorkImages}={}) {
-  const active = new Map(), faces = new Map(), licenses = new Map(), vectors = new Map(), verified = new Map();
+  const active = new Map(), faces = new Map(), licenses = new Map(), vectors = new Map(), verified = new Map(), slots = new Map();
   function resource(name,kind,source,region,bytes=null,requiresEmbedding=false) {
     const key = (requiresEmbedding ? 'embedded-' : '')+kind+':'+source;
     if (!active.has(key)) {
@@ -40,24 +41,49 @@ export function createThemeResources({fetchFile=fetch,encode=blobToDataUrl,verif
       active.set(key,{id,name,kind,source,regions:new Set(),bytes,...requiresEmbedding && {requiresEmbedding}});
     }
     const item = active.get(key);
-    item.regions.add(region);
+    if (region) item.regions.add(region);
     return item;
   }
-  async function image(value,region,kind='local-image',requiresEmbedding=false) {
+  async function image(value,region,kind='local-image',requiresEmbedding=false,slot) {
     if (!value?.image) throw Error(region+'缺少图片。');
     const bytes = imageBytes(value.image);
     if (!bytes) throw Error(region+'的图片格式或大小无效。');
     if (!verified.has(value.image)) verified.set(value.image,Promise.resolve().then(()=>verify({images:{item:value}})));
     try { await verified.get(value.image); }
     catch (error) { throw Error(region+'的图片无法读取。',{cause:error}); }
-    const item = resource(value.name,kind,value.image,region,bytes,requiresEmbedding);
+    const item = resource(value.name,kind,value.image,slot ? null : region,bytes,requiresEmbedding);
+    if (slot) {
+      const {key,name} = slot;
+      if (!/^[\w-]{1,140}$/u.test(key) || requiresEmbedding) throw Error('导出的图片位置无效。');
+      const id = 'slot-'+key;
+      const existing = slots.get(id);
+      if (existing && existing.asset !== item) throw Error('重复的图片位置。');
+      slots.set(id,{id,name,kind,asset:item,regions:[region]});
+      return 'urn:huijing-export:'+id;
+    }
     return 'urn:huijing-export:'+item.id;
   }
-  async function png(url,name,region) {
+  async function pngData(url,region) {
     const response = await fetchFile(url);
     if (!response.ok) throw Error('无法读取'+region+'的内置图片。');
-    const bytes = await response.arrayBuffer();
-    return image({name,image:await encode(new Blob([bytes],{type:'image/png'}))},region,'builtin-image');
+    const blob = new Blob([await response.arrayBuffer()],{type:'image/png'});
+    return {blob,source:await encode(blob)};
+  }
+  async function png(url,name,region) {
+    const {source} = await pngData(url,region);
+    return image({name,image:source},region,'builtin-image');
+  }
+  function softMask(svg,region) {
+    const source = 'data:image/svg+xml,'+encodeURIComponent(svg);
+    const item = resource(region,'local-image',source,region,source.length,true);
+    return 'urn:huijing-export:'+item.id;
+  }
+  function derivedArtwork(source,region,name) {
+    // Only the internal artwork renderer calls this with its encoded SVG output.
+    if (!source.startsWith('data:image/svg+xml;charset=utf-8,'))
+      throw Error('无法读取预绘制的装饰。');
+    const item = resource(name,'local-image',source,region,source.length,true);
+    return 'urn:huijing-export:'+item.id;
   }
   async function vector(url,name,region) {
     if (!vectors.has(url)) {
@@ -112,14 +138,15 @@ export function createThemeResources({fetchFile=fetch,encode=blobToDataUrl,verif
     for (const face of faces.get(id)) face.asset.regions.add(region);
   }
   function list() {
-    return [...active.values()].map(({source,regions,...item})=>({...item,regions:[...regions],
+    return [...[...active.values()].filter(item=>item.regions.size).map(({source,regions,...item})=>({...item,regions:[...regions],
       url:item.kind.startsWith('external-') ? source : '',
-      editable:!item.kind.startsWith('builtin-') && !item.requiresEmbedding}));
+      editable:!item.kind.startsWith('builtin-') && !item.requiresEmbedding})),
+      ...[...slots.values()].map(({asset,...slot})=>({...slot,bytes:null,url:'',editable:true}))];
   }
-  function render(css,replacements={}) {
+  function render(css,replacements={},header='') {
     const byId = new Map([...active.values()].map(item=>[item.id,item]));
     for (const id of Object.keys(replacements)) {
-      const item = byId.get(id);
+      const item = slots.get(id) ?? byId.get(id);
       if (!item || item.kind.startsWith('builtin-')) throw Error('待替换的素材已失效。');
       if (item.requiresEmbedding) throw Error('「'+item.name+'」需内嵌才能保留其旋转、透明度或取景。请清空本次替代链接。');
     }
@@ -127,15 +154,28 @@ export function createThemeResources({fetchFile=fetch,encode=blobToDataUrl,verif
     const fontRules = [...faces.values()].flatMap(family=>family.map(({family,asset,weight,format})=>
       '@font-face{font-family:'+themeCssString(family)+';src:url('+url(asset)+')'+(format?' format('+themeCssString(format)+')':'')+
       ';font-weight:'+weight+';font-style:normal;font-display:swap}'));
-    const usedImages = new Set();
-    const rendered = css.replace(/url\("urn:huijing-export:(asset-\d+)"\)/gu,(_,id)=>{
-      if (!byId.has(id)) throw Error('无法解析导出的图片引用。');
-      usedImages.add(byId.get(id));
+    const usedImages = new Set(), usedSlots = new Map();
+    const resolve = text=>text.replace(/url\("urn:huijing-export:(asset-\d+|slot-[\w-]+)"\)/gu,(_,id)=>{
+      const slot = slots.get(id);
+      if (slot) {
+        if (Object.hasOwn(replacements,id)) usedSlots.set(id,'url('+url(slot)+')');
+        else {
+          usedImages.add(slot.asset);
+          usedSlots.set(id,'var(--huijing-theme-'+slot.asset.id+')');
+        }
+      } else {
+        const image = byId.get(id);
+        if (!image) throw Error('无法解析导出的图片引用。');
+        usedImages.add(image);
+      }
       return 'var(--huijing-theme-'+id+')';
     });
+    const rendered = resolve(css), renderedHeader = resolve(header);
     const imageVars = usedImages.size ? 'html{'+[...usedImages].map(item=>'--huijing-theme-'+item.id+':url('+url(item)+')').join(';')+'}' : '';
+    const slotVars = usedSlots.size ? '/* 图片素材与装饰位置 */\nhtml{'+[...usedSlots].flatMap(([id,value])=>['--huijing-theme-'+id+':'+value,'--huijing-theme-slot-name-'+id.slice(5)+':'+themeCssString(slots.get(id).name)]).join(';\n')+'}' : '';
     const attribution = [...licenses.values()].map(text=>'/*\n'+text.replace(/\*\//gu,'* /')+'\n*/');
-    return [...attribution,...fontRules,imageVars,rendered].filter(Boolean).join('\n');
+    const sources = exportCssSection('字体与图片资源',[...attribution,...fontRules,imageVars]);
+    return [renderedHeader,slotVars,rendered,sources].filter(Boolean).join('\n');
   }
-  return {image,png,vector,fontFace,list,render};
+  return {image,png,pngData,softMask,derivedArtwork,vector,fontFace,list,render};
 }

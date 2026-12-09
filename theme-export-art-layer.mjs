@@ -52,3 +52,27 @@ export async function wrappedArtwork(layer,box,envelope,source) {
       layer.vertical+' '+position(box[layer.vertical],height,outerHeight,unit),
   };
 }
+
+const xml = raw=>String(raw).replace(/[&<>"']/gu,character=>({
+  '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;',
+}[character]));
+const style = props=>xml(Object.entries(props).map(([key,value])=>key+':'+value).join(';'));
+
+export function assemblyMarkup(layers) {
+  return '<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%">'+
+    '<foreignObject width="100%" height="100%"><div xmlns="http://www.w3.org/1999/xhtml" style="position:relative;width:100%;height:100%;container-type:inline-size;overflow:hidden">'+
+    layers.map(({src,box,fit,focus,rotation,opacity})=>'<img alt="" src="'+xml(src)+'" style="'+style({
+      ...box,display:'block',position:'absolute','max-width':'none','max-height':'none',margin:0,padding:0,border:0,
+      'object-fit':fit,'object-position':focus,transform:'rotate('+rotation+'deg)','transform-origin':'center',opacity,
+    })+'"/>').join('')+'</div></foreignObject></svg>';
+}
+
+export function orderedLayerRuns(layers) {
+  const runs=[];
+  for (const [index,layer] of layers.entries()) {
+    if (layer.kind==='text') runs.push({word:layer,index});
+    else if (runs.at(-1)?.art) runs.at(-1).art.push(layer);
+    else runs.push({art:[layer],index});
+  }
+  return runs;
+}

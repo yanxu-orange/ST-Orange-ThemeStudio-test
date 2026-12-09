@@ -1,17 +1,17 @@
 import {INPUT_SELECTOR} from './input-placeholder.mjs';
 import {fontFaceCss,fontFamily} from './font-library.mjs';
 
-export function composerCss(scope, settings, includeFontFace = true) {
+export function composerCss(scope, settings, includeFontFace = true,ref=(_,item)=>item) {
   if (!settings) return '';
   const {minHeight,maxHeight,size,lineHeight,color,weight,background} = settings;
   const font = fontFamily(settings.font);
   const properties = {};
   if (minHeight !== undefined) properties['min-height'] = `min(${minHeight}px,${maxHeight === undefined ? 50 : 60}dvh)`;
   if (maxHeight !== undefined) properties['max-height'] = `min(${maxHeight}px,60dvh)`;
-  if (font) properties['font-family'] = `"${font}",var(--mainFontFamily,serif)`;
-  if (size !== undefined) properties['font-size'] = `calc(${size}px * var(--fontScale, 1))`;
+  if (font) properties['font-family'] = ref('inputFont',`"${font}",var(--mainFontFamily,serif)`);
+  if (size !== undefined) properties['font-size'] = 'calc('+ref('inputSize',size+'px')+' * var(--fontScale, 1))';
   if (lineHeight !== undefined) properties['line-height'] = lineHeight;
-  if (color !== undefined) properties.color = color;
+  if (color !== undefined) properties.color = ref('inputInk',color);
   if (weight !== undefined) properties['font-weight'] = weight;
   if (background?.enabled) {
     if (background.color !== undefined) {
