@@ -3,7 +3,7 @@ import {createSurfaceGlassPaint,normalizeSendMaterial,resolveSendMaterial,rgba} 
 export const TOPBAR_BACK = '#top-bar';
 export const TOPBAR_HOLDER = '#top-settings-holder';
 export const TOPBAR_DIMENSIONS = Object.freeze({iconSize:[12,40],buttonSize:[28,64],gap:[0,16],padY:[0,16],borderWidth:[0,6],radius:[0,40],alpha:[0,100]});
-const declarationKeys = ['background','borderColor','border','material',...Object.keys(TOPBAR_DIMENSIONS)];
+const declarationKeys = ['background','borderColor','border','shadow','material',...Object.keys(TOPBAR_DIMENSIONS)];
 const scopeChildren = holder=>holder+' > .drawer';
 
 export function normalizeTopbarAppearance(value) {
@@ -21,6 +21,10 @@ export function normalizeTopbarAppearance(value) {
   if (value.border !== undefined) {
     if (!['show','hide'].includes(value.border)) throw Error('顶栏边框设置无效。');
     normalized.border = value.border;
+  }
+  if (value.shadow !== undefined) {
+    if (value.shadow !== 'hide') throw Error('顶栏阴影设置无效。');
+    normalized.shadow = value.shadow;
   }
   if (value.material !== undefined) normalized.material = normalizeSendMaterial(value.material,'顶栏');
   return normalized;
@@ -83,6 +87,7 @@ export function topbarSurfaceCss(scope,settings,shared) {
   const material = resolveSendMaterial(settings.material,shared);
   const glass = material && material.type !== 'none';
   const colors = [];
+  if (settings.shadow === 'hide') colors.push('box-shadow:none!important');
   if (!glass && settings.background) colors.push('background-color:'+rgba(settings.background,(settings.alpha ?? 100)/100)+'!important');
   if (settings.radius !== undefined) colors.push('border-radius:'+px(settings.radius)+'!important');
   if (settings.border !== undefined || settings.borderColor || settings.borderWidth !== undefined) {

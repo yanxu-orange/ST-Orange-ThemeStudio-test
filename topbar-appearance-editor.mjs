@@ -37,13 +37,16 @@ export const topbarAppearanceMarkup = `<div class="composer-fields" data-topbar-
     ${color('background','顶栏底色')}
     <div data-topbar-alpha hidden>${number('alpha','底色不透明度','%')}</div>
   </div>`,{sourceLabel:'应用范围',sharedLabel:'跟随共用外观',customLabel:'单独设置'})}
-  <fieldset><legend>边框与圆角</legend>
+  <fieldset><legend>边框、圆角与阴影</legend>
     <label class="field">显示边框<select data-topbar-value="border">
       <option value="">沿用酒馆边框显示</option><option value="show">显示</option><option value="hide">隐藏</option>
     </select></label>
     <div data-topbar-border-options>${color('borderColor','边框颜色')}${number('borderWidth','边框粗细')}</div>
     ${number('radius','圆角')}
     <p class="subtle">圆角设为 0 时显示直角。</p>
+    <label class="field" data-topbar-shadow-row>顶栏阴影<select data-topbar-value="shadow">
+      <option value="">沿用酒馆</option><option value="hide">关闭</option>
+    </select></label>
   </fieldset>
   <fieldset><legend>图标、按钮与间距</legend>
     ${number('iconSize','图标大小')}${number('buttonSize','按钮大小')}${number('gap','按钮间距')}${number('padY','上下内边距')}
@@ -90,6 +93,7 @@ export function createTopbarAppearanceEditor(shadow,view,actions) {
       mode.value = isIsland ? 'island' : 'native';
       mode.disabled = !editable;
       find('[data-island-ball-options]').hidden = !isIsland;
+      find('[data-topbar-shadow-row]').hidden = isIsland;
       find('[data-island-color-row]').hidden = island?.ball?.source !== 'custom';
       resetPosition.disabled = ballPicker.disabled = !editable;
       ballPicker.value = island?.ball?.color ?? '#343648';

@@ -602,6 +602,7 @@
       "background": "#fffaf5",
       "borderColor": "#e9c5c7",
       "border": "show",
+      "shadow": "hide",
       "iconSize": 23,
       "gap": 4,
       "buttonSize": 38,

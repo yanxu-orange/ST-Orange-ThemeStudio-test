@@ -41,7 +41,7 @@ import {normalizeSwipeCounter} from './swipe-counter.mjs';
 import {hasMessageButtons,normalizeMessageButtons} from './message-buttons.mjs';
 import {normalizeNativeStats} from './native-stats.mjs';
 
-export const WORK_VERSION = 62;
+export const WORK_VERSION = 63;
 export const MAX_WORK_BYTES = Math.ceil(MAX_WORK_IMAGE_BYTES/3)*4 + 64 * 1024;
 export const EMPTY_WORK_STATE = Object.freeze({saved:null,applied:null,resume:null});
 
@@ -389,6 +389,8 @@ export function readWorkFile(text) {
     throw Error('文件版本不支持角色与扩展页专用排版。');
   if (data.version < 33 && Object.hasOwn(data.overrides ?? {},'topIcons')) throw Error('文件版本不支持顶栏图标。');
   if (data.version < 34 && Object.hasOwn(data.overrides ?? {},'topbarAppearance')) throw Error('文件版本不支持原生顶栏样式。');
+  if (data.version < 63 && [data.overrides?.topbarAppearance,data.overrides?.topbarIsland?.appearance].some(item=>Object.hasOwn(item ?? {},'shadow')))
+    throw Error('文件版本不支持顶栏阴影。');
   if (data.version < 35 && Object.hasOwn(data.overrides ?? {},'topbarIsland')) throw Error('文件版本不支持灵动岛。');
   if (data.version < 36 && Object.hasOwn(data.overrides ?? {},'homeNative')) throw Error('文件版本不支持首页原生外观。');
   if (data.version < 37 && Object.hasOwn(data.overrides?.pageHeadContent?.pages ?? {},'home')) throw Error('文件版本不支持首页顶部区域。');
@@ -473,7 +475,10 @@ export function readWorkFile(text) {
 
 export function writeWorkFile(work) {
   const normalized = normalizeWork(work);
-  return JSON.stringify({format:WORK_FORMAT,version:normalized.overrides.regexEditor ? WORK_VERSION : normalized.overrides.extensionManager || normalized.overrides.operationNotices ? 61 : normalized.overrides.floralMobileFinish ? 60 : 59,...normalized},null,2)+'\n';
+  const values = normalized.overrides;
+  const version = values.topbarAppearance?.shadow || values.topbarIsland?.appearance?.shadow ? WORK_VERSION :
+    values.regexEditor ? 62 : values.extensionManager || values.operationNotices ? 61 : values.floralMobileFinish ? 60 : 59;
+  return JSON.stringify({format:WORK_FORMAT,version,...normalized},null,2)+'\n';
 }
 
 export function workFilename(name) {
