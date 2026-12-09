@@ -42,6 +42,9 @@ export const mobileWorkbenchMarkup = `<div class="mobile-edit-controls" data-mob
   </div>
   <div class="segment" role="group" aria-label="手机编辑栏">
     <button type="button" data-mobile-panel="directory" aria-pressed="true">目录</button>
+    <button type="button" class="mobile-directory-search" data-mobile-directory-search hidden aria-label="查找设置" aria-expanded="false">
+      <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5"/><path d="m12.2 12.2 4 4"/></svg>
+    </button>
     <button type="button" data-mobile-panel="inspector" aria-pressed="false">属性</button>
     <button type="button" data-mobile-panel="layers" aria-pressed="false">图层</button>
   </div>
@@ -100,9 +103,14 @@ export const mobileWorkbenchStyles = `
 .workbench[data-workbench-mobile] .preview-stage{padding:0;border-radius:0;overflow:hidden}
 .workbench[data-workbench-mobile] .preview-slot,.workbench[data-workbench-mobile] .preview-slot[data-width=phone]{width:100%;max-width:none;border-radius:0;outline:0;box-shadow:none}
 .workbench[data-workbench-mobile] :is(.directory,.inspector){grid-row:3;min-height:0;border:0;overscroll-behavior:contain}
-.workbench[data-workbench-mobile] .directory-heading{position:sticky;top:0;z-index:1;padding:8px 12px;background:#fff}
+.workbench[data-workbench-mobile] .directory{padding:6px 12px}
+.workbench[data-workbench-mobile] .directory-heading{display:none}
+.workbench[data-workbench-mobile][data-mobile-directory-search-open] .directory-heading{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 5px;position:sticky;top:-6px;z-index:1;margin-inline:-12px;padding:6px 12px;background:#fff}
 .workbench[data-workbench-mobile] .directory-heading h2{display:none}
-.workbench[data-workbench-mobile] .directory-heading input{margin:0;min-height:44px}
+.workbench[data-workbench-mobile] .directory-heading input{grid-column:1;grid-row:1;margin:0;min-height:44px;min-width:0}
+.workbench[data-workbench-mobile] .directory-heading [data-mobile-directory-search-cancel]{grid-column:2;grid-row:1;min-width:44px;min-height:44px;margin:0;text-align:center}
+.workbench[data-workbench-mobile] .directory-heading [data-directory-search-status]{grid-column:1/-1}
+.workbench[data-workbench-mobile] .directory-heading [data-directory-search-status]:empty{display:none}
 .workbench[data-workbench-mobile] .inspector{padding:10px 12px;min-width:0}
 .workbench[data-workbench-mobile] .inspector :is(button,select,input:not([type=checkbox],[type=file],[type=hidden])){min-height:36px;min-width:0;max-width:100%}
 .workbench[data-workbench-mobile] .inspector fieldset{min-width:0}
@@ -123,6 +131,9 @@ export const mobileWorkbenchStyles = `
 .workbench[data-workbench-mobile][data-mobile-section=directory] .inspector,.workbench[data-workbench-mobile]:not([data-mobile-section=directory]) .directory{display:none}
 .mobile-edit-controls{grid-row:2;background:white;border-block:1px solid #e3e4ef}
 .mobile-edit-controls>.segment{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto;border:0;gap:3px;padding:3px 6px}
+.mobile-edit-controls>.segment:has(.mobile-directory-search:not([hidden])){grid-template-columns:minmax(0,1fr) 44px repeat(2,minmax(0,1fr)) auto}
+.mobile-edit-controls .mobile-directory-search:not([hidden]){display:grid;place-items:center;padding:0;color:#535781}
+.mobile-edit-controls .mobile-directory-search[aria-expanded=true]{background:#edeafb}
 .mobile-edit-controls>.segment>.segment{align-items:stretch;margin-inline-start:4px;padding:0 0 0 4px;border:0;border-inline-start:1px solid #e3e4ef;border-radius:0}
 .mobile-edit-controls>.segment>.segment>button{min-width:44px;min-height:44px;font-weight:650}
 .mobile-edit-controls>.segment>button{min-height:44px;font-weight:650}
@@ -195,6 +206,51 @@ export function createMobileWorkbench(root,view,{desktop,readShare,saveShare,foc
   const buttons = [...controls.querySelectorAll('[data-mobile-panel]')];
   const splitter = controls.querySelector('[data-mobile-splitter]');
   const tabs=buttons[0].parentElement;
+  const searchButton = tabs.querySelector('[data-mobile-directory-search]');
+  const searchInput = directory.querySelector('[data-directory-search]');
+  const searchHeading = searchInput.closest('.directory-heading');
+  searchHeading.id = 'huijing-mobile-directory-search';
+  searchButton.setAttribute('aria-controls',searchHeading.id);
+  const searchCancel = view.document.createElement('button');
+  searchCancel.type = 'button';
+  searchCancel.textContent = '取消';
+  searchCancel.hidden = true;
+  searchCancel.dataset.mobileDirectorySearchCancel = '';
+  searchInput.after(searchCancel);
+  const branches = [...directory.querySelectorAll('details')];
+  const branchStates = {desktop:branches.map(branch=>branch.open),mobile:branches.map(()=>false)};
+  let searchOpen = false, searchScroll = 0;
+  function clearDirectorySearch() {
+    if (!searchInput.value) return;
+    searchInput.value = '';
+    searchInput.dispatchEvent(new view.Event('input',{bubbles:true}));
+  }
+  function setSearchOpen(value,{focus=false}={}) {
+    if (value === searchOpen) return;
+    searchOpen = value;
+    if (value) searchScroll = directory.scrollTop;
+    else clearDirectorySearch();
+    workbench.toggleAttribute('data-mobile-directory-search-open',value);
+    searchButton.setAttribute('aria-expanded',String(value));
+    searchCancel.hidden = !value;
+    if (value) {
+      directory.scrollTop = 0;
+      if (focus) searchInput.focus({preventScroll:true});
+    } else {
+      directory.scrollTop = searchScroll;
+      if (focus && !searchButton.hidden) searchButton.focus({preventScroll:true});
+    }
+  }
+  searchButton.addEventListener('click',()=>{
+    if (mobile && opened && section === 'directory') setSearchOpen(!searchOpen,{focus:true});
+  });
+  searchCancel.addEventListener('click',()=>setSearchOpen(false,{focus:true}));
+  searchInput.addEventListener('keydown',event=>{
+    if (!mobile || !searchOpen || event.key !== 'Escape' || event.isComposing) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    setSearchOpen(false,{focus:true});
+  },{capture:true});
   const modes=root.querySelector('[aria-label="交互模式"]');
   const modeAnchor=view.document.createComment('preview modes');
   modes.before(modeAnchor);
@@ -302,6 +358,7 @@ export function createMobileWorkbench(root,view,{desktop,readShare,saveShare,foc
     const changed = section !== next;
     section = next;
     workbench.dataset.mobileSection = section;
+    searchButton.hidden = !mobile || section !== 'directory';
     for (const item of buttons) item.setAttribute('aria-pressed',String(item.dataset.mobilePanel === section));
     if (mobile && (changed || resetScroll) && next !== 'directory') inspector.scrollTop = 0;
     if (mobile && focus) {
@@ -408,7 +465,13 @@ export function createMobileWorkbench(root,view,{desktop,readShare,saveShare,foc
         if (active?.closest('.directory')) section = 'directory';
         else if (active?.closest('.inspector')) section = 'inspector';
       }
-      if (next !== mobile) moveToolbar(next);
+      if (changing) {
+        setSearchOpen(false);
+        clearDirectorySearch();
+        branchStates[mobile ? 'mobile' : 'desktop'] = branches.map(branch=>branch.open);
+        branches.forEach((branch,index)=>{ branch.open = branchStates[next ? 'mobile' : 'desktop'][index]; });
+        moveToolbar(next);
+      } else if (!nextOpened && searchOpen) setSearchOpen(false);
       mobile = next;
       if (changing) for (const [input,placeholder] of inheritedPlaceholders)
         input.placeholder = mobile ? '沿用酒馆' : placeholder;
