@@ -4,7 +4,7 @@ export const workLibraryMarkup = `<section class="work-library" data-work-librar
   <header class="layer-panel-heading"><h2 tabindex="-1" data-work-library-title>作品库</h2><button type="button" data-work-library-close>关闭作品库</button></header>
   <div class="work-library-actions">
     <button type="button" data-work-library-new>从空白开始</button>
-    <button type="button" data-work-library-save>另存当前草稿</button>
+    <button type="button" data-work-library-save>另存为新作品</button>
   </div>
   <div class="work-library-preview" data-work-library-preview hidden>
     <h3 data-work-library-preview-name></h3>
@@ -40,7 +40,7 @@ export const workLibraryStyles = `
 [data-work-library-status]:empty{display:none}
 `;
 
-export function createWorkLibrary(document,root,{storage,builtins=[],snapshot,useWork,onChange}={}) {
+export function createWorkLibrary(document,root,{storage,builtins=[],saveCopy,canSaveCopy,onRemove,useWork,onChange}={}) {
   const find = selector=>root.querySelector(selector);
   const panel = find('[data-work-library]'), list = find('[data-work-library-list]');
   const title = find('[data-work-library-title]'), status = find('[data-work-library-status]');
@@ -71,8 +71,9 @@ export function createWorkLibrary(document,root,{storage,builtins=[],snapshot,us
     const preview = session.preview;
     previewBox.hidden = !preview;
     find('[data-work-library-preview-name]').textContent = preview ? '正在预览「'+preview.entry.name+'」' : '';
+    save.hidden = !canSaveCopy?.();
     for (const button of panel.querySelectorAll('button:not([data-work-library-close])'))
-      button.disabled = session.busy || !!preview && (button === save || button.hasAttribute('data-work-library-overwrite'));
+      button.disabled = session.busy || !!preview && button === save;
     onChange?.();
   }
   function cardButton(label,entry,action) {
@@ -81,7 +82,6 @@ export function createWorkLibrary(document,root,{storage,builtins=[],snapshot,us
     control.textContent = label;
     control.dataset.workLibraryAction = action;
     control.setAttribute('aria-label',label+'「'+entry.name+'」');
-    if (action === 'overwrite') control.dataset.workLibraryOverwrite = '';
     control.addEventListener('click',()=>operate(entry,action));
     return control;
   }
@@ -129,7 +129,7 @@ export function createWorkLibrary(document,root,{storage,builtins=[],snapshot,us
         quick.append(cardButton('预览',entry,'preview'),cardButton('继续编辑',entry,'edit'));
         card.append(quick);
         const secondary = [cardButton('应用',entry,'apply'),
-          ...entry.builtin ? [] : [cardButton('覆盖',entry,'overwrite')],cardButton('移除',entry,'remove')];
+          cardButton('移除',entry,'remove')];
         if (flatActions) {
           quick.dataset.workLibraryFlatActions = '';
           quick.append(...secondary);
@@ -226,14 +226,8 @@ export function createWorkLibrary(document,root,{storage,builtins=[],snapshot,us
         const approved = await confirmAction('移除作品','从作品库移除「'+entry.name+'」？（'+detail(entry)+'）','移除作品');
         if (!approved || session !== current) return;
         if (entry.builtin) await storage.setBuiltinHidden(entry.id,true);
-        else await storage.remove(entry);
+        else { await storage.remove(entry);await onRemove?.(entry); }
         if (current.preview?.entry.id === entry.id) current.preview = null;
-      } else if (action === 'overwrite') {
-        if (current.preview) return;
-        const source = {...snapshot(),name:entry.name};
-        const approved = await confirmAction('覆盖作品','用当前草稿覆盖「'+entry.name+'」？（'+detail(entry)+'）','覆盖作品');
-        if (!approved || session !== current) return;
-        await storage.overwrite(entry,source);
       } else {
         const work = entry.builtin ? normalizeWork(await entry.load()) : await storage.load(entry.id,entry.revision);
         if (session !== current) return;
@@ -245,12 +239,13 @@ export function createWorkLibrary(document,root,{storage,builtins=[],snapshot,us
         return;
       }
       await reload(current);
-      if (session === current) note(action === 'overwrite' ? '已覆盖「'+entry.name+'」。' : action === 'remove' ? '已移除。' : '已恢复到作品库。');
+      if (session === current) note(action === 'remove' ? '已移除。' : '已恢复到作品库。');
     });
   }
   save.addEventListener('click',()=>void attempt(async current=>{
     if (current.preview) return;
-    const entry = await storage.add(snapshot());
+    const entry = await saveCopy?.();
+    if (!entry) return;
     await reload(current);
     if (session === current) note('已另存「'+entry.name+'」。');
   }));

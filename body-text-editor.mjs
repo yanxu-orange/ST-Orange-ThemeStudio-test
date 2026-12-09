@@ -1,6 +1,7 @@
 import {BODY_ART_SLOTS} from './body-panel-art.mjs';
 import {BODY_NUMBERS,BODY_PANEL_DEFAULTS} from './body-text.mjs';
 import {FONT_LIBRARY} from './font-library.mjs';
+import {numberEntry} from './number-entry.mjs';
 
 const select = (key,label,options)=>`<label class="field">${label}<select data-body-text-value="${key}">${options.map(([value,text])=>`<option value="${value}">${text}</option>`).join('')}</select></label>`;
 function number(key,label,unit='') {
@@ -84,6 +85,8 @@ export function createBodyTextEditor(shadow,{update,cancel,updatePanel,cancelPan
   const panelFields = [...root.querySelectorAll('[data-body-panel-value]')];
   const panelPickers = [...root.querySelectorAll('[data-body-panel-picker]')];
   const panelStatus = get('[data-body-panel-status]');
+  const lineHeight = get('[data-body-text-value="lineHeight"]');
+  const lineHeightNumber = numberEntry(lineHeight);
   const artControls = Object.keys(BODY_ART_SLOTS).map(slot=>({slot,
     pick:get('[data-body-art-pick="'+slot+'"]'),remove:get('[data-body-art-remove="'+slot+'"]'),
   }));
@@ -95,6 +98,10 @@ export function createBodyTextEditor(shadow,{update,cancel,updatePanel,cancelPan
 
   function edit(control,key,value,tracking,panel=false) {
     const message = (panel ? updatePanel : update)(key,value,tracking);
+    if (control === lineHeight) {
+      lineHeightNumber.show(message);
+      return;
+    }
     control.toggleAttribute('aria-invalid',!!message);
     (panel ? panelStatus : status).textContent = message || '';
   }
@@ -103,6 +110,18 @@ export function createBodyTextEditor(shadow,{update,cancel,updatePanel,cancelPan
     control.addEventListener(type,()=>{
       const panel = Object.hasOwn(control.dataset,'bodyPanelValue');
       const key = control.dataset.bodyTextValue ?? control.dataset.bodyPanelValue;
+      if (control === lineHeight) {
+        const error = lineHeightNumber.validationError();
+        if (error) {
+          if (type === 'change') {
+            const attempted = control.value;
+            cancel();
+            if (!control.validity.badInput) control.value = attempted;
+            lineHeightNumber.show(error);
+          }
+          return;
+        }
+      }
       if (control.validity.badInput || control.value && !control.validity.valid) {
         (panel ? cancelPanel : cancel)();
         (panel ? panelStatus : status).textContent = '数值超出可用范围。';
@@ -152,6 +171,7 @@ export function createBodyTextEditor(shadow,{update,cancel,updatePanel,cancelPan
       }
     },
     reset() {
+      lineHeightNumber.show();
       for (const control of [...controls,picker,...panelFields,...panelPickers]) control.removeAttribute('aria-invalid');
       status.textContent = '';
       panelStatus.textContent = '';

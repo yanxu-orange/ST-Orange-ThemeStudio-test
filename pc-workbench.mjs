@@ -407,7 +407,7 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
           <button type="button" data-close>退出工作台</button>
         </div>
         <div class="workbench-bar-write" role="group" aria-label="保存与应用">
-          <button type="button" data-save>保存作品</button>
+          <button type="button" data-save>保存</button>
           <button type="button" data-apply>应用到酒馆</button>
         </div>
       </div></header>
@@ -644,6 +644,11 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
       <h2 id="discard-title">尚有修改未保存</h2><p data-discard-description></p>
       <div class="bar-actions"><button value="stay" autofocus>继续编辑</button><button value="discard" data-discard-label>放弃修改并退出</button></div>
     </form></dialog>
+    <dialog class="discard-dialog" data-save-work-dialog aria-labelledby="save-work-title"><form method="dialog">
+      <h2 id="save-work-title">保存到作品库</h2>
+      <label class="field">作品名称<input type="text" data-save-work-name maxlength="80" required autofocus></label>
+      <div class="bar-actions"><button type="button" data-save-work-cancel>取消</button><button type="submit" value="save">保存</button></div>
+    </form></dialog>
     <dialog class="discard-dialog" data-avatar-scale-confirm aria-labelledby="avatar-scale-confirm-title" aria-describedby="avatar-scale-confirm-detail"><form method="dialog">
       <h2 id="avatar-scale-confirm-title">关闭头像区缩放？</h2>
       <p id="avatar-scale-confirm-detail">关闭后会恢复开启前的头像区设置，撤回缩放期间对头像区的修改。</p>
@@ -684,6 +689,9 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
     },3000);
   }
   const dialog = find('.discard-dialog');
+  const saveDialog = find('[data-save-work-dialog]');
+  const saveName = find('[data-save-work-name]');
+  find('[data-save-work-cancel]').addEventListener('click',()=>saveDialog.close('cancel'));
   const avatarScaleConfirm = find('[data-avatar-scale-confirm]');
   const avatarScaleToggle = find('[data-avatar-scale-toggle]');
   avatarScaleConfirm.addEventListener('keydown',event=>{if (event.key === 'Escape' && !event.isComposing) event.stopPropagation();});
@@ -1315,6 +1323,7 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
   let tutorialReturn;
   let avatarMoveGroup;
   let editingBaseline = null, baselineSaved = false, dirtyCache;
+  let recoveryTimer, recoveryWrite = Promise.resolve(), recoveredDraft, pendingRecovery;
   let inputSelection = 'input';
   let pendingIcon = '';
   const selectedArtwork = Object.fromEntries(artSections.map(section=>[section,'']));
@@ -3320,6 +3329,46 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
     }
     return dirtyCache.changed;
   }
+  function recoveryStamp() {
+    return {draft,revision:draft.revision,name:effectiveWorkName()};
+  }
+  const matchesRecovery = (stamp,other)=>stamp?.draft === other?.draft && stamp?.revision === other?.revision && stamp?.name === other?.name;
+  function clearRecoveryTimer() {
+    if (recoveryTimer) view.clearTimeout(recoveryTimer);
+    recoveryTimer = pendingRecovery = undefined;
+  }
+  function autoRecover() {
+    void persistRecovery().catch(error=>{
+      if (opened && !tutorialReturn) notice.textContent = '未能自动保留草稿。'+error.message;
+    });
+  }
+  function queueRecovery(force=false) {
+    if (!opened || !draft || tutorialReturn) return;
+    const stamp = recoveryStamp();
+    if (!force && matchesRecovery(stamp,pendingRecovery)) return;
+    clearRecoveryTimer();
+    if (matchesRecovery(stamp,recoveredDraft)) return;
+    if (force) { autoRecover();return; }
+    pendingRecovery = stamp;
+    recoveryTimer = view.setTimeout(autoRecover,180);
+  }
+  function persistRecovery() {
+    if (!opened || !draft || tutorialReturn) return recoveryWrite;
+    clearRecoveryTimer();
+    const stamp = recoveryStamp();
+    const task = recoveryWrite.catch(()=>{}).then(async ()=>{
+      if (matchesRecovery(stamp,recoveredDraft) || tutorialReturn || !opened || draft !== stamp.draft) return;
+      const work = workSnapshot({includePreview:false});
+      works = await workStorage.write('draft',work);
+      recoveredDraft = stamp;
+    });
+    recoveryWrite = task;
+    return task;
+  }
+  async function drainRecovery() {
+    clearRecoveryTimer();
+    await recoveryWrite.catch(()=>{});
+  }
   function syncWorkStatus() {
     if (!draft || !editingBaseline) return;
     mobile.setTitle(effectiveWorkName());
@@ -3331,6 +3380,7 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
     saveState.toggleAttribute('data-unsaved',dirty);
     saveState.toggleAttribute('data-tutorial-status',!!tutorialReturn);
     saveButton.toggleAttribute('data-mobile-dirty',dirty);
+    if (!busy && !tutorialReturn) queueRecovery();
   }
   function allowDiscard(importing,message) {
     if (!hasUnsavedWork()) return Promise.resolve(true);
@@ -3347,12 +3397,58 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
     });
   }
   async function requestClose() {
-    if (busy || dialog.open) return;
+    if (busy || dialog.open || saveDialog.open) return;
     if (tutorialReturn) { finishTutorial(); return; }
     positionTools.close();
     assetPanel.close();
     artCrop.close();
-    if (await allowDiscard(false)) close();
+    setBusy(true);
+    try {
+      await persistRecovery();
+      close();
+    } catch (error) { notice.textContent = '未能保留草稿。请重试。'+error.message; }
+    finally { setBusy(false); }
+  }
+  function askWorkName(initial,copy) {
+    find('#save-work-title').textContent = copy ? '另存为新作品' : '保存到作品库';
+    saveName.value = initial;
+    saveName.setCustomValidity('');
+    saveDialog.returnValue = 'cancel';
+    return new Promise(resolve=>{
+      saveDialog.addEventListener('close',()=>{
+        const name = saveDialog.returnValue === 'save' ? saveName.value.trim() : '';
+        resolve(name || null);
+      },{once:true});
+      saveDialog.showModal();
+      saveName.select();
+    });
+  }
+  saveName.addEventListener('input',()=>saveName.setCustomValidity(saveName.value.trim() ? '' : '请输入作品名称。'));
+  async function saveToLibrary(copy=false) {
+    if (busy || dialog.open || saveDialog.open || workLibrary.preview || tutorialReturn) return null;
+    positionTools.close();
+    assetPanel.close();
+    if (!copy) workLibrary.close();
+    const source = copy ? null : works.editing;
+    const name = source ? effectiveWorkName() : await askWorkName(effectiveWorkName(),copy);
+    if (!name || !opened || busy || tutorialReturn) return null;
+    setBusy(true);
+    notice.textContent = '正在保存作品…';
+    try {
+      await drainRecovery();
+      const work = {...workSnapshot({includePreview:false}),name};
+      const result = await workStorage.saveCurrent(work,source);
+      works = result.state;
+      editingBaseline = works.baseline;
+      baselineSaved = true;
+      workName.value = name;
+      recoveredDraft = recoveryStamp();
+      notice.textContent = '已保存到作品库。';
+      return result.entry;
+    } catch (error) {
+      notice.textContent = '作品未保存，当前修改已保留。'+error.message;
+      return null;
+    } finally { setBusy(false); }
   }
   function setBusy(value) {
     busy = value;
@@ -3373,23 +3469,19 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
     const external = action === 'stop' || action === 'enable';
     const message = external ? closedNotice : notice;
     let work, applied = false;
-    try { if (!external) work = workSnapshot({includePreview:action !== 'save'}); }
+    try { if (!external) work = workSnapshot(); }
     catch (error) { message.textContent = error.message; return; }
     setBusy(true);
-    const pendingMessage = {save:'正在保存作品…',apply:'正在应用到酒馆…',stop:'正在停用绘境美化…',enable:'正在启用上次美化…'}[action];
+    const pendingMessage = {apply:'正在应用到酒馆…',stop:'正在停用绘境美化…',enable:'正在启用上次美化…'}[action];
     if (external) reportClosed(pendingMessage);
     else message.textContent = pendingMessage;
     try {
-      works = await workStorage.write(action,work);
+      if (action === 'apply') await persistRecovery();
+      works = await workStorage.write(action === 'apply' ? 'applyLibrary' : action,work);
       if (action === 'apply') {
         close();
         applied = true;
         reportClosed('已应用「'+work.name+'」。',true);
-      } else if (action === 'save') {
-        editingBaseline = work;
-        baselineSaved = true;
-        workName.value = work.name;
-        notice.textContent = '';
       } else {
         renderWork();
         reportClosed(action === 'enable' ? '已启用「'+works.applied.name+'」。' : '已停用绘境美化。',true);
@@ -3444,10 +3536,19 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
     }
     finally { setBusy(false); }
     if (!work || !opened || tutorialReturn || !await allowDiscard(true) || !opened || busy || tutorialReturn) return;
-    loadDraft(work);
-    renderWork();
-    presentEditor();
-    notice.textContent = '已导入「'+work.name+'」，可继续编辑。';
+    setBusy(true);
+    try {
+      await drainRecovery();
+      works = await workStorage.write('start',work);
+      loadDraft(work);
+      editingBaseline = works.baseline;
+      baselineSaved = false;
+      recoveredDraft = recoveryStamp();
+      renderWork();
+      presentEditor();
+      notice.textContent = '已导入「'+work.name+'」，可继续编辑。';
+    } catch (error) { notice.textContent = '导入失败。'+error.message; }
+    finally { setBusy(false); }
   }
 
   const environment = createWorkbenchEnvironment(document,shadow,{
@@ -3462,7 +3563,12 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
   const workLibrary = createWorkLibrary(document,shadow,{
     storage:workStorage.library,
     builtins:builtinWorks,
-    snapshot:()=>workSnapshot({includePreview:false}),
+    saveCopy:()=>saveToLibrary(true),
+    canSaveCopy:()=>!!works.editing,
+    onRemove(entry) {
+      if (works.editing?.id === entry.id) works = {...works,editing:null};
+      baselineSaved = !!works.editing;
+    },
     useWork:useLibraryWork,
     onChange() { if (opened && mounted) { renderWork();presentEditor(); } },
   });
@@ -3720,22 +3826,23 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
   async function useLibraryWork(action,work,source,active) {
     if (!opened || !mounted || busy || dialog.open || tutorialReturn) return false;
     const label = work?.name;
-    const description = action === 'apply' ? '应用「'+label+'」会替换工作台里的当前草稿。库内作品继续保留。'
-      : label ? '继续编辑「'+label+'」会替换工作台里的当前草稿。库内作品继续保留。'
+    const description = label ? '继续编辑「'+label+'」会替换工作台里的当前草稿。库内作品继续保留。'
       : '从空白开始会替换工作台里的当前草稿。库内作品继续保留。';
-    if (!await allowDiscard(false,description) || !active() || !opened || busy || tutorialReturn) return false;
-    const transition = action === 'edit' ? 'resume' : 'apply';
+    if ((action === 'edit' && !await allowDiscard(false,description)) || !active() || !opened || busy || tutorialReturn) return false;
     setBusy(true);
     try {
-      works = source?.revision ? await workStorage.library.use(source,transition) :
-        await workStorage.write(transition,work ?? {name:DEFAULT_WORK_NAME,overrides:{}});
+      if (action === 'apply') await persistRecovery();
+      else await drainRecovery();
+      works = source?.revision ? await workStorage.library.use(source,action === 'edit' ? 'resume' : 'apply') :
+        await workStorage.write(action === 'edit' ? 'start' : 'applyLibrary',work ?? {name:DEFAULT_WORK_NAME,overrides:{}});
       if (action === 'edit') {
         loadDraft(works.resume);
-        editingBaseline = works.resume;
-        baselineSaved = sameWorkValue(works.resume,works.saved);
+        editingBaseline = works.baseline;
+        baselineSaved = !!works.editing;
+        recoveredDraft = recoveryStamp();
         isEdit = true;
         selection = '';
-        notice.textContent = label ? '正在编辑「'+label+'」的副本。' : '';
+        notice.textContent = label ? '正在编辑「'+label+'」。' : '';
       } else {
         close();
         reportClosed('已应用「'+work.name+'」。',true);
@@ -3758,9 +3865,10 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
     selection = '';
     isEdit = true;
     hex.removeAttribute('aria-invalid');
-    editingBaseline = works.resume ?? {name:DEFAULT_WORK_NAME,overrides:{}};
-    baselineSaved = sameWorkValue(editingBaseline,works.saved);
-    loadDraft(editingBaseline);
+    editingBaseline = works.baseline ?? works.resume ?? {name:DEFAULT_WORK_NAME,overrides:{}};
+    baselineSaved = !!works.editing;
+    loadDraft(works.resume ?? editingBaseline);
+    recoveredDraft = recoveryStamp();
     refreshFontChoices();
     notice.textContent = responsive.matches && works.applied ? '酒馆当前应用「'+works.applied.name+'」。' : '';
     syncViewport();
@@ -3962,6 +4070,7 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
         toggle:()=>void toggle(id)};
     }};
   }
+  const tutorialFinishCopy = '点「完成引导」，回到原草稿。练习不会存进作品库。做自己的作品时，点顶部「保存」，第一次填写名称。下次从作品库点「继续编辑」。';
   function tutorialSteps() {
     const guide = (title,copy,selector,arrowEdge) => ({title,copy,target:()=>find(selector),arrowEdge});
     const directoryGroup = (label,title,copy)=>({title,copy,chapter:'编辑目录',arrowEdge:'right',target:()=>tutorialDirectoryGroup(label)});
@@ -3973,7 +4082,7 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
         enter:()=>selectObject(preview.available('avatarPhoto') ? 'avatarPhoto' : '',undefined,{focusHeading:false})},
       guide('桌面与模拟手机宽度','切换宽度，可以看同一套美化在桌面和窄屏下的排版。','[aria-label="预览宽度"]','bottom'),
       guide('编辑与体验','编辑｜点预览里想改的地方，右侧会打开对应设置。\n体验｜可以照常操作酒馆。','[aria-label="交互模式"]','bottom'),
-      guide('作品库与素材库','作品库：从空白开始，或打开现成作品。\n素材库：查找做美化用的图片和图标等素材。','.workbench-library-tools','top'),
+      guide('作品库与素材库','作品库：从空白开始，或继续编辑已有作品。做自己的作品时，点顶部「保存」，第一次填写名称。\n素材库：查找做美化用的图片和图标等素材。','.workbench-library-tools','top'),
       guide('撤销','撤回刚才的修改。','[data-undo]','bottom'),
       directoryGroup('共用外观','共用外观','共用外观是给酒馆各个页面设置默认外观的地方。页面也可以单独设置。'),
       directoryGroup('酒馆顶栏','酒馆顶栏','酒馆顶栏是预览上方的一排入口。这里可以改顶栏的背景、间距和每个图标。'),
@@ -4097,7 +4206,7 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
           chapter:bottomChapter,sampleColor:()=>selection === 'sendFrame' ? hasSendBackground() ? '#EAB8C3' : '#FDF9F5' : '',
         }),
       {title:'体验当前美化',chapter:'体验与完成',copy:'切到「体验」，可以边看现在的美化效果，边照常操作酒馆。',target:()=>find('[data-mode="experience"]')},
-      {title:'引导结束',chapter:'体验与完成',copy:'点「完成引导」，结束这次跟做。'},
+      {title:'引导结束',chapter:'体验与完成',copy:tutorialFinishCopy},
     ];
   }
   function mobileTutorialSteps(reading=false) {
@@ -4125,15 +4234,20 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
       copy:'接下来用上方的消息练习。',target:()=>slot};
     const experience={title:'看看读起来怎么样',requiresChat:true,outlineOnly:true,
       copy:'点下方的「体验」，滑动看看正文。想继续调，再切回「编辑」。',target:()=>experienceButton};
-    const finish={title:'练习完成',copy:'点「完成引导」，结束这次练习。'};
+    const finish={title:'练习完成',copy:tutorialFinishCopy};
     if (reading) {
       const art='[data-send-art-fields] ';
       const asset=key=>find('[data-material-source="builtin"]').getAttribute('aria-pressed') === 'true' ?
         find('[data-material-id="tutorial-reading-'+key+'"]') : find('[data-material-source="builtin"]');
       const hasFrame=()=>!!floralFrame();
       const bodyBg=()=>!!draft.get('bodyPanel')?.enabled;
+      const plainBodySample=()=>{
+        const body=preview.targetFor('body');
+        if (body?.matches('.mes_text')) return body;
+        return body?.querySelector('.mes_text') ?? null;
+      };
       return [
-        {title:'跟做《少女之书（一）》',copy:'从空白做一页手机聊天美化：给头像套上花窗，再调整名字、正文和输入区。这是一份练习稿，结束后回到原作品。'},
+        {title:'跟做《少女之书（一）》',mobileEntryHint:true,copy:'从空白做一页手机聊天美化：给头像套上花窗，再调整名字、正文和输入区。这是一份练习稿，结束后回到原作品。'},
         chatStep,
         change('cardLayout','消息卡片底色','「聊天 / 整条消息 / 卡片样式」',
           '把「底色」填成 #FCFBFA。往下找到「边框」，把「圆角」设为 10 px。','[data-card-look="baseColor"]'),
@@ -4150,13 +4264,17 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
           ()=>find('[data-metadata-row-position]').hidden
             ? find('[data-metadata-layout] [data-metadata-value="arrangement"]')
             : find('[data-metadata-value="belowAvatar"]')),
-        change('body','正文用深棕色','「聊天 / 正文 / 文字与排版」',
-          '把「文字颜色」填成 #583B3D，字号设为 14，行高设为 1.7。手机上先看能不能舒服地读。',
-          '[data-body-text-value="size"]'),
+        {...change('body','正文用深棕色','「聊天 / 正文 / 文字与排版」',
+          '把「文字颜色」填成 #583B3D，上方的示例正文会变成深棕色。再把「字号」设为 14、「行高」设为 1.7。',
+          ()=>find('[data-body-color-slot] input[type="text"]') ?? find('[data-body-text-value="size"]')),plainBodySample},
+        change('body','给正文加底色','「聊天 / 正文 / 文字与排版」',
+          ()=>bodyBg() ? '把「底色」填成 #FFFEFD。改完再去加右下角装饰。' :
+            '先开启「显示背景卡片」，就会出现「底色」。',
+          ()=>find(bodyBg() ? '[data-body-panel-value="color"]' : '[data-body-panel-value="enabled"]')),
         change('body','给正文加右下角装饰','「聊天 / 正文 / 文字与排版」',
           ()=>assetPanel.active ? '在「内置」点「正文右下书花」，把它加到正文右下角。' : !bodyBg() ?
-            '开启「显示背景卡片」，给正文加一层底色。' :
-            '「底色」用 #FFFEFD；在「正文底纹」的「右下角」点「选择图片」。',
+            '先开启「显示背景卡片」，再在「正文底纹」的「右下角」点「选择图片」。' :
+            '在「正文底纹」的「右下角」点「选择图片」。',
           ()=>assetPanel.active ? asset('body-book') : find(bodyBg() ? '[data-body-art-pick="corner"]' : '[data-body-panel-value="enabled"]'),'body-book'),
         change('sendFrame','给消息输入区收尾','「聊天 / 消息输入区 / 外框」',
           '把「底色」填成 #FAF9F8，把「圆角」设为 9 px。这里只改最下方的整条输入区。',
@@ -4165,7 +4283,7 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
       ];
     }
     return [
-      {title:'认识工作台',outlineOnly:true,copy:'上半屏看酒馆，下半屏用「目录」找设置，在「属性」里修改。点顶栏的小鸟打开素材库。这是一份练习稿，结束后回到原作品。',target:()=>find('[data-mobile-assets]')},
+      {title:'认识工作台',outlineOnly:true,mobileEntryHint:true,copy:'上半屏看酒馆，下半屏用「目录」找设置，在「属性」里修改。点顶栏的小鸟打开素材库。这是一份练习稿，结束后回到原作品。',target:()=>find('[data-mobile-assets]')},
       chatStep,
       change('cardLayout','给消息卡片换底色','「聊天 / 整条消息 / 卡片样式」',
         '在下方把「底色」填成 #FDF9F5，点输入框外确认。上方的整条消息会换成浅色。','[data-card-look="baseColor"]'),
@@ -4182,6 +4300,7 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
     themeExport.close();
     setBusy(true);
     try {
+      await persistRecovery();
       const work = phone ? {name:phoneReading ? '少女之书（一）· 引导' : '手机美化 · 引导',overrides:{}} : basic ? {name:'少女之书（二）· 引导',overrides:{}} :
         {...await builtinWorks.find(item=>item.id==='reading-desktop-portrait').load(),name:'少女之书（二）· 示例'};
       if (!mounted || !rightLayout()) return;
@@ -4358,7 +4477,9 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
     button.addEventListener('click',()=>selectObject(button.dataset.inputProperty));
   }
   find('[data-close]').addEventListener('click',requestClose);
-  find('[data-save]').addEventListener('click',() => write('save'));
+  find('[data-save]').addEventListener('click',()=>void saveToLibrary());
+  view.addEventListener('pagehide',()=>queueRecovery(true));
+  document.addEventListener('visibilitychange',()=>{ if (document.hidden) queueRecovery(true); });
   find('[data-apply]').addEventListener('click',() => write('apply'));
   stop.addEventListener('click',() => write('stop'));
   find('[data-import]').addEventListener('click',() => {

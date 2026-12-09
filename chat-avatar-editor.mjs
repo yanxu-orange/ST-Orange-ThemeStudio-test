@@ -4,6 +4,7 @@ import {AVATAR_FADE_DIRECTIONS,AVATAR_MASK_KINDS} from './avatar-mask.mjs';
 import {avatarMaskKind} from './avatar-mask-paint.mjs';
 import {AVATAR_FX,AVATAR_FX_RANGES,particleFx} from './avatar-fx.mjs';
 import {REFLECTION_DEFAULTS,REFLECTION_RANGES} from './avatar-reflection.mjs';
+import {numberEntry} from './number-entry.mjs';
 
 const options = entries=>entries.map(([id,label])=>`<option value="${id}">${label}</option>`).join('');
 const choose = (key,label,entries)=>`<label class="field">${label}<select data-avatar-value="${key}">${options(entries)}</select></label>`;
@@ -182,13 +183,24 @@ export function createAvatarEditors(shadow,{update,changeRole,toggleScale,change
   const panels = [['avatarArea',area],['avatarPhoto',photo],['avatarFraming',framing]].map(([id,pane])=>{
     const fields = [...pane.querySelectorAll('[data-avatar-value]')];
     const status = pane.querySelector('[data-avatar-status]');
+    const areaNumbers = new Map(id === 'avatarArea' ? fields.filter(control=>control.type === 'number')
+      .map(control=>[control,numberEntry(control)]) : []);
     function edit(control,key,value,tracking=false) {
       const error = update(id,key,value,tracking);
-      status.textContent = error;
-      control.toggleAttribute('aria-invalid',!!error);
+      const number = areaNumbers.get(control);
+      if (number) number.show(error);
+      else {
+        status.textContent = error;
+        control.toggleAttribute('aria-invalid',!!error);
+      }
     }
     for (const control of fields) control.addEventListener('change',()=>{
       const key = control.dataset.avatarValue, raw = control.value.trim();
+      const number = areaNumbers.get(control), error = number?.validationError();
+      if (error) {
+        number.show(error);
+        return;
+      }
       const value = control.validity.badInput ? NaN : !raw ? undefined :
         control.type === 'number' ? Number(raw) : booleanFields.includes(key) ? raw === 'on' : raw;
       edit(control,key,value);
@@ -217,6 +229,7 @@ export function createAvatarEditors(shadow,{update,changeRole,toggleScale,change
       },
       reset() {
         status.textContent = '';
+        for (const number of areaNumbers.values()) number.show();
         for (const control of [...fields,picker,framePicker,transitionPicker,fxPicker,remove]) control.removeAttribute('aria-invalid');
       },
     };
