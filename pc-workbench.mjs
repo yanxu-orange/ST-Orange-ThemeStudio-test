@@ -2439,7 +2439,7 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
         const images = draft.get('avatarDecorAssets')?.images ?? {};
         const imageId = Object.keys(images).find(id=>images[id].image === asset.image) ?? uniqueId();
         const layer = frame ? {...frame,asset:imageId,visible:true} : {
-          id:'mobile-floral-avatar-frame',name:'花叶相框',scope:'both',kind:'image',asset:imageId,
+          id:'mobile-floral-avatar-frame',name:'花窗相框',scope:'both',kind:'image',asset:imageId,
           side:'left',vertical:'top',x:0,y:0,width:100,widthUnit:'percent',rotation:0,offsetUnit:'px',opacity:100,cover:false,
           imageSizing:{mode:'manual',fit:'fill',height:100,heightUnit:'percent',ratio:info.width/info.height,
             lockRatio:false,driver:'width',focalX:50,focalY:50},
@@ -4240,7 +4240,7 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
       };
     };
     const chatStep={title:'打开一段聊天',requiresChat:true,outlineOnly:true,
-      copy:'接下来用上方的消息练习。',target:()=>slot};
+      copy:'接下来用预览区里的消息练习。',target:()=>slot};
     const experience={title:'看看读起来怎么样',requiresChat:true,outlineOnly:true,
       copy:'点下方的「体验」，滑动看看正文。想继续调，再切回「编辑」。',target:()=>experienceButton};
     const finish={title:'练习完成',copy:tutorialFinishCopy};
@@ -4251,13 +4251,14 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
       const hasFrame=()=>!!floralFrame();
       const avatarDisplay=()=>find('[data-avatar-photo] [data-avatar-value="display"]');
       const bodyBg=()=>!!draft.get('bodyPanel')?.enabled;
+      const hasBodyCorner=()=>bodyBg() && !!draft.get('bodyPanel').artwork?.slots?.corner;
       const plainBodySample=()=>{
         const body=preview.targetFor('body');
-        if (body?.matches('.mes_text')) return body;
-        return body?.querySelector('.mes_text') ?? null;
+        const node=body?.matches('.mes_text') ? body : body?.querySelector('.mes_text');
+        return node ? {node,customInk:!!draft.current('body')} : null;
       };
       return [
-        {title:'跟做《少女之书（一）》',mobileEntryHint:true,copy:'从空白做一页手机聊天美化：给头像套上花窗，再调整名字、正文和输入区。这是一份练习稿，结束后回到原作品。'},
+        {title:'跟做《少女之书（一）》',copy:'从空白做一页手机聊天美化：给头像套上花窗，再调整名字、正文和输入区。这是一份练习稿，结束后回到原作品。'},
         chatStep,
         change('cardLayout','消息卡片底色','「聊天 / 整条消息 / 卡片样式」',
           '把「底色」填成 #FCFBFA，头像和正文背后的整张消息卡片都会换色。再把「边框」里的「圆角」设为 10 px。','[data-card-look="baseColor"]'),
@@ -4265,12 +4266,12 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
           '把「头像区总高度」设为 221 px，给下一步的花窗相框留出空间。','[data-avatar-area] [data-avatar-value="common"]'),
         change('avatarPhoto','让头像铺满顶部','「聊天 / 头像区 / 头像 / 头像尺寸与位置」',
           ()=>avatarDisplay().value === 'fill' ?
-            '已选「铺满卡片顶部」。如果上方的头像已经铺满卡片顶部，就点「下一步」。' :
-            '把「显示方式」选为「铺满卡片顶部」。看到上方的头像铺满卡片顶部后，再点「下一步」。',
+            '到预览区的消息顶部确认头像已铺满，再点「下一步」。没看到头像时，可在「体验」里滑到消息顶部。' :
+            '把「显示方式」选为「铺满卡片顶部」。',
           avatarDisplay),
         change('avatarFraming','套上花窗相框','「聊天 / 头像区 / 头像 / 取景与效果」',
           ()=>assetPanel.active ? '在素材库的「内置」点「花窗相框」，不用拖。' : !hasFrame() ?
-            '在「头像框」里点「添加花窗相框」，再从素材库选图。' : '花叶相框已盖在头像上，换头像时相框还在。',
+            '在「头像框」里点「添加花窗相框」，再从素材库选图。' : '花窗相框已加到头像上，可以点「下一步」。',
           ()=>assetPanel.active ? asset('frame') : find(hasFrame() ? '[data-avatar-floral-visible]' : '[data-avatar-floral-choose]'),'frame'),
         change('metadataLayout','名字和时间排在头像下','「聊天 / 头像区 / 名字与时间 / 文字排列」',
           '先把「排列方式」选为「名字与时间横排」，再到下方出现的「名字与时间位置」，选择「接在铺满头像下方」。',
@@ -4278,7 +4279,7 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
             ? find('[data-metadata-layout] [data-metadata-value="arrangement"]')
             : find('[data-metadata-value="belowAvatar"]')),
         {...change('body','正文用深棕色','「聊天 / 正文 / 文字与排版」',
-          '把「文字颜色」填成 #583B3D，上方的示例正文会变成深棕色。再把「字号」设为 14、「行高」设为 1.7。',
+          '把「文字颜色」填成 #583B3D，预览区里以「示例正文：」开头的那一行会变成深棕色。再把「字号」设为 14、「行高」设为 1.7。',
           ()=>find('[data-body-color-slot] input[type="text"]') ?? find('[data-body-text-value="size"]')),plainBodySample},
         change('body','给正文加底色','「聊天 / 正文 / 文字与排版」',
           ()=>bodyBg() ? '把「底色」填成 #FFFEFD，只给正文背后这块换色。改完再去加右下角装饰。' :
@@ -4286,9 +4287,10 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
           ()=>find(bodyBg() ? '[data-body-panel-value="color"]' : '[data-body-panel-value="enabled"]')),
         change('body','给正文加右下角装饰','「聊天 / 正文 / 文字与排版」',
           ()=>assetPanel.active ? '在「内置」点「正文右下书花」，把它加到正文右下角。' : !bodyBg() ?
-            '先开启「显示背景卡片」，再在「正文底纹」的「右下角」点「选择图片」。' :
-            '在「正文底纹」的「右下角」点「选择图片」。',
-          ()=>assetPanel.active ? asset('body-book') : find(bodyBg() ? '[data-body-art-pick="corner"]' : '[data-body-panel-value="enabled"]'),'body-book'),
+            '先开启「显示背景卡片」，再在「正文底纹」的「右下角」点「选择图片」。' : hasBodyCorner() ?
+            '右下角装饰已添加，可以点「下一步」。' : '在「正文底纹」的「右下角」点「选择图片」。',
+          ()=>assetPanel.active ? asset('body-book') : hasBodyCorner() ? null :
+            find(bodyBg() ? '[data-body-art-pick="corner"]' : '[data-body-panel-value="enabled"]'),'body-book'),
         change('sendFrame','给消息输入区收尾','「聊天 / 消息输入区 / 外框」',
           '把「底色」填成 #FAF9F8，「圆角」设为 9 px。这里改的是底部输入框和按钮背后的整条底板，不是输入框本身。',
           '[data-send-frame-value="color"]'),
@@ -4296,10 +4298,10 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
       ];
     }
     return [
-      {title:'认识工作台',outlineOnly:true,mobileEntryHint:true,copy:'上半屏看酒馆，下半屏用「目录」找设置，在「属性」里修改。点顶栏的小鸟打开素材库。这是一份练习稿，结束后回到原作品。',target:()=>find('[data-mobile-assets]')},
+      {title:'认识工作台',outlineOnly:true,copy:'上半屏看酒馆，下半屏用「目录」找设置，在「属性」里修改。点顶栏的小鸟打开素材库。这是一份练习稿，结束后回到原作品。',target:()=>find('[data-mobile-assets]')},
       chatStep,
       change('cardLayout','给消息卡片换底色','「聊天 / 整条消息 / 卡片样式」',
-        '在下方把「底色」填成 #FDF9F5，点输入框外确认。上方的整条消息会换成浅色。','[data-card-look="baseColor"]'),
+        '在下方把「底色」填成 #FDF9F5，点输入框外确认。预览区的整张消息卡片会换成浅色。','[data-card-look="baseColor"]'),
       change('body','把正文调大一点','「聊天 / 正文 / 文字与排版」',
         '把「字号」设为 18，看看上半屏的消息正文怎么变。','[data-body-text-value="size"]'),
       experience,finish,

@@ -93,8 +93,8 @@ export const avatarEditorMarkup = `
     </fieldset>
     <fieldset data-avatar-frame-fields><legend>头像框</legend>
       <div data-avatar-floral-frame hidden>
-        <label class="field" data-avatar-floral-visibility hidden><span>花叶相框</span>
-          <select data-avatar-floral-visible aria-label="花叶相框"><option value="on">显示</option><option value="off">隐藏</option></select>
+        <label class="field" data-avatar-floral-visibility hidden><span>花窗相框</span>
+          <select data-avatar-floral-visible aria-label="花窗相框"><option value="on">显示</option><option value="off">隐藏</option></select>
         </label>
         <button type="button" data-avatar-floral-choose>添加花窗相框</button>
       </div>

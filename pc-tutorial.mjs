@@ -23,11 +23,6 @@ export const pcTutorialStyle = `
 .pc-tutorial-sample input{width:82px;min-width:0;padding:4px 6px}
 .pc-tutorial-sample button{white-space:nowrap}
 .pc-tutorial-sample-status:empty{display:none}
-.pc-tutorial-entry-hint{display:flex;align-items:center;gap:7px;margin:0;color:#514483;font-size:12px;line-height:1.3}
-.pc-tutorial-entry-hint[hidden]{display:none}
-.pc-tutorial-entry-hint .corner-map{box-sizing:border-box;flex:0 0 36px;height:29px;border:1px solid #c8bfdc;background:#fff;border-radius:4px;display:grid;place-items:end;padding:2px}
-.pc-tutorial-entry-hint .corner-map img{display:block;width:14px;height:14px;padding:1px;border:1px solid #b69fcf;border-radius:50%;background:#f7f0fc}
-.workbench[data-workbench-mobile]>[data-pc-tour-slot] .pc-tutorial-entry-hint{grid-column:1/-1}
 .pc-tutorial-buttons{display:flex;gap:6px;justify-content:flex-end}
 .pc-tutorial-buttons button{min-height:28px;white-space:nowrap}
 .workbench:has(>[data-pc-tour-slot]:not([hidden])){grid-template-rows:auto auto minmax(0,1fr)}
@@ -84,10 +79,6 @@ export const pcTutorialMarkup = `
     <p class="pc-tutorial-count"></p>
     <strong data-pc-tutorial-title></strong>
     <p id="pc-tutorial-copy" data-pc-tutorial-copy role="status"></p>
-    <div class="pc-tutorial-entry-hint" data-pc-tutorial-entry-hint hidden>
-      <span class="corner-map" aria-hidden="true"><img src="${new URL('./materials/workbench/workshop-butterfly.svg',import.meta.url).href}" alt=""></span>
-      <span>在手机酒馆的右下角点蝴蝶，打开绘境。</span>
-    </div>
     <figure class="pc-tutorial-result" data-pc-tutorial-result hidden><img alt="少女之书（二）实机效果。消息卡片上方是浅粉色插画和小圆头像，正文有浅色背景，底部是消息操作与输入区。"></figure>
     <div class="pc-tutorial-sample" data-pc-tutorial-sample hidden>
       <label>示例色值 <input type="text" data-pc-tutorial-color readonly></label>
@@ -138,7 +129,6 @@ export function createPcTutorial(document,root,{tourSlot,hasChat,isEditing,onCho
   const marker=get('.pc-tutorial-marker'), count=get('.pc-tutorial-count');
   const effectWash=get('.pc-tutorial-effect'), originLine=get('.pc-tutorial-origin'), effectButton=get('[data-pc-tutorial-effect]');
   const title=get('[data-pc-tutorial-title]'), copy=get('[data-pc-tutorial-copy]');
-  const entryHint=get('[data-pc-tutorial-entry-hint]');
   const result=get('[data-pc-tutorial-result]'), resultImage=result.querySelector('img');
   const sample=get('[data-pc-tutorial-sample]'), sampleInput=get('[data-pc-tutorial-color]');
   const copyColor=get('[data-pc-tutorial-copy-color]'), copyStatus=get('[data-pc-tutorial-copy-status]');
@@ -150,7 +140,11 @@ export function createPcTutorial(document,root,{tourSlot,hasChat,isEditing,onCho
   let bodySample, bodySampleStyle;
 
   // Display a read-only, step-local example without changing the Tavern message.
-  function showBodySample(node=null) {
+  function showBodySample(sample) {
+    const node=sample?.node ?? null;
+    const ink=sample?.customInk ? 'inherit' : 'example';
+    if (node && node.getAttribute('data-huijing-tutorial-body-sample') !== ink)
+      node.setAttribute('data-huijing-tutorial-body-sample',ink);
     if (node === bodySample) return;
     bodySample?.removeAttribute('data-huijing-tutorial-body-sample');
     bodySample = node;
@@ -161,10 +155,11 @@ export function createPcTutorial(document,root,{tourSlot,hasChat,isEditing,onCho
     }
     if (!bodySampleStyle) {
       bodySampleStyle=document.createElement('style');
-      bodySampleStyle.textContent='#chat .mes_text[data-huijing-tutorial-body-sample]:not(:has(> #curEditTextarea))::before{content:"示例正文：窗外落着细雨，桌上放着一封未拆的信。";display:block;color:inherit;font-style:normal;margin:0 0 .4em}';
+      const scope='#chat .mes_text[data-huijing-tutorial-body-sample]';
+      bodySampleStyle.textContent=scope+':not(:has(> #curEditTextarea))::before{content:"示例正文：窗外落着细雨。";display:block;color:inherit;background:#fbf7f5;text-shadow:none;font-style:normal;margin:0 0 .4em;padding:.15em .3em}'+
+        scope+'[data-huijing-tutorial-body-sample="example"]:not(:has(> #curEditTextarea))::before{color:#51465d}';
       document.head.append(bodySampleStyle);
     }
-    node.setAttribute('data-huijing-tutorial-body-sample','');
     view.requestAnimationFrame(()=>{
       const chat=node.closest('#chat');
       if (node !== bodySample || !chat?.isConnected) return;
@@ -274,7 +269,6 @@ export function createPcTutorial(document,root,{tourSlot,hasChat,isEditing,onCho
     marker.textContent=index+1;
     title.textContent=step.title;
     copy.textContent=stepCopy(step);
-    entryHint.hidden=!step.mobileEntryHint;
     showBodySample(step.plainBodySample?.());
     result.hidden=!step.result;
     card.toggleAttribute('data-result',!!step.result);
