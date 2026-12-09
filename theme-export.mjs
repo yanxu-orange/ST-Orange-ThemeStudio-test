@@ -1,3 +1,4 @@
+import {collectThemeEffects,exportThemeEffectsCss} from './theme-export-effects.mjs';
 import {activeBodyFont,bodyTextCss} from './body-text.mjs';
 import {cardAppearanceCss} from './card-appearance.mjs';
 import {chatLayoutCss} from './chat-layout.mjs';
@@ -99,13 +100,15 @@ export async function prepareThemeExport(input,dependencies) {
   ]);
   const pages = exportCssSection('酒馆页面与弹窗',staticFields.pageCss);
   const work = exportCssSection('作品专用样式',[floral]);
-  const css = [baseline,common,messages,controls,pages,work].filter(Boolean).join('\n');
+  const effects = collectThemeEffects(overrides);
+  const companion = exportCssSection('配套特效设置',[exportThemeEffectsCss(effects)]);
+  const css = [companion,baseline,common,messages,controls,pages,work].filter(Boolean).join('\n');
 
   return {
     name,exportName,resources:store.list(),diagnostics,available:!!css,
     compile(replacements={}) {
       if (!css) throw Error('这份工程还没有可独立导出的美化。');
-      const customCss = store.render(css,replacements,format.print());
+      const customCss = store.render(css,replacements,format.print()+'\n:root{--huijing-theme-export-name:'+themeCssString(exportName)+';}');
       return {file:exportName+'.json',theme:{name:exportName,custom_css:customCss,...staticFields.native}};
     },
   };

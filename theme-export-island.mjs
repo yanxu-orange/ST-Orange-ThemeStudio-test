@@ -1,7 +1,8 @@
 import {TOPBAR_BACK,TOPBAR_HOLDER,topbarSurfaceCss} from './topbar-appearance.mjs';
 import {glassCss} from './glass-material.mjs';
 
-const css=(target,values)=>'html '+target+'{'+Object.entries(values).map(([k,v])=>k+':'+v+'!important').join(';')+'}';
+const exportScope='html:not([data-huijing-companion-island])';
+const css=(target,values)=>exportScope+' '+target+'{'+Object.entries(values).map(([k,v])=>k+':'+v+'!important').join(';')+'}';
 const px=n=>n+'px';
 
 export function staticIslandCss(value,shared,material) {
@@ -32,8 +33,8 @@ export function staticIslandCss(value,shared,material) {
       'box-sizing':'border-box',margin:0}),
     css(host+' > .drawer > .drawer-toggle > .drawer-icon',{'font-size':'min('+px(look.iconSize ?? 25)+',calc(var('+width+') - 6px))',
       '--huijing-v2-topbar-glyph-size':'min('+px(look.iconSize ?? 25)+',calc(var('+width+') - 6px))'}),
-    topbarSurfaceCss('html '+body,look,shared),
-    glassCss('html '+body,material,false,{target:TOPBAR_BACK}),
+    topbarSurfaceCss(exportScope+' '+body,look,shared),
+    glassCss(exportScope+' '+body,material,false,{target:TOPBAR_BACK}),
   ];
   if(lower) parts.push(css(open,{position:'fixed',top:'calc('+dockTop+' - 6px)',bottom:'auto',translate:'0 -100%',
     'max-height':'max(64px,calc(100dvh - '+travel+' - var('+space+') - 12px))'}));

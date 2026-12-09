@@ -1,0 +1,71 @@
+import {FONT_LIBRARY} from './font-library.mjs';
+import {publicThemeUrl,themeCssString} from './theme-export-resources.mjs';
+import {THEME_EFFECTS_PROPERTY,readThemeEffectsToken} from './theme-export-effects.mjs';
+
+const stem = '--huijing-theme-';
+const fixed = Object.freeze({
+  'body-font':['font','正文','字体'],'body-size':['size','正文','字号'],'body-ink':['color','正文','颜色'],
+  'dialogue-ink':['color','对白','颜色'],
+  'input-font':['font','输入框','字体'],'input-size':['size','输入框','字号'],'input-ink':['color','输入框','颜色'],
+  'art-body-corner':['image','图片','正文右下角插图'],'art-body-top':['image','图片','正文顶部插图'],
+  'art-body-top-left':['image','图片','正文左上角插图'],'art-body-top-right':['image','图片','正文右上角插图'],
+});
+export const quickFonts = {
+  serif:'"Songti SC","SimSun","Noto Serif CJK SC",serif',
+  sans:'"Microsoft YaHei","PingFang SC",system-ui,sans-serif',
+};
+const colorPattern = /^#[0-9a-f]{6}$/iu;
+const sizePattern = /^(\d+(?:\.\d+)?)px$/iu;
+const slotPattern = /^slot-[\w-]{1,160}$/u;
+const string = value=>{
+  const match=/^"((?:[^"\\]|\\[\s\S])*)"$/u.exec(value);
+  return match ? match[1].replace(/\\([0-9a-f]{1,6})(?:\r\n|[ \t\n\r\f])?|\\([^\r\n\f])/giu,(_,hex,char)=>{
+    if(!hex)return char;const point=Number.parseInt(hex,16);return String.fromCodePoint(point>0&&point<=0x10ffff?point:0xfffd);
+  }) : '';
+};
+const family = value=>/^"([^"]+)"/u.exec(value)?.[1] ?? value.slice(0,80);
+export const quickEffectKey = effect=>(effect.local?'local:':'')+effect.id+':'+effect.target;
+export function themeQuickFields(sheet) {
+  const declarations = new Map();
+  // Only inspect exported root declarations. Existing @font-face and message rules
+  // continue to work in Tavern and are not copied, recompiled or rewritten.
+  for (const rule of sheet?.cssRules ?? []) {
+    if (!['html',':root'].includes(rule.selectorText) || !rule.style) continue;
+    for (const name of rule.style) if (name.startsWith(stem)) declarations.set(name.slice(stem.length),rule.style.getPropertyValue(name).trim());
+  }
+  if (declarations.get('format')!=='2') return null;
+  const fields = [];
+  for (const [key,[type,group,label]] of Object.entries(fixed)) {
+    if (!declarations.has(key)) continue;
+    fields.push({key,type,group,label,authored:declarations.get(key)});
+  }
+  for (const [id,value] of declarations) {
+    if (!slotPattern.test(id) || id.startsWith('slot-name-') || fields.length>=160) continue;
+    const suffix=id.slice(5);
+    const label=string(declarations.get('slot-name-'+suffix) ?? '');
+    if (label) fields.push({key:id,type:'image',group:'图片',label:label.slice(0,100),authored:value});
+  }
+  const effects=readThemeEffectsToken(declarations.get(THEME_EFFECTS_PROPERTY.slice(stem.length)))?.effects ?? [];
+  return fields.length||effects.length ? {fields,effects,exportName:string(declarations.get('export-name')??'')} : null;
+}
+export function quickFontLabel(value) {
+  const face=family(value);
+  return Object.values(FONT_LIBRARY).find(f=>f.family===face)?.label ?? (/^Huijing2Font-/u.test(face)?'主题外链字体':face);
+}
+export function quickCssValue(field,value) {
+  if (typeof value!=='string') return '';
+  if (field.type==='font') return Object.hasOwn(quickFonts,value)?quickFonts[value]:'';
+  if (field.type==='size' && sizePattern.test(value) && Number.parseFloat(value)>=8 && Number.parseFloat(value)<=72) return value;
+  if (field.type==='color' && colorPattern.test(value)) return value;
+  if (field.type==='image') {
+    try {return 'url('+themeCssString(publicThemeUrl(value))+')';} catch {return '';}
+  }
+  return '';
+}
+export function quickCss(theme,state) {
+  const out=theme.fields.flatMap(field=>{
+    const value=quickCssValue(field,state.fields?.[field.key]);
+    return value ? [stem+field.key+':'+value+'!important'] : [];
+  });
+  return out.length?'html{'+out.join(';')+'}':'';
+}

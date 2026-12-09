@@ -36,7 +36,7 @@ function makeReflection(document,avatar) {
 const MASK_AND_IMAGE_FIELDS = ['objectFit','objectPosition','borderRadius','filter','transform','transformOrigin',
   'maskImage','maskSize','maskPosition','maskRepeat','maskMode','maskComposite'];
 
-export function createAvatarEffectsPaint(document) {
+export function createAvatarEffectsPaint(document,{nativeExport=false}={}) {
   const view = document.defaultView;
   const entries = new Map(), masks = new Map(), samples = new Map();
   let roles = {}, width, resolveRaster, pending = 0, style, active = false;
@@ -114,7 +114,8 @@ export function createAvatarEffectsPaint(document) {
     const imageStyle = view.getComputedStyle(image);
     const url = image.currentSrc || image.getAttribute('src');
     if (!dimensions.width || !dimensions.height || !url || !image.complete || !image.naturalWidth) { effect.root.hidden = true; return; }
-    const shape = avatarMaskShape(framing,AVATAR_FRAME_PAIRS[framing.frame],resolveRaster);
+    const sourceMask=nativeExport && /^url\(["']?(data:image\/(?:png|svg\+xml|webp)[^"')]+)["']?\)/iu.exec(imageStyle.maskImage)?.[1];
+    const shape = sourceMask ? {url:sourceMask} : avatarMaskShape(framing,AVATAR_FRAME_PAIRS[framing.frame],resolveRaster);
     const mask = imageForMask(shape,used);
     if (mask === false) { effect.root.hidden = true; return; }
     const key = JSON.stringify([url,dimensions.width,dimensions.height,shape?.url,framing.zoom,framing.x,framing.y,

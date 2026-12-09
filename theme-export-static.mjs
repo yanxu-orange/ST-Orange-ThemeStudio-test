@@ -491,7 +491,7 @@ export async function staticThemeCss(values,store,warn) {
     const island=values.topbarIsland;
     const material=glass(island.appearance?.material,'topbarIsland.material','顶栏悬浮岛材质');
     barCss.push(staticIslandCss(island,shared,material));
-    warn('topbarIsland.ball','顶栏悬浮岛','独立主题保留角落里的悬浮按钮栏；小球的点击收放和拖动需要绘境。','fallback');
+    warn('topbarIsland.ball','顶栏悬浮岛','独立主题保留角落里的悬浮按钮栏；小球的点击收放和拖动需要配套插件。','fallback');
   }
   const senderResources = await buttonImages(values.sendIcons,store,'消息输入区图标');
   const topResources = await buttonImages(values.topIcons,store,'酒馆顶栏图标');

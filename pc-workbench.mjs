@@ -1,3 +1,4 @@
+import {createThemeQuick} from './theme-quick.mjs';
 import {createOperationAppearanceEditor,normalizeOperationAppearance,operationAppearanceMarkup,operationAppearanceStyles} from './operation-appearance.mjs';
 import {installLauncherDrag} from './island-drag.mjs';
 import {createSharedFieldsEditor,sharedFieldsMarkup} from './shared-fields-editor.mjs';
@@ -115,6 +116,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 .launcher[data-floating-below] [data-float-menu]{top:calc(100% + 8px);bottom:auto}
 .launcher[data-mobile-launcher][data-floating-side=left] [role=status]{left:calc(100% + 6px);right:auto}
 .launcher [data-float-menu]>button{display:block;width:100%;min-inline-size:132px;min-block-size:44px;text-align:start;white-space:nowrap;padding:7px 11px;background:#fff;border-color:transparent}
+.launcher:not([data-mobile-launcher]) [data-float-menu]{left:0;right:auto}
 .launcher [data-float-menu]>button:focus-visible,.launcher [data-float-menu]>button:hover{background:#f3eef8;outline-offset:-2px}
 .launcher[data-mobile-launcher] [role=status]{position:absolute;inset:2px calc(100% + 6px) auto auto;width:max-content;max-width:min(245px,calc(100vw - 74px));overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .launcher[data-mobile-launcher]:has([data-float-menu]:not([hidden])) [role=status]{visibility:hidden}
@@ -376,7 +378,7 @@ export function installPcWorkbench(document) {
   const shadow = host.attachShadow({mode:'open'});
   shadow.innerHTML = `<style>${styles}${birdWorkbenchStyles}${mobileWorkbenchStyles}${canvasPositionStyles}${workLibraryStyles}
 ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style>
-    <div class="launcher"><button type="button" data-open aria-label="打开绘境 2.0"><span data-float-desktop-label>打开绘境 2.0</span><span data-float-butterfly aria-hidden="true" style="--hj-float-icon:url('${new URL('./materials/workbench/workshop-butterfly.svg',import.meta.url).href}')"></span></button><div id="huijing-float-quick" data-float-menu role="group" aria-label="绘境快捷操作" hidden><button type="button" data-float-open>打开工作台</button><button type="button" data-float-toggle></button></div><button type="button" data-open-work-library>作品库</button><button type="button" data-stop hidden>停用绘境美化</button><span data-closed-status role="status"></span></div>
+    <div class="launcher"><button type="button" data-open aria-label="打开绘境 2.0"><span data-float-desktop-label>打开绘境 2.0</span><span data-float-butterfly aria-hidden="true" style="--hj-float-icon:url('${new URL('./materials/workbench/workshop-butterfly.svg',import.meta.url).href}')"></span></button><div id="huijing-float-quick" data-float-menu role="group" aria-label="绘境快捷操作" hidden><button type="button" data-float-open>打开工作台</button><button type="button" data-float-toggle></button><button type="button" data-float-quick hidden>主题快调</button></div><button type="button" data-open-work-library>作品库</button><button type="button" data-stop hidden>停用绘境美化</button><span data-closed-status role="status"></span></div>
     <section class="workbench" data-workbench-skin="bird" aria-label="绘境 2.0 工作台" hidden>
       <header class="bar">
         <div class="brand"><strong>绘境 · 美化工坊</strong><img src="${birdMark}" alt=""></div>
@@ -3263,8 +3265,10 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
   function renderWork() {
     const previewing = opened && mounted;
     const bounds = previewing ? slot.getBoundingClientRect() : undefined;
+    if (previewing || works.applied) quick.setWorkbenchActive(true);
     paint.render(previewing ? workLibrary.preview?.work.overrides ?? draft.snapshot() : works.applied?.overrides,bounds?.width ?? 0,bounds);
     paint.layout();
+    if (!previewing && !works.applied) quick.setWorkbenchActive(false);
     stop.hidden = !works.applied;
     syncEnvironment();
   }
@@ -4404,6 +4408,8 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
   const floatOpen = find('[data-float-open]');
   const floatToggle = find('[data-float-toggle]');
   const floatRoot = launcher.closest('.launcher');
+  const floatQuick = find('[data-float-quick]');
+  const quick = createThemeQuick(document,shadow,syncFloatingMenu);
   const mobileFloating = ()=>!responsive.matches && !floatRoot.hidden;
   let floatDrag, floatComposerObserver;
   function syncFloatingDrag() {
@@ -4452,7 +4458,9 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
   }
   function syncFloatingMenu() {
     syncFloatingDrag();
-    const available=mobileFloating() && !!(works.applied || works.canEnable);
+    const available=!floatRoot.hidden && (quick.available() || (mobileFloating() && !!(works.applied || works.canEnable)));
+    floatQuick.hidden=!quick.available();
+    floatToggle.hidden=!(works.applied || works.canEnable || quick.available() && quick.canPause());
     if (!available || opened || busy) closeFloatingMenu();
     if (available) {
       launcher.setAttribute('aria-controls',floatMenu.id);
@@ -4462,18 +4470,24 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
       launcher.removeAttribute('aria-expanded');
     }
     launcher.setAttribute('aria-label',available ? '绘境快捷菜单' : '打开绘境 2.0');
-    const label=works.applied ? '停用美化' : '启用上次美化';
+    const label=works.applied ? '停用美化' : works.canEnable ? '启用上次美化' :
+      quick.isPaused() ? '启用配套特效' : '暂停配套特效';
     if (floatToggle.textContent!==label) floatToggle.textContent=label;
   }
   launcher.addEventListener('click',()=>{
-    if (!mobileFloating() || !(works.applied || works.canEnable)) { openWorkbench();return; }
+    if (!quick.available() && (!mobileFloating() || !(works.applied || works.canEnable))) { openWorkbench();return; }
     if (!floatMenu.hidden) { closeFloatingMenu(true);return; }
     floatMenu.hidden=false;
     launcher.setAttribute('aria-expanded','true');
     floatOpen.focus({preventScroll:true});
   });
   floatOpen.addEventListener('click',()=>{ closeFloatingMenu();openWorkbench(); });
-  floatToggle.addEventListener('click',()=>{ closeFloatingMenu(true);void write(works.applied ? 'stop' : 'enable'); });
+  floatQuick.addEventListener('click',()=>{ closeFloatingMenu();quick.open(launcher); });
+  floatToggle.addEventListener('click',()=>{
+    closeFloatingMenu(true);
+    if (works.applied || works.canEnable) void write(works.applied ? 'stop' : 'enable');
+    else quick.toggle();
+  });
   document.addEventListener('pointerdown',event=>{
     if (!floatMenu.hidden && !event.composedPath().includes(floatMenu) && !event.composedPath().includes(launcher))
       closeFloatingMenu();
