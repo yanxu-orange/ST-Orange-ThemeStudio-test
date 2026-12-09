@@ -449,6 +449,7 @@ export function createMobileWorkbench(root,view,{desktop,readShare,saveShare,foc
     show,
     resetShare() { return commitShare(defaultShare); },
     sync(nextOpened) {
+      const opening = !opened && nextOpened;
       opened = nextOpened;
       const next = !desktop.matches;
       const active = root.activeElement;
@@ -479,7 +480,7 @@ export function createMobileWorkbench(root,view,{desktop,readShare,saveShare,foc
       launcher.toggleAttribute('data-mobile-launcher',mobile);
       controls.hidden = heightPref.hidden = !mobile;
       header.hidden = !mobile;
-      show(section);
+      show(section,opening && mobile);
       present();
       if (hiddenWidthControl) workbench.querySelector('[data-mode][aria-pressed=true]').focus({preventScroll:true});
       if (changing && next && opened) {
