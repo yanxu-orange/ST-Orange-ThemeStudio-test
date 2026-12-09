@@ -16,6 +16,14 @@ export const quickFonts = {
 };
 const colorPattern = /^#[0-9a-f]{6}$/iu;
 const sizePattern = /^(\d+(?:\.\d+)?)px$/iu;
+const legacyText = [
+  ['body-font','font','正文',['--正文字体']],
+  ['body-size','size','正文',['--正文字号','--手机正文字号','--PC正文字号']],
+  ['reasoning-font','font','思维链正文',['--思维正文字体']],
+  ['reasoning-size','size','思维链正文',['--思维正文字号']],
+  ['prompt-font','font','输入框提示文字',['--输入框文案字体']],
+  ['prompt-size','size','输入框提示文字',['--输入框文案字号']],
+];
 const slotPattern = /^slot-[\w-]{1,160}$/u;
 const string = value=>{
   const match=/^"((?:[^"\\]|\\[\s\S])*)"$/u.exec(value);
@@ -26,14 +34,29 @@ const string = value=>{
 const family = value=>/^"([^"]+)"/u.exec(value)?.[1] ?? value.slice(0,80);
 export const quickEffectKey = effect=>(effect.local?'local:':'')+effect.id+':'+effect.target;
 export function themeQuickFields(sheet) {
-  const declarations = new Map();
+  const declarations = new Map(), roots = new Map();
   // Only inspect exported root declarations. Existing @font-face and message rules
   // continue to work in Tavern and are not copied, recompiled or rewritten.
   for (const rule of sheet?.cssRules ?? []) {
     if (!['html',':root'].includes(rule.selectorText) || !rule.style) continue;
-    for (const name of rule.style) if (name.startsWith(stem)) declarations.set(name.slice(stem.length),rule.style.getPropertyValue(name).trim());
+    for (const name of rule.style) {
+      if (!name.startsWith('--')) continue;
+      const value=rule.style.getPropertyValue(name).trim();
+      roots.set(name,value);
+      if (name.startsWith(stem)) declarations.set(name.slice(stem.length),value);
+    }
   }
-  if (declarations.get('format')!=='2') return null;
+  if (declarations.get('format')!=='2') {
+    const recognized=roots.has('--正文字体') && (roots.has('--思维入口文案')||roots.has('--思考入口文案')) && roots.has('--输入框文案字号');
+    if (!recognized) return null;
+    const fields=legacyText.flatMap(([id,type,group,aliases])=>{
+      const properties=aliases.filter(name=>roots.has(name));
+      const authored=roots.get(properties[0]);
+      if(!authored || (type==='size'&&!sizePattern.test(authored)))return [];
+      return [{key:'legacy-'+id,type,group,label:type==='size'?'字号':'字体',authored,properties}];
+    });
+    return fields.length ? {fields,effects:[],legacy:true} : null;
+  }
   const fields = [];
   for (const [key,[type,group,label]] of Object.entries(fixed)) {
     if (!declarations.has(key)) continue;
@@ -65,7 +88,7 @@ export function quickCssValue(field,value) {
 export function quickCss(theme,state) {
   const out=theme.fields.flatMap(field=>{
     const value=quickCssValue(field,state.fields?.[field.key]);
-    return value ? [stem+field.key+':'+value+'!important'] : [];
+    return value ? (field.properties??[stem+field.key]).map(name=>name+':'+value+'!important') : [];
   });
   return out.length?'html{'+out.join(';')+'}':'';
 }

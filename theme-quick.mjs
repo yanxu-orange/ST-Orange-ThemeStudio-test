@@ -3,12 +3,14 @@ import {createThemeQuickPanel} from './theme-quick-panel.mjs';
 import {createThemeQuickEffects} from './theme-quick-effects.mjs';
 import {quickCss,quickCssValue,quickEffectKey,themeQuickFields} from './theme-quick-settings.mjs';
 
+import {createQuickPortrait,validPortraitValue} from './theme-quick-portrait.mjs';
+
 const STORE='huijing.quick-theme.v1';
 const prefix='--huijing-theme-';
-const empty=()=>({fields:Object.create(null),effects:Object.create(null),params:Object.create(null),added:Object.create(null),paused:false});
+const empty=()=>({fields:Object.create(null),effects:Object.create(null),params:Object.create(null),portrait:Object.create(null),added:Object.create(null),paused:false});
 export function createThemeQuick(document,shadow,notify) {
   const view=document.defaultView,root=document.documentElement;
-  const fx=createThemeQuickEffects(document);
+  const fx=createThemeQuickEffects(document),portrait=createQuickPortrait(document);
   const overrides=document.createElement('style');overrides.dataset.huijingQuickOverrides='';
   document.head.append(overrides);
   let theme,state=empty(),workbenchActive=false,queued=false,selectionBlocked=false,expectedName='',
@@ -20,7 +22,7 @@ export function createThemeQuick(document,shadow,notify) {
     for(const pair of Array.isArray(items)?items.slice(-25):[]){
       if(!Array.isArray(pair)||pair.length!==2||typeof pair[0]!=='string'||!pair[1]||typeof pair[1]!=='object')continue;
       const value=pair[1];
-      remembered.set(pair[0],{fields:{...value.fields},effects:{...value.effects},params:{...value.params},added:{...value.added},paused:value.paused===true,source:typeof value.source==='string'?value.source:''});
+      remembered.set(pair[0],{fields:{...value.fields},effects:{...value.effects},params:{...value.params},portrait:{...value.portrait},added:{...value.added},paused:value.paused===true,source:typeof value.source==='string'?value.source:''});
     }
   } catch {}
   function persist() {
@@ -31,10 +33,22 @@ export function createThemeQuick(document,shadow,notify) {
     try{view.localStorage.setItem(STORE,JSON.stringify([...remembered].slice(-25)));}catch{}
   }
   view.addEventListener('pagehide',flush);
-  function currentValue(field) {return view.getComputedStyle(root).getPropertyValue(prefix+field.key).trim();}
+  function currentValue(field) {return view.getComputedStyle(root).getPropertyValue(field.properties?.[0]??prefix+field.key).trim();}
   const panel=createThemeQuickPanel(document,shadow,{
     currentValue,
     liquidAvailable:fx.allowed,
+    portraitAvailable:portrait.available,
+    portrait(role,key,value){
+      if(!theme||!validPortraitValue(role,key,value))return;
+      const next={...state.portrait[role]};
+      if(value===100)delete next[key];else next[key]=value;
+      state.portrait[role]=next;
+      paintPortrait();if(effective().some(e=>e.id==='avatar-reflection'))paintEffects();persist();
+    },
+    resetPortrait(role){
+      delete state.portrait[role];
+      paintPortrait();if(effective().some(e=>e.id==='avatar-reflection'))paintEffects();persist();
+    },
     authoredValue(field){return state.fields[field.key] ? field.authored : currentValue(field);},
     field(field,value){
       if(!theme)return;
@@ -82,7 +96,8 @@ export function createThemeQuick(document,shadow,notify) {
     const active=!!theme&&!workbenchActive&&!state.paused;
     fx.apply(active?effective():[],state,!active);
   }
-  function paint(){paintFields();paintEffects();}
+  function paintPortrait(recheck=false){portrait.apply(theme&&!workbenchActive&&!selectionBlocked?state.portrait:undefined,recheck);}
+  function paint(recheck=false){paintFields();paintPortrait(recheck);paintEffects();}
   function refresh(force=false) {
     const select=document.getElementById('themes');
     const name=localized(select?.value||'');
@@ -104,7 +119,7 @@ export function createThemeQuick(document,shadow,notify) {
       if(remembered.size>25)remembered.delete(remembered.keys().next().value);
       if(expected && confirmedName===name && state.source!==expected){state.source=expected;persist();}
     }else state=empty();
-    paint();
+    paint(true);
     panel.present(workbenchActive?undefined:theme,state);
     notify?.();
   }
@@ -128,7 +143,7 @@ export function createThemeQuick(document,shadow,notify) {
     const name=localized(event.target.value||'');
     if(name!==activeName){
       selectionBlocked=true;expectedName=name;confirmedName='';
-      fx.clear();overrides.textContent='';panel.close(false);
+      fx.clear();portrait.apply();overrides.textContent='';panel.close(false);
     }
     queue();
   },true);

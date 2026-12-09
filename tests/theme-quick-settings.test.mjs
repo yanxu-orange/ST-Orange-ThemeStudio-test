@@ -45,3 +45,17 @@ test('shared author reflection coexists with local snow on just the AI avatar',(
     mode:'separate',ai:{framing:{fx:snow.settings}},
   });
 });
+
+test('legacy hand-authored themes adapt only known typography variable names',()=>{
+  const source={'--正文字体':'Songti SC,serif','--正文字号':'14px','--手机正文字号':'14px',
+    '--思维入口文案':'"信笺附记"','--输入框文案字号':'14px','--头像区文案字号':'10px'};
+  const legacy=themeQuickFields({cssRules:[mockRule(':root',source)]});
+  assert.equal(legacy.legacy,true);
+  assert.equal(legacy.fields.length,3);
+  const css=quickCss(legacy,{fields:{'legacy-body-size':'15px'}});
+  assert.match(css,/--正文字号:15px!important/);
+  assert.match(css,/--手机正文字号:15px!important/);
+  assert.doesNotMatch(css,/--头像区|--huijing-theme/);
+  assert.equal(themeQuickFields({cssRules:[mockRule(':root',{'--正文字号':'14px'})]}),null);
+  assert.equal(themeQuickFields({cssRules:[mockRule(':root',{...source,'--huijing-theme-format':'2','--huijing-theme-body-size':'18px'})]}).fields[0].key,'body-size');
+});
