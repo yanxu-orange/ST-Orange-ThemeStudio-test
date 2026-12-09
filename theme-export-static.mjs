@@ -24,7 +24,7 @@ import {BUILTIN_ICONS} from './send-icon-assets.mjs';
 import {sendFrameCss} from './send-frame.mjs';
 import {buttonIconArtwork,sendIconCss} from './send-icon-style.mjs';
 import {SEND_BUTTON_TARGETS,sendToolsCss} from './send-tools.mjs';
-import {sharedButtonsCss} from './shared-buttons.mjs';
+import {deleteThemeButtonCss,sharedButtonsCss} from './shared-buttons.mjs';
 import {sharedFieldsCss} from './shared-fields.mjs';
 import {RECENT_CHAT_CARD,sharedPanelCss} from './shared-panel.mjs';
 import {sharedFontId,sharedTextCss} from './shared-text.mjs';
@@ -389,6 +389,7 @@ export async function staticThemeCss(values,store,warn) {
   }
   for (const {id,value} of pageAppearanceRegions(values,'titles')) css.push(sharedTitlesCss(scope,value,id));
   for (const {owner,value} of pageAppearanceRegions(values,'buttons')) css.push(sharedButtonsCss(scope,value,owner));
+  css.push(deleteThemeButtonCss(scope,values.pageAppearance?.settings?.deleteThemeButton));
   for (const {owner,value} of pageAppearanceRegions(values,'fields')) css.push(sharedFieldsCss(scope,value,owner));
   css.push(sharedButtonsCss(scope,values.sharedButtons,TAVERN_PLAIN_POPUP),sharedFieldsCss(scope,values.sharedFields,TAVERN_PLAIN_POPUP));
   if (values.sharedFields || Object.values(values.pageAppearance ?? {}).some(page=>page.fields?.mode === 'custom'))

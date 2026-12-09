@@ -1,5 +1,5 @@
 import {rgba} from './glass-material.mjs';
-import {TAVERN_DRAWERS,TAVERN_PLAIN_POPUP} from './tavern-page-roots.mjs';
+import {TAVERN_DRAWERS,TAVERN_PAGES,TAVERN_PLAIN_POPUP} from './tavern-page-roots.mjs';
 
 export const SHARED_BUTTON_NUMBERS = Object.freeze({opacity:[0,100],radius:[0,32],hoverOpacity:[0,100]});
 const fields = ['color','background','opacity','borderColor','radius','hover','hoverOpacity'];
@@ -8,6 +8,7 @@ const dangerous = ':is(.red_button,.redWarningBG,.warning,.danger,.btn-danger,.d
 const disabled = ':is(:disabled,[disabled],.disabled,[aria-disabled=true])';
 const usable = ':not('+dangerous+','+dangerous+' *,'+disabled+','+disabled+' *):not(:has('+dangerous+'))';
 export const SHARED_BUTTON_TARGET = buttons+usable;
+export const DELETE_THEME_BUTTON = '#ui-preset-delete-button';
 const selected = ':is(.active,.toggled,.toggleEnabled,[aria-pressed=true],[aria-selected=true],label.menu_button:has(> input[type=checkbox]:checked))';
 const popupButton = ':is(.popup-button-cancel,.popup-button-close)';
 
@@ -36,6 +37,15 @@ export function sharedButtonsCss(scope,value,owner) {
   const roots = owner === TAVERN_PLAIN_POPUP ? [] : owner ? [owner] : TAVERN_DRAWERS;
   const targets = roots.map(root=>scope+' '+root+' '+SHARED_BUTTON_TARGET);
   if (!owner || owner === TAVERN_PLAIN_POPUP) targets.push(scope+' '+TAVERN_PLAIN_POPUP+' '+popupButton+usable);
+  return buttonStyles(targets,value);
+}
+
+export function deleteThemeButtonCss(scope,entry) {
+  if (entry?.mode !== 'custom' || !entry.values) return '';
+  return buttonStyles([scope+' '+TAVERN_PAGES.settings.root+' '+DELETE_THEME_BUTTON+':not('+disabled+')'],entry.values);
+}
+
+function buttonStyles(targets,value) {
   const rule = (state,declarations)=>targets.map(target=>target+state).join(',')+'{'+declarations+'}';
   const {color,borderColor,radius,background,opacity,hover,hoverOpacity} = value;
   const common = [

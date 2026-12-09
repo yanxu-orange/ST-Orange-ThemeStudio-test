@@ -10,6 +10,7 @@ const groups = {
   text: {shared:'sharedText',normalize:normalizeSharedText},
   titles: {shared:'sharedTitles',normalize:normalizeSharedTitles},
   buttons: {shared:'sharedButtons',normalize:normalizeSharedButtons},
+  deleteThemeButton: {normalize:normalizeSharedButtons},
   fields: {shared:'sharedFields',normalize:normalizeSharedFields},
   panel: {shared:'sharedPanel',normalize:normalizePagePanel},
 };
@@ -32,7 +33,7 @@ export function normalizePageAppearance(value) {
     if (!Object.hasOwn(TAVERN_PAGES,id) || !object(page)) throw Error('页面外观对象无效。');
     const active = {};
     for (const [group,entry] of Object.entries(page)) {
-      if (!Object.hasOwn(groups,group) || !object(entry) || Object.keys(entry).some(key=>key !== 'mode' && key !== 'values') ||
+      if (!Object.hasOwn(groups,group) || (group === 'deleteThemeButton' && id !== 'settings') || !object(entry) || Object.keys(entry).some(key=>key !== 'mode' && key !== 'values') ||
           (entry.mode !== undefined && entry.mode !== 'custom')) throw Error('页面外观分组无效。');
       const values = groups[group].normalize(entry.values === undefined ? {} : entry.values);
       if (entry.mode === 'custom' || Object.keys(values).length)

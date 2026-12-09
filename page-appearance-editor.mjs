@@ -23,6 +23,7 @@ const groups = {
     follows:'背景颜色、边框颜色、边框粗细和圆角'},
   glass:{name:'玻璃效果',section:'页面基础'},
 };
+const deleteThemeButton = {name:'删除主题按钮',section:'设置 / 页面基础',group:'deleteThemeButton',setting:'按钮外观设置',nativeOnly:true};
 const headingGroups = page=>Object.hasOwn(NATIVE_TITLE_TEXT,page) ? Object.keys(headGroups) : ['titleLayout'];
 const pageHeadingSection = '页面顶部美化 / 美化酒馆原生标题';
 const homeTitleControls = '酒馆标志、版本与按钮';
@@ -43,6 +44,7 @@ export const pageObjects = {...homeHeadObjects,...Object.fromEntries(Object.entr
   const common = {page,field:'',absent:'打开'+entry.name+'页可查看实际效果。'};
   return [
     ...Object.entries(groups).map(([group,info])=>[pageObjectId(page,group),{...info,...common,group,section:entry.name+' / '+info.section}]),
+    ...(page === 'settings' ? [[pageObjectId(page,deleteThemeButton.group),{...common,...deleteThemeButton}]] : []),
     ...headingGroups(page).map(group=>[pageObjectId(page,group),{...common,group,section:entry.name+' / '+pageHeadingSection,
       name:headGroups[group],header:true}]),
     ...Object.entries(headContentGroups).map(([group,name])=>[pageObjectId(page,group),{...common,group,name,
@@ -64,6 +66,7 @@ export const pageAppearanceDirectory = Object.entries(TAVERN_PAGES).map(([page,{
   <details open><summary>页面 · ${name}</summary><div class="subtree">
     <details open><summary>页面基础</summary><div class="subtree">
       ${['text','panel','buttons','fields','glass'].map(group=>`<button type="button" data-object="${pageObjectId(page,group)}">${groups[group].name}</button>`).join('')}
+      ${page === 'settings' ? pageHeadLeaf(page,[deleteThemeButton.group,deleteThemeButton.name]) : ''}
       ${page === 'presets' ? `<button type="button" data-object="${pageObjectId(page,'presetSlider')}">${presetContentGroups.presetSlider.name}</button>` : ''}
     </div></details>
     <details open><summary>页面顶部美化</summary><div class="subtree">
@@ -117,6 +120,7 @@ export function createPageAppearanceEditor(shadow,{update,cancel}) {
     ['panel','[data-page-panel-fields]',createPagePanelEditor(shadow,root.querySelector('[data-page-panel-fields]'),update)],
   ].map(([group,selector,editor])=>({group,element:root.querySelector(selector),editor}));
   let last;
+  const inheritOption = mode.querySelector('option[value=""]');
   mode.addEventListener('change',()=>update('mode',mode.value || undefined));
   return {
     present(info,entry,editable,glassActive) {
@@ -127,6 +131,7 @@ export function createPageAppearanceEditor(shadow,{update,cancel}) {
       sourcePane.hidden = info.group === 'glass';
       if (!sourcePane.hidden) {
         label.textContent = info.setting;
+        inheritOption.textContent = info.nativeOnly ? '沿用酒馆' : '沿用共用外观';
         const source = '「共用外观 → 页面默认样式 → '+info.shared+'」';
         const titleFrame = '文本框指标题背后的有色框。';
         if (custom) {
@@ -134,7 +139,7 @@ export function createPageAppearanceEditor(shadow,{update,cancel}) {
             : info.group === 'titles' ? titleFrame : '';
         } else {
           const inherited = '沿用'+source+'里的'+info.follows+'。';
-          help.textContent = (info.page === 'presets' && info.group === 'titles' ? '预设页标题和柏宝箱分组标题一起' : '')+
+          help.textContent = info.nativeOnly ? '' : (info.page === 'presets' && info.group === 'titles' ? '预设页标题和柏宝箱分组标题一起' : '')+
             inherited+(info.group === 'titles' ? titleFrame : '');
         }
         help.hidden = !help.textContent;
@@ -142,7 +147,7 @@ export function createPageAppearanceEditor(shadow,{update,cancel}) {
         mode.value = custom ? 'custom' : '';
       }
       for (const {group,element,editor} of editors) {
-        const selected = info.group === group;
+        const selected = info.group === group || (info.nativeOnly && group === 'buttons');
         element.hidden = !custom || !selected;
         if (selected) editor.present(entry?.values,live,switched,glassActive);
       }

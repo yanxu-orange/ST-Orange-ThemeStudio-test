@@ -777,6 +777,20 @@
       "weight": 600,
       "radius": 5
     },
+    "pageAppearance": {
+      "settings": {
+        "deleteThemeButton": {
+          "mode": "custom",
+          "values": {
+            "color": "#873a51",
+            "background": "#f9e8eb",
+            "hover": "#f2d8df",
+            "borderColor": "#e9c5c7",
+            "radius": 5
+          }
+        }
+      }
+    },
     "sharedButtons": {
       "color": "#583b3d",
       "background": "#fff7f3",
