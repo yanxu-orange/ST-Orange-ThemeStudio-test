@@ -31,6 +31,7 @@ export const sendFrameMarkup = `<div class="composer-fields" data-send-frame-fie
   </fieldset>
   ${sendMaterialMarkup}
   <fieldset><legend>边框与底色</legend>
+    <p class="subtle">改的是输入框和按钮背后的整条底板。只想改打字那一框，请到「输入框」。</p>
     <div data-send-frame-normal-tint>
       ${colorField('color','底色')}
       ${numberField('opacity','底色不透明度','%')}

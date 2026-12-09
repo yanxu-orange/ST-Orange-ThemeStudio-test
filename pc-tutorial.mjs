@@ -146,7 +146,7 @@ export function createPcTutorial(document,root,{tourSlot,hasChat,isEditing,onCho
   const exit=get('[data-pc-tutorial-exit]');
   const advance=get('[data-pc-tour-next]');
   const px = value=>Math.round(value)+'px';
-  let steps, index, frame, target, revealer, clicked, activeToken, touring, mobileLesson, restoreChatMode, returnToEdit;
+  let steps, index, frame, target, revealer, clicked, activeToken, touring, mobileLesson, restoreChatMode, returnToEdit, chatReturn;
   let bodySample, bodySampleStyle;
 
   // Display a read-only, step-local example without changing the Tavern message.
@@ -189,7 +189,14 @@ export function createPcTutorial(document,root,{tourSlot,hasChat,isEditing,onCho
     const restore = restoreChatMode;
     restoreChatMode=null;
     returnToEdit=false;
-    restore?.();
+    if (!restore) return;
+    const token=activeToken;
+    const returning=Promise.resolve(restore());
+    chatReturn=returning;
+    const settled=()=>{
+      if (token === activeToken && chatReturn === returning) chatReturn=null;
+    };
+    void returning.then(settled,settled);
   }
 
   function drawHighlight(bounds) {
@@ -309,6 +316,12 @@ export function createPcTutorial(document,root,{tourSlot,hasChat,isEditing,onCho
     }
     finishChoosingChat();
     chooseChat.hidden=true;
+    if (chatReturn) {
+      advance.hidden=true;
+      if (mobileLesson && copy.textContent !== '聊天已打开，正在返回教程…') copy.textContent='聊天已打开，正在返回教程…';
+      frame=view.requestAnimationFrame(update);
+      return;
+    }
     advance.hidden=false;
     placeCard(touring || mobileLesson || !!step.result);
     const nextTarget=step.target?.();
@@ -407,7 +420,7 @@ export function createPcTutorial(document,root,{tourSlot,hasChat,isEditing,onCho
       showBodySample(null);
       workbench.removeAttribute('data-pc-tutorial-active');
       placeCard(false);
-      restoreChatMode=null;
+      restoreChatMode=chatReturn=null;
       returnToEdit=false;
       touring=mobileLesson=false;
       root.removeAttribute('data-tour');

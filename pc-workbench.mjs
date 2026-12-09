@@ -468,7 +468,7 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
               <button type="button" data-object="avatarArt">图片与形状</button>
             </div></details>
             <details open><summary>正文</summary><div class="subtree">
-              <button type="button" data-object="body">文字与排版</button>
+              <button type="button" data-object="body" data-directory-keywords="对白颜色 引号">文字与排版</button>
             </div></details>
             <details open><summary>思维链</summary><div class="subtree">
               <button type="button" data-object="reasoning">标题栏</button>
@@ -3879,12 +3879,21 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
     isEditing:()=>isEdit,
     onChooseChat({mobile:mobileLesson}) {
       const previousMode = isEdit;
+      const practice = tutorialReturn;
+      const hadCharacterDrawer = tutorialPageOpen('characters');
+      const stillChoosing = ()=>tutorialReturn === practice && !!practice && opened && mounted;
       if (isEdit) setWorkbenchMode(false);
-      if (tutorialPageOpen('presets')) void preview.closePage('presets');
-      if (mobileLesson) void preview.openPage('characters');
-      return ()=>{
-        if (tutorialPageOpen('characters')) void preview.closePage('characters');
-        if (isEdit !== previousMode) setWorkbenchMode(previousMode);
+      const opening = (async()=>{
+        if (tutorialPageOpen('presets')) await preview.closePage('presets');
+        if (mobileLesson && !hadCharacterDrawer && stillChoosing()) await preview.openPage('characters');
+      })();
+      return async ()=>{
+        await opening;
+        if (!stillChoosing()) return;
+        // Finish the native operation before switching back into editor mode.
+        // Presenting the editor earlier can discard a queued close request.
+        if (!hadCharacterDrawer && tutorialPageOpen('characters')) await preview.closePage('characters');
+        if (stillChoosing() && isEdit !== previousMode) setWorkbenchMode(previousMode);
       };
     },
     onExit:finishTutorial,
@@ -4240,6 +4249,7 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
       const asset=key=>find('[data-material-source="builtin"]').getAttribute('aria-pressed') === 'true' ?
         find('[data-material-id="tutorial-reading-'+key+'"]') : find('[data-material-source="builtin"]');
       const hasFrame=()=>!!floralFrame();
+      const avatarDisplay=()=>find('[data-avatar-photo] [data-avatar-value="display"]');
       const bodyBg=()=>!!draft.get('bodyPanel')?.enabled;
       const plainBodySample=()=>{
         const body=preview.targetFor('body');
@@ -4250,11 +4260,14 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
         {title:'跟做《少女之书（一）》',mobileEntryHint:true,copy:'从空白做一页手机聊天美化：给头像套上花窗，再调整名字、正文和输入区。这是一份练习稿，结束后回到原作品。'},
         chatStep,
         change('cardLayout','消息卡片底色','「聊天 / 整条消息 / 卡片样式」',
-          '把「底色」填成 #FCFBFA。往下找到「边框」，把「圆角」设为 10 px。','[data-card-look="baseColor"]'),
+          '把「底色」填成 #FCFBFA，头像和正文背后的整张消息卡片都会换色。再把「边框」里的「圆角」设为 10 px。','[data-card-look="baseColor"]'),
         change('avatarArea','给花窗留出位置','「聊天 / 头像区 / 头像区高度与整体缩放」',
           '把「头像区总高度」设为 221 px，给下一步的花窗相框留出空间。','[data-avatar-area] [data-avatar-value="common"]'),
         change('avatarPhoto','让头像铺满顶部','「聊天 / 头像区 / 头像 / 头像尺寸与位置」',
-          '找到「显示方式」，选「铺满卡片顶部」。先用角色原有的头像当照片。','[data-avatar-photo] [data-avatar-value="display"]'),
+          ()=>avatarDisplay().value === 'fill' ?
+            '已选「铺满卡片顶部」。如果上方的头像已经铺满卡片顶部，就点「下一步」。' :
+            '把「显示方式」选为「铺满卡片顶部」。看到上方的头像铺满卡片顶部后，再点「下一步」。',
+          avatarDisplay),
         change('avatarFraming','套上花窗相框','「聊天 / 头像区 / 头像 / 取景与效果」',
           ()=>assetPanel.active ? '在素材库的「内置」点「花窗相框」，不用拖。' : !hasFrame() ?
             '在「头像框」里点「添加花窗相框」，再从素材库选图。' : '花叶相框已盖在头像上，换头像时相框还在。',
@@ -4268,8 +4281,8 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
           '把「文字颜色」填成 #583B3D，上方的示例正文会变成深棕色。再把「字号」设为 14、「行高」设为 1.7。',
           ()=>find('[data-body-color-slot] input[type="text"]') ?? find('[data-body-text-value="size"]')),plainBodySample},
         change('body','给正文加底色','「聊天 / 正文 / 文字与排版」',
-          ()=>bodyBg() ? '把「底色」填成 #FFFEFD。改完再去加右下角装饰。' :
-            '先开启「显示背景卡片」，就会出现「底色」。',
+          ()=>bodyBg() ? '把「底色」填成 #FFFEFD，只给正文背后这块换色。改完再去加右下角装饰。' :
+            '先开启「显示背景卡片」。它只在正文背后加一层底板，不改整张消息卡片。',
           ()=>find(bodyBg() ? '[data-body-panel-value="color"]' : '[data-body-panel-value="enabled"]')),
         change('body','给正文加右下角装饰','「聊天 / 正文 / 文字与排版」',
           ()=>assetPanel.active ? '在「内置」点「正文右下书花」，把它加到正文右下角。' : !bodyBg() ?
@@ -4277,7 +4290,7 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
             '在「正文底纹」的「右下角」点「选择图片」。',
           ()=>assetPanel.active ? asset('body-book') : find(bodyBg() ? '[data-body-art-pick="corner"]' : '[data-body-panel-value="enabled"]'),'body-book'),
         change('sendFrame','给消息输入区收尾','「聊天 / 消息输入区 / 外框」',
-          '把「底色」填成 #FAF9F8，把「圆角」设为 9 px。这里只改最下方的整条输入区。',
+          '把「底色」填成 #FAF9F8，「圆角」设为 9 px。这里改的是底部输入框和按钮背后的整条底板，不是输入框本身。',
           '[data-send-frame-value="color"]'),
         experience,finish,
       ];

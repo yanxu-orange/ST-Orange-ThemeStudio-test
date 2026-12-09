@@ -12,6 +12,7 @@ const color = (key,label)=>`<div class="field"><span>${label}</span><span class=
 const edges = {top:'上边',right:'右边',bottom:'下边',left:'左边'};
 
 export const cardAppearanceMarkup = `<div data-card-appearance>
+  <p class="subtle">改的是头像和正文背后的整张消息卡片。只想改阅读区的底色，请到「正文」。</p>
   ${localMaterialMarkup('card','卡片材质',`<div data-card-base>
     ${color('baseColor','底色')}${number('baseOpacity','不透明度',100,'%')}
     <p class="subtle" data-card-base-note hidden>设置底色后可调整不透明度。</p>

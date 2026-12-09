@@ -41,7 +41,7 @@ import {normalizeSwipeCounter} from './swipe-counter.mjs';
 import {hasMessageButtons,normalizeMessageButtons} from './message-buttons.mjs';
 import {normalizeNativeStats} from './native-stats.mjs';
 
-export const WORK_VERSION = 68;
+export const WORK_VERSION = 69;
 export const MAX_WORK_BYTES = Math.ceil(MAX_WORK_IMAGE_BYTES/3)*4 + 64 * 1024;
 export const EMPTY_WORK_STATE = Object.freeze({saved:null,applied:null,resume:null});
 
@@ -389,6 +389,7 @@ export function readWorkFile(text) {
   if (data.version < 32 && Object.hasOwn(data.overrides ?? {},'pageToolbars'))
     throw Error('文件版本不支持角色与扩展页专用排版。');
   if (data.version < 33 && Object.hasOwn(data.overrides ?? {},'topIcons')) throw Error('文件版本不支持顶栏图标。');
+  if (data.version < 69 && data.overrides?.bodyText?.dialogueColor !== undefined) throw Error('文件版本不支持独立对白颜色。');
   if (data.version < 68 && hasReadingContrast(data.overrides)) throw Error('文件版本不支持新的正文与标题颜色规则。');
   if (data.version < 67 && hasSettingsControlLooks(data.overrides))
     throw Error('文件版本不支持设置页阴影与箭头样式。');
@@ -494,7 +495,8 @@ function hasSettingsControlLooks(values) {
 export function writeWorkFile(work) {
   const normalized = normalizeWork(work);
   const values = normalized.overrides;
-  const version = hasReadingContrast(values) ? WORK_VERSION :
+  const version = values.bodyText?.dialogueColor !== undefined ? WORK_VERSION :
+    hasReadingContrast(values) ? 68 :
     hasSettingsControlLooks(values) ? 67 :
     values.sharedDeleteButtons ? 66 :
     values.pageAppearance?.settings?.foldArrows ? 65 :

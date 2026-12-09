@@ -26,6 +26,11 @@ export const bodyTextMarkup = `<div class="composer-fields" data-body-text-field
     <div data-body-weight-choice hidden>${number('weight','字重')}</div>
     ${number('size','字号','px')}
     <div data-body-color-slot></div>
+    <div class="field"><span>对白颜色</span><span class="composer-color">
+      <input type="color" data-body-dialogue-picker aria-label="选择对白颜色">
+      <input type="text" maxlength="7" data-body-text-value="dialogueColor" aria-label="对白颜色 HEX" placeholder="沿用原样" spellcheck="false">
+    </span><button type="button" data-body-dialogue-reset>沿用原样</button></div>
+    <p class="subtle">只改酒馆识别为带引号的正文对白。</p>
   </fieldset>
   <fieldset><legend>行距与段落</legend>
     ${number('lineHeight','行高（每行所占高度）')}
@@ -81,6 +86,9 @@ export function createBodyTextEditor(shadow,{update,cancel,updatePanel,cancelPan
   const get = selector=>root.querySelector(selector);
   const controls = [...root.querySelectorAll('[data-body-text-value]')];
   const picker = get('[data-body-line-picker]');
+  const dialoguePicker = get('[data-body-dialogue-picker]');
+  const dialogueReset = get('[data-body-dialogue-reset]');
+  const dialogueField = get('[data-body-text-value="dialogueColor"]');
   const status = get('[data-body-text-status]');
   const panelFields = [...root.querySelectorAll('[data-body-panel-value]')];
   const panelPickers = [...root.querySelectorAll('[data-body-panel-picker]')];
@@ -133,6 +141,8 @@ export function createBodyTextEditor(shadow,{update,cancel,updatePanel,cancelPan
       edit(control,key,value,type==='input',panel);
     });
   }
+  dialogueReset.addEventListener('click',()=>edit(dialogueField,'dialogueColor',undefined,false));
+  for (const type of ['input','change']) dialoguePicker.addEventListener(type,()=>edit(dialogueField,'dialogueColor',dialoguePicker.value,type==='input'));
   for (const type of ['input','change']) picker.addEventListener(type,()=>edit(picker,'lineColor',picker.value,type==='input'));
   for (const control of panelPickers) for (const type of ['input','change']) {
     control.addEventListener(type,()=>edit(control,control.dataset.bodyPanelPicker,control.value,type==='input',true));
@@ -151,6 +161,9 @@ export function createBodyTextEditor(shadow,{update,cancel,updatePanel,cancelPan
       }
       picker.value = state.lineColor ?? '#e48fa6';
       picker.disabled = !editable;
+      dialoguePicker.value = state.dialogueColor ?? '#f4a261';
+      dialoguePicker.disabled = !editable;
+      dialogueReset.disabled = !editable || !state.dialogueColor;
       const panelValues = {...BODY_PANEL_DEFAULTS,...panel,enabled:!!panel?.enabled};
       get('[data-body-panel-fields]').hidden = !panelValues.enabled;
       for (const control of panelFields) {

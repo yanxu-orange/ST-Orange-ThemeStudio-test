@@ -223,7 +223,7 @@ export function attachDirectorySearch(directory) {
     path.dataset.directoryPath = '';
     path.setAttribute('aria-hidden','true');
     path.textContent = sections.join(' › ');
-    return {button,ancestors,path,text:[...sections,button.textContent].join(' ').toLocaleLowerCase()};
+    return {button,ancestors,path,text:[...sections,button.textContent,button.dataset.directoryKeywords ?? ''].join(' ').toLocaleLowerCase()};
   });
   function showPath(button,path,show) {
     if (show && path.textContent) {

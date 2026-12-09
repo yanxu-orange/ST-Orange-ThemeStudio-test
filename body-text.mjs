@@ -17,7 +17,7 @@ export function activeBodyFont(value) { return value?.fontSource === 'library' ?
 
 export function normalizeBodyText(value) {
   if (!value || typeof value !== 'object' || Array.isArray(value) ||
-      Object.keys(value).some(key=>!Object.hasOwn(BODY_NUMBERS,key) && !['fontSource','font','weightMode','indent','lineColor','flow','inheritInlineInk'].includes(key)))
+      Object.keys(value).some(key=>!Object.hasOwn(BODY_NUMBERS,key) && !['fontSource','font','weightMode','indent','lineColor','dialogueColor','flow','inheritInlineInk'].includes(key)))
     throw Error('正文文字与排版设置无效。');
   const result = {};
   if (Object.hasOwn(value,'inheritInlineInk')) {
@@ -48,9 +48,9 @@ export function normalizeBodyText(value) {
     if (typeof value.indent !== 'boolean') throw Error('首行缩进选项无效。');
     result.indent = value.indent;
   }
-  if (Object.hasOwn(value,'lineColor')) {
-    if (typeof value.lineColor !== 'string' || !/^#[a-f0-9]{6}$/iu.test(value.lineColor)) throw Error('线条颜色需要六位 HEX 色号。');
-    result.lineColor = value.lineColor.toLowerCase();
+  for (const [key,label] of [['lineColor','线条颜色'],['dialogueColor','对白颜色']]) if (Object.hasOwn(value,key)) {
+    if (typeof value[key] !== 'string' || !/^#[a-f0-9]{6}$/iu.test(value[key])) throw Error(label+'需要六位 HEX 色号。');
+    result[key] = value[key].toLowerCase();
   }
   if (result.fontSource === 'inherit' && !result.font) delete result.fontSource;
   if (result.weightMode === 'inherit' && result.weight === undefined) delete result.weightMode;
@@ -115,7 +115,10 @@ export function bodyTextCss(scope,value,panel,sharedFont,artUrls={}) {
   if (value.indent !== undefined) paragraphs['text-indent'] = value.indent ? '2em' : '0';
   const inlineInk = value.inheritInlineInk
     ? rule(body+' :is(em,q):not(:is(blockquote *,pre *,code *))',{color:'inherit','text-shadow':'none'}) : '';
-  const paragraphCss = rule(paragraphSelector(body),paragraphs)+inlineInk;
+  const dialogueCss = value.dialogueColor
+    ? rule(body+' :is(q,q :is(em,i,strong,b)):not(:is(blockquote *,pre *,code *,.mes_reasoning *))',
+      {color:value.dialogueColor,'text-shadow':'none'}) : '';
+  const paragraphCss = rule(paragraphSelector(body),paragraphs)+inlineInk+dialogueCss;
   if (!panel?.enabled) return rule(body,{...props,...geometry})+paragraphCss;
   const current = {...BODY_PANEL_DEFAULTS,...panel};
   const border = '1px solid '+current.borderColor;
