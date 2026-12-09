@@ -17,9 +17,13 @@ export function activeBodyFont(value) { return value?.fontSource === 'library' ?
 
 export function normalizeBodyText(value) {
   if (!value || typeof value !== 'object' || Array.isArray(value) ||
-      Object.keys(value).some(key=>!Object.hasOwn(BODY_NUMBERS,key) && !['fontSource','font','weightMode','indent','lineColor','flow'].includes(key)))
+      Object.keys(value).some(key=>!Object.hasOwn(BODY_NUMBERS,key) && !['fontSource','font','weightMode','indent','lineColor','flow','inheritInlineInk'].includes(key)))
     throw Error('正文文字与排版设置无效。');
   const result = {};
+  if (Object.hasOwn(value,'inheritInlineInk')) {
+    if (value.inheritInlineInk !== true) throw Error('正文行内文字颜色设置无效。');
+    result.inheritInlineInk = true;
+  }
   if (Object.hasOwn(value,'flow')) {
     if (value.flow !== 'wide') throw Error('正文宽度选项无效。');
     result.flow = value.flow;
@@ -109,7 +113,9 @@ export function bodyTextCss(scope,value,panel,sharedFont,artUrls={}) {
     paragraphs['margin-bottom'] = value.paragraphGap+'px';
   }
   if (value.indent !== undefined) paragraphs['text-indent'] = value.indent ? '2em' : '0';
-  const paragraphCss = rule(paragraphSelector(body),paragraphs);
+  const inlineInk = value.inheritInlineInk
+    ? rule(body+' :is(em,q):not(:is(blockquote *,pre *,code *))',{color:'inherit','text-shadow':'none'}) : '';
+  const paragraphCss = rule(paragraphSelector(body),paragraphs)+inlineInk;
   if (!panel?.enabled) return rule(body,{...props,...geometry})+paragraphCss;
   const current = {...BODY_PANEL_DEFAULTS,...panel};
   const border = '1px solid '+current.borderColor;

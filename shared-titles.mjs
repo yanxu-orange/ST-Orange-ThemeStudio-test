@@ -82,7 +82,12 @@ export const PAGE_TITLE_TEXT = pages.map(textSelector).join(',');
 export const pageTitleTextSelector = page=>PAGE_TITLES[page]?.map(textSelector).join(',') ?? '';
 export const SHARED_TITLE_NUMBERS = Object.freeze({size:[12,32],radius:[0,32]});
 export const SHARED_TITLE_WEIGHTS = Object.freeze([100,200,300,400,500,600,700,800,900]);
-const fields = ['size','weight','color','radius','background'];
+const fields = ['size','weight','color','radius','background','flatBackground'];
+const nativeGradientFrames = {
+  settings:['#user-settings-block h4'],
+  worldbook:['#WorldInfo .standoutHeader'],
+  extensions:['#rm_extensions_block :is(#extensions_settings,#extensions_settings2) .inline-drawer-toggle.inline-drawer-header'],
+};
 
 export function normalizeSharedTitles(value) {
   if (!value || typeof value !== 'object' || Array.isArray(value) || Object.keys(value).some(key=>!fields.includes(key)))
@@ -91,7 +96,10 @@ export function normalizeSharedTitles(value) {
   for (const key of fields) {
     const raw = value[key];
     if (raw === undefined) continue;
-    if (Object.hasOwn(SHARED_TITLE_NUMBERS,key)) {
+    if (key === 'flatBackground') {
+      if (raw !== true) throw Error('标题底色设置无效。');
+      result.flatBackground = true;
+    } else if (Object.hasOwn(SHARED_TITLE_NUMBERS,key)) {
       const [min,max] = SHARED_TITLE_NUMBERS[key];
       if (!Number.isInteger(raw) || raw < min || raw > max) throw Error('请输入 '+min+'–'+max+' px 的整数。');
       result[key] = raw;
@@ -122,7 +130,10 @@ export function sharedTitlesCss(scope,value,page) {
   ].filter(Boolean).join(';');
   const rule = (selectors,style)=>style && selectors.length
     ? [...new Set(selectors)].map(selector=>scope+' '+selector).join(',')+'{'+style+'}' : '';
-  return rule(targets.map(textSelector),declarations)+rule(targets.map(([box])=>box),frame);
+  const flat = background && value.flatBackground
+    ? rule(page ? nativeGradientFrames[page] ?? [] : Object.values(nativeGradientFrames).flat(),
+      'background-image:none!important;background-color:'+background+'!important') : '';
+  return rule(targets.map(textSelector),declarations)+rule(targets.map(([box])=>box),frame)+flat;
 }
 
 export function titleTextAt(document,event) {

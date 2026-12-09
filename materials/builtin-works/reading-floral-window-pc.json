@@ -35,6 +35,7 @@
     },
     "body": "#583b3d",
     "bodyText": {
+      "inheritInlineInk": true,
       "fontSource": "library",
       "font": "source-han-serif-cn",
       "size": 19,
@@ -771,11 +772,46 @@
       "borderColor": "#e9c5c7"
     },
     "sharedTitles": {
+      "flatBackground": true,
       "color": "#583b3d",
       "background": "#f9ede8",
       "size": 16,
       "weight": 600,
       "radius": 5
+    },
+    "extensionManager": {
+      "background": "#fffaf5",
+      "text": "#583b3d",
+      "border": "#e9c5c7",
+      "radius": 8,
+      "backdrop": "#50313f",
+      "backdropOpacity": 32,
+      "cardBackground": "#fffdf9",
+      "cardBorder": "#e9c5c7",
+      "cardRadius": 7,
+      "buttonColor": "#583b3d",
+      "buttonBackground": "#fff7f3",
+      "buttonSelected": "#f9ede8",
+      "checked": "#81484d",
+      "closeBackground": "#81484d"
+    },
+    "regexEditor": {
+      "background": "#fffaf5",
+      "text": "#583b3d",
+      "border": "#e9c5c7",
+      "radius": 8,
+      "backdrop": "#50313f",
+      "backdropOpacity": 32,
+      "fieldBackground": "#fffdf9",
+      "fieldText": "#583b3d",
+      "fieldBorder": "#e9c5c7",
+      "fieldFocus": "#81484d",
+      "checked": "#81484d",
+      "buttonText": "#583b3d",
+      "buttonBackground": "#fff7f3",
+      "buttonHover": "#f9ede8",
+      "buttonSelected": "#f0d9db",
+      "saveBackground": "#81484d"
     },
     "pageAppearance": {
       "settings": {

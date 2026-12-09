@@ -69,7 +69,7 @@ ${root}{background-color:${v.background}!important;color:${v.text}!important;bor
 ${root}::backdrop{background-color:color-mix(in srgb,${v.backdrop} ${v.backdropOpacity}%,transparent)!important}
 ${root} .popup-controls{border-color:${v.border}!important}
 ${info} .extensions_toolbar{background-color:${v.background}!important;color:${v.text}!important}
-${info} .extension_block{background-color:${v.cardBackground}!important;border:1px solid ${v.cardBorder}!important;border-radius:${v.cardRadius}px!important}
+${info} .extension_block{background-color:${v.cardBackground}!important;color:${v.text}!important;border:1px solid ${v.cardBorder}!important;border-radius:${v.cardRadius}px!important}
 ${buttons}{background-color:${v.buttonBackground}!important;color:${v.buttonColor}!important;border-color:${v.cardBorder}!important}
 ${buttons}:is(.active,.toggled,[aria-pressed=true],[aria-selected=true],:focus-visible){background-color:${v.buttonSelected}!important}
 @media(hover:hover){${buttons}:hover{background-color:${v.buttonSelected}!important}}
@@ -94,8 +94,9 @@ function regexEditorCss(scope,style,example) {
 ${root}{background-color:${v.background}!important;color:${v.text}!important;border:1px solid ${v.border}!important;border-radius:${v.radius}px!important}
 ${root}::backdrop{background-color:color-mix(in srgb,${v.backdrop} ${v.backdropOpacity}%,transparent)!important}
 ${root} .popup-controls{border-color:${v.border}!important}
-${editor} :is(h3,label,small){color:${v.text}!important}
+${editor} :is(h3,label,small,.info-block){color:${v.text}!important}
 ${field}{background-color:${v.fieldBackground}!important;color:${v.fieldText}!important;border-color:${v.fieldBorder}!important}
+${field}::placeholder{color:color-mix(in srgb,${v.fieldText} 80%,${v.fieldBackground})!important;opacity:1}
 ${field}:focus{border-color:${v.fieldFocus}!important}
 ${checked}{accent-color:${v.checked}!important;background-color:${v.checked}!important;border-color:${v.checked}!important;--SmartThemeCheckboxTickColor:${contrast(v.checked)}}
 ${checked}::before{box-shadow:inset 1em 1em ${contrast(v.checked)}!important}

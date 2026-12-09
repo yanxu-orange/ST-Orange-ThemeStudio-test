@@ -41,7 +41,7 @@ import {normalizeSwipeCounter} from './swipe-counter.mjs';
 import {hasMessageButtons,normalizeMessageButtons} from './message-buttons.mjs';
 import {normalizeNativeStats} from './native-stats.mjs';
 
-export const WORK_VERSION = 67;
+export const WORK_VERSION = 68;
 export const MAX_WORK_BYTES = Math.ceil(MAX_WORK_IMAGE_BYTES/3)*4 + 64 * 1024;
 export const EMPTY_WORK_STATE = Object.freeze({saved:null,applied:null,resume:null});
 
@@ -389,6 +389,7 @@ export function readWorkFile(text) {
   if (data.version < 32 && Object.hasOwn(data.overrides ?? {},'pageToolbars'))
     throw Error('文件版本不支持角色与扩展页专用排版。');
   if (data.version < 33 && Object.hasOwn(data.overrides ?? {},'topIcons')) throw Error('文件版本不支持顶栏图标。');
+  if (data.version < 68 && hasReadingContrast(data.overrides)) throw Error('文件版本不支持新的正文与标题颜色规则。');
   if (data.version < 67 && hasSettingsControlLooks(data.overrides))
     throw Error('文件版本不支持设置页阴影与箭头样式。');
   if (data.version < 65 && Object.hasOwn(data.overrides?.pageAppearance?.settings ?? {},'foldArrows'))
@@ -480,6 +481,11 @@ export function readWorkFile(text) {
   return normalizeWork(work);
 }
 
+function hasReadingContrast(values) {
+  return !!(values?.bodyText?.inheritInlineInk || values?.sharedTitles?.flatBackground ||
+    Object.values(values?.pageAppearance ?? {}).some(page=>page?.titles?.values?.flatBackground));
+}
+
 function hasSettingsControlLooks(values) {
   const settings = values?.pageAppearance?.settings;
   return !!settings?.fieldShadow || ['style','shadow'].some(key=>Object.hasOwn(settings?.foldArrows?.values ?? {},key));
@@ -488,7 +494,8 @@ function hasSettingsControlLooks(values) {
 export function writeWorkFile(work) {
   const normalized = normalizeWork(work);
   const values = normalized.overrides;
-  const version = hasSettingsControlLooks(values) ? WORK_VERSION :
+  const version = hasReadingContrast(values) ? WORK_VERSION :
+    hasSettingsControlLooks(values) ? 67 :
     values.sharedDeleteButtons ? 66 :
     values.pageAppearance?.settings?.foldArrows ? 65 :
     values.pageAppearance?.settings?.deleteThemeButton ? 64 :
