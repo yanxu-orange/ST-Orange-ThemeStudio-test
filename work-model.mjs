@@ -41,7 +41,7 @@ import {normalizeSwipeCounter} from './swipe-counter.mjs';
 import {hasMessageButtons,normalizeMessageButtons} from './message-buttons.mjs';
 import {normalizeNativeStats} from './native-stats.mjs';
 
-export const WORK_VERSION = 64;
+export const WORK_VERSION = 65;
 export const MAX_WORK_BYTES = Math.ceil(MAX_WORK_IMAGE_BYTES/3)*4 + 64 * 1024;
 export const EMPTY_WORK_STATE = Object.freeze({saved:null,applied:null,resume:null});
 
@@ -388,6 +388,8 @@ export function readWorkFile(text) {
   if (data.version < 32 && Object.hasOwn(data.overrides ?? {},'pageToolbars'))
     throw Error('文件版本不支持角色与扩展页专用排版。');
   if (data.version < 33 && Object.hasOwn(data.overrides ?? {},'topIcons')) throw Error('文件版本不支持顶栏图标。');
+  if (data.version < 65 && Object.hasOwn(data.overrides?.pageAppearance?.settings ?? {},'foldArrows'))
+    throw Error('文件版本不支持设置页展开与收起箭头外观。');
   if (data.version < 64 && Object.hasOwn(data.overrides?.pageAppearance?.settings ?? {},'deleteThemeButton'))
     throw Error('文件版本不支持删除主题按钮外观。');
   if (data.version < 34 && Object.hasOwn(data.overrides ?? {},'topbarAppearance')) throw Error('文件版本不支持原生顶栏样式。');
@@ -478,7 +480,8 @@ export function readWorkFile(text) {
 export function writeWorkFile(work) {
   const normalized = normalizeWork(work);
   const values = normalized.overrides;
-  const version = values.pageAppearance?.settings?.deleteThemeButton ? WORK_VERSION :
+  const version = values.pageAppearance?.settings?.foldArrows ? WORK_VERSION :
+    values.pageAppearance?.settings?.deleteThemeButton ? 64 :
     values.topbarAppearance?.shadow || values.topbarIsland?.appearance?.shadow ? 63 :
     values.regexEditor ? 62 : values.extensionManager || values.operationNotices ? 61 : values.floralMobileFinish ? 60 : 59;
   return JSON.stringify({format:WORK_FORMAT,version,...normalized},null,2)+'\n';

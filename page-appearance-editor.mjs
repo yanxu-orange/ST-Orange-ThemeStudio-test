@@ -26,6 +26,7 @@ const groups = {
 const deleteThemeButton = {name:'删除主题按钮',section:'设置 / 页面基础',group:'deleteThemeButton',setting:'按钮外观设置',nativeOnly:true};
 const headingGroups = page=>Object.hasOwn(NATIVE_TITLE_TEXT,page) ? Object.keys(headGroups) : ['titleLayout'];
 const pageHeadingSection = '页面顶部美化 / 美化酒馆原生标题';
+const foldArrows = {name:'展开与收起箭头',section:'设置 / '+pageHeadingSection,group:'foldArrows',setting:'箭头外观设置',nativeOnly:true};
 const homeTitleControls = '酒馆标志、版本与按钮';
 const homeDecor = '新增一块顶部装饰区域';
 const headSizeGroup = group=>group === 'headHeight' || group === 'headSpacing';
@@ -44,7 +45,7 @@ export const pageObjects = {...homeHeadObjects,...Object.fromEntries(Object.entr
   const common = {page,field:'',absent:'打开'+entry.name+'页可查看实际效果。'};
   return [
     ...Object.entries(groups).map(([group,info])=>[pageObjectId(page,group),{...info,...common,group,section:entry.name+' / '+info.section}]),
-    ...(page === 'settings' ? [[pageObjectId(page,deleteThemeButton.group),{...common,...deleteThemeButton}]] : []),
+    ...(page === 'settings' ? [deleteThemeButton,foldArrows].map(item=>[pageObjectId(page,item.group),{...common,...item}]) : []),
     ...headingGroups(page).map(group=>[pageObjectId(page,group),{...common,group,section:entry.name+' / '+pageHeadingSection,
       name:headGroups[group],header:true}]),
     ...Object.entries(headContentGroups).map(([group,name])=>[pageObjectId(page,group),{...common,group,name,
@@ -73,6 +74,7 @@ export const pageAppearanceDirectory = Object.entries(TAVERN_PAGES).map(([page,{
       <details open><summary>美化酒馆原生标题</summary><div class="subtree">
         ${['titleLayout','titles',...headingGroups(page).slice(1)].map(group=>
           `<button type="button" data-object="${pageObjectId(page,group)}">${groups[group]?.name ?? headGroups[group]}</button>`).join('')}
+        ${page === 'settings' ? pageHeadLeaf(page,[foldArrows.group,foldArrows.name]) : ''}
       </div></details>
       <details open><summary>新增一块顶部装饰区域</summary><div class="subtree">
         ${headFields.filter(([group])=>!headSizeGroup(group)).map(field=>pageHeadLeaf(page,field)).join('')}
@@ -104,7 +106,35 @@ export const pageAppearanceMarkup = `<div data-page-appearance hidden>
     <p class="subtle" data-page-appearance-help></p>
   </div>
   ${textFieldsMarkup(true)}${sharedTitlesMarkup}${buttonFieldsMarkup(true)}${sharedFieldsMarkup}${pagePanelMarkup}
+  <div class="composer-fields" data-fold-arrows-fields hidden>
+    <div class="field"><span>箭头颜色</span><span class="composer-color">
+      <input type="color" data-fold-arrow-picker aria-label="选择箭头颜色">
+      <input type="text" maxlength="7" data-fold-arrow-color aria-label="箭头颜色 HEX" placeholder="沿用酒馆箭头颜色" spellcheck="false">
+    </span></div>
+    <p role="status" data-fold-arrow-status></p>
+  </div>
 </div>`;
+
+function createFoldArrowsEditor(root,shadow,update) {
+  const field = root.querySelector('[data-fold-arrow-color]');
+  const picker = root.querySelector('[data-fold-arrow-picker]');
+  const status = root.querySelector('[data-fold-arrow-status]');
+  function set(value,tracking=false) {
+    const error = update('color',value,tracking);
+    status.textContent = error ?? '';
+    field.toggleAttribute('aria-invalid',!!error);
+  }
+  field.addEventListener('change',()=>set(field.value.trim() || undefined));
+  for (const type of ['input','change']) picker.addEventListener(type,()=>set(picker.value,type === 'input'));
+  return {
+    present(value,editable,force) {
+      field.disabled = picker.disabled = !editable;
+      if (force || shadow.activeElement !== field) field.value = value?.color ?? '';
+      picker.value = value?.color ?? '#000000';
+    },
+    reset() { field.removeAttribute('aria-invalid'); status.textContent = ''; },
+  };
+}
 
 export function createPageAppearanceEditor(shadow,{update,cancel}) {
   const root = shadow.querySelector('[data-page-appearance]');
@@ -116,6 +146,7 @@ export function createPageAppearanceEditor(shadow,{update,cancel}) {
     ['text','[data-shared-text-fields]',createSharedTextEditor(shadow,{update,cancel},root)],
     ['titles','[data-shared-titles-fields]',createSharedTitlesEditor(shadow,update,root)],
     ['buttons','[data-shared-buttons-fields]',createSharedButtonsEditor(shadow,update,root)],
+    ['foldArrows','[data-fold-arrows-fields]',createFoldArrowsEditor(root,shadow,update)],
     ['fields','[data-shared-fields]',createSharedFieldsEditor(shadow,update,root)],
     ['panel','[data-page-panel-fields]',createPagePanelEditor(shadow,root.querySelector('[data-page-panel-fields]'),update)],
   ].map(([group,selector,editor])=>({group,element:root.querySelector(selector),editor}));
@@ -147,7 +178,7 @@ export function createPageAppearanceEditor(shadow,{update,cancel}) {
         mode.value = custom ? 'custom' : '';
       }
       for (const {group,element,editor} of editors) {
-        const selected = info.group === group || (info.nativeOnly && group === 'buttons');
+        const selected = info.group === group || (info.group === 'deleteThemeButton' && group === 'buttons');
         element.hidden = !custom || !selected;
         if (selected) editor.present(entry?.values,live,switched,glassActive);
       }

@@ -6,11 +6,21 @@ import {normalizeSharedFields} from './shared-fields.mjs';
 import {normalizeSharedPanel} from './shared-panel.mjs';
 
 const object = value=>value && typeof value === 'object' && !Array.isArray(value);
+export const SETTINGS_FOLD_ARROW = '.inline-drawer-toggle > .inline-drawer-icon';
+function normalizeFoldArrows(value) {
+  if (!object(value) || Object.keys(value).some(key=>key !== 'color')) throw Error('展开与收起箭头设置无效。');
+  return normalizeSharedButtons(value);
+}
+export function settingsFoldArrowsCss(scope,entry) {
+  const color = entry?.mode === 'custom' && entry.values?.color;
+  return color ? scope+' '+TAVERN_PAGES.settings.root+' '+SETTINGS_FOLD_ARROW+'{color:'+color+'!important}' : '';
+}
 const groups = {
   text: {shared:'sharedText',normalize:normalizeSharedText},
   titles: {shared:'sharedTitles',normalize:normalizeSharedTitles},
   buttons: {shared:'sharedButtons',normalize:normalizeSharedButtons},
   deleteThemeButton: {normalize:normalizeSharedButtons},
+  foldArrows: {normalize:normalizeFoldArrows},
   fields: {shared:'sharedFields',normalize:normalizeSharedFields},
   panel: {shared:'sharedPanel',normalize:normalizePagePanel},
 };
@@ -33,7 +43,7 @@ export function normalizePageAppearance(value) {
     if (!Object.hasOwn(TAVERN_PAGES,id) || !object(page)) throw Error('页面外观对象无效。');
     const active = {};
     for (const [group,entry] of Object.entries(page)) {
-      if (!Object.hasOwn(groups,group) || (group === 'deleteThemeButton' && id !== 'settings') || !object(entry) || Object.keys(entry).some(key=>key !== 'mode' && key !== 'values') ||
+      if (!Object.hasOwn(groups,group) || (['deleteThemeButton','foldArrows'].includes(group) && id !== 'settings') || !object(entry) || Object.keys(entry).some(key=>key !== 'mode' && key !== 'values') ||
           (entry.mode !== undefined && entry.mode !== 'custom')) throw Error('页面外观分组无效。');
       const values = groups[group].normalize(entry.values === undefined ? {} : entry.values);
       if (entry.mode === 'custom' || Object.keys(values).length)

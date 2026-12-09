@@ -11,7 +11,7 @@ import {homeNativeCss,homeVersionFont} from './home-native.mjs';
 import {dataUrlToBlob,inspectImageBlob} from './image-processing.mjs';
 import {inputCopyForState,INPUT_SELECTOR} from './input-placeholder.mjs';
 import {maidenStatIcon,STAT_ITEMS} from './native-stats.mjs';
-import {pageAppearanceRegions,pageAppearanceValue} from './page-appearance.mjs';
+import {pageAppearanceRegions,pageAppearanceValue,settingsFoldArrowsCss} from './page-appearance.mjs';
 import {nativeTitleFonts,pageHeadNativeCss} from './page-head-native-paint.mjs';
 import {pageSurfaceCss,settingsPanelsCss} from './page-surfaces-paint.mjs';
 import {pageToolbarLayoutCss} from './page-toolbar-layout.mjs';
@@ -389,7 +389,8 @@ export async function staticThemeCss(values,store,warn) {
   }
   for (const {id,value} of pageAppearanceRegions(values,'titles')) css.push(sharedTitlesCss(scope,value,id));
   for (const {owner,value} of pageAppearanceRegions(values,'buttons')) css.push(sharedButtonsCss(scope,value,owner));
-  css.push(deleteThemeButtonCss(scope,values.pageAppearance?.settings?.deleteThemeButton));
+  css.push(deleteThemeButtonCss(scope,values.pageAppearance?.settings?.deleteThemeButton),
+    settingsFoldArrowsCss(scope,values.pageAppearance?.settings?.foldArrows));
   for (const {owner,value} of pageAppearanceRegions(values,'fields')) css.push(sharedFieldsCss(scope,value,owner));
   css.push(sharedButtonsCss(scope,values.sharedButtons,TAVERN_PLAIN_POPUP),sharedFieldsCss(scope,values.sharedFields,TAVERN_PLAIN_POPUP));
   if (values.sharedFields || Object.values(values.pageAppearance ?? {}).some(page=>page.fields?.mode === 'custom'))
