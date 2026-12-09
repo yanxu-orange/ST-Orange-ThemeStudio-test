@@ -21,7 +21,7 @@ import {createWorkFontPaint} from './work-font-paint.mjs';
 import {footerTextFonts} from './footer-text.mjs';
 import {createFooterTextPaint,FOOTER_TEXT_NODE} from './footer-text-paint.mjs';
 import {sharedFontFamily,sharedFontId,sharedTextCss} from './shared-text.mjs';
-import {pageAppearanceRegions,settingsFoldArrowsCss} from './page-appearance.mjs';
+import {pageAppearanceRegions,settingsControlCss} from './page-appearance.mjs';
 import {TAVERN_PLAIN_POPUP,TAVERN_WELCOME} from './tavern-page-roots.mjs';
 import {createCardArtPaint} from './card-art-paint.mjs';
 import {allowsPageLiquidGlass,createPageSurfacesPaint,PAGE_GLASS_NARROW_WIDTH,usesPageGlass} from './page-surfaces-paint.mjs';
@@ -188,7 +188,7 @@ export function createTavernPaint(document,onPreviewPaintChange) {
       pageHeadNativeCss(SCOPE,values.pageHeaderAppearance,isReplaced),pageToolbarLayoutCss(SCOPE,values.pageToolbars),
       ...buttonRegions.map(({owner,value})=>sharedButtonsCss(SCOPE,value,owner)),
       deleteButtonsCss(SCOPE,values.sharedDeleteButtons,values.pageAppearance?.settings?.deleteThemeButton),
-      settingsFoldArrowsCss(SCOPE,values.pageAppearance?.settings?.foldArrows),
+      settingsControlCss(SCOPE,values.pageAppearance?.settings),
       ...fieldRegions.map(({owner,value})=>sharedFieldsCss(SCOPE,value,owner)),operationAppearanceCss(SCOPE,values),
       footerFamily && SCOPE+' '+FOOTER_TEXT_NODE+'{font-family:'+footerFamily+'}',
       ...Object.keys(COLOR_TARGETS).map(id => objectColorCss(id,id === 'reasoning' && values.reasoningStyle?.title?.colorSource ? null : values[id])),

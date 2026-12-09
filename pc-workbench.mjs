@@ -1620,6 +1620,15 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
     syncProperties();
   }
   const pageAppearanceEditor = createPageAppearanceEditor(shadow,{
+    updateFieldShadow(shadow) {
+      const item = pageObjects[selection];
+      if (item?.page !== 'settings' || item.group !== 'fields' || !isEdit || busy) return;
+      const appearance = draft.get('pageAppearance') ?? {};
+      const next = normalizePageAppearance({...appearance,settings:{...appearance.settings,fieldShadow:{values:{shadow}}}});
+      draft.commit('pageAppearance',Object.keys(next).length ? next : null);
+      renderWork();
+      syncProperties();
+    },
     update(key,value,tracking) {
       const item = pageObjects[selection];
       if (!item || !isEdit || busy) return '';
@@ -2805,7 +2814,7 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
       const sharedGlass = draft.current('sharedGlass');
       const editable = editing && !busy;
       const switched = pageAppearanceEditor.present(item,draft.current('pageAppearance')?.[item.page]?.[item.group],editable,
-        usesPageGlass(entry?.material,sharedGlass));
+        usesPageGlass(entry?.material,sharedGlass),draft.current('pageAppearance')?.settings?.fieldShadow?.values?.shadow);
       pageSurfacesEditor.present(item.group,entry,surfaces?.images,sharedGlass,editable,switched,paint.pageLiquidAllowed());
       status.textContent = '';
       return;

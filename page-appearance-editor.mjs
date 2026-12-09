@@ -97,6 +97,7 @@ export const pageAppearanceDirectory = Object.entries(TAVERN_PAGES).map(([page,{
     </div></details>` : ''}
   </div></details>`).join('');
 
+const shadowOptions = '<option value="">沿用原样</option><option value="off">关闭阴影</option><option value="soft">浅阴影</option>';
 export const pageAppearanceMarkup = `<div data-page-appearance hidden>
   ${pageImageMarkup}${pageGlassMarkup}
   <div class="composer-fields" data-page-appearance-source>
@@ -106,7 +107,14 @@ export const pageAppearanceMarkup = `<div data-page-appearance hidden>
     <p class="subtle" data-page-appearance-help></p>
   </div>
   ${textFieldsMarkup(true)}${sharedTitlesMarkup}${buttonFieldsMarkup(true)}${sharedFieldsMarkup}${pagePanelMarkup}
+  <div class="composer-fields" data-settings-field-shadow-fields hidden>
+    <label class="field">输入框与下拉框阴影<select data-settings-field-shadow>${shadowOptions}</select></label>
+  </div>
   <div class="composer-fields" data-fold-arrows-fields hidden>
+    <label class="field">箭头样式<select data-fold-arrow-setting="style">
+      <option value="">沿用酒馆</option><option value="plain">只显示箭头</option>
+    </select></label>
+    <label class="field">分组标题阴影<select data-fold-arrow-setting="shadow">${shadowOptions}</select></label>
     <div class="field"><span>箭头颜色</span><span class="composer-color">
       <input type="color" data-fold-arrow-picker aria-label="选择箭头颜色">
       <input type="text" maxlength="7" data-fold-arrow-color aria-label="箭头颜色 HEX" placeholder="沿用酒馆箭头颜色" spellcheck="false">
@@ -119,16 +127,22 @@ function createFoldArrowsEditor(root,shadow,update) {
   const field = root.querySelector('[data-fold-arrow-color]');
   const picker = root.querySelector('[data-fold-arrow-picker]');
   const status = root.querySelector('[data-fold-arrow-status]');
-  function set(value,tracking=false) {
-    const error = update('color',value,tracking);
+  const selectors = [...root.querySelectorAll('[data-fold-arrow-setting]')];
+  function set(value,tracking=false,key='color') {
+    const error = update(key,value,tracking);
     status.textContent = error ?? '';
     field.toggleAttribute('aria-invalid',!!error);
   }
+  for (const select of selectors) select.addEventListener('change',()=>set(select.value || undefined,false,select.dataset.foldArrowSetting));
   field.addEventListener('change',()=>set(field.value.trim() || undefined));
   for (const type of ['input','change']) picker.addEventListener(type,()=>set(picker.value,type === 'input'));
   return {
     present(value,editable,force) {
       field.disabled = picker.disabled = !editable;
+      for (const select of selectors) {
+        select.disabled = !editable;
+        select.value = value?.[select.dataset.foldArrowSetting] ?? '';
+      }
       if (force || shadow.activeElement !== field) field.value = value?.color ?? '';
       picker.value = value?.color ?? '#000000';
     },
@@ -136,12 +150,15 @@ function createFoldArrowsEditor(root,shadow,update) {
   };
 }
 
-export function createPageAppearanceEditor(shadow,{update,cancel}) {
+export function createPageAppearanceEditor(shadow,{update,cancel,updateFieldShadow}) {
   const root = shadow.querySelector('[data-page-appearance]');
   const mode = root.querySelector('[data-page-appearance-mode]');
   const label = root.querySelector('[data-page-appearance-label]');
   const help = root.querySelector('[data-page-appearance-help]');
   const sourcePane = root.querySelector('[data-page-appearance-source]');
+  const shadowPane = root.querySelector('[data-settings-field-shadow-fields]');
+  const fieldShadow = shadowPane.querySelector('select');
+  fieldShadow.addEventListener('change',()=>updateFieldShadow(fieldShadow.value || undefined));
   const editors = [
     ['text','[data-shared-text-fields]',createSharedTextEditor(shadow,{update,cancel},root)],
     ['titles','[data-shared-titles-fields]',createSharedTitlesEditor(shadow,update,root)],
@@ -154,11 +171,14 @@ export function createPageAppearanceEditor(shadow,{update,cancel}) {
   const inheritOption = mode.querySelector('option[value=""]');
   mode.addEventListener('change',()=>update('mode',mode.value || undefined));
   return {
-    present(info,entry,editable,glassActive) {
+    present(info,entry,editable,glassActive,fieldShadowValue) {
       const switched = info !== last;
       last = info;
       const custom = entry?.mode === 'custom';
       const live = editable && custom;
+      shadowPane.hidden = info.page !== 'settings' || info.group !== 'fields';
+      fieldShadow.disabled = !editable;
+      fieldShadow.value = fieldShadowValue ?? '';
       sourcePane.hidden = info.group === 'glass';
       if (!sourcePane.hidden) {
         label.textContent = info.setting;
