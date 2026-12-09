@@ -8,6 +8,38 @@ const LAST_APPLIED = 'last:applied';
 const RECORD_VERSION = 1;
 const LIBRARY_INDEX = 'library:index';
 const HIDDEN_BUILTINS = 'library:hidden-builtins';
+const RECOVERY = 'draft:recovery';
+const recoveryPart = key=>'draft:section:'+key;
+const recoveryImage = id=>'draft:image:'+id;
+const imageData = value=>typeof value === 'string' && /^data:image\/[^;,]+;base64,/u.test(value);
+// Stored recovery sections use references for embedded images. Normal saved
+// works retain their existing portable format and never include these markers.
+function mapImageLeaves(value,visit,path=[]) {
+  if (imageData(value)) return visit(value,path);
+  if (Array.isArray(value)) return value.map((item,index)=>mapImageLeaves(item,visit,[...path,index]));
+  if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value)
+    .map(([key,item])=>[key,mapImageLeaves(item,visit,[...path,key])]));
+  return value;
+}
+function checkpointImage(base,path) {
+  let node=base;
+  for (const key of path) node=node && Object.hasOwn(node,key) ? node[key] : undefined;
+  if (!imageData(node)) throw Error('找不到草稿的图片。');
+  return node;
+}
+function restoreSection(value,base,images) {
+  if (Array.isArray(value)) return value.map(item=>restoreSection(item,base,images));
+  if (value && typeof value === 'object') {
+    if (Array.isArray(value.$checkpointImage)) return checkpointImage(base,value.$checkpointImage);
+    if (typeof value.$recoveryImage === 'string') {
+      if (!images.has(value.$recoveryImage)) throw Error('找不到草稿的图片。');
+      return images.get(value.$recoveryImage);
+    }
+    return Object.fromEntries(Object.entries(value).map(([key,item])=>[key,restoreSection(item,base,images)]));
+  }
+  return value;
+}
+const sectionKey = key=>/^[a-z][a-z0-9]*$/iu.test(key) && !Object.hasOwn(Object.prototype,key);
 const libraryKey = id=>'library:work:'+id;
 const validId = id=>typeof id === 'string' && /^[a-z0-9-]{1,80}$/u.test(id);
 function indexValue(record) {
@@ -55,57 +87,149 @@ export function createWorkStorage(indexedDB = globalThis.indexedDB) {
     return opening;
   }
 
-  async function transact(action,work) {
-    const db = await open();
-    return new Promise((resolve,reject) => {
-      let state, editing, canEnable = false, failure;
-      const tx = db.transaction(STORE,action ? 'readwrite' : 'readonly');
-      tx.oncomplete = () => resolve({...state,...editing,canEnable});
-      tx.onabort = () => reject(failure || tx.error || Error('作品操作未完成。'));
-      tx.onerror = () => { failure ??= tx.error; };
-      const store = tx.objectStore(STORE);
-      const request = store.get(KEY);
-      request.onsuccess = () => {
-        try {
-          state = currentState(request.result);
-          editing = editingState(request.result);
-          const commit = () => store.put({version:RECORD_VERSION,state,...editing},KEY);
-          if (action === 'enable') {
-            const previous = store.get(LAST_APPLIED);
-            previous.onsuccess = () => {
-              try {
-                if (state.applied) return;
-                if (previous.result?.version !== RECORD_VERSION) throw Error('没有可启用的上次美化。');
-                state = {...state,applied:normalizeWork(previous.result.work)};
-                commit();
-                store.delete(LAST_APPLIED);
-              } catch (error) { failure = error;tx.abort(); }
-            };
-            return;
-          }
-          const priorApplied = state.applied;
-          if (action) {
-            if (action === 'draft') state = nextWorkState(state,'resume',work);
-            else if (action === 'applyLibrary') state = {...state,applied:normalizeWork(work)};
-            else if (action === 'start') {
-              state = nextWorkState(state,'resume',work);
-              editing = {editing:null,baseline:state.resume};
-            } else state = nextWorkState(state,action,work);
-            commit();
-          }
-          if (action === 'stop' && priorApplied) {
-            store.put({version:RECORD_VERSION,work:priorApplied},LAST_APPLIED);
-            canEnable = true;
-          } else if (action === 'apply' || action === 'applyLibrary') store.delete(LAST_APPLIED);
-          else if (!state.applied) {
-            const previous = store.getKey(LAST_APPLIED);
-            previous.onsuccess = () => { canEnable = previous.result !== undefined; };
-          }
-        } catch (error) {
-          failure = error;
-          tx.abort();
+  // The full resume is a checkpoint. Automatic recovery writes only edited
+  // sections and newly referenced images, never reapplies or saves a library work.
+  let imageContext;
+  function cacheImages(id,base,assets=new Map()) {
+    imageContext={id,base:base ?? {},assetsByValue:new Map([...assets].map(([key,value])=>[value,key]))};
+  }
+  function readRecovery(get,state,done) {
+    get(RECOVERY,meta=>{
+      const recoveryId=meta?.id ?? null, base=state.resume?.overrides ?? {};
+      const sections=Object.keys(meta?.parts ?? {}), ids=Object.values(meta?.parts ?? {}).flat();
+      if (!sections.length && !meta?.name) {
+        cacheImages(recoveryId,base);
+        done({...state,recoveryId});
+        return;
+      }
+      const assets=new Map(), encoded=new Map();
+      const finish=()=>{
+        cacheImages(recoveryId,base,assets);
+        const overrides={...base};
+        for (const [key,value] of encoded) {
+          if (value == null) delete overrides[key];
+          else overrides[key]=restoreSection(value,base,assets);
         }
+        done({...state,recoveryId,resume:normalizeWork({
+          name:meta.name ?? state.resume?.name ?? DEFAULT_WORK_NAME,overrides,
+        })});
       };
+      const unique=new Set(ids);
+      let pending=sections.length+unique.size;
+      if (!pending) { finish();return; }
+      for (const id of unique) get(recoveryImage(id),value=>{
+        if (!imageData(value)) throw Error('找不到草稿的图片。');
+        assets.set(id,value);
+        if (!--pending) finish();
+      });
+      for (const key of sections) get(recoveryPart(key),value=>{
+        encoded.set(key,value);
+        if (!--pending) finish();
+      });
+    });
+  }
+  function resetRecovery(store,get,base,done) {
+    get(RECOVERY,meta=>{
+      for (const [key,ids] of Object.entries(meta?.parts ?? {})) {
+        store.delete(recoveryPart(key));
+        for (const id of new Set(ids)) store.delete(recoveryImage(id));
+      }
+      const recoveryId=uniqueId();
+      store.put({id:recoveryId,parts:{}},RECOVERY);
+      cacheImages(recoveryId,base);
+      done(recoveryId);
+    });
+  }
+  function writeRecovery(recoveryId,name,changes) {
+    let written;
+    return libraryTransaction('readwrite',(store,get,done)=>{
+      get(RECOVERY,meta=>{
+        if ((meta?.id ?? null) !== recoveryId || imageContext?.id !== recoveryId)
+          throw Error('草稿已在其他页面切换，请重新打开工作台。');
+        const context=imageContext, parts={...meta?.parts};
+        const previouslyUsed=new Set(Object.values(parts).flat());
+        const fresh=new Map();
+        for (const [key,value] of Object.entries(changes)) {
+          if (!sectionKey(key)) throw Error('草稿设置无效。');
+          const used=new Set();
+          const packed=mapImageLeaves(value,image=>{
+            if (!context.checkpointPaths) {
+              context.checkpointPaths=new Map();
+              mapImageLeaves(context.base,(data,path)=>{context.checkpointPaths.set(data,path);return data;});
+            }
+            const path=context.checkpointPaths.get(image);
+            if (path) return {$checkpointImage:path};
+            const cached=context.assetsByValue.get(image);
+            let id=previouslyUsed.has(cached) ? cached : fresh.get(image);
+            if (!id) {
+              id=uniqueId();
+              fresh.set(image,id);
+              store.put(image,recoveryImage(id));
+            }
+            used.add(id);
+            return {$recoveryImage:id};
+          });
+          store.put(packed,recoveryPart(key));
+          parts[key]=[...used];
+        }
+        const used=new Set(Object.values(parts).flat());
+        for (const id of previouslyUsed) if (!used.has(id)) store.delete(recoveryImage(id));
+        store.put({id:recoveryId,name:name ?? meta?.name ?? null,parts},RECOVERY);
+        written={context,fresh,used};
+        done();
+      });
+    }).then(()=>{
+      const {context,fresh,used}=written;
+      if (imageContext !== context) return;
+      for (const [value,id] of context.assetsByValue) if (!used.has(id)) context.assetsByValue.delete(value);
+      for (const [value,id] of fresh) context.assetsByValue.set(value,id);
+    });
+  }
+
+  function transact(action,work) {
+    return libraryTransaction(action ? 'readwrite' : 'readonly',(store,get,done)=>{
+      get(KEY,record=>{
+        let state=currentState(record), editing=editingState(record), reset=false;
+        const commit=()=>store.put({version:RECORD_VERSION,state,...editing},KEY);
+        const finish=canEnable=>{
+          const result=merged=>done({...merged,...editing,canEnable});
+          if (reset) resetRecovery(store,get,state.resume?.overrides,recoveryId=>result({...state,recoveryId}));
+          else readRecovery(get,state,result);
+        };
+        if (action === 'enable') {
+          get(LAST_APPLIED,previous=>{
+            if (!state.applied) {
+              if (previous?.version !== RECORD_VERSION) throw Error('没有可启用的上次美化。');
+              state={...state,applied:normalizeWork(previous.work)};
+              commit();
+              store.delete(LAST_APPLIED);
+            }
+            finish(false);
+          });
+          return;
+        }
+        const priorApplied=state.applied;
+        if (action) {
+          if (action === 'applyLibrary') state={...state,applied:normalizeWork(work)};
+          else if (action === 'start') {
+            state=nextWorkState(state,'resume',work);
+            editing={editing:null,baseline:state.resume};
+            reset=true;
+          } else {
+            state=nextWorkState(state,action,work);
+            reset=action !== 'stop';
+          }
+          commit();
+        }
+        if (action === 'stop' && priorApplied) {
+          store.put({version:RECORD_VERSION,work:priorApplied},LAST_APPLIED);
+          finish(true);
+        } else if (action === 'apply' || action === 'applyLibrary') {
+          store.delete(LAST_APPLIED);
+          finish(false);
+        } else if (state.applied) finish(false);
+        else get(LAST_APPLIED,previous=>finish(previous !== undefined));
+      });
     });
   }
   async function libraryTransaction(mode,operation) {
@@ -160,12 +284,12 @@ export function createWorkStorage(indexedDB = globalThis.indexedDB) {
           store.put({version:RECORD_VERSION,state,...editing},KEY);
           if (action === 'apply') {
             store.delete(LAST_APPLIED);
-            done({...state,...editing,canEnable:false});
-          } else if (state.applied) done({...state,...editing,canEnable:false});
-          else {
-            const previous=store.getKey(LAST_APPLIED);
-            previous.onsuccess=()=>done({...state,...editing,canEnable:previous.result!==undefined});
-          }
+            readRecovery(get,state,merged=>done({...merged,...editing,canEnable:false}));
+          } else resetRecovery(store,get,state.resume?.overrides,recoveryId=>{
+            const finish=canEnable=>done({...state,...editing,recoveryId,canEnable});
+            if (state.applied) finish(false);
+            else get(LAST_APPLIED,previous=>finish(previous !== undefined));
+          });
         });
       });
     });
@@ -197,11 +321,11 @@ export function createWorkStorage(indexedDB = globalThis.indexedDB) {
               const state = nextWorkState(currentState(current),'save',next);
               const editing = {id:entry.id,revision:entry.revision};
               store.put({version:RECORD_VERSION,state,editing,baseline:next},KEY);
-              if (state.applied) done({entry,state:{...state,editing,baseline:next,canEnable:false}});
-              else {
-                const previous = store.getKey(LAST_APPLIED);
-                previous.onsuccess = ()=>done({entry,state:{...state,editing,baseline:next,canEnable:previous.result!==undefined}});
-              }
+              resetRecovery(store,get,state.resume?.overrides,recoveryId=>{
+                const finish=canEnable=>done({entry,state:{...state,editing,baseline:next,recoveryId,canEnable}});
+                if (state.applied) finish(false);
+                else get(LAST_APPLIED,previous=>finish(previous !== undefined));
+              });
             });
           } else if (action === 'remove') {
             get(KEY,current=>{
@@ -228,7 +352,7 @@ export function createWorkStorage(indexedDB = globalThis.indexedDB) {
       });
     });
   }
-  return {load:() => transact(),write:(action,work) => transact(action,work),
+  return {load:() => transact(),write:(action,work) => transact(action,work),writeRecovery,
     saveCurrent:(work,entry)=>changeEntry(entry ? 'overwrite' : 'add',work,entry?.id,entry?.revision,true),
     library:{list,load:loadEntry,use:useEntry,add:work=>changeEntry('add',work),
       overwrite:(entry,work)=>changeEntry('overwrite',work,entry.id,entry.revision),

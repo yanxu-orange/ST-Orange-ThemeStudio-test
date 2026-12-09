@@ -3332,6 +3332,10 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
   function recoveryStamp() {
     return {draft,revision:draft.revision,name:effectiveWorkName()};
   }
+  const recoverableOverrides = ()=>draft.snapshot({includePreview:false});
+  function rememberRecovery(stamp=recoveryStamp(),overrides=recoverableOverrides()) {
+    recoveredDraft={...stamp,overrides};
+  }
   const matchesRecovery = (stamp,other)=>stamp?.draft === other?.draft && stamp?.revision === other?.revision && stamp?.name === other?.name;
   function clearRecoveryTimer() {
     if (recoveryTimer) view.clearTimeout(recoveryTimer);
@@ -3358,9 +3362,17 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
     const stamp = recoveryStamp();
     const task = recoveryWrite.catch(()=>{}).then(async ()=>{
       if (matchesRecovery(stamp,recoveredDraft) || tutorialReturn || !opened || draft !== stamp.draft) return;
-      const work = workSnapshot({includePreview:false});
-      works = await workStorage.write('draft',work);
-      recoveredDraft = stamp;
+      const latest=recoveryStamp(), overrides=recoverableOverrides();
+      const previous=recoveredDraft?.overrides ?? {};
+      const keys=new Set([...Object.keys(previous),...Object.keys(overrides)]);
+      const changes=Object.fromEntries([...keys].filter(key=>previous[key] !== overrides[key])
+        .map(key=>[key,overrides[key] ?? null]));
+      const changedName=latest.name === recoveredDraft?.name ? null : latest.name;
+      if (changedName || Object.keys(changes).length) {
+        await workStorage.writeRecovery(works.recoveryId ?? null,changedName,changes);
+        works={...works,resume:{name:latest.name,overrides}};
+      }
+      rememberRecovery(latest,overrides);
     });
     recoveryWrite = task;
     return task;
@@ -3442,7 +3454,7 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
       editingBaseline = works.baseline;
       baselineSaved = true;
       workName.value = name;
-      recoveredDraft = recoveryStamp();
+      rememberRecovery();
       notice.textContent = '已保存到作品库。';
       return result.entry;
     } catch (error) {
@@ -3543,7 +3555,7 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
       loadDraft(work);
       editingBaseline = works.baseline;
       baselineSaved = false;
-      recoveredDraft = recoveryStamp();
+      rememberRecovery();
       renderWork();
       presentEditor();
       notice.textContent = '已导入「'+work.name+'」，可继续编辑。';
@@ -3839,7 +3851,7 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
         loadDraft(works.resume);
         editingBaseline = works.baseline;
         baselineSaved = !!works.editing;
-        recoveredDraft = recoveryStamp();
+        rememberRecovery();
         isEdit = true;
         selection = '';
         notice.textContent = label ? '正在编辑「'+label+'」。' : '';
@@ -3868,7 +3880,7 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
     editingBaseline = works.baseline ?? works.resume ?? {name:DEFAULT_WORK_NAME,overrides:{}};
     baselineSaved = !!works.editing;
     loadDraft(works.resume ?? editingBaseline);
-    recoveredDraft = recoveryStamp();
+    rememberRecovery();
     refreshFontChoices();
     notice.textContent = responsive.matches && works.applied ? '酒馆当前应用「'+works.applied.name+'」。' : '';
     syncViewport();
