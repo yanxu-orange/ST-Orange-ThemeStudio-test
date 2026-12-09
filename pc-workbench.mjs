@@ -4112,6 +4112,11 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
       directoryGroup('页面 · 预设','各个页面','预设、设置、世界书等页面，可以在各自的目录里改背景、标题和内容。'),
     ];
   }
+  const plainBodySample=()=>{
+    const body=preview.targetFor('body');
+    const node=body?.matches('.mes_text') ? body : body?.querySelector('.mes_text');
+    return node ? {node,customInk:!!draft.current('body')} : null;
+  };
   function basicTutorialSteps() {
     const configure = (id,title,copy,target,{chapter='卡片与头像区',requiresChat=true,intro='',...options}={})=>{
       const directory=tutorialDirectoryTarget(id);
@@ -4180,7 +4185,7 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
       configure('sharedFields','输入框与下拉框',()=>fieldEffectPage ?
         '填入示例「背景色」，看看刚才标出的控件怎么变。' : fieldEffectMissing ?
         '填入示例「背景色」，给输入框和下拉框换底色。' :
-        '点「查看效果」，先看这项设置会改到哪些输入框和下拉框。',
+        '点右侧属性里的「查看效果」，先看这项设置会改到哪些输入框和下拉框。',
       ()=>fieldEffectPage || fieldEffectMissing ? color('[data-shared-field-picker="background"]')() : fieldEffectView,{
         chapter:'共用外观',requiresChat:false,sampleColor:()=>selection === 'sharedFields' ? '#FFFDFC' : '',
         leave:()=>{ clearFieldEffect(); closeSharedPreview(); },
@@ -4193,7 +4198,7 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
         control('[data-avatar-area] [data-avatar-value="common"]')),
       configure('avatarArt','放入头像区横幅',()=>assetPanel.active ?
         '在素材库的「内置」里，把「仰脸小猫横幅」拖到预览中的头像区。' : bannerExists() ?
-        '横幅位于头像区顶部。「调整尺寸」中可把宽度单位设为「%」、宽度设为 100。关闭「锁定比例」后可单独把高度设为约 190 px。' :
+        '横幅已放入，位置跟着拖入的落点。先在「调整尺寸」关闭「锁定比例」，将宽度设为 100%、高度设为 190 px。再到「位置」，把横向选为「左边」、纵向选为「上边」，「距左边」和「距上边」都填 0，横幅就会贴齐左上角。' :
         '点「从素材库选」，下一步把横幅拖到预览中的头像区。',
       ()=>assetPanel.active ? exampleInLibrary('banner') : bannerExists() ? find(avatarArtPanel+' [data-art-image-size]') : find(avatarArtPanel+' [data-art-add]'),
       imagePanelOptions('avatarArt','banner')),
@@ -4205,9 +4210,9 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
       metadataStep('time','时间位置与颜色',
         '时间在名字下方。「文字摆放」也用「叠在当前区域上」，示例可填 224 px。「文字样式」中可用 15 px 的字号和稍浅的棕粉色。','#87646B'),
       configure('body','正文文字与排版',()=>hasBodyColor() ?
-        '正文是消息的阅读区。「字号」可设为 18 px，「行高」可设为 1.5。' : '正文是消息的阅读区。先用「文字颜色」给正文换成深棕色。',
+        '看看预览里的「示例正文」是否变成深棕色。带引号的对白由「对白颜色」单独设置，斜体旁白可能保留酒馆原来的颜色。「字号」可设为 18 px，「行高」可设为 1.5。' : '把示例色值填进「文字颜色」，预览里以「示例正文：」开头的那一行会变成深棕色。带引号的对白可用「对白颜色」单独设置，斜体旁白可能保留酒馆原来的颜色。',
       ()=>hasBodyColor() ? find('[data-body-text-value="lineHeight"]').closest('fieldset') : colorField,{
-        chapter:'正文',intro:'正文是消息的阅读区。',sampleColor:()=>selection === 'body' && !hasBodyColor() ? '#52393A' : '',
+        chapter:'正文',intro:'正文是消息的阅读区。',plainBodySample:()=>selection === 'body' ? plainBodySample() : null,sampleColor:()=>selection === 'body' && !hasBodyColor() ? '#52393A' : '',
       }),
       configure('body','正文背景卡片',()=>assetPanel.active ?
         '在「内置」里点击「正文角叶」，就会放到正文背景卡片的右下角。' :
@@ -4264,11 +4269,6 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
       const avatarDisplay=()=>find('[data-avatar-photo] [data-avatar-value="display"]');
       const bodyBg=()=>!!draft.get('bodyPanel')?.enabled;
       const hasBodyCorner=()=>bodyBg() && !!draft.get('bodyPanel').artwork?.slots?.corner;
-      const plainBodySample=()=>{
-        const body=preview.targetFor('body');
-        const node=body?.matches('.mes_text') ? body : body?.querySelector('.mes_text');
-        return node ? {node,customInk:!!draft.current('body')} : null;
-      };
       return [
         {title:'跟做《少女之书（一）》',copy:'从空白做一页手机聊天美化：给头像套上花窗，再调整名字、正文和输入区。这是一份练习稿，结束后回到原作品。'},
         chatStep,
