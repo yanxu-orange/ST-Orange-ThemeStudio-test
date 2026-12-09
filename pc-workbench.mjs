@@ -83,6 +83,7 @@ import {cardLayoutMarkup,chatLayoutMarkup,createChatLayoutEditor} from './chat-l
 import {CHAT_CARD,normalizeCardLayout,normalizeChatWidth} from './chat-layout.mjs';
 import {AVATAR_DECOR_CARDS,avatarDropOffsets,avatarRegion,pointInAvatarRegion} from './avatar-decor-paint.mjs';
 import {normalizeCardAppearance} from './card-appearance.mjs';
+import {normalizeWallpaperWeather,weatherDensityLabel,WEATHER_CONTROLS,WEATHER_KINDS} from './wallpaper-weather.mjs';
 import {CHAT_SOLID_DEFAULT,CHAT_WALLPAPER_TARGET,chatWallpaperOpening,replaceChatWallpaper} from './chat-wallpaper.mjs';
 import {AVATAR_DESIGN_WIDTH,AVATAR_MEASUREMENT,CHAT_AVATAR,normalizeAvatarArea,normalizeAvatarPhoto,normalizeAvatarScale,startAvatarScale} from './chat-avatar.mjs';
 import {avatarEditorMarkup,createAvatarEditors} from './chat-avatar-editor.mjs';
@@ -601,6 +602,11 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
                   <button type="button" data-wallpaper-choose>选择图片</button>
                 </div>
                 <p role="status" data-wallpaper-status hidden></p>
+                <label class="field">壁纸特效<select data-wallpaper-weather>
+                  ${Object.entries(WEATHER_KINDS).map(([id,label])=>'<option value="'+id+'">'+label+'</option>').join('')}
+                </select></label>
+                <label class="field" data-wallpaper-density-row hidden><span>密度</span><input type="range" aria-label="密度" min="20" max="100" step="10" data-wallpaper-density><output></output></label>
+                <label class="field" data-wallpaper-speed-row hidden>速度<input type="range" aria-label="壁纸特效速度" min="40" max="160" step="10" data-wallpaper-speed><output></output></label>
               </div>
               <div class="composer-fields" data-home-recent-glass hidden>${localMaterialMarkup('recent','材质','',{
                 sourceLabel:'玻璃样式来源',nativePlaceholder:true,showLegend:false,
@@ -1243,12 +1249,30 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
   const wallpaperMode = find('[data-wallpaper-mode]');
   const wallpaperChoose = find('[data-wallpaper-choose]');
   const wallpaperColor = find('[data-wallpaper-color]');
+  const weatherKind=find('[data-wallpaper-weather]');
+  const weatherFields=Object.fromEntries(Object.keys(WEATHER_CONTROLS).map(key=>[key,find('[data-wallpaper-'+key+']')]));
+  function commitWallpaperWeather(value){
+    if(!isEdit||busy||selection!=='chatWallpaper')return;
+    const previous=draft.get('chatWallpaper')??{mode:'native',images:{}};
+    const next={...previous,weather:normalizeWallpaperWeather(value)};
+    if(value.kind==='none')delete next.weather;
+    draft.commit('chatWallpaper',next.mode==='native'&&!next.asset&&!next.color&&!next.weather?null:next);
+    renderWork();syncProperties();
+  }
+  weatherKind.addEventListener('change',()=>commitWallpaperWeather({kind:weatherKind.value}));
+  for(const [key,input] of Object.entries(weatherFields)){
+    input.addEventListener('input',()=>{input.nextElementSibling.textContent=input.value+'%';});
+    input.addEventListener('change',()=>{
+      const kind=weatherKind.value;
+      if(kind!=='none')commitWallpaperWeather({...draft.get('chatWallpaper')?.weather,kind,[key]:Number(input.value)});
+    });
+  }
   wallpaperMode.addEventListener('change',()=>{
     if (!isEdit || busy || selection !== 'chatWallpaper') return;
     assetPanel.close();
     const previous = draft.get('chatWallpaper');
     const mode = wallpaperMode.value;
-    draft.commit('chatWallpaper',mode !== 'native' || previous?.asset || previous?.color ? {images:{},...previous,mode} : null);
+    draft.commit('chatWallpaper',mode !== 'native' || previous?.asset || previous?.color || previous?.weather ? {images:{},...previous,mode} : null);
     renderWork();
     syncProperties();
   });
@@ -2754,6 +2778,18 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
       const feedback = find('[data-wallpaper-status]');
       wallpaperMode.disabled = wallpaperChoose.disabled = wallpaperColor.disabled = !editing || busy;
       wallpaperMode.value = chosen?.mode ?? 'native';
+      const currentWeather=chosen?.weather??{kind:'none'};
+      weatherKind.disabled=!editing||busy;
+      weatherKind.value=currentWeather.kind;
+      for(const [key,input] of Object.entries(weatherFields)){
+        input.disabled=weatherKind.disabled;
+        input.parentElement.hidden=currentWeather.kind==='none';
+        input.value=currentWeather[key]??(key==='density'?50:100);
+        input.nextElementSibling.textContent=input.value+'%';
+      }
+      const densityLabel=weatherDensityLabel(currentWeather.kind);
+      weatherFields.density.previousElementSibling.textContent=densityLabel;
+      weatherFields.density.setAttribute('aria-label',densityLabel);
       find('[data-wallpaper-color-row]').hidden = chosen?.mode !== 'solid';
       wallpaperColor.value = chosen?.color ?? CHAT_SOLID_DEFAULT;
       find('[data-wallpaper-choice]').hidden = !showAsset;

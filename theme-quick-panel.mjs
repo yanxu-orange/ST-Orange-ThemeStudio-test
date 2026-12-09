@@ -1,3 +1,4 @@
+import {normalizeWallpaperWeather,weatherDensityLabel,WEATHER_CONTROLS,WEATHER_KINDS} from './wallpaper-weather.mjs';
 import {portraitFields} from './theme-quick-portrait.mjs';
 import {AVATAR_FX} from './avatar-fx.mjs';
 import {publicThemeUrl} from './theme-export-resources.mjs';
@@ -276,6 +277,44 @@ export function createThemeQuickPanel(document,shadow,actions) {
     reset.onclick=()=>{actions.resetPortrait(portraitRole);draw();[...content.querySelectorAll('button')].find(b=>b.textContent===reset.textContent)?.focus();status.textContent='已恢复所选头像的原色';};
     content.append(section);
   }
+  function drawWeather(){
+    const section=make(document,'section',null,'quick-group');
+    const heading=make(document,'h3','壁纸特效');section.append(heading);
+    let value=state.weather??theme.wallpaper?.weather??{kind:'none'};
+    const row=make(document,'div',null,'quick-row'),select=make(document,'select');
+    select.setAttribute('aria-label','壁纸特效');
+    for(const [id,label] of Object.entries(WEATHER_KINDS)){
+      const option=make(document,'option',label);option.value=id;select.append(option);
+    }
+    const refocus=label=>[...content.querySelectorAll('[aria-label]')].find(x=>x.getAttribute('aria-label')===label)?.focus({preventScroll:true});
+    select.value=value.kind;
+    select.onchange=()=>{
+      actions.weather(normalizeWallpaperWeather({kind:select.value}));
+      draw();refocus('壁纸特效');status.textContent='已更新当前主题壁纸';
+    };
+    row.append(make(document,'span','效果'),select);section.append(row);
+    if(value.kind!=='none')for(const [key,{min,max,step:increment}] of Object.entries(WEATHER_CONTROLS)){
+      const label=key==='density'?weatherDensityLabel(value.kind):'速度';
+      const row=make(document,'div',null,'quick-row'),step=make(document,'div',null,'quick-step'),out=make(document,'output');
+      out.textContent=value[key]+'%';out.setAttribute('aria-live','polite');
+      for(const [n,glyph] of [[-increment,'−'],[increment,'＋']]){
+        const button=make(document,'button',glyph);button.type='button';
+        button.setAttribute('aria-label',(n>0?'增加':'减少')+'壁纸特效'+label);
+        button.onclick=()=>{
+          value={...value,[key]:Math.max(min,Math.min(max,value[key]+n))};
+          out.textContent=value[key]+'%';actions.weather(value);status.textContent='已更新当前主题壁纸';
+        };
+        if(n>0)step.append(out);step.append(button);
+      }
+      row.append(make(document,'span',label),step);section.append(row);
+    }
+    if(state.weather){
+      const reset=make(document,'button','恢复壁纸特效默认');reset.type='button';
+      reset.onclick=()=>{actions.weather(null);draw();refocus('壁纸特效');status.textContent='已恢复壁纸特效默认';};
+      const controls=make(document,'div',null,'quick-effect-actions');controls.append(reset);section.append(controls);
+    }
+    content.append(section);
+  }
   function drawEffects(){
     const effects=actions.effective();
     if(!effects.length)content.append(make(document,'p',theme.external?'可以给当前主题的酒馆头像加特效。':'当前主题没有配套特效，可自行添加头像特效。','quick-empty'));
@@ -316,6 +355,7 @@ export function createThemeQuickPanel(document,shadow,actions) {
     }
     addEffectControls();
     drawPortrait();
+    drawWeather();
   }
   function draw(){
     content.replaceChildren();

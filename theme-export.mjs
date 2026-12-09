@@ -9,6 +9,7 @@ import {BODY,GEAR} from './tavern-paint.mjs';
 import {createThemeResources,themeCssString} from './theme-export-resources.mjs';
 import {nativeReasoningTitle,staticExportFields,staticThemeCss} from './theme-export-static.mjs';
 import {normalizeWork} from './work-model.mjs';
+import {wallpaperWeatherCss,wallpaperWeatherToken,WEATHER_PROPERTY,WEATHER_TAKEOVER} from './wallpaper-weather.mjs';
 import {CHAT_WALLPAPER_TARGET} from './chat-wallpaper.mjs';
 import {staticWideBodyCss} from './theme-export-body-flow.mjs';
 import {floralMobileFinishCss} from './floral-mobile-finish.mjs';
@@ -77,8 +78,15 @@ export async function prepareThemeExport(input,dependencies) {
   const wallpaper = overrides.chatWallpaper;
   if (wallpaper?.mode==='image' && wallpaper.images[wallpaper.asset])
     warn('chatWallpaper.image','聊天壁纸图片','壁纸图片可单独导入酒馆，不会内嵌到主题。','separate');
-  const wallpaperCss = wallpaper?.mode==='solid' ?
-    'html '+CHAT_WALLPAPER_TARGET+'{background-image:none!important;background-color:'+wallpaper.color+'!important}' : '';
+  const solidWallpaper=wallpaper?.mode==='solid';
+  const wallpaperCss = solidWallpaper ?
+    'html '+CHAT_WALLPAPER_TARGET+'{background-image:var('+WEATHER_PROPERTY+',none)!important;'+
+     (wallpaper.weather?'background-size:cover;background-position:center;background-repeat:no-repeat;':'')+
+     'background-color:'+wallpaper.color+'!important}' : '';
+  const weatherLayer=solidWallpaper?'chat':'native';
+  const weatherCss=wallpaper?.weather ? wallpaperWeatherToken(wallpaper.weather,weatherLayer)+
+    wallpaperWeatherCss('html:not(['+WEATHER_TAKEOVER+'])',wallpaper.weather,weatherLayer) : '';
+
   let floral = '';
   if (overrides.floralMobileFinish === true) {
     if (!overrides.bodyText?.dialogueColor) ref('dialogueInk','var(--huijing-theme-body-ink,'+(overrides.body ?? '#583b3d')+')');
@@ -88,7 +96,7 @@ export async function prepareThemeExport(input,dependencies) {
     floral = floralMobileFinishCss('html',overrides,name=>'url('+themeCssString(files[name])+')',{portable:true});
     warn('floralMobileFinish.portrait','少女之书手机端头像清晰度','独立主题保留酒馆现有头像图片，不会自动换成高清原图。','fallback');
   }
-  const baseline = exportCssSection('聊天背景与布局',[wallpaperCss,chatLayoutCss('html',overrides.chatWidth,overrides.cardLayout)]);
+  const baseline = exportCssSection('聊天背景与布局',[wallpaperCss,weatherCss,chatLayoutCss('html',overrides.chatWidth,overrides.cardLayout)]);
   const common = exportCssSection('共用外观',staticFields.commonCss);
   const messages = exportCssSection('聊天',[
     ...messageColors,cardAppearanceCss('html',overrides.cardAppearance),

@@ -41,7 +41,7 @@ import {normalizeSwipeCounter} from './swipe-counter.mjs';
 import {hasMessageButtons,normalizeMessageButtons} from './message-buttons.mjs';
 import {normalizeNativeStats} from './native-stats.mjs';
 
-export const WORK_VERSION = 69;
+export const WORK_VERSION = 70;
 export const MAX_WORK_BYTES = Math.ceil(MAX_WORK_IMAGE_BYTES/3)*4 + 64 * 1024;
 export const EMPTY_WORK_STATE = Object.freeze({saved:null,applied:null,resume:null});
 
@@ -263,7 +263,7 @@ export function normalizeWork(input) {
       overrides.floralMobileFinish = true;
     } else if (key === 'chatWallpaper') {
       const wallpaper = normalizeChatWallpaper(value);
-      if (wallpaper.mode !== 'native' || wallpaper.asset) overrides.chatWallpaper = wallpaper;
+      if (wallpaper.mode !== 'native' || wallpaper.asset || wallpaper.weather) overrides.chatWallpaper = wallpaper;
     } else if (key === 'avatarArea' || key === 'avatarPhoto') {
       const settings = (key === 'avatarArea' ? normalizeAvatarArea : normalizeAvatarPhoto)(value);
       if (settings.mode !== 'common' || Object.keys(settings).length > 1) overrides[key] = settings;
@@ -404,6 +404,7 @@ export function readWorkFile(text) {
   if (data.version < 36 && Object.hasOwn(data.overrides ?? {},'homeNative')) throw Error('文件版本不支持首页原生外观。');
   if (data.version < 37 && Object.hasOwn(data.overrides?.pageHeadContent?.pages ?? {},'home')) throw Error('文件版本不支持首页顶部区域。');
   if (data.version < 38 && Object.hasOwn(data.overrides ?? {},'homeRecentMaterial')) throw Error('文件版本不支持最近聊天卡片玻璃。');
+  if (data.version < 70 && data.overrides?.chatWallpaper?.weather!==undefined) throw Error('文件版本不支持壁纸特效。');
   if (data.version < 39 && Object.hasOwn(data.overrides ?? {},'chatWallpaper')) throw Error('文件版本不支持聊天壁纸。');
   if (data.version < 40 && ['avatarArea','avatarPhoto'].some(key=>Object.hasOwn(data.overrides ?? {},key)))
     throw Error('文件版本不支持头像区几何。');
@@ -495,7 +496,8 @@ function hasSettingsControlLooks(values) {
 export function writeWorkFile(work) {
   const normalized = normalizeWork(work);
   const values = normalized.overrides;
-  const version = values.bodyText?.dialogueColor !== undefined ? WORK_VERSION :
+  const version = values.chatWallpaper?.weather ? WORK_VERSION :
+    values.bodyText?.dialogueColor !== undefined ? 69 :
     hasReadingContrast(values) ? 68 :
     hasSettingsControlLooks(values) ? 67 :
     values.sharedDeleteButtons ? 66 :

@@ -1,3 +1,4 @@
+import {readWallpaperWeather,WEATHER_TOKEN} from './wallpaper-weather.mjs';
 import {FONT_LIBRARY} from './font-library.mjs';
 import {publicThemeUrl,themeCssString} from './theme-export-resources.mjs';
 import {THEME_EFFECTS_PROPERTY,readThemeEffectsToken} from './theme-export-effects.mjs';
@@ -69,7 +70,8 @@ export function themeQuickFields(sheet) {
     if (label) fields.push({key:id,type:'image',group:'图片',label:label.slice(0,100),authored:value});
   }
   const effects=readThemeEffectsToken(declarations.get(THEME_EFFECTS_PROPERTY.slice(stem.length)))?.effects ?? [];
-  return fields.length||effects.length ? {fields,effects,exportName:string(declarations.get('export-name')??'')} : null;
+  const wallpaper=readWallpaperWeather(declarations.get(WEATHER_TOKEN.slice(stem.length)));
+  return fields.length||effects.length||wallpaper ? {fields,effects,...(wallpaper?{wallpaper}:{}),exportName:string(declarations.get('export-name')??'')} : null;
 }
 export function quickFontLabel(value) {
   const face=family(value);

@@ -5,16 +5,19 @@ import {quickCss,quickCssValue,quickEffectKey,themeQuickFields} from './theme-qu
 
 import {createQuickPortrait,validPortraitValue} from './theme-quick-portrait.mjs';
 
+import {normalizeWallpaperWeather,wallpaperWeatherCss,WEATHER_TAKEOVER} from './wallpaper-weather.mjs';
+
 const STORE='huijing.quick-theme.v1';
 const prefix='--huijing-theme-';
-const empty=()=>({fields:Object.create(null),effects:Object.create(null),params:Object.create(null),portrait:Object.create(null),added:Object.create(null),paused:false});
+const empty=()=>({fields:Object.create(null),effects:Object.create(null),params:Object.create(null),portrait:Object.create(null),added:Object.create(null),paused:false,weather:null});
 export function createThemeQuick(document,shadow,notify) {
   const view=document.defaultView,root=document.documentElement;
   const fx=createThemeQuickEffects(document),portrait=createQuickPortrait(document);
   const overrides=document.createElement('style');overrides.dataset.huijingQuickOverrides='';
-  document.head.append(overrides);
+  const weatherStyle=document.createElement('style');weatherStyle.dataset.huijingQuickWeather='';
+  document.head.append(overrides,weatherStyle);
   let theme,state=empty(),workbenchActive=false,queued=false,selectionBlocked=false,expectedName='',
-    latestSheet,activeName,confirmedName='',persistTimer;
+    latestSheet,activeName,confirmedName='',persistTimer,foreignWallpaper=false;
   const remembered=new Map();
   const localized=name=>name.trim().slice(0,200);
   try {
@@ -22,7 +25,9 @@ export function createThemeQuick(document,shadow,notify) {
     for(const pair of Array.isArray(items)?items.slice(-25):[]){
       if(!Array.isArray(pair)||pair.length!==2||typeof pair[0]!=='string'||!pair[1]||typeof pair[1]!=='object')continue;
       const value=pair[1];
-      remembered.set(pair[0],{fields:{...value.fields},effects:{...value.effects},params:{...value.params},portrait:{...value.portrait},added:{...value.added},paused:value.paused===true,source:typeof value.source==='string'?value.source:''});
+      let weather=null;
+      try{if(value.weather)weather=normalizeWallpaperWeather(value.weather);}catch{}
+      remembered.set(pair[0],{fields:{...value.fields},effects:{...value.effects},params:{...value.params},portrait:{...value.portrait},added:{...value.added},paused:value.paused===true,weather,source:typeof value.source==='string'?value.source:''});
     }
   } catch {}
   function persist() {
@@ -81,6 +86,11 @@ export function createThemeQuick(document,shadow,notify) {
       delete state.added[e.target.slice(7)];delete state.effects[key];delete state.params[key];
       paintEffects();persist();
     },
+    weather(value){
+      if(!theme)return;
+      try{state.weather=value?normalizeWallpaperWeather(value):null;}catch{return;}
+      paintWeather();persist();notify?.();
+    },
     reset(){
       if(!theme)return;
       Object.assign(state,empty());
@@ -97,7 +107,16 @@ export function createThemeQuick(document,shadow,notify) {
     fx.apply(active?effective():[],state,!active);
   }
   function paintPortrait(recheck=false){portrait.apply(theme&&!workbenchActive&&!selectionBlocked?state.portrait:undefined,recheck);}
-  function paint(recheck=false){paintFields();paintPortrait(recheck);paintEffects();}
+  function weatherActive(){const kind=(state.weather??theme?.wallpaper?.weather)?.kind;return !!kind&&kind!=='none';}
+  function paintWeather(){
+    const unavailable=workbenchActive||selectionBlocked||foreignWallpaper;
+    const owned=unavailable||!!state.weather||!!(state.paused&&theme?.wallpaper);
+    root.toggleAttribute(WEATHER_TAKEOVER,owned);
+    const css=theme&&!unavailable&&state.weather&&!state.paused
+      ?wallpaperWeatherCss('html['+WEATHER_TAKEOVER+']',state.weather,theme.wallpaper?.layer??'native'):'';
+    if(weatherStyle.textContent!==css)weatherStyle.textContent=css;
+  }
+  function paint(recheck=false){paintFields();paintPortrait(recheck);paintEffects();paintWeather();}
   function refresh(force=false) {
     const select=document.getElementById('themes');
     const name=localized(select?.value||'');
@@ -109,6 +128,7 @@ export function createThemeQuick(document,shadow,notify) {
     // theme's companion effects. For new exports, an origin hint also covers reloads.
     const expected=read?.exportName;
     const valid=read && (!expected || expected===name || confirmedName===name || remembered.get(name)?.source===expected);
+    foreignWallpaper=!!read?.wallpaper&&!valid;
     const prev=theme;
     const next=valid?{name,...read}:name?{name,fields:[],effects:[],external:true}:undefined;
     if((prev?.name!==next?.name)||!next)fx.clear();
@@ -143,7 +163,7 @@ export function createThemeQuick(document,shadow,notify) {
     const name=localized(event.target.value||'');
     if(name!==activeName){
       selectionBlocked=true;expectedName=name;confirmedName='';
-      fx.clear();portrait.apply();overrides.textContent='';panel.close(false);
+      fx.clear();portrait.apply();paintWeather();overrides.textContent='';panel.close(false);
     }
     queue();
   },true);
@@ -159,9 +179,9 @@ export function createThemeQuick(document,shadow,notify) {
   queue();
   return {
     available:()=>!!theme&&!workbenchActive,
-    canPause:()=>!!effective().length,
+    canPause:()=>!!effective().length||!!weatherActive(),
     isPaused:()=>state.paused,
-    toggle(){if(!effective().length)return;state.paused=!state.paused;paintEffects();persist();notify?.();},
+    toggle(){if(!effective().length&&!weatherActive())return;state.paused=!state.paused;paintEffects();paintWeather();persist();notify?.();},
     open:panel.open,close:panel.close,visible:panel.visible,
     setWorkbenchActive(value){
       if(workbenchActive===value)return;
