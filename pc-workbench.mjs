@@ -313,6 +313,7 @@ const objects = {
   homeRecentMaterial:{name:'玻璃效果',field:'',section:'首页 / 最近聊天',absent:'当前没有可见的最近聊天卡片，可继续编辑。'},
   sharedFields: {name:'输入框与下拉框', section:'共用外观 / 页面默认样式', field:''},
   sharedButtons: {name:'按钮样式', section:'共用外观 / 页面默认样式', field:''},
+  sharedDeleteButtons: {name:'删除按钮样式', section:'共用外观 / 页面默认样式', field:''},
   sharedTitles: {name:'各页面标题', section:'共用外观 / 页面默认样式', field:'', absent:'打开酒馆页面可预览原生标题。'},
   extensionManager:{name:'管理扩展弹窗',section:'页面 · 扩展',field:''},
   regexEditor:{name:'正则编辑弹窗',section:'页面 · 扩展',field:''},
@@ -421,6 +422,7 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
               <button type="button" data-object="sharedPanel">共用背景板</button>
               <button type="button" data-object="sharedTitles">各页面标题</button>
               <button type="button" data-object="sharedButtons">按钮样式</button>
+              <button type="button" data-object="sharedDeleteButtons">删除按钮样式</button>
               <div class="directory-fields-row"><button type="button" data-object="sharedFields">输入框与下拉框</button>${sharedFieldsHelpButton('directory')}</div>
               <button type="button" data-object="sharedGlass">玻璃效果</button>
             </div></details>
@@ -558,6 +560,10 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
               ${operationAppearanceMarkup}
               ${sharedTitlesMarkup}
               ${sharedButtonsMarkup}
+              <div data-shared-delete-buttons hidden>
+                <p class="subtle">设置页、预设、世界书等的删除按钮可以共用这一套样式。未设置的项目沿用酒馆。</p>
+                ${sharedButtonsMarkup}
+              </div>
               <div class="shared-fields-effect" data-shared-fields-effect hidden>
                 <button type="button" data-shared-fields-view>查看效果</button>
                 <p class="subtle" role="status" data-shared-fields-effect-status></p>
@@ -1605,6 +1611,9 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
   const sharedTitlesEditor = createSharedTitlesEditor(shadow,editSharedAppearance('sharedTitles',normalizeSharedTitles));
   const sharedFieldsEditor = createSharedFieldsEditor(shadow,editSharedAppearance('sharedFields',normalizeSharedFields));
   const sharedButtonsEditor = createSharedButtonsEditor(shadow,editSharedAppearance('sharedButtons',normalizeSharedButtons));
+  const sharedDeleteRoot = find('[data-shared-delete-buttons]');
+  const sharedDeleteEditor = createSharedButtonsEditor(shadow,editSharedAppearance('sharedDeleteButtons',normalizeSharedButtons),sharedDeleteRoot);
+  sharedDeleteRoot.querySelector('[data-shared-buttons-fields]').hidden = false;
   function cancelPageAppearance() {
     draft.cancelPreview('pageAppearance');
     renderWork();
@@ -2671,7 +2680,7 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
     const item = objects[selection];
     if (!item) return;
     const editing = isEdit;
-    const available = ['extensionManager','regexEditor','operationNotices'].includes(selection) || selection === 'sharedFields' || selection === 'sharedButtons' || selection === 'sharedPanel' || selection === 'sharedText' || selection === 'sharedGlass' || selection === 'chatWidth' || selection === 'metadataScope' || selection === 'metadataLayout' && !!paint.metadata.geometry(metadataRole,'header') || preview.available(selection);
+    const available = ['extensionManager','regexEditor','operationNotices'].includes(selection) || selection === 'sharedFields' || selection === 'sharedButtons' || selection === 'sharedDeleteButtons' || selection === 'sharedPanel' || selection === 'sharedText' || selection === 'sharedGlass' || selection === 'chatWidth' || selection === 'metadataScope' || selection === 'metadataLayout' && !!paint.metadata.geometry(metadataRole,'header') || preview.available(selection);
     operationAppearance.present(selection,draft.current(selection),editing && !busy && !workLibrary.preview);
     const chosen = isArt(selection) ? artValue(selection,true) : selection === 'avatarText' ? avatarDraftValue('avatarDecor',true)?.text : draft.current(selection);
     reasoningEditor.present(reasoningSection(),draft.current('reasoningStyle'),editing && !busy,paint.reasoningImageStatus(),draft.current('reasoning'));
@@ -2821,8 +2830,8 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
       status.textContent = '';
       return;
     }
-    if (selection === 'sharedButtons') {
-      sharedButtonsEditor.present(chosen,editing && !busy);
+    if (selection === 'sharedButtons' || selection === 'sharedDeleteButtons') {
+      (selection === 'sharedButtons' ? sharedButtonsEditor : sharedDeleteEditor).present(chosen,editing && !busy);
       status.textContent = '';
       return;
     }
@@ -2960,6 +2969,7 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
       find('[data-send-frame-fields]').hidden = selection !== 'sendFrame';
       find('[data-shared-fields]').hidden = selection !== 'sharedFields';
       find('[data-shared-buttons-fields]').hidden = selection !== 'sharedButtons';
+      sharedDeleteRoot.hidden = selection !== 'sharedDeleteButtons';
       find('[data-shared-titles-fields]').hidden = selection !== 'sharedTitles';
       find('[data-shared-panel-fields]').hidden = selection !== 'sharedPanel';
       find('[data-shared-text-fields]').hidden = selection !== 'sharedText';
@@ -3067,6 +3077,7 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
     sharedPanelEditor.reset();
     sharedTitlesEditor.reset();
     sharedButtonsEditor.reset();
+    sharedDeleteEditor.reset();
     sharedFieldsEditor.reset();
     pageAppearanceEditor.reset();
     pageSurfacesEditor.reset();
@@ -3268,6 +3279,7 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
     sharedPanelEditor.reset();
     sharedTitlesEditor.reset();
     sharedButtonsEditor.reset();
+    sharedDeleteEditor.reset();
     sharedFieldsEditor.reset();
     pageAppearanceEditor.reset();
     pageSurfacesEditor.reset();

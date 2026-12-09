@@ -24,7 +24,7 @@ import {topbarAppearanceObject} from './topbar-appearance-editor.mjs';
 import {ISLAND_ATTRIBUTE,ISLAND_BALL} from './topbar-island.mjs';
 import {HOME_OBJECTS,HOME_BUTTONS} from './home-native.mjs';
 import {RECENT_CHAT_CARD} from './shared-panel.mjs';
-import {DELETE_THEME_BUTTON,SHARED_BUTTON_TARGET} from './shared-buttons.mjs';
+import {DELETE_THEME_BUTTON,SHARED_BUTTON_TARGET,SHARED_DELETE_TARGET} from './shared-buttons.mjs';
 import {SETTINGS_FOLD_ARROW} from './page-appearance.mjs';
 import {SHARED_NATIVE_FIELD,SHARED_SELECT2_FIELD} from './shared-fields.mjs';
 import {WORLD_ENTRY_CARD,WORLD_ENTRY_TITLE} from './world-entries-paint.mjs';
@@ -86,6 +86,8 @@ for (const group of Object.keys(presetContentGroups)) {
   SELECT_TARGETS[object] = TAVERN_PAGES.presets.root;
   DRAWER_TARGETS.add(object);
 }
+SELECT_TARGETS.sharedDeleteButtons = TAVERN_DRAWERS.map(root=>root+' '+SHARED_DELETE_TARGET).join(',');
+DRAWER_TARGETS.add('sharedDeleteButtons');
 const deleteThemeButton = pageObjectId('settings','deleteThemeButton');
 SELECT_TARGETS[deleteThemeButton] = TAVERN_PAGES.settings.root+' '+DELETE_THEME_BUTTON;
 DRAWER_TARGETS.add(deleteThemeButton);
@@ -372,6 +374,7 @@ export function createTavernPreview(document, {onSelect, onTargetsChange, onFiel
       if (field || node.matches(SHARED_NATIVE_FIELD)) return {id:pageObjectId(page,'fields'),node};
       if (page === 'settings' && element.closest(SETTINGS_FOLD_ARROW)) return {id:foldArrows,node:control};
       if (page === 'settings' && node.matches(DELETE_THEME_BUTTON)) return {id:pageObjectId(page,'deleteThemeButton'),node};
+      if (node.matches(SHARED_DELETE_TARGET)) return {id:'sharedDeleteButtons',node};
       if (node.matches(SHARED_BUTTON_TARGET)) return {id:pageObjectId(page,'buttons'),node};
       return {id:null,node};
     }

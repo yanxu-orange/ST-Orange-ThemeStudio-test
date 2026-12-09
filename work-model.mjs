@@ -41,11 +41,11 @@ import {normalizeSwipeCounter} from './swipe-counter.mjs';
 import {hasMessageButtons,normalizeMessageButtons} from './message-buttons.mjs';
 import {normalizeNativeStats} from './native-stats.mjs';
 
-export const WORK_VERSION = 65;
+export const WORK_VERSION = 66;
 export const MAX_WORK_BYTES = Math.ceil(MAX_WORK_IMAGE_BYTES/3)*4 + 64 * 1024;
 export const EMPTY_WORK_STATE = Object.freeze({saved:null,applied:null,resume:null});
 
-const fields = ['gear','body','reasoning','reasoningStyle','reasoningActions','reasoningArt','swipeGroup','swipeButtons','swipeCounter','messageButtons','nativeStats','fontRefs','input','composer','sendTools','sendFrame','sendIcons','sharedGlass','sendMaterial','sendArt','chatWidth','cardLayout','cardAppearance','bodyText','bodyPanel','footerText','footerArt','cardArt','sharedText','sharedPanel','sharedTitles','sharedButtons','sharedFields','pageAppearance','pageSurfaces','pageHeaderAppearance','pageHeadContent','worldEntries','presetContent','pageToolbars','extensionManager','regexEditor','operationNotices','topIcons','topbarAppearance','topbarIsland','homeNative','homeRecentMaterial','chatWallpaper','floralMobileFinish','avatarArea','avatarPhoto','avatarScale','avatarMaskAssets','avatarDecor','avatarDecorAssets','metadata'];
+const fields = ['gear','body','reasoning','reasoningStyle','reasoningActions','reasoningArt','swipeGroup','swipeButtons','swipeCounter','messageButtons','nativeStats','fontRefs','input','composer','sendTools','sendFrame','sendIcons','sharedGlass','sendMaterial','sendArt','chatWidth','cardLayout','cardAppearance','bodyText','bodyPanel','footerText','footerArt','cardArt','sharedText','sharedPanel','sharedTitles','sharedButtons','sharedDeleteButtons','sharedFields','pageAppearance','pageSurfaces','pageHeaderAppearance','pageHeadContent','worldEntries','presetContent','pageToolbars','extensionManager','regexEditor','operationNotices','topIcons','topbarAppearance','topbarIsland','homeNative','homeRecentMaterial','chatWallpaper','floralMobileFinish','avatarArea','avatarPhoto','avatarScale','avatarMaskAssets','avatarDecor','avatarDecorAssets','metadata'];
 const object = value => !!value && typeof value === 'object' && !Array.isArray(value);
 const controls = /[\u0000-\u001f\u007f]/u;
 
@@ -213,9 +213,9 @@ export function normalizeWork(input) {
     } else if (key === 'sharedTitles') {
       const sharedTitles = normalizeSharedTitles(value);
       if (Object.keys(sharedTitles).length) overrides.sharedTitles = sharedTitles;
-    } else if (key === 'sharedButtons') {
+    } else if (key === 'sharedButtons' || key === 'sharedDeleteButtons') {
       const sharedButtons = normalizeSharedButtons(value);
-      if (Object.keys(sharedButtons).length) overrides.sharedButtons = sharedButtons;
+      if (Object.keys(sharedButtons).length) overrides[key] = sharedButtons;
     } else if (key === 'sharedFields') {
       const sharedFields = normalizeSharedFields(value);
       if (Object.keys(sharedFields).length) overrides.sharedFields = sharedFields;
@@ -369,6 +369,7 @@ export function readWorkFile(text) {
   if (data.version < 16 && data.overrides && Object.hasOwn(data.overrides,'sharedText')) throw Error('文件版本不支持共用字体与文字颜色。');
   if (data.version < 17 && data.overrides && Object.hasOwn(data.overrides,'sharedPanel')) throw Error('文件版本不支持共用背景板。');
   if (data.version < 18 && data.overrides && Object.hasOwn(data.overrides,'sharedTitles')) throw Error('文件版本不支持各页面标题。');
+  if (data.version < 66 && Object.hasOwn(data.overrides ?? {},'sharedDeleteButtons')) throw Error('文件版本不支持共用删除按钮样式。');
   if (data.version < 19 && data.overrides && Object.hasOwn(data.overrides,'sharedButtons')) throw Error('文件版本不支持共用按钮样式。');
   if (data.version < 20 && data.overrides && Object.hasOwn(data.overrides,'sharedFields')) throw Error('文件版本不支持共用输入框与下拉框。');
   if (data.version < 21 && data.overrides && Object.hasOwn(data.overrides,'pageAppearance')) throw Error('文件版本不支持页面独立外观。');
@@ -480,7 +481,8 @@ export function readWorkFile(text) {
 export function writeWorkFile(work) {
   const normalized = normalizeWork(work);
   const values = normalized.overrides;
-  const version = values.pageAppearance?.settings?.foldArrows ? WORK_VERSION :
+  const version = values.sharedDeleteButtons ? WORK_VERSION :
+    values.pageAppearance?.settings?.foldArrows ? 65 :
     values.pageAppearance?.settings?.deleteThemeButton ? 64 :
     values.topbarAppearance?.shadow || values.topbarIsland?.appearance?.shadow ? 63 :
     values.regexEditor ? 62 : values.extensionManager || values.operationNotices ? 61 : values.floralMobileFinish ? 60 : 59;

@@ -9,6 +9,13 @@ const disabled = ':is(:disabled,[disabled],.disabled,[aria-disabled=true])';
 const usable = ':not('+dangerous+','+dangerous+' *,'+disabled+','+disabled+' *):not(:has('+dangerous+'))';
 export const SHARED_BUTTON_TARGET = buttons+usable;
 export const DELETE_THEME_BUTTON = '#ui-preset-delete-button';
+// Explicit native delete actions only: a warning color or a decorative trash glyph is not enough.
+export const SHARED_DELETE_TARGET = ':is('+[
+  DELETE_THEME_BUTTON,'#delete_oai_preset','#openai_logit_bias_delete_preset','#delete_proxy','[data-preset-manager-delete]',
+  '#world_popup_delete','.delete_entry_button','#rm_group_delete','#bulkDeleteButton',
+  '.jg-delete[data-action="delete"]','.jg-button[data-action="delete-folder"]','.mes_edit_delete',
+].join(',')+'):not('+disabled+','+disabled+' *)';
+const deleteRoots = ':is('+[...TAVERN_DRAWERS,'#chat'].join(',')+')';
 const selected = ':is(.active,.toggled,.toggleEnabled,[aria-pressed=true],[aria-selected=true],label.menu_button:has(> input[type=checkbox]:checked))';
 const popupButton = ':is(.popup-button-cancel,.popup-button-close)';
 
@@ -40,9 +47,15 @@ export function sharedButtonsCss(scope,value,owner) {
   return buttonStyles(targets,value);
 }
 
-export function deleteThemeButtonCss(scope,entry) {
-  if (entry?.mode !== 'custom' || !entry.values) return '';
-  return buttonStyles([scope+' '+TAVERN_PAGES.settings.root+' '+DELETE_THEME_BUTTON+':not('+disabled+')'],entry.values);
+export function deleteButtonsCss(scope,shared,themeButton) {
+  const separate = themeButton?.mode === 'custom';
+  const common = shared ? buttonStyles([
+    scope+' '+deleteRoots+' '+SHARED_DELETE_TARGET+(separate ? ':not('+DELETE_THEME_BUTTON+')' : ''),
+  ],shared) : '';
+  const local = separate && themeButton.values ? buttonStyles([
+    scope+' '+TAVERN_PAGES.settings.root+' '+DELETE_THEME_BUTTON+':not('+disabled+')',
+  ],themeButton.values) : '';
+  return [common,local].filter(Boolean).join('\n');
 }
 
 function buttonStyles(targets,value) {

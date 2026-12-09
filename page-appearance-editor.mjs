@@ -162,7 +162,8 @@ export function createPageAppearanceEditor(shadow,{update,cancel}) {
       sourcePane.hidden = info.group === 'glass';
       if (!sourcePane.hidden) {
         label.textContent = info.setting;
-        inheritOption.textContent = info.nativeOnly ? '沿用酒馆' : '沿用共用外观';
+        inheritOption.textContent = info.group === 'deleteThemeButton' ? '沿用共用删除按钮样式' :
+          info.nativeOnly ? '沿用酒馆' : '沿用共用外观';
         const source = '「共用外观 → 页面默认样式 → '+info.shared+'」';
         const titleFrame = '文本框指标题背后的有色框。';
         if (custom) {

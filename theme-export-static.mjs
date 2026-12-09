@@ -24,7 +24,7 @@ import {BUILTIN_ICONS} from './send-icon-assets.mjs';
 import {sendFrameCss} from './send-frame.mjs';
 import {buttonIconArtwork,sendIconCss} from './send-icon-style.mjs';
 import {SEND_BUTTON_TARGETS,sendToolsCss} from './send-tools.mjs';
-import {deleteThemeButtonCss,sharedButtonsCss} from './shared-buttons.mjs';
+import {deleteButtonsCss,sharedButtonsCss} from './shared-buttons.mjs';
 import {sharedFieldsCss} from './shared-fields.mjs';
 import {RECENT_CHAT_CARD,sharedPanelCss} from './shared-panel.mjs';
 import {sharedFontId,sharedTextCss} from './shared-text.mjs';
@@ -47,7 +47,7 @@ export const nativeReasoningTitle = reasoningHeaderTarget(nativeReasoningContent
 const nativeReasoningBody = ' > .mes_block > details.mes_reasoning_details[open]'+nativeReasoningContent+' > .mes_reasoning';
 
 export const staticExportFields = [
-  'sendTools','sendFrame','sendIcons','sharedGlass','sendMaterial','sharedText','sharedPanel','sharedTitles','sharedButtons',
+  'sendTools','sendFrame','sendIcons','sharedGlass','sendMaterial','sharedText','sharedPanel','sharedTitles','sharedButtons','sharedDeleteButtons',
   'sharedFields','extensionManager','regexEditor','operationNotices','pageAppearance','pageSurfaces','pageHeaderAppearance','pageToolbars','worldEntries','presetContent',
   'topbarAppearance','topIcons','homeNative','homeRecentMaterial','reasoningStyle','reasoningActions','nativeStats',
   'swipeGroup','swipeButtons','swipeCounter',
@@ -389,7 +389,7 @@ export async function staticThemeCss(values,store,warn) {
   }
   for (const {id,value} of pageAppearanceRegions(values,'titles')) css.push(sharedTitlesCss(scope,value,id));
   for (const {owner,value} of pageAppearanceRegions(values,'buttons')) css.push(sharedButtonsCss(scope,value,owner));
-  css.push(deleteThemeButtonCss(scope,values.pageAppearance?.settings?.deleteThemeButton),
+  css.push(deleteButtonsCss(scope,values.sharedDeleteButtons,values.pageAppearance?.settings?.deleteThemeButton),
     settingsFoldArrowsCss(scope,values.pageAppearance?.settings?.foldArrows));
   for (const {owner,value} of pageAppearanceRegions(values,'fields')) css.push(sharedFieldsCss(scope,value,owner));
   css.push(sharedButtonsCss(scope,values.sharedButtons,TAVERN_PLAIN_POPUP),sharedFieldsCss(scope,values.sharedFields,TAVERN_PLAIN_POPUP));
