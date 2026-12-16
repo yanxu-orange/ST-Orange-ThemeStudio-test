@@ -99,20 +99,58 @@ function petals(w,animate){
     Array.from({length:count},(_,i)=>{
       const tone=['pink','white','white','pink','white','pink','white'][i%7];
       const flower=i===2||i===13||i===19;
-      // Each fall crosses the viewport, with the first three covering the middle
-      // and both sides. Additional staggered paths fill the intervening space.
       const x=[50,26,79][i]??(8+84*((i*.61803399+.33)%1));
       const phase=(.22+i*.61803399)%1;
       const side=i%2===0?1:-1, tilt=side*(12+(i%7)*11),scale=[1,.82,1.12,.94,.72,1.02,.73][i%7];
-      const sec=((1950+(i%7)*205)/w.speed).toFixed(2)+'s', begin=(-phase*parseFloat(sec)).toFixed(3)+'s';
-      const edge=n=>Math.max(5,Math.min(95,n)).toFixed(2)+'%';
-      const travel=animate?
-        '<animate attributeName="x" values="'+[x-8*side,x+12*side,x-10*side,x+8*side,x-3*side].map(edge).join(';')+'" keyTimes="0;.27;.54;.79;1" dur="'+sec+'" begin="'+begin+'" repeatCount="indefinite"/>'+
-        '<animate attributeName="y" from="-4%" to="104%" dur="'+sec+'" begin="'+begin+'" repeatCount="indefinite"/>':'';
-      const fade=animate?'<animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.075;.925;1" dur="'+sec+'" begin="'+begin+'" repeatCount="indefinite"/>':'';
-      const turn=animate?'<animateTransform attributeName="transform" type="rotate" values="'+tilt+';'+(tilt+side*39)+';'+(tilt-side*27)+';'+(tilt+side*22)+'" keyTimes="0;.32;.73;1" dur="'+sec+'" begin="'+begin+'" repeatCount="indefinite"/>':'';
-      return '<svg x="'+edge(x)+'" y="'+(8+phase*84).toFixed(2)+'%" overflow="visible">'+travel+'<g>'+fade+'<g opacity="'+opacity+'" transform="rotate('+tilt+')">'+turn+
-        '<use href="#petal-'+(flower?'flower':'single')+'-'+tone+'" transform="scale('+scale+')"/></g></g></svg>';
+      const fallTime=(1950+(i%7)*205)/w.speed;
+      const rounds=3, dur=(fallTime*rounds).toFixed(3)+'s';
+      const begin=(-(((i*7)%rounds)+phase)*fallTime).toFixed(3)+'s';
+      // A deterministic gust for each particle and pass keeps reloads stable,
+      // without making the same few lanes or drawing all the arcs in sync.
+      const noise=(round,salt)=>{
+        const v=Math.sin(1.618+i*19.711+round*73.53+salt*11.261)*43758.5453;
+        return v-Math.floor(v);
+      };
+      const horizontal=(start,round,u)=>{
+        const phi=noise(round,2)*Math.PI*2, smallPhase=noise(round,3)*Math.PI*2;
+        const pull=(noise(round,4)-.5)*(i===0?27:45);
+        const sway=(6+noise(round,5)*9)*(i===0?.74:1);
+        const wave=(1.05+noise(round,6)*.6)*Math.PI*2;
+        const drift=start+pull*(u-.5)+sway*Math.sin(phi+wave*u)+2.7*Math.sin(smallPhase+u*11);
+        return Math.max(4,Math.min(96,drift));
+      };
+      let travel='',fade='',turn='';
+      if(animate){
+        const data={x:[],y:[],alpha:[],angle:[],times:[]};
+        for(let round=0;round<rounds;round++){
+          const start=round===0?x:i===0?46+8*noise(round,1):10+80*noise(round,1);
+          const yphase=noise(round,7)*Math.PI*2, flutter=11+noise(round,8)*29;
+          for(let j=0;j<=14;j++){
+            const u=j/14;
+            const t=(round+u)/rounds-(j===14&&round<rounds-1?.0001:0);
+            data.times.push(t.toFixed(6));
+            data.x.push(horizontal(start,round,u).toFixed(2)+'%');
+            const y=-5+110*u+(2+noise(round,9)*4)*Math.sin(Math.PI*u)*Math.sin(2*Math.PI*u+yphase);
+            data.y.push(y.toFixed(2)+'%');
+            data.alpha.push(Math.min(1,u*13,(1-u)*13).toFixed(3));
+            data.angle.push((tilt+flutter*Math.sin(yphase+u*(5+noise(round,10)*5))).toFixed(1));
+          }
+        }
+        const spec='" keyTimes="'+data.times.join(';')+'" dur="'+dur+'" begin="'+begin+'" repeatCount="indefinite"/>';
+        travel='<animate attributeName="x" values="'+data.x.join(';')+spec+'<animate attributeName="y" values="'+data.y.join(';')+spec;
+        fade='<animate attributeName="opacity" values="'+data.alpha.join(';')+spec;
+        turn='<animateTransform attributeName="transform" type="rotate" values="'+data.angle.join(';')+spec;
+      }
+      // Whole blossoms get their own color assignment; the scatter of single
+      // petals keeps the existing palette verbatim. When a lone blossom is
+      // present, switch color only as a new blossom enters from off-screen.
+      const shape=color=>'<use href="#petal-'+(flower?'flower':'single')+'-'+color+'" transform="scale('+scale+')"/>';
+      const wholeColor=i===13?'white':'pink';
+      const switchColor=(base,values)=>'<g opacity="'+base+'"><animate attributeName="opacity" calcMode="discrete" keyTimes="0;.5;1" values="'+values+
+        '" dur="'+(fallTime*2).toFixed(3)+'s" begin="'+begin+'" repeatCount="indefinite"/>'+shape(base?'pink':'white')+'</g>';
+      const glyph=!flower?shape(tone):count<14&&animate?
+        switchColor(1,'1;0;1')+switchColor(0,'0;1;0'):shape(wholeColor);
+      return '<svg x="'+x.toFixed(2)+'%" y="'+(8+phase*84).toFixed(2)+'%" overflow="visible">'+travel+'<g>'+fade+'<g opacity="'+opacity+'" transform="rotate('+tilt+')">'+turn+glyph+'</g></g></svg>';
     }).join('');
 }
 const images=new Map();
