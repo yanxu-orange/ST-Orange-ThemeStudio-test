@@ -148,7 +148,7 @@ export function createMusicEditor(root,commit){
 export function createThemeMusic(d,live=false){
  let key,dispose,host,observer,frame,transport;
  const listeners=new Set();
- const idle={available:false,playing:false,busy:false,notice:''};let status=idle;
+ const idle={available:false,playing:false,busy:false,notice:'',track:'',playlist:false,playableCount:null};let status=idle;
  function update(next){status=next;for(const fn of listeners)fn(next);}
  function subscribe(fn){listeners.add(fn);fn(status);return()=>listeners.delete(fn);}
  function clear(){observer?.disconnect();transport=undefined;dispose?.();host?.remove();dispose=host=observer=undefined;update(idle);}
@@ -162,8 +162,8 @@ export function createThemeMusic(d,live=false){
   host.style.top=bounds.top+bounds.height-Math.min(108,bounds.height*.25)+'px';
   host.style.transform='translateY(-100%)';
  }
- function render(value,bounds){
-  const next=JSON.stringify(value||null);
+ function render(value,bounds,scope=''){
+  const next=JSON.stringify([value||null,scope]);
   if(next===key){layout(bounds);return;}
   clear();key=next;
   if(!value||value.hidden)return;
@@ -249,21 +249,25 @@ export function createThemeMusic(d,live=false){
   mount();
   // The welcome panel is destroyed on chat entry. Keep media outside its subtree.
   const musicPlayers=new Map();
-  const playback={simulate:!live,liveMusic:live,pickTrack:select,
+  let musicalLayer='theme';
+  const playback={simulate:!live,liveMusic:live,pickTrack:select,orderedTracks:live,
    audioParent:!floating&&live&&value.audioMode!=='decor'?d.body:null,
-   onState(active,busy,notice){
-    update({available:live&&value.audioMode!=='decor',playing:active,busy,notice});
+   onState(active,busy,notice,info,layer){
+    if(layer!==musicalLayer)return;
+    update({available:live&&value.audioMode!=='decor'&&!!info.canPlay,playing:active,busy,notice,track:info.track,playlist:value.audioMode==='playlist',playableCount:info.playableCount});
     if(floating||started||!(active||busy))return;
     started=true;mount();
    }};
   if(value.audioSkin==='custom'||['snow','orbit'].includes(value.audioSkin)){
-   playback.onMusicPlayers=players=>{transport=players.values().next().value;};
+   playback.onMusicPlayers=players=>{transport=players.get(musicalLayer);};
    const custom=value.audioSkin==='custom';
    const skin=custom?components.readComponentSkin(value.componentSkin,Object.keys(skins)):{
     name:skins[value.audioSkin],width:390,height:92,assets:[],layers:[{kind:'audio',id:'legacy',audioSkin:value.audioSkin,x:0,y:0,w:100,h:100}]};
    const rendering=globalThis.huijingStatusCard,external=el('div'),root=external.attachShadow({mode:'open'});
    const style=el('style',rendering.css),canvas=el('div');root.append(style,canvas);wrap.append(external);
-   rendering.renderCard(canvas,components.playableComponent(skin,value),{},undefined,false,undefined,new Map(),[],playback);
+   const config=components.playableComponent(skin,value);
+   musicalLayer=config.pages[0].layers.find(x=>x.kind==='audio')?.id;
+   rendering.renderCard(canvas,config,{},undefined,false,undefined,new Map(),[],playback);
    dispose=()=>{
     canvas.__ssFoldObserver?.disconnect();
     for(const clear of canvas.__ssMusicDisposers||[])clear();
@@ -277,5 +281,5 @@ export function createThemeMusic(d,live=false){
    musicPlaylistID:globalThis.huijingPlaylistID,musicDeck:globalThis.huijingMusicDeck});
   transport=musicPlayers.get('theme');
  }
- return {render,layout,subscribe,togglePlayback:()=>transport?.handle('music-toggle')};
+ return {render,layout,subscribe,togglePlayback:()=>transport?.handle('music-toggle'),stepTrack:direction=>transport?.handle(direction<0?'music-prev':'music-next')};
 }

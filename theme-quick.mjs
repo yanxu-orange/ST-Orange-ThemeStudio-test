@@ -12,7 +12,7 @@ const STORE='huijing.quick-theme.v1';
 const MASTER='huijing.quick-effects.enabled.v1';
 const prefix='--huijing-theme-';
 const nativeSurfaceEffects=new Set(['mist','windowlight','petals']);
-const empty=()=>({fields:Object.create(null),effects:Object.create(null),params:Object.create(null),portrait:Object.create(null),added:Object.create(null),musicOff:false,paused:false,weather:null});
+const empty=()=>({fields:Object.create(null),effects:Object.create(null),params:Object.create(null),portrait:Object.create(null),added:Object.create(null),musicOff:false,paused:false,weather:null,petalColors:null});
 export function createThemeQuick(document,shadow,notify) {
   const view=document.defaultView,root=document.documentElement;
   const music=createThemeMusic(document,true);
@@ -37,7 +37,7 @@ export function createThemeQuick(document,shadow,notify) {
       const value=pair[1];
       let weather=null;
       try{if(value.weather)weather=normalizeWallpaperWeather(value.weather);}catch{}
-      remembered.set(pair[0],{fields:{...value.fields},effects:{...value.effects},params:{...value.params},portrait:{...value.portrait},added:{...value.added},musicOff:value.musicOff===true,paused:value.paused===true,weather,source:typeof value.source==='string'?value.source:''});
+      remembered.set(pair[0],{fields:{...value.fields},effects:{...value.effects},params:{...value.params},portrait:{...value.portrait},added:{...value.added},musicOff:value.musicOff===true,paused:value.paused===true,weather,petalColors:weather?.colors??(Array.isArray(value.petalColors)&&value.petalColors.length===2&&value.petalColors.every(c=>/^#[0-9a-f]{6}$/i.test(c))?value.petalColors:null),source:typeof value.source==='string'?value.source:''});
     }
   } catch {}
   function persist() {
@@ -53,6 +53,7 @@ export function createThemeQuick(document,shadow,notify) {
     currentValue,
     playback:music.subscribe,
     togglePlayback:music.togglePlayback,
+    stepTrack:music.stepTrack,
     enabled:()=>enabled,
     setEnabled,
     liquidAvailable:fx.allowed,
@@ -111,7 +112,8 @@ export function createThemeQuick(document,shadow,notify) {
     weather(value){
       if(!theme)return;
       try{state.weather=value?normalizeWallpaperWeather(value):null;}catch{return;}
-      paintWeather();persist();notify?.();
+      if(state.weather?.kind==="petals")state.petalColors=state.weather.colors??null;
+      paintWeather();persist();
     },
     reset(){
       if(!theme)return;
@@ -150,7 +152,7 @@ export function createThemeQuick(document,shadow,notify) {
       ?wallpaperWeatherCss('html['+WEATHER_TAKEOVER+']',state.weather,weatherLayer()):'';
     if(weatherStyle.textContent!==css)weatherStyle.textContent=css;
   }
-  function paint(recheck=false){music.render(enabled&&!workbenchActive&&!selectionBlocked&&!state.musicOff?theme?.music:null);paintFields();paintPortrait(recheck);paintEffects();paintWeather();}
+  function paint(recheck=false){music.render(enabled&&!workbenchActive&&!selectionBlocked&&!state.musicOff?theme?.music:null,undefined,theme?.name);paintFields();paintPortrait(recheck);paintEffects();paintWeather();}
   function refresh(force=false) {
     const select=document.getElementById('themes');
     const name=localized(select?.value||'');

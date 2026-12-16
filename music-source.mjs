@@ -29,7 +29,7 @@
     } catch { return null; }
   }
 
-  export async function select(playlistID,last) {
+  export async function select(playlistID,last,direction=0) {
     let list, via;
     try {
       via = 'direct';
@@ -52,7 +52,10 @@
     if (!ready.length) throw Error('歌单目前没有可播的音频');
     const order = ready.filter(x => x.id !== last);
     const choices = order.length ? order : ready;
-    const song = choices[Math.floor(Math.random() * choices.length)];
+    const index=ready.findIndex(x=>x.id===last);
+    const song=direction===-1||direction===1
+      ? ready[index<0?(direction<0?ready.length-1:0):(index+direction+ready.length)%ready.length]
+      : choices[Math.floor(Math.random() * choices.length)];
     const url = urls.get(song.id);
     if (via === 'direct') return {id: song.id, name: song.name, url: url.href, via, tracks: tracks.length, playable: ready.length};
     // ST's built-in proxy does not forward the upstream audio type or Range headers.

@@ -1,4 +1,4 @@
-import {normalizeWallpaperWeather,weatherDensityLabel,WEATHER_CONTROLS,QUICK_WEATHER_KINDS} from './wallpaper-weather.mjs';
+import {normalizeWallpaperWeather,weatherDensityLabel,WEATHER_CONTROLS,QUICK_WEATHER_KINDS,DEFAULT_PETAL_COLORS} from './wallpaper-weather.mjs';
 import {portraitFields,portraitFrames} from './theme-quick-portrait.mjs';
 import {AVATAR_FX} from './avatar-fx.mjs';
 import {publicThemeUrl} from './theme-export-resources.mjs';
@@ -51,12 +51,11 @@ const css=`
 .quick-add .quick-add-trigger:focus-visible{outline:2px solid #9169af;outline-offset:2px}
 .quick-add button[type=button]:not(.quick-add-trigger){border:0;box-shadow:none;color:#665676;background:transparent;min-height:38px}
 
- .quick-theme[data-roomy]{width:min(480px,calc(100vw - 24px))}
-.quick-fit{background:#fff;color:#665078;border:1px solid #e6daee;border-radius:6px;font-size:11px!important;padding:4px 6px}
-.quick-rail{display:flex;gap:6px;justify-content:space-between;align-items:stretch;background:#fcf9ff;padding:3px 12px 0;flex:none}
-.quick-rail>div{display:flex;align-items:center;gap:5px;min-height:30px;padding:0 6px;color:#675b76;font-size:11px;touch-action:none;user-select:none}
-.quick-move{flex:1;cursor:grab}.quick-resize-height{cursor:ns-resize}
-.quick-resize-height:before{content:'';width:14px;height:3px;border-radius:3px;background:#d3c4df}
+
+
+
+
+
 .quick-head{touch-action:none;cursor:grab;user-select:none}.quick-theme[data-dragging] :is(.quick-head,.quick-move){cursor:grabbing}
 .quick-bottom{min-height:40px}.quick-master{display:flex;align-items:center;gap:6px;color:#533f67;font-weight:650;white-space:nowrap;margin-inline-end:auto}
 .quick-master .quick-switch{background:transparent!important;font-weight:500}.quick-master .quick-switch:focus-visible,.quick-item:focus-visible,.quick-fit:focus-visible{outline:2px solid #9169af;outline-offset:2px}
@@ -66,10 +65,53 @@ const css=`
 .quick-effect-nav{position:sticky;top:0;z-index:1;display:flex;gap:8px;align-items:center;background:white;padding:9px 1px 5px;border-bottom:1px solid #f0e8f3}.quick-effect-nav button{background:#fcf9fe;border:1px solid #e9dff0;color:#654a7b;padding:5px 8px;border-radius:5px}
 .quick-effect-banner h3{font-size:13px;margin:9px 0 2px;color:#513a64}.quick-effect-banner p{margin:0;color:#6c597c;font-size:11px}.quick-theme button:disabled{opacity:.58}
 .quick-theme:dir(ltr) select{max-width:min(175px,55%)}
-.quick-grip{position:absolute;left:0;top:0;width:16px;height:16px;cursor:nwse-resize;touch-action:none}
-@media(max-width:979px){.quick-theme{inset:auto auto max(13px,env(safe-area-inset-bottom,0px)) 50%;translate:-50% 0;width:min(405px,calc(100vw - 18px));min-height:min(368px,calc(100dvh - 22px));max-height:min(calc(100dvh - 22px),670px);border-radius:10px}.quick-theme[data-roomy]{height:min(83dvh,740px);width:min(405px,calc(100vw - 18px))}.quick-theme[data-positioned]{translate:none}.quick-head{touch-action:none;cursor:grab;user-select:none}.quick-theme[data-dragging] .quick-head{cursor:grabbing}.quick-grip{display:none}}
+
+@media(max-width:979px){.quick-theme{inset:auto auto max(13px,env(safe-area-inset-bottom,0px)) 50%;translate:-50% 0;width:min(405px,calc(100vw - 18px));min-height:min(368px,calc(100dvh - 22px));max-height:min(calc(100dvh - 22px),670px);border-radius:10px}.quick-theme[data-roomy]{height:min(83dvh,740px);width:min(405px,calc(100vw - 18px))}.quick-theme[data-positioned]{translate:none}.quick-head{touch-action:none;cursor:grab;user-select:none}.quick-theme[data-dragging] .quick-head{cursor:grabbing}}
 @media(max-height:440px){.quick-theme{inset-block-end:6px;max-height:calc(100dvh - 12px)}}
 
+
+.quick-theme{box-sizing:border-box;min-height:0;max-height:calc(100dvh - 18px);width:min(394px,calc(100vw - 32px));height:min(585px,calc(100dvh - 18px));container-type:inline-size;text-shadow:none;border-color:#e9e4f4;color:#38334c}
+.quick-theme :is(button,input,select){text-shadow:none}.quick-head,.quick-tabs,.quick-deck{background:linear-gradient(110deg,#f6f2ff,#fff7fb)}
+.quick-head{position:relative;grid-template-columns:40px minmax(0,1fr) 40px;gap:11px;padding:16px 10px 9px 16px;min-height:67px}
+.quick-head h2{font-size:18px;color:#3c3054}.quick-head p{font-size:12px;color:#6d6482}.quick-cat{background:none;border:0;width:40px;height:40px;padding:0}
+.quick-head .quick-close{background:none;border:0!important;width:40px;height:42px;font-size:24px!important}
+.quick-handle-mark{width:30px;height:12px;position:absolute;top:3px;left:calc(50% - 15px);background:radial-gradient(circle,#ad9cc5 1px,transparent 1.5px) left top/6px 6px;pointer-events:none}
+.quick-tabs{gap:0;padding:0 5px}.quick-tabs button{font-size:14px;position:relative;min-height:44px;border:0;border-radius:0;background:none}.quick-tabs button[aria-selected=true]{color:#6f4a9e;background:none;border:0}
+.quick-tabs button[aria-selected=true]:after{content:'';position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:32px;height:3px;background:#916cbe;border-radius:4px}
+.quick-content{padding:0 16px 7px;scrollbar-width:thin}
+.quick-area+.quick-area{border-top:1px solid #ece8f4}
+.quick-theme .quick-subhead{display:flex;width:100%;height:46px;gap:9px;align-items:center;min-width:0;border:0;background:none;padding:0;text-align:left;color:#3e3654;font-size:14px}
+.quick-subhead small{margin-left:auto;min-width:0;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;color:#736687}
+.quick-subhead svg{width:19px;height:19px;flex:none;stroke:#9274b6;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.quick-subhead .quick-chevron{width:16px;height:16px}.quick-subhead[aria-expanded=true] .quick-chevron{transform:rotate(180deg)}
+.quick-weather-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:2px;margin:2px 0 8px}
+.quick-weather-grid button{display:grid;justify-items:center;align-content:center;gap:5px;min-height:63px;position:relative;font-size:clamp(11px,3.4cqi,13px);padding:0;border:0;background:none;color:#605771;white-space:nowrap}
+.quick-weather-grid svg{width:28px;height:28px;display:block;fill:var(--weather-fill,none);stroke:var(--weather-ink,#9388a5);stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
+.quick-weather-grid :is([data-weather-kind=mist],[data-weather-kind=rain]){--weather-fill:#dfebff;--weather-ink:#6c86af}
+.quick-weather-grid [data-weather-kind=snow]{--weather-ink:#5799bd}.quick-weather-grid [data-weather-kind=windowlight]{--weather-fill:#ffedc0;--weather-ink:#b1864f}.quick-weather-grid [data-weather-kind=petals]{--weather-fill:#f8d7e6;--weather-ink:#c4769f}
+.quick-weather-grid button[aria-pressed=true]{background:#f3edff;color:#7143a8;font-weight:650}
+.quick-weather-grid button[aria-pressed=true]:after{content:'';position:absolute;bottom:3px;left:calc(50% - 2px);width:4px;height:4px;border-radius:50%;background:#8b64b5}
+.quick-slider{gap:9px;min-height:42px}.quick-slider>span{min-width:38px}.quick-slider output{min-width:40px;text-align:right;color:#6c489c;font-variant-numeric:tabular-nums}
+.quick-theme .quick-slider input{appearance:none;flex:1;min-width:0;height:40px;background:linear-gradient(90deg,#a884cc,#8762b3 var(--position),#ece7f5 var(--position)) center/100% 4px no-repeat;touch-action:pan-y;cursor:pointer;margin:0}
+.quick-slider input::-webkit-slider-thumb{appearance:none;background:white;border:3px solid #8b67b9;border-radius:50%;width:17px;height:17px}
+.quick-slider input::-moz-range-thumb{background:white;border:3px solid #8b67b9;border-radius:50%;width:12px;height:12px}
+.quick-petal-color{min-height:44px}.quick-swatches{display:flex;gap:8px;align-items:center}
+.quick-theme .quick-swatches input{padding:7px;width:40px;height:40px;border:0;background:none;cursor:pointer}
+.quick-swatches input::-webkit-color-swatch{border:1px solid #d8c6e7;border-radius:50%;box-shadow:0 0 0 2px #f7f1fc}
+.quick-swatches input::-webkit-color-swatch-wrapper{padding:0}
+.quick-swatches input::-moz-color-swatch{border:1px solid #d8c6e7;border-radius:50%}
+.quick-deck[hidden]{display:none}.quick-deck{display:flex;min-height:55px;flex:none;align-items:center;gap:8px;padding:4px 10px 4px 16px;border-bottom:1px solid #ece8f4}
+.quick-note{width:19px;height:19px;flex:none;fill:none;stroke:#987cbb;stroke-width:1.4}.quick-song{flex:1;min-width:0;color:#4f3d70;line-height:1.32}
+.quick-song strong,.quick-song small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.quick-song strong{font-size:14px}
+.quick-song small{color:#695c80;font-size:11px}.quick-song .quick-music-status:empty{display:none}
+.quick-transport{display:flex;align-items:center;gap:1px}.quick-transport button{border:0;background:none;width:clamp(32px,10.8cqi,43px);height:44px;color:#73539d;display:grid;place-items:center;padding:0}
+.quick-transport svg{width:19px;height:19px;fill:currentColor}.quick-transport [data-transport=play]{background:#ede0fc}
+.quick-transport [data-transport=visibility] svg{fill:none;stroke:currentColor;stroke-width:1.45;width:17px}.quick-transport [data-transport=visibility][aria-pressed=false]{opacity:.65}
+.quick-bottom{padding:0 0 0 14px;min-height:48px;gap:3px}.quick-bottom button:not(.quick-switch){border:0;background:none}
+.quick-bottom .quick-corner{width:44px;height:46px;flex:none;position:relative;display:grid;place-items:end;padding:0 5px 5px 0;color:#8b73b7;touch-action:none;cursor:nwse-resize}
+.quick-theme :is(button,input,select):focus-visible{outline:2px solid #8662b0;outline-offset:-2px}
+@container(max-width:322px){.quick-head{padding-left:11px}.quick-deck{padding-inline:8px;gap:6px}.quick-content{padding-inline:10px}.quick-bottom{padding-left:9px}.quick-subhead small{max-width:30%}.quick-weather-grid svg{width:25px;height:25px}}
+@media(max-width:979px){.quick-theme{width:min(405px,calc(100vw - 24px));min-height:0}}
 `;
 const val = (value,defaultValue='')=>value||defaultValue;
 function make(document,tag,text,cls) {
@@ -98,7 +140,7 @@ export function createThemeQuickPanel(document,_workbenchShadow,actions) {
   const style=make(document,'style',css);
   const panel=make(document,'aside',null,'quick-theme');
   panel.hidden=true;panel.dataset.themeQuickPanel='';panel.setAttribute('aria-label','主题快调');
-  panel.innerHTML=`<div class="quick-rail"><div class="quick-move" title="拖动移动面板">⠿ 移动面板</div><div class="quick-resize-height" title="拖动调整面板高度">调整高度</div></div><div class="quick-grip" aria-hidden="true"></div><header class="quick-head"><img alt="" class="quick-cat"><div><h2>主题快调</h2><p></p></div><button type="button" class="quick-fit" aria-label="放大面板">放大</button><button type="button" class="quick-close" aria-label="关闭主题快调">×</button></header><nav class="quick-tabs" role="tablist" aria-label="快调分类"></nav><div class="quick-content" role="tabpanel"></div><footer class="quick-bottom"><label class="quick-master">插件效果<button type="button" data-quick-master class="quick-switch" role="switch" aria-label="插件效果"><span class="quick-track" aria-hidden="true"></span><span></span></button></label><button type="button" data-quick-reset>恢复主题默认</button></footer><div data-quick-live aria-live="polite" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></div>`;
+  panel.innerHTML=`<header class="quick-head" title="拖标题栏移动面板"><b class="quick-handle-mark" aria-hidden="true"></b><img alt="" class="quick-cat"><div><h2>主题快调</h2><p></p></div><button type="button" class="quick-close" aria-label="关闭主题快调">×</button></header><aside class="quick-deck" aria-label="音乐播放器" hidden></aside><nav class="quick-tabs" role="tablist" aria-label="快调分类"></nav><div class="quick-content" role="tabpanel"></div><footer class="quick-bottom"><label class="quick-master">插件效果<button type="button" data-quick-master class="quick-switch" role="switch" aria-label="插件效果"><span class="quick-track" aria-hidden="true"></span><span></span></button></label><button type="button" data-quick-reset>恢复主题默认</button><button type="button" class="quick-corner" aria-label="拖动窗角调整大小" title="拖动窗角调整大小"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 20L20 4M11 20L20 11M18 20L20 18"/></svg></button></footer><div data-quick-live aria-live="polite" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></div>`;
   panel.querySelector('img').src=kitten;
   // Tavern's editor launcher can live under a transformed, zero-height container.
   // Keep the fixed-size panel in a document-level portal so it tracks the viewport.
@@ -106,7 +148,7 @@ export function createThemeQuickPanel(document,_workbenchShadow,actions) {
   host.attachShadow({mode:'open'}).append(style,panel);
   document.documentElement.append(host);
   const content=panel.querySelector('.quick-content'),nav=panel.querySelector('nav'),head=panel.querySelector('header');
-  const master=panel.querySelector('[data-quick-master]'),fit=panel.querySelector('.quick-fit'),reset=panel.querySelector('[data-quick-reset]');
+  const master=panel.querySelector('[data-quick-master]'),reset=panel.querySelector('[data-quick-reset]');
   const status=panel.querySelector('[data-quick-live]'),buttons=new Map(),closeButton=panel.querySelector('.quick-close');
   let tab='text',effectTab='',theme,state,trigger,epoch=0,drag;
   const expanded=new Set();
@@ -131,7 +173,7 @@ export function createThemeQuickPanel(document,_workbenchShadow,actions) {
     if (!theme || !panel.hidden) return;
     trigger=control;panel.hidden=false;status.textContent='改动仅用于当前主题';syncTab();restorePosition();(theme.external?closeButton:buttons.get(tab)).focus({preventScroll:true});
   };
-  const close=(restore=true)=>{if(panel.hidden)return;stopPlayback?.();stopPlayback=undefined;panel.hidden=true;epoch++;drag=undefined;panel.removeAttribute('data-dragging');
+  const close=(restore=true)=>{if(panel.hidden)return;panel.hidden=true;epoch++;drag=undefined;panel.removeAttribute('data-dragging');
     if(restore)trigger?.focus({preventScroll:true});
   };
   closeButton.onclick=()=>close();
@@ -142,16 +184,6 @@ export function createThemeQuickPanel(document,_workbenchShadow,actions) {
     actions.setEnabled(on);epoch++;draw();
     status.textContent=on?'已开启插件效果':'已关闭插件效果，设置保留';
   };
-  function updateFit(){
-    const large=panel.hasAttribute('data-roomy');
-    fit.textContent=large?'缩小':'放大';fit.setAttribute('aria-label',large?'缩小面板':'放大面板');
-    fit.setAttribute('aria-pressed',String(large));
-  }
-  fit.onclick=()=>{
-    panel.toggleAttribute('data-roomy');panel.style.removeProperty('width');panel.style.removeProperty('height');
-    restorePosition();updateFit();
-  };
-  updateFit();
   reset.onclick=()=>{actions.reset();epoch++;expanded.clear();showAdd=false;draw();status.textContent='已恢复当前主题默认设置';};
   function place(left,top,moved=true) {
     const port=view.visualViewport;
@@ -168,31 +200,38 @@ export function createThemeQuickPanel(document,_workbenchShadow,actions) {
     const port=view.visualViewport,w=port?.width??view.innerWidth,h=port?.height??view.innerHeight;
     const x=port?.offsetLeft??0,y=port?.offsetTop??0,r=panel.getBoundingClientRect();
     if(panel.hasAttribute('data-moved'))place(r.left,r.top);
-    else place(x+(w<980?(w-r.width)/2:w-r.width-18),y+h-r.height-(w<980?13:18),false);
+    else place(x+(w<980?(w-r.width)/2:w-r.width-75),y+h-r.height-Math.max(9,Math.min(100,(h-r.height)*.43)),false);
   }
   // Some Tavern themes establish a fixed containing block with zero height.
   // Coordinates measured from the visual viewport keep the panel reachable.
   if(view.ResizeObserver)new view.ResizeObserver(restorePosition).observe(panel);
   view.visualViewport?.addEventListener('resize',restorePosition);
   view.visualViewport?.addEventListener('scroll',restorePosition);
-  for(const grip of panel.querySelectorAll('.quick-resize-height,.quick-grip')){
-    let size;
-    grip.onpointerdown=e=>{
-      if(e.button!==0)return;
-      const r=panel.getBoundingClientRect();size={x:e.clientX,y:e.clientY,w:r.width,h:r.height,left:r.left,top:r.top,bottom:r.bottom,id:e.pointerId};
-      grip.setPointerCapture(e.pointerId);e.preventDefault();
-    };
-    grip.onpointermove=e=>{
-      if(size?.id!==e.pointerId)return;
-      const vw=view.visualViewport?.width??view.innerWidth,vh=view.visualViewport?.height??view.innerHeight;
-      const height=Math.max(Math.min(250,vh-26),Math.min(vh-24,size.h+size.y-e.clientY));
-      const w=grip.classList.contains('quick-grip')?Math.max(Math.min(285,vw-22),Math.min(vw-22,size.w+size.x-e.clientX)):size.w;
-      panel.style.height=height+'px';panel.style.width=w+'px';
-      if(panel.hasAttribute('data-moved')||grip.classList.contains('quick-grip'))place(size.left+size.w-w,size.bottom-height);
-    };
-    grip.onlostpointercapture=()=>{size=undefined;};
+  const grip=panel.querySelector('.quick-corner');
+  function resizeFrom(size,dx,dy){
+    const port=view.visualViewport;
+    const right=(port?.offsetLeft??0)+(port?.width??view.innerWidth)-9;
+    const bottom=(port?.offsetTop??0)+(port?.height??view.innerHeight)-9;
+    const maxW=right-size.left,maxH=bottom-size.top;
+    panel.dataset.moved='';
+    panel.style.width=Math.min(maxW,Math.max(Math.min(maxW,270),size.w+dx))+'px';
+    panel.style.height=Math.min(maxH,Math.max(Math.min(maxH,248),size.h+dy))+'px';
+    place(size.left,size.top);
   }
-  for(const handle of [panel.querySelector('.quick-move'),head]){
+  let sizing;
+  const measure=()=>{const r=panel.getBoundingClientRect();return {left:r.left,top:r.top,w:r.width,h:r.height};};
+  grip.onpointerdown=e=>{
+    if(e.button!==0||!e.isPrimary)return;
+    sizing={...measure(),x:e.clientX,y:e.clientY,id:e.pointerId};
+    grip.setPointerCapture(e.pointerId);e.preventDefault();
+  };
+  grip.onpointermove=e=>{if(sizing?.id===e.pointerId)resizeFrom(sizing,e.clientX-sizing.x,e.clientY-sizing.y);};
+  grip.onpointerup=grip.onpointercancel=grip.onlostpointercapture=()=>{sizing=undefined;};
+  grip.onkeydown=e=>{
+    const step={ArrowUp:[0,-12],ArrowDown:[0,12],ArrowLeft:[-12,0],ArrowRight:[12,0]}[e.key];
+    if(step){e.preventDefault();resizeFrom(measure(),...step);}
+  };
+  for(const handle of [head]){
     handle.addEventListener('pointerdown',e=>{
       if(e.button!==0 || !e.isPrimary || e.target.closest('button'))return;
       const r=panel.getBoundingClientRect();drag={id:e.pointerId,x:e.clientX-r.left,y:e.clientY-r.top};
@@ -362,55 +401,82 @@ export function createThemeQuickPanel(document,_workbenchShadow,actions) {
     frameRow.append(make(document,'span','头像框'),frameSelect);section.append(frameRow);
     content.append(section);
   }
-  function drawWeather(){
-    const section=make(document,'section',null,'quick-group');
-    const heading=make(document,'h3','壁纸特效');section.append(heading);
+  const svg=(key,cls='')=>{
+    const node=document.createElementNS('http://www.w3.org/2000/svg','svg');
+    node.setAttribute('viewBox','0 0 24 24');node.setAttribute('aria-hidden','true');if(cls)node.classList.add(cls);
+    const path=document.createElementNS(node.namespaceURI,'path');
+    path.setAttribute('d',key);node.append(path);return node;
+  };
+  const weatherPictures={
+    none:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M6 18L18 6',
+    mist:'M5 14a4 4 0 1 1 1-8 5 5 0 0 1 10-.5 4 4 0 1 1 2 8H5Zm1 4h9m-2 3h7',
+    rain:'M5 14a4 4 0 1 1 1-8 5 5 0 0 1 10-.5 4 4 0 1 1 2 8H5Zm3 3-2 3m7-3-3 5m7-5-2 3',
+    snow:'M12 2v20M3 7l18 10M3 17 21 7M9 4l3 3 3-3M9 20l3-3 3 3M4 10l4-1-1-4m13 9-4 1 1 4M4 14l4 1-1 4m13-9-4-1 1-4',
+    windowlight:'M4 21h16M6 21V10a6 6 0 1 1 12 0v11M12 4v17M6 13h12M21 3v5m-2.5-2.5h5',
+    petals:'M12 4c-2-4-8-1-6 4-5-1-6 6-1 7-1 5 5 8 7 3 3 4 8 2 7-3 5-1 4-8-1-7 2-5-3-8-6-4Zm2 8a2 2 0 1 0-4 0 2 2 0 1 0 4 0'
+  };
+  function drawWeather(section){
     let value=state.weather??theme.wallpaper?.weather??{kind:'none'};
-    const row=make(document,'div',null,'quick-row'),select=make(document,'select');
-    select.setAttribute('aria-label','壁纸特效');
-    for(const [id,label] of Object.entries(QUICK_WEATHER_KINDS)){
-      const option=make(document,'option',label);option.value=id;select.append(option);
+    const grid=make(document,'div',null,'quick-weather-grid');section.append(grid);
+    for(const [kind,full] of Object.entries(QUICK_WEATHER_KINDS)){
+      const label={windowlight:'窗光',petals:'落花'}[kind]||full;
+      const b=make(document,'button',label);b.type='button';b.title=full;b.dataset.weatherKind=kind;b.setAttribute('aria-pressed',String(kind===value.kind));
+      b.prepend(svg(weatherPictures[kind]));
+      b.onclick=()=>{
+        const colors=state.petalColors??theme.wallpaper?.weather?.colors;
+        actions.weather({kind,...(kind==='petals'&&colors?{colors}:{})});
+        draw();content.querySelector('[data-weather-kind="'+kind+'"]')?.focus({preventScroll:true});
+      };grid.append(b);
     }
-    const refocus=label=>[...content.querySelectorAll('[aria-label]')].find(x=>x.getAttribute('aria-label')===label)?.focus({preventScroll:true});
-    select.value=value.kind;
-    select.onchange=()=>{
-      actions.weather(normalizeWallpaperWeather({kind:select.value}));
-      draw();refocus('壁纸特效');status.textContent='已更新当前主题壁纸';
-    };
-    row.append(make(document,'span','效果'),select);section.append(row);
-    if(value.kind!=='none')for(const [key,{min,max,step:increment}] of Object.entries(WEATHER_CONTROLS)){
-      const label=key==='density'?weatherDensityLabel(value.kind):'速度';
-      const row=make(document,'div',null,'quick-row'),step=make(document,'div',null,'quick-step'),out=make(document,'output');
-      out.textContent=value[key]+'%';out.setAttribute('aria-live','polite');
-      for(const [n,glyph] of [[-increment,'−'],[increment,'＋']]){
-        const button=make(document,'button',glyph);button.type='button';
-        button.setAttribute('aria-label',(n>0?'增加':'减少')+'壁纸特效'+label);
-        button.onclick=()=>{
-          value={...value,[key]:Math.max(min,Math.min(max,value[key]+n))};
-          out.textContent=value[key]+'%';actions.weather(value);status.textContent='已更新当前主题壁纸';
-        };
-        if(n>0)step.append(out);step.append(button);
-      }
-      row.append(make(document,'span',label),step);section.append(row);
+    if(value.kind!=='none')for(const [key,{min,max,step}] of Object.entries(WEATHER_CONTROLS)){
+      const name=key==='density'?weatherDensityLabel(value.kind):'速度';
+      const row=make(document,'label',null,'quick-row quick-slider'),input=make(document,'input'),out=make(document,'output');
+      input.type='range';input.min=min;input.max=max;input.step=step;input.value=value[key];input.setAttribute('aria-label',name);
+      const update=()=>{out.textContent=input.value+'%';input.style.setProperty('--position',(100*(input.value-min)/(max-min))+'%');};
+      update();input.oninput=()=>{value={...value,[key]:Number(input.value)};update();actions.weather(value);};
+      row.append(make(document,'span',name),input,out);section.append(row);
     }
-    content.append(section);
-  }
-  function drawMusic(){
-    if(theme.music){
-      const row=make(document,'div',null,'quick-row quick-effect quick-music'),control=make(document,'button',null,'quick-switch');
-      control.type='button';control.setAttribute('role','switch');control.setAttribute('aria-label','显示音乐播放器');
-      const track=make(document,'span',null,'quick-track'),label=make(document,'span');
-      track.setAttribute('aria-hidden','true');control.append(track,label);
-      const sync=()=>{control.setAttribute('aria-checked',String(!state.musicOff));label.textContent=state.musicOff?'隐藏':'显示';};
-      control.onclick=()=>{actions.music(state.musicOff);sync();};sync();
-      const transport=make(document,'button','播放','quick-switch');transport.type='button';transport.dataset.quickPlayback='';
-      const notice=make(document,'small');notice.setAttribute('aria-live','polite');
-      const render=(value)=>{transport.disabled=!value.available||value.busy;transport.hidden=theme.music.audioMode==='decor';transport.textContent=value.busy?'载入中':value.playing?'暂停':'播放';notice.textContent=value.notice||'';notice.hidden=!value.notice;};
-      stopPlayback=actions.playback(render);
-      transport.onclick=actions.togglePlayback;
-      row.append(make(document,'strong','音乐播放器'),transport,control);content.append(row,notice);
+    if(value.kind==='petals'){
+      const row=make(document,'div',null,'quick-row quick-petal-color'),label=make(document,'span','花瓣颜色'),colors=[...(value.colors??DEFAULT_PETAL_COLORS)],group=make(document,'div',null,'quick-swatches');
+      colors.forEach((c,i)=>{
+        const swatch=make(document,'input');swatch.type='color';swatch.value=c;
+        swatch.title='花瓣颜色'+(i?'二':'一');swatch.setAttribute('aria-label',swatch.title);
+        swatch.oninput=()=>{colors[i]=swatch.value;value={...value,colors:[...colors]};actions.weather(value);};group.append(swatch);
+      });row.append(label,group);section.append(row);
     }
   }
+  const deck=panel.querySelector('.quick-deck');
+  const copy=make(document,'div',null,'quick-song'),caption=make(document,'small','音乐播放器'),song=make(document,'strong');
+  const note=make(document,'small',null,'quick-music-status');note.setAttribute('role','status');
+  const musicNote=svg('M9 17V5l11-2v12M9 17a3.6 3 0 1 1-7 0 3.6 3 0 1 1 7 0M20 15a3.6 3 0 1 1-7 0 3.6 3 0 1 1 7 0','quick-note');
+  const transport=make(document,'div',null,'quick-transport');
+  const playShape='M8 5v14l11-7Z',pauseShape='M8 6h3v12H8zM15 6h3v12h-3z';
+  function deckButton(name,shape,fn,id){
+    const b=make(document,'button');b.type='button';b.dataset.transport=id;b.setAttribute('aria-label',name);b.title=name;
+    b.append(svg(shape));b.onclick=fn;transport.append(b);return b;
+  }
+  const previous=deckButton('上一首','M17 5v14L7 12zM4 5h2v14H4z',()=>actions.stepTrack(-1),'previous');
+  const play=deckButton('播放',playShape,()=>actions.togglePlayback(),'play');
+  const next=deckButton('下一首','M7 5v14l10-7zM18 5h2v14h-2z',()=>actions.stepTrack(1),'next');
+  const show=deckButton('显示原播放器','M2 12Q12 1 22 12Q12 23 2 12ZM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0',()=>{actions.music(state.musicOff);refreshMusic()},'visibility');
+  copy.append(caption,song,note);deck.append(musicNote,copy,transport);
+  let musicState;
+  function refreshMusic(){
+    const m=theme?.music,v=musicState??{},enabled=actions.enabled();
+    deck.hidden=!m;
+    if(!m)return;
+    const visible=!state.musicOff, playing=visible&&v.playing, list=m.audioMode==='playlist';
+    const label=m.audioMode==='decor'?(m.audioTitle||'仅作装饰'):list?(v.track||'网易云歌单'):(m.audioTitle||'未命名音频');
+    song.textContent=song.title=label;
+    note.textContent=visible?(v.notice||''):'原播放器已隐藏';note.title=note.textContent;
+    for(const b of [previous,next])b.disabled=!enabled||!visible||!v.available||v.busy||!list||v.playableCount===1;
+    play.disabled=!enabled||!visible||!v.available||v.busy;
+    play.setAttribute('aria-label',playing?'暂停':'播放');play.title=play.getAttribute('aria-label');
+    play.querySelector('path').setAttribute('d',playing?pauseShape:playShape);show.disabled=!enabled;
+    show.title=visible?'隐藏原播放器':'显示原播放器';
+    show.setAttribute('aria-label',show.title);show.setAttribute('aria-pressed',String(visible));
+  }
+  actions.playback(v=>{musicState=v;refreshMusic();});
   function drawEffectList(effects){
     for(const effect of effects){
       const key=quickEffectKey(effect),[title,copy]=effectCopy(effect);
@@ -453,38 +519,33 @@ export function createThemeQuickPanel(document,_workbenchShadow,actions) {
   function drawEffects(){
     const effects=actions.effective(),avatars=effects.filter(e=>e.target.startsWith('avatar:')),other=effects.filter(e=>!e.target.startsWith('avatar:'));
     const active=items=>items.filter(e=>quickEffectOn(e,state)).length;
-    const weather=QUICK_WEATHER_KINDS[(state.weather??theme.wallpaper?.weather)?.kind??'none'];
-    const cards=[
-      ['avatar','头像动效',avatars.length?(active(avatars)+' 项开启 · '+avatars.slice(0,2).map(e=>effectCopy(e)[0].split(' · ').at(-1)).join('、')):'可添加到 AI／用户头像'],
-      ['weather','壁纸特效',weather||'当前无特效'],
-      ...(other.length?[['interface','界面特效',active(other)+' 项开启']]:[]),
-      ...(theme.music?[['music','音乐播放器',state.musicOff?'已隐藏':'可调播放和显示']]:[]),
+    const kind=(state.weather??theme.wallpaper?.weather)?.kind??'none';
+    const areas=[
+      ['weather','壁纸特效',QUICK_WEATHER_KINDS[kind]||'无特效'],
+      ['avatar','头像动效',active(avatars)?active(avatars)+' 项开启':'已关闭'],
+      ...(other.length?[['interface','界面特效',active(other)?active(other)+' 项开启':'已关闭']]:[]),
     ];
-    if(!effectTab||!cards.some(([id])=>id===effectTab)){
-      effectTab='';
-      const intro=make(document,'div',null,'quick-effect-banner');intro.append(make(document,'h3','特效设置'),make(document,'p','选择一个类别进行调整。'));
-      const grid=make(document,'div',null,'quick-grid');
-      for(const [id,title,detail] of cards){
-        const button=make(document,'button',null,'quick-item');button.type='button';button.dataset.effectArea=id;
-        const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 24 23');svg.setAttribute('aria-hidden','true');
-        const path=document.createElementNS(svg.namespaceURI,'path');path.setAttribute('d',effectIcons[id]);svg.append(path);
-        const text=make(document,'span');text.append(make(document,'b',title),make(document,'small',detail));button.append(svg,text);
-        button.onclick=()=>{effectTab=id;draw();content.scrollTop=0;content.querySelector('[data-effect-back]')?.focus({preventScroll:true});};
-        grid.append(button);
+    for(const [id,title,summary] of areas){
+      const open=(effectTab||'weather')===id;
+      const group=make(document,'section',null,'quick-area'),b=make(document,'button',null,'quick-subhead');
+      b.type='button';b.dataset.effectArea=id;b.setAttribute('aria-expanded',String(open));
+      b.append(svg(effectIcons[id]),make(document,'strong',title),make(document,'small',open?'':summary),svg('M6 9l6 6 6-6','quick-chevron'));
+      b.onclick=()=>{effectTab=open?'closed':id;draw();content.querySelector('[data-effect-area="'+id+'"]')?.focus();};
+      group.append(b);content.append(group);
+      if(open){
+        if(id==='weather')drawWeather(group);
+        else {
+          // Existing section renderers append to content; keep their controls together under this header.
+          const start=content.children.length;
+          if(id==='avatar'){drawEffectList(avatars);addEffectControls();}
+          else drawEffectList(other);
+          while(content.children.length>start)group.append(content.children[start]);
+        }
       }
-      content.append(intro,grid);return;
     }
-    const head=make(document,'div',null,'quick-effect-nav'),back=make(document,'button','返回全部特效');
-    back.type='button';back.dataset.effectBack='';back.onclick=()=>{const id=effectTab;effectTab='';draw();content.scrollTop=0;content.querySelector('[data-effect-area="'+id+'"]')?.focus({preventScroll:true});};
-    head.append(back,make(document,'strong',cards.find(([id])=>id===effectTab)[1]));content.append(head);
-    if(effectTab==='avatar'){drawEffectList(avatars);addEffectControls();}
-    if(effectTab==='weather')drawWeather();
-    if(effectTab==='interface')drawEffectList(other);
-    if(effectTab==='music')drawMusic();
   }
-  let stopPlayback;
   function draw(){
-    stopPlayback?.();stopPlayback=undefined;
+    refreshMusic();
     const enabled=actions.enabled();
     master.setAttribute('aria-checked',String(enabled));master.lastElementChild.textContent=enabled?'开':'关';
     reset.disabled=!enabled;

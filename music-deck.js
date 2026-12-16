@@ -113,7 +113,7 @@ globalThis.huijingMusicDeck=function musicDeck(host,l,audio,onAction,options={})
  </style><article><div class="art" aria-hidden="true"><div class="sleeve"></div><span class="spools"><i></i><i></i></span></div>
  <div class="copy"><strong></strong><small></small><span role="status" class="notice"></span><div class="rail"><i></i></div><input type="range" aria-label="播放进度" min="0" max="1000" value="0"></div>
  <div class="actions"><button type="button" class="toggle" aria-label="播放"><svg viewBox="0 0 20 20" aria-hidden="true"><path class="play" d="M5 2L18 10 5 18Z"/><path class="pause" d="M4 3h4v14H4zM12 3h4v14h-4z"/></svg></button>
- <button type="button" class="next" aria-label="随机换一首"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3L14 10 3 17Z M14 3h3v14h-3z"/></svg></button></div></article>`;
+ <button type="button" class="next" aria-label="${options.orderedTracks?'下一首':'随机换一首'}"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3L14 10 3 17Z M14 3h3v14h-3z"/></svg></button></div></article>`;
  const get=s=>root.querySelector(s),card=get('article'),range=get('input'),toggle=get('.toggle'),next=get('.next');
  card.className=skin+(letter?' snowletter':'');
  const head=get('strong'),subtitle=get('small'),notice=get('.notice');
@@ -221,20 +221,20 @@ globalThis.huijingMusicController=function musicController({l,d,wrap,el,apply,cl
     const audio=el('audio');audio.preload='none';audio.hidden=true;
     const demo=playback.simulate||!playback.liveMusic&&(mode==='playlist'||!!playback.musicPose);
     const pose=playback.musicFocus===l.id?playback.musicPose:'';
-    let active=pose==='playing', busy=false, last=pose&&pose!=='idle'?1:null, currentTrack=last?'寻常歌':'', notice='', mediaObjectURL=null, pendingCancel=null;
+    let active=pose==='playing', busy=false, last=pose&&pose!=='idle'?1:null, currentTrack=last?'寻常歌':'', notice='', playableCount=null, mediaObjectURL=null, pendingCancel=null;
     const related=other=>!other.hidden&&(other.musicTarget===l.id||other.musicNameTarget===l.id);
     const builtins=new Map();
     function sync(){
      if(disposed)return;
      if(!wrap.parentNode&&!wrap.isConnected&&active)audio.pause();
      player.toggleAttribute('data-playing',active);
-     playback.onState?.(active,busy,notice);
+     playback.onState?.(active,busy,notice,{track:currentTrack||(mode==='play'?l.audioTitle||'':''),playableCount,canPlay:mode==='playlist'?!!musicPlaylistID(l.audioPlaylist):!!webURL(l.audioUrl)},l.id);
      const title=currentTrack||l.audioArtist||'';
      deck?.(active,busy,title,notice,currentTrack);track.textContent=title;track.title=title;
      message.textContent=notice||(active?'播放中':last!==null||audio.hasAttribute('src')?'已暂停':'');
      for(const target of musicNames.filter(item=>item.id===l.id))target.label.textContent=(mode==='play'?l.audioTitle:'')||title||target.fallback;
      for(const item of [...builtins.values(),...musicButtons.filter(item=>item.id===l.id)]){
-      const label=item.action==='music-toggle'?(active?'暂停':'播放'):'随机换一首';
+      const label=item.action==='music-toggle'?(active?'暂停':'播放'):(playback.orderedTracks?'下一首':'随机换一首');
       item.button.setAttribute('aria-label',label);
       item.button.title=label;
       item.button.disabled=mode==='decor'||busy;
@@ -254,8 +254,8 @@ globalThis.huijingMusicController=function musicController({l,d,wrap,el,apply,cl
      if(demo){active=true;return Promise.resolve()}
      return audio.play();
     }
-    function requestTrack(playlistID){
-     if(playback.pickTrack)return playback.pickTrack(playlistID,last);
+    function requestTrack(playlistID,direction){
+     if(playback.pickTrack)return playback.pickTrack(playlistID,last,direction);
      return new Promise((resolve,reject)=>{
       const settle=(done,value)=>{clearTimeout(timer);pendingCancel=null;done(value)};
       const timer=setTimeout(()=>settle(reject,Error('取歌超时，请再试一次')),65000);
@@ -294,13 +294,15 @@ globalThis.huijingMusicController=function musicController({l,d,wrap,el,apply,cl
      }
      if(!demo&&mode!=='playlist'){notice='请填写可播放的音频链接';sync();return}
      const id=musicPlaylistID(l.audioPlaylist);
+     const direction=playback.orderedTracks?(action==='music-prev'?-1:1):0;
+     const shouldPlay=action==='music-toggle'||!playback.orderedTracks||active||last===null;
      if(!demo&&!id){notice='还没填写网易云歌单链接';sync();return}
      busy=true;notice='正在读取歌单…';sync();
      try{
       const selected=demo
        ? (last===1?{id:2,name:'穿过黑夜'}:{id:1,name:'寻常歌'})
-       : await requestTrack(id);
-      if(!audio.isConnected)return;
+       : await requestTrack(id,direction);
+      if(disposed||!audio.isConnected)return;
       if(!Number.isSafeInteger(selected?.id)||typeof selected.name!=='string')throw Error('没有取到可播的歌曲');
       if(!demo){
        const nextSource=selected.blob?.type==='audio/mpeg'?URL.createObjectURL(selected.blob):webURL(selected.url);
@@ -311,7 +313,8 @@ globalThis.huijingMusicController=function musicController({l,d,wrap,el,apply,cl
        audio.src=nextSource;
       }
       last=selected.id;currentTrack=selected.name;notice='';
-      try{await resume()}catch(err){throw Error(err.name==='NotAllowedError'?'已选曲，再点一次播放':'这首歌暂时播不了')}
+      playableCount=Number.isInteger(selected.playable)?selected.playable:null;
+      try{if(shouldPlay)await resume()}catch(err){throw Error(err.name==='NotAllowedError'?'已选曲，再点一次播放':'这首歌暂时播不了')}
       if(demo)notice='模拟演示，不播放声音';
      }catch(err){notice=err?.message||'暂时取不到歌'}
      finally{busy=false;sync()}
@@ -326,7 +329,7 @@ globalThis.huijingMusicController=function musicController({l,d,wrap,el,apply,cl
     }
     if(modern){
      deck=musicDeck(player,{...l,audioSkin:skin,audioMode:mode},audio,handle,{
-      edit,cover,customToggle:layers.some(o=>related(o)&&o.navAction==='music-toggle'),
+      edit,cover,orderedTracks:playback.orderedTracks,customToggle:layers.some(o=>related(o)&&o.navAction==='music-toggle'),
       customNext:layers.some(o=>related(o)&&o.navAction==='music-next'),
       hideTrack:layers.some(o=>related(o)&&o.musicText===true)
      });

@@ -6,6 +6,7 @@ export const WEATHER_CONTROLS = Object.freeze({
   density:{min:20,max:100,step:10},
   speed:{min:40,max:160,step:10},
 });
+export const DEFAULT_PETAL_COLORS=Object.freeze(['#fffefe','#f0bed0']);
 export const WEATHER_TOKEN='--huijing-theme-wallpaper-weather';
 export const WEATHER_PROPERTY='--huijing-wallpaper-weather-image';
 export const WEATHER_TAKEOVER='data-huijing-wallpaper-weather-override';
@@ -13,7 +14,7 @@ export const weatherDensityLabel=kind=>kind==='mist'?'浓淡':kind==='windowligh
 
 export function normalizeWallpaperWeather(value){
   if(!value||typeof value!=='object'||!Object.hasOwn(QUICK_WEATHER_KINDS,value.kind)||
-    Object.keys(value).some(k=>!['kind','density','speed'].includes(k)))throw Error('壁纸特效设置无效。');
+    Object.keys(value).some(k=>!['kind','density','speed','colors'].includes(k)))throw Error('壁纸特效设置无效。');
   const {kind}=value;
   if(kind==='none')return {kind};
   const options={};
@@ -21,6 +22,12 @@ export function normalizeWallpaperWeather(value){
     const x=value[key]??(key==='density'?50:100);
     if(!Number.isInteger(x)||x<min||x>max)throw Error('壁纸特效参数超出范围。');
     options[key]=x;
+  }
+  if(Object.hasOwn(value,'colors')){
+    if(kind!=='petals'||!Array.isArray(value.colors)||value.colors.length!==2||
+      !value.colors.every(c=>typeof c==='string'&&/^#[0-9a-f]{6}$/i.test(c)))throw Error('花瓣颜色设置无效。');
+    const colors=value.colors.map(c=>c.toLowerCase());
+    if(colors.some((c,i)=>c!==DEFAULT_PETAL_COLORS[i]))options.colors=colors;
   }
   return {kind,...options};
 }
@@ -88,6 +95,13 @@ function petals(w,animate){
     pink:{shades:['#e491b0','#f0bed0','#fff0f4'],edge:'#ac6d91',single:'#aa6e92',heart:'#fff1dd',line:'#ad6b83',detail:'#bd7793'},
     white:{shades:['#d9dfee','#f0f3fa','#fffefe'],edge:'#8791ad',single:'#848eaa',heart:'#fff8e9',line:'#9b8fa7',detail:'#a598af'},
   };
+  if(w.colors){
+    const blend=(a,b,t)=>'#'+[1,3,5].map(i=>Math.round(parseInt(a.slice(i,i+2),16)*(1-t)+parseInt(b.slice(i,i+2),16)*t).toString(16).padStart(2,'0')).join('');
+    for(const [i,k] of ['white','pink'].entries()){
+      const c=w.colors[i];
+      if(c!==DEFAULT_PETAL_COLORS[i])Object.assign(tones[k],{shades:[blend(c,'#675875',.28),c,blend(c,'#ffffff',.68)],edge:blend(c,'#524463',.48),single:blend(c,'#524463',.46),detail:blend(c,'#524463',.39)});
+    }
+  }
   const glyphs=Object.entries(tones).map(([key,tone])=>{
     const gradient='<radialGradient id="petal-tone-'+key+'" cx="50%" cy="85%" r="97%"><stop stop-color="'+tone.shades[0]+'"/><stop offset=".56" stop-color="'+tone.shades[1]+'"/><stop offset="1" stop-color="'+tone.shades[2]+'"/></radialGradient>';
     const fill='url(#petal-tone-'+key+')';
@@ -157,7 +171,7 @@ const images=new Map();
 export function wallpaperWeatherImage(value,animate=true){
   if(!value||value.kind==='none')return 'none';
   const w=normalizeWallpaperWeather(value);
-  const key=[w.kind,w.density,w.speed,animate].join(':');
+  const key=[w.kind,w.density,w.speed,animate,...w.colors??[]].join(':');
   if(images.has(key))return images.get(key);
   const geometry=(w.kind==='petals'||w.kind==='windowlight')?'':w.kind==='rain'?' viewBox="0 0 720 900" preserveAspectRatio="xMidYMid slice"':' viewBox="0 0 620 540" preserveAspectRatio="xMidYMid slice"';
   const svg='<svg xmlns="http://www.w3.org/2000/svg"'+geometry+'>'+
