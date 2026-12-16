@@ -65,6 +65,39 @@ function particles(w,animate){
   }
   return '<defs>'+defs+'</defs>'+layers;
 }
+// Distinct planes move at different speeds; each streak tapers and fades into the background.
+function rain(w,animate){
+  const random=(i,salt)=>{
+    let x=Math.imul(i+1,0x9e3779b1)^Math.imul(salt+11,0x85ebca6b);
+    x=Math.imul(x^(x>>>16),0x7feb352d);x=Math.imul(x^(x>>>15),0x846ca68b);
+    return ((x^(x>>>16))>>>0)/4294967296;
+  };
+  const tile=320,rate=100/w.speed;
+  const planes=[
+    {count:.44,min:12,span:26,width:.54,alpha:.37,time:2.75},
+    {count:.31,min:21,span:41,width:.84,alpha:.57,time:1.74},
+    {count:.12,min:37,span:54,width:1.28,alpha:.72,time:1.20},
+  ];
+  let defs='<linearGradient id="trail" x1="0%" y1="0%" x2="0%" y2="100%"><stop stop-color="#a4c6e2" stop-opacity="0"/><stop offset=".56" stop-color="#c2d9ed" stop-opacity=".34"/><stop offset=".88" stop-color="#e4f1f9" stop-opacity=".92"/><stop offset="1" stop-color="#f0f9ff" stop-opacity=".52"/></linearGradient>', layers='';
+  planes.forEach(({count,min,span,width,alpha,time},depth)=>{
+    const id='rain'+depth;
+    defs+='<pattern id="'+id+'" patternUnits="userSpaceOnUse" width="'+tile+'" height="'+tile+'">';
+    for(let i=0,n=Math.round(w.density*count);i<n;i++){
+      const x=random(i,3+depth*13)*tile,y=random(i,16+depth*13)*tile;
+      const len=min+random(i,39+depth*13)*span, half=width*(.35+random(i,67)*.65);
+      const opacity=((.42+random(i,98)*.58)*alpha).toFixed(2);
+      const trail='<path d="M0 0Q'+half.toFixed(2)+' '+(len*.64).toFixed(1)+' '+half.toFixed(2)+' '+(len*.89).toFixed(1)+'Q0 '+len.toFixed(1)+' '+(-half).toFixed(2)+' '+(len*.9).toFixed(1)+'Q'+(-half*.65).toFixed(2)+' '+(len*.51).toFixed(1)+' 0 0Z" fill="url(#trail)" opacity="'+opacity+'"/>';
+      const at=(xp,yp)=>'<g transform="translate('+xp.toFixed(1)+' '+yp.toFixed(1)+')">'+trail+'</g>';
+      defs+=at(x,y);
+      if(y+len>tile)defs+=at(x,y-tile);
+      if(x<half)defs+=at(x+tile,y)+(y+len>tile?at(x+tile,y-tile):'');
+      if(x>tile-half)defs+=at(x-tile,y)+(y+len>tile?at(x-tile,y-tile):'');
+    }
+    defs+='</pattern>';
+    layers+='<g transform="skewX('+[-9,-11,-13][depth]+')"><g><rect x="-320" y="-640" width="1600" height="1580" fill="url(#'+id+')"/>'+motion('0 0','0 '+tile,time*rate,animate)+'</g></g>';
+  });
+  return '<defs>'+defs+'</defs>'+layers;
+}
 function windowlight(w,animate){
   return '<defs><radialGradient id="window"><stop stop-color="#f8fcff" stop-opacity="'+(w.density*.0044)+'"/><stop offset="1" stop-color="#f8fcff" stop-opacity="0"/></radialGradient><radialGradient id="shade"><stop stop-color="#697d9b" stop-opacity="'+(w.density*.0025)+'"/><stop offset="1" stop-color="#697d9b" stop-opacity="0"/></radialGradient></defs>'+
     '<g><ellipse cx="84" cy="110" rx="290" ry="400" transform="rotate(-28 84 110)" fill="url(#window)"/><ellipse cx="600" cy="405" rx="360" ry="340" fill="url(#shade)"/>'+
@@ -86,7 +119,7 @@ export function wallpaperWeatherImage(value,animate=true){
   if(images.has(key))return images.get(key);
   const geometry=w.kind==='petals'?'':' viewBox="0 0 620 540" preserveAspectRatio="xMidYMid slice"';
   const svg='<svg xmlns="http://www.w3.org/2000/svg"'+geometry+'>'+
-    (({mist,windowlight,petals}[w.kind]??particles)(w,animate))+'</svg>';
+    (({mist,windowlight,petals,rain}[w.kind]??particles)(w,animate))+'</svg>';
   const result='url("data:image/svg+xml,'+encodeURIComponent(svg)+'")';
   if(images.size>=24)images.delete(images.keys().next().value);
   images.set(key,result);

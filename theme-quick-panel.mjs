@@ -53,8 +53,11 @@ const css=`
 
  .quick-theme[data-roomy]{width:min(480px,calc(100vw - 24px))}
 .quick-fit{background:#fff;color:#665078;border:1px solid #e6daee;border-radius:6px;font-size:11px!important;padding:4px 6px}
-.quick-rail{display:flex;justify-content:center;align-items:center;background:#fcf9ff;height:16px;flex:none;touch-action:none;cursor:ns-resize}
-.quick-rail:before{content:'';width:32px;height:4px;border-radius:4px;background:#d3c4df}
+.quick-rail{display:flex;gap:6px;justify-content:space-between;align-items:stretch;background:#fcf9ff;padding:3px 12px 0;flex:none}
+.quick-rail>div{display:flex;align-items:center;gap:5px;min-height:30px;padding:0 6px;color:#675b76;font-size:11px;touch-action:none;user-select:none}
+.quick-move{flex:1;cursor:grab}.quick-resize-height{cursor:ns-resize}
+.quick-resize-height:before{content:'';width:14px;height:3px;border-radius:3px;background:#d3c4df}
+.quick-head{touch-action:none;cursor:grab;user-select:none}.quick-theme[data-dragging] :is(.quick-head,.quick-move){cursor:grabbing}
 .quick-bottom{min-height:40px}.quick-master{display:flex;align-items:center;gap:6px;color:#533f67;font-weight:650;white-space:nowrap;margin-inline-end:auto}
 .quick-master .quick-switch{background:transparent!important;font-weight:500}.quick-master .quick-switch:focus-visible,.quick-item:focus-visible,.quick-fit:focus-visible{outline:2px solid #9169af;outline-offset:2px}
 .quick-system-message{margin:8px 0;padding:8px 10px;border:1px solid #ece4f2;background:#faf7fd;color:#665378;border-radius:6px}
@@ -95,7 +98,7 @@ export function createThemeQuickPanel(document,_workbenchShadow,actions) {
   const style=make(document,'style',css);
   const panel=make(document,'aside',null,'quick-theme');
   panel.hidden=true;panel.dataset.themeQuickPanel='';panel.setAttribute('aria-label','主题快调');
-  panel.innerHTML=`<div class="quick-rail" aria-hidden="true" title="拖动调整面板高度"></div><div class="quick-grip" aria-hidden="true"></div><header class="quick-head"><img alt="" class="quick-cat"><div><h2>主题快调</h2><p></p></div><button type="button" class="quick-fit" aria-label="放大面板">放大</button><button type="button" class="quick-close" aria-label="关闭主题快调">×</button></header><nav class="quick-tabs" role="tablist" aria-label="快调分类"></nav><div class="quick-content" role="tabpanel"></div><footer class="quick-bottom"><label class="quick-master">插件效果<button type="button" data-quick-master class="quick-switch" role="switch" aria-label="插件效果"><span class="quick-track" aria-hidden="true"></span><span></span></button></label><button type="button" data-quick-reset>恢复主题默认</button></footer><div data-quick-live aria-live="polite" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></div>`;
+  panel.innerHTML=`<div class="quick-rail"><div class="quick-move" title="拖动移动面板">⠿ 移动面板</div><div class="quick-resize-height" title="拖动调整面板高度">调整高度</div></div><div class="quick-grip" aria-hidden="true"></div><header class="quick-head"><img alt="" class="quick-cat"><div><h2>主题快调</h2><p></p></div><button type="button" class="quick-fit" aria-label="放大面板">放大</button><button type="button" class="quick-close" aria-label="关闭主题快调">×</button></header><nav class="quick-tabs" role="tablist" aria-label="快调分类"></nav><div class="quick-content" role="tabpanel"></div><footer class="quick-bottom"><label class="quick-master">插件效果<button type="button" data-quick-master class="quick-switch" role="switch" aria-label="插件效果"><span class="quick-track" aria-hidden="true"></span><span></span></button></label><button type="button" data-quick-reset>恢复主题默认</button></footer><div data-quick-live aria-live="polite" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></div>`;
   panel.querySelector('img').src=kitten;
   // Tavern's editor launcher can live under a transformed, zero-height container.
   // Keep the fixed-size panel in a document-level portal so it tracks the viewport.
@@ -172,7 +175,7 @@ export function createThemeQuickPanel(document,_workbenchShadow,actions) {
   if(view.ResizeObserver)new view.ResizeObserver(restorePosition).observe(panel);
   view.visualViewport?.addEventListener('resize',restorePosition);
   view.visualViewport?.addEventListener('scroll',restorePosition);
-  for(const grip of panel.querySelectorAll('.quick-rail,.quick-grip')){
+  for(const grip of panel.querySelectorAll('.quick-resize-height,.quick-grip')){
     let size;
     grip.onpointerdown=e=>{
       if(e.button!==0)return;
@@ -189,13 +192,17 @@ export function createThemeQuickPanel(document,_workbenchShadow,actions) {
     };
     grip.onlostpointercapture=()=>{size=undefined;};
   }
-  head.addEventListener('pointerdown',e=>{
-    if (view.innerWidth>=980 || e.button!==0 || e.target.closest('button'))return;
-    const r=panel.getBoundingClientRect();drag={id:e.pointerId,x:e.clientX-r.left,y:e.clientY-r.top};
-    head.setPointerCapture(e.pointerId);panel.dataset.dragging='';
-  });
-  head.addEventListener('pointermove',e=>{if(drag?.id===e.pointerId)place(e.clientX-drag.x,e.clientY-drag.y)});
-  for(const type of ['pointerup','pointercancel','lostpointercapture'])head.addEventListener(type,()=>{drag=undefined;panel.removeAttribute('data-dragging');});
+  for(const handle of [panel.querySelector('.quick-move'),head]){
+    handle.addEventListener('pointerdown',e=>{
+      if(e.button!==0 || !e.isPrimary || e.target.closest('button'))return;
+      const r=panel.getBoundingClientRect();drag={id:e.pointerId,x:e.clientX-r.left,y:e.clientY-r.top};
+      handle.setPointerCapture(e.pointerId);panel.dataset.dragging='';e.preventDefault();
+    });
+    handle.addEventListener('pointermove',e=>{if(drag?.id===e.pointerId)place(e.clientX-drag.x,e.clientY-drag.y)});
+    for(const type of ['pointerup','pointercancel','lostpointercapture'])handle.addEventListener(type,()=>{
+      drag=undefined;panel.removeAttribute('data-dragging');
+    });
+  }
   view.addEventListener('resize',()=>{
     restorePosition();
   });
@@ -249,12 +256,15 @@ export function createThemeQuickPanel(document,_workbenchShadow,actions) {
       const thumb=make(document,'div',null,'quick-thumb');thumb.setAttribute('aria-hidden','true');thumb.style.backgroundImage=actions.currentValue(field);
       const info=make(document,'div');info.append(make(document,'strong',field.label),make(document,'small',state.fields[field.key]?'当前：自定义图片链接':'当前：主题原图'));
       const form=make(document,'form',null,'quick-url'),input=make(document,'input');input.type='url';input.inputMode='url';input.placeholder='粘贴图片直链';input.value=val(state.fields[field.key]);input.setAttribute('aria-label',field.label+'的图片直链');
-      const send=make(document,'button','替换');send.type='submit';
-      const reset=make(document,'button','恢复原图');reset.type='button';
+      const send=make(document,'button','应用');send.type='submit';
       const feedback=make(document,'p',null,'quick-feedback');feedback.setAttribute('role','status');
-      reset.onclick=()=>{epoch++;edit(field,'');draw();[...content.querySelectorAll('.quick-url input')][fields.indexOf(field)]?.focus({preventScroll:true});};
       form.onsubmit=e=>{
-        e.preventDefault();let url;try{url=publicThemeUrl(input.value);}catch(error){feedback.textContent=error.message;return;}
+        e.preventDefault();
+        if(!input.value.trim()){
+          edit(field,'');thumb.style.backgroundImage=actions.currentValue(field);
+          info.querySelector('small').textContent='当前：主题原图';feedback.textContent='';return;
+        }
+        let url;try{url=publicThemeUrl(input.value);}catch(error){feedback.textContent=error.message;return;}
         const ticket=epoch,probe=new view.Image();probe.referrerPolicy='no-referrer';send.disabled=true;feedback.textContent='正在读取图片…';
         const finish=ok=>{
           if(ticket!==epoch||!group.isConnected)return;
@@ -266,7 +276,7 @@ export function createThemeQuickPanel(document,_workbenchShadow,actions) {
         probe.onerror=()=>{view.clearTimeout(timeout);finish(false)};
         probe.onload=()=>{view.clearTimeout(timeout);finish(true)};probe.src=url;
       };
-      h.append(thumb,info);form.append(input,send,reset);group.append(h,form,feedback);content.append(group);
+      h.append(thumb,info);form.append(input,send);group.append(h,form,feedback);content.append(group);
     }
   }
   function parameterControls(effect,title,key,container){
@@ -350,9 +360,6 @@ export function createThemeQuickPanel(document,_workbenchShadow,actions) {
     frameSelect.value=state.portrait?.[portraitRole]?.frame??'original';
     frameSelect.onchange=()=>{actions.portraitFrame(portraitRole,frameSelect.value);status.textContent='已更新所选头像框';};
     frameRow.append(make(document,'span','头像框'),frameSelect);section.append(frameRow);
-    const reset=make(document,'button','恢复头像原色');reset.type='button';
-    const controls=make(document,'div',null,'quick-effect-actions');controls.append(reset);section.append(controls);
-    reset.onclick=()=>{actions.resetPortrait(portraitRole);draw();[...content.querySelectorAll('button')].find(b=>b.textContent===reset.textContent)?.focus();status.textContent='已恢复所选头像的原色';};
     content.append(section);
   }
   function drawWeather(){
@@ -432,11 +439,6 @@ export function createThemeQuickPanel(document,_workbenchShadow,actions) {
       if(expanded.has(key)){
         const prefs=make(document,'div',null,'quick-params');
         parameterControls(effect,title,key,prefs);
-        if(!effect.local){
-          const restore=make(document,'button','恢复作者设置');restore.type='button';
-          const internal=make(document,'div',null,'quick-effect-actions');
-          restore.onclick=()=>{actions.resetEffect(key);draw();status.textContent='已恢复该特效的作者设置';};internal.append(restore);prefs.append(internal);
-        }
         section.append(prefs);
       }
     }
