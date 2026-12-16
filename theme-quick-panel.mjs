@@ -1,10 +1,11 @@
 import {normalizeWallpaperWeather,weatherDensityLabel,WEATHER_CONTROLS,QUICK_WEATHER_KINDS,DEFAULT_PETAL_COLORS} from './wallpaper-weather.mjs';
-import {portraitFields,portraitFrames} from './theme-quick-portrait.mjs';
+import {portraitFields,portraitFrames,frameArt} from './theme-quick-portrait.mjs';
 import {AVATAR_FX} from './avatar-fx.mjs';
 import {publicThemeUrl} from './theme-export-resources.mjs';
 import {TAVERN_PAGES} from './tavern-page-roots.mjs';
 import {quickParameterFields} from './theme-quick-effect-settings.mjs';
 import {quickEffectKey,quickFontLabel} from './theme-quick-settings.mjs';
+import {GLASS_DEFAULTS} from './glass-material.mjs';
 import {quickEffectOn} from './theme-quick-effects.mjs';
 
 const kitten=new URL('./materials/workbench/quick-kitten.webp',import.meta.url).href;
@@ -112,6 +113,44 @@ const css=`
 .quick-theme :is(button,input,select):focus-visible{outline:2px solid #8662b0;outline-offset:-2px}
 @container(max-width:322px){.quick-head{padding-left:11px}.quick-deck{padding-inline:8px;gap:6px}.quick-content{padding-inline:10px}.quick-bottom{padding-left:9px}.quick-subhead small{max-width:30%}.quick-weather-grid svg{width:25px;height:25px}}
 @media(max-width:979px){.quick-theme{width:min(405px,calc(100vw - 24px));min-height:0}}
+
+.quick-editor-group{padding:9px 0 12px;border-bottom:1px solid #eee9f5}
+.quick-editor-group:last-child{border-bottom:0}
+.quick-editor-title{margin:0;display:flex;align-items:center;gap:8px;min-height:38px;font-size:14px;font-weight:650;color:#413653}
+.quick-editor-title svg,.quick-role-bar svg,.quick-picture-group button svg{width:19px;height:19px;flex:none;stroke:#9274b6;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.quick-editor-row{min-height:43px}.quick-editor-row>span,.quick-editor-row>label{font-size:13px}
+.quick-theme .quick-font{appearance:auto;border:0;border-bottom:1px solid #d9cce9;border-radius:0;background:#f8f4fd;color:#5a427a;width:min(68%,210px);max-width:none;padding:8px 7px;min-height:36px}
+.quick-editor-row .quick-color{gap:9px;color:#625473;font-size:12px}
+.quick-theme .quick-editor-row .quick-swatch{box-sizing:border-box;width:36px;height:37px;border:none;background:none;padding:6px;cursor:pointer}
+.quick-swatch::-webkit-color-swatch-wrapper{padding:0}.quick-swatch::-webkit-color-swatch{border:1px solid #d9cbe9;border-radius:50%;box-shadow:0 0 0 2px #f7f1fc}
+.quick-swatch::-moz-color-swatch{border:1px solid #d9cbe9;border-radius:50%}
+.quick-role-bar{display:grid;grid-template-columns:1fr 1fr;background:#f8f4fc;border-radius:8px;padding:3px;gap:3px;margin:3px 0 8px}
+.quick-theme .quick-role-bar button{display:flex;align-items:center;justify-content:center;gap:7px;min-height:41px;border:none;border-radius:6px;background:none;color:#5d536f}
+.quick-role-bar button[aria-pressed=true]{background:#ede4fa;color:#694399;font-weight:650}
+.quick-portrait .quick-editor-title{border-top:1px solid #eee9f5;margin-top:10px;padding-top:7px}
+.quick-frame-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;margin-top:4px}
+.quick-theme .quick-frame-grid button{display:grid;justify-items:center;align-content:center;gap:7px;padding:5px 0;min-height:87px;border:0;background:none;color:#5d516e;font-size:clamp(11px,3.2cqi,13px)}
+.quick-frame-grid button[aria-pressed=true]{background:#f2ebfd;color:#6f4799;font-weight:650}
+.quick-frame-art{display:grid;position:relative;place-items:center;width:43px;height:43px;background:#eee9f8;border-radius:50%;color:#a38fbd}
+.quick-frame-head{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.45}
+.quick-frame-art .quick-frame-line{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke-width:6;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 1px #59477765)}
+.quick-picture-group .quick-img-title{gap:11px;margin:2px 0 7px}
+.quick-picture-group .quick-thumb{width:45px;height:42px;border:0;background-color:#f5effa;border-radius:5px}
+.quick-picture-group .quick-img-title strong{display:block;color:#493d5b;font-size:14px}
+.quick-picture-group .quick-url{background:#faf7fd;border:0;border-bottom:1px solid #e3d7ee;gap:4px;border-radius:5px 5px 0 0;align-items:stretch}
+.quick-picture-group .quick-url input{min-height:42px;border:0;background:transparent;color:#493c5e;padding-inline:10px}
+.quick-picture-group .quick-url button{display:flex;gap:4px;align-items:center;justify-content:center;min-width:61px;border:0;background:none;color:#71479d;border-radius:4px;padding:0 8px;font-size:12px;font-weight:650}
+.quick-picture-group .quick-url button svg{width:15px;height:15px}
+.quick-picture-group .quick-url button:hover,.quick-role-bar button:hover,.quick-frame-grid button:hover{background:#f0e8fa}
+
+.quick-effect-body .quick-params{background:#f9f5fd;border:0;border-radius:6px;padding:3px 10px 6px}
+.quick-effect-body .quick-slider{min-height:40px}.quick-effect-body .quick-slider>span{min-width:0;font-size:12px}.quick-effect-body .quick-slider output{min-width:43px}
+.quick-effect-actions{align-items:center}.quick-effect-actions .quick-parameter-button,.quick-effect-actions button[data-remove]{display:flex;gap:5px;align-items:center;border:0;background:none;min-height:36px;padding:2px 5px;font-size:12px;color:#714c99}
+.quick-effect-actions button[data-remove]{color:#85536f;margin-left:auto}.quick-parameter-button svg{height:15px;width:15px;stroke:currentColor;fill:none;stroke-width:1.55;stroke-linecap:round}
+.quick-effect-body .quick-motion{background:none!important;min-height:38px}
+.quick-noparams{font-size:11px;color:#766783;padding:0 0 4px 1px}
+.quick-editor-row input:disabled{opacity:.55;cursor:default}
+.quick-params .quick-empty{margin:5px 0;color:#746286}
 `;
 const val = (value,defaultValue='')=>value||defaultValue;
 function make(document,tag,text,cls) {
@@ -151,7 +190,7 @@ export function createThemeQuickPanel(document,_workbenchShadow,actions) {
   const master=panel.querySelector('[data-quick-master]'),reset=panel.querySelector('[data-quick-reset]');
   const status=panel.querySelector('[data-quick-live]'),buttons=new Map(),closeButton=panel.querySelector('.quick-close');
   let tab='text',effectTab='',theme,state,trigger,epoch=0,drag;
-  const expanded=new Set();
+  const expanded=new Set(),initialEffectGroups=new Set();
   let showAdd=false,portraitRole='ai';
   const visibleTabs=()=>[...buttons.keys()].filter(id=>!(theme?.external&&id==='text')&&(id!=='portrait'||actions.portraitAvailable));
   const syncTab=()=>{
@@ -184,7 +223,7 @@ export function createThemeQuickPanel(document,_workbenchShadow,actions) {
     actions.setEnabled(on);epoch++;draw();
     status.textContent=on?'已开启插件效果':'已关闭插件效果，设置保留';
   };
-  reset.onclick=()=>{actions.reset();epoch++;expanded.clear();showAdd=false;draw();status.textContent='已恢复当前主题默认设置';};
+  reset.onclick=()=>{actions.reset();epoch++;expanded.clear();initialEffectGroups.clear();showAdd=false;draw();status.textContent='已恢复当前主题默认设置';};
   function place(left,top,moved=true) {
     const port=view.visualViewport;
     const x=port?.offsetLeft??0,y=port?.offsetTop??0,w=port?.width??view.innerWidth,h=port?.height??view.innerHeight;
@@ -247,38 +286,44 @@ export function createThemeQuickPanel(document,_workbenchShadow,actions) {
   });
   function edit(field,value){actions.field(field,value);status.textContent='已更新当前主题';}
   function original(field){return actions.authoredValue(field)||field.authored;}
+  function editorHeading(group,title,picture){
+    const h=make(document,'h3',null,'quick-editor-title');
+    h.append(svg(picture),make(document,'span',title));group.append(h);
+  }
+  function slider(caption,name,value,min,max,step,unit,update){
+    const row=make(document,'label',null,'quick-row quick-slider quick-editor-row');
+    const control=make(document,'input'),out=make(document,'output');
+    control.type='range';control.min=min;control.max=max;control.step=step;control.value=String(value);
+    control.setAttribute('aria-label',name);
+    const paint=()=>{out.value=control.value+unit;control.style.setProperty('--position',(100*(control.value-min)/(max-min))+'%');};
+    paint();control.oninput=()=>{paint();update(control.value);};
+    row.append(make(document,'span',caption),control,out);return row;
+  }
   function drawText() {
     const fields=theme.fields.filter(f=>f.type!=='image');
     if(!fields.length){content.append(make(document,'p','当前主题没有可快调的文字设置。','quick-empty'));return;}
     for(const name of [...new Set(fields.map(field=>field.group))]){
       const rows=fields.filter(f=>f.group===name);
       if(!rows.length)continue;
-      const group=make(document,'section',null,'quick-group');group.append(make(document,'h3',name));content.append(group);
+      const group=make(document,'section',null,'quick-editor-group');editorHeading(group,name,'M3 6h18M6 6v3m12-3v3m-6-3v14m-4 0h8');content.append(group);
       for(const field of rows){
-        const row=make(document,'div',null,'quick-row');
+        const row=make(document,'div',null,'quick-row quick-editor-row');
         const caption=make(document,'label',field.label);
         caption.htmlFor='quick-'+field.key;row.append(caption);group.append(row);
         const previous=state.fields[field.key];
         const name=field.group+field.label;
         if(field.type==='font'){
-          const sel=make(document,'select');sel.id=caption.htmlFor;sel.setAttribute('aria-label',name);
+          const sel=make(document,'select');sel.id=caption.htmlFor;sel.classList.add('quick-font');sel.setAttribute('aria-label',name);
           for(const [value,label] of [['','主题原字体（'+quickFontLabel(field.authored)+'）'],['serif','系统宋体'],['sans','系统黑体']]){
             const option=make(document,'option',label);option.value=value;sel.append(option);
           }
           sel.value=previous||'';sel.onchange=()=>edit(field,sel.value);row.append(sel);
         }else if(field.type==='size'){
-          const step=make(document,'div',null,'quick-step'),output=make(document,'output');output.id=caption.htmlFor;
           let value=parseFloat(previous||original(field));if(!Number.isFinite(value))value=16;
-          output.textContent=value+' px';output.setAttribute('aria-live','polite');
-          for(const [n,label] of [[-1,'−'],[1,'＋']]){
-            const b=make(document,'button',label);b.type='button';b.setAttribute('aria-label',(n===1?'增大':'减小')+name);
-            b.onclick=()=>{value=Math.max(8,Math.min(72,Math.round((value+n)*10)/10));output.textContent=value+' px';edit(field,value+'px');};
-            if(n===1)step.append(output);step.append(b);
-          }
-          row.append(step);
+          row.replaceWith(slider(field.label,name,value,8,72,.1,' px',v=>edit(field,v+'px')));
         }else if(field.type==='color'){
           const wrapper=make(document,'div',null,'quick-color'),hex=colorHex(previous||original(field)),shown=make(document,'span',hex?.toUpperCase()||'主题颜色');
-          const input=make(document,'input');input.type='color';input.id=caption.htmlFor;input.value=hex||'#594663';input.setAttribute('aria-label',name);
+          const input=make(document,'input');input.type='color';input.classList.add('quick-swatch');input.id=caption.htmlFor;input.value=hex||'#594663';input.setAttribute('aria-label',name);
           input.oninput=()=>{shown.textContent=input.value.toUpperCase();edit(field,input.value)};wrapper.append(shown,input);row.append(wrapper);
         }
       }
@@ -291,11 +336,11 @@ export function createThemeQuickPanel(document,_workbenchShadow,actions) {
       content.append(make(document,'p',theme.legacy?'这套旧主题未标记插图位置。用绘境导出并标记位置后，内嵌图和外链图都可以在这里替换。':'快调只替换主题已标记的独立插图，不改变其他图片。','quick-system-message'));return;
     }
     for(const field of fields){
-      const group=make(document,'section',null,'quick-group'),h=make(document,'div',null,'quick-img-title');
+      const group=make(document,'section',null,'quick-editor-group quick-picture-group'),h=make(document,'div',null,'quick-img-title');
       const thumb=make(document,'div',null,'quick-thumb');thumb.setAttribute('aria-hidden','true');thumb.style.backgroundImage=actions.currentValue(field);
       const info=make(document,'div');info.append(make(document,'strong',field.label),make(document,'small',state.fields[field.key]?'当前：自定义图片链接':'当前：主题原图'));
       const form=make(document,'form',null,'quick-url'),input=make(document,'input');input.type='url';input.inputMode='url';input.placeholder='粘贴图片直链';input.value=val(state.fields[field.key]);input.setAttribute('aria-label',field.label+'的图片直链');
-      const send=make(document,'button','应用');send.type='submit';
+      const send=make(document,'button','应用');send.type='submit';send.append(svg('M5 12l4 4 10-10'));
       const feedback=make(document,'p',null,'quick-feedback');feedback.setAttribute('role','status');
       form.onsubmit=e=>{
         e.preventDefault();
@@ -319,29 +364,26 @@ export function createThemeQuickPanel(document,_workbenchShadow,actions) {
     }
   }
   function parameterControls(effect,title,key,container){
-    const disabled=effect.id==='liquid-glass'&&!actions.liquidAvailable();
-    if(disabled)container.append(make(document,'p','此处只显示磨砂，液态参数在支持的设备上生效。','quick-empty'));
+    const isGlass=effect.id==='liquid-glass', disabled=isGlass&&!actions.liquidAvailable();
+    if(disabled)container.append(make(document,'p','当前显示磨砂。液态参数在支持的设备上可以调节。','quick-empty'));
     for(const [id,def] of Object.entries(quickParameterFields(effect))){
-      const row=make(document,'div',null,'quick-row'),caption=make(document,'span',def.label);row.append(caption);
-      let value=effect.settings[id];
       const name=title+' · '+def.label;
-      const editValue=next=>{value=next;actions.parameter(key,id,next);status.textContent='已更新当前主题特效';};
+      const value=effect.settings[id]??(isGlass?GLASS_DEFAULTS[id]:({motion:true,color:'#ffffff',size:100,strength:100,density:6,speed:100})[id]);
+      const editValue=next=>{actions.parameter(key,id,next);status.textContent='已更新当前主题特效';};
       if(def.type==='number'){
-        const step=make(document,'div',null,'quick-step'),output=make(document,'output');output.textContent=value+def.suffix;
-        output.setAttribute('aria-label',name);output.setAttribute('aria-live','polite');
-        for(const [dir,label] of [[-1,'−'],[1,'＋']]){
-          const button=make(document,'button',label);button.type='button';button.disabled=disabled;button.setAttribute('aria-label',(dir===1?'增加':'减少')+name);
-          button.onclick=()=>{const next=Math.max(def.range[0],Math.min(def.range[1],Math.round((value+dir*def.step)*100)/100));editValue(next);output.textContent=next+def.suffix;};
-          if(dir===1)step.append(output);step.append(button);
-        }
-        row.append(step);
-      } else if(def.type==='color') {
-        const input=make(document,'input');input.type='color';input.value=value||'#ffffff';input.disabled=disabled;input.setAttribute('aria-label',name);
+        const row=slider(def.label,name,value,...def.range,def.step,def.suffix,next=>editValue(Number(next)));
+        row.querySelector('input').disabled=disabled;container.append(row);continue;
+      }
+      const row=make(document,'div',null,'quick-row quick-editor-row');row.append(make(document,'span',def.label));
+      if(def.type==='color'){
+        const input=make(document,'input');input.type='color';input.classList.add('quick-swatch');input.value=value||'#ffffff';input.disabled=disabled;input.setAttribute('aria-label',name);
         const swatch=make(document,'div',null,'quick-color'),hex=make(document,'span',input.value.toUpperCase());
         input.oninput=()=>{editValue(input.value);hex.textContent=input.value.toUpperCase();};swatch.append(hex,input);row.append(swatch);
       } else {
-        const control=make(document,'input');control.type='checkbox';control.checked=value===true;control.setAttribute('aria-label',name);
-        control.onchange=()=>editValue(control.checked);row.append(control);
+        const control=make(document,'button',null,'quick-switch quick-motion');control.type='button';control.setAttribute('role','switch');control.disabled=disabled;control.setAttribute('aria-label',name);
+        control.append(make(document,'span',null,'quick-track'),make(document,'span'));
+        const sync=on=>{control.setAttribute('aria-checked',String(on));control.lastChild.textContent=on?'开':'关';};
+        sync(value===true);control.onclick=()=>{const on=control.getAttribute('aria-checked')!=='true';editValue(on);sync(on);};row.append(control);
       }
       container.append(row);
     }
@@ -372,34 +414,39 @@ export function createThemeQuickPanel(document,_workbenchShadow,actions) {
   }
   function drawPortrait(){
     if(!actions.portraitAvailable)return;
-    const section=make(document,'section',null,'quick-group');
-    section.append(make(document,'h3','头像外观'));
-    const target=make(document,'div',null,'quick-row'),sel=make(document,'select');
-    sel.setAttribute('aria-label','调整哪一侧头像');
-    for(const [value,label] of [['ai','AI 头像'],['user','用户头像']]){
-      const option=make(document,'option',label);option.value=value;sel.append(option);
+    const section=make(document,'section',null,'quick-editor-group quick-portrait');
+    const roleBar=make(document,'div',null,'quick-role-bar');
+    for(const [id,name] of [['ai','AI 头像'],['user','用户头像']]){
+      const button=make(document,'button',name);button.type='button';button.dataset.portraitRole=id;
+      button.setAttribute('aria-pressed',String(id===portraitRole));
+      button.prepend(svg(id==='ai'?'M4 10A8 8 0 0 1 20 10v4a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4zm4 2v1m8-1v1M12 2V0M9 15h6':'M12 3a4 4 0 1 1 0 8 4 4 0 1 1 0-8zm-7 17a7 7 0 0 1 14 0'));
+      button.onclick=()=>{portraitRole=id;draw();content.querySelector('[data-portrait-role="'+id+'"]')?.focus({preventScroll:true});};
+      roleBar.append(button);
     }
-    sel.value=portraitRole;
-    sel.onchange=()=>{portraitRole=sel.value;draw();content.querySelector('[aria-label="调整哪一侧头像"]')?.focus();};
-    target.append(make(document,'span','头像'),sel);section.append(target);
+    section.append(roleBar);
     for(const [key,{label,min,max}] of Object.entries(portraitFields)){
-      const row=make(document,'div',null,'quick-row'),step=make(document,'div',null,'quick-step'),output=make(document,'output');
-      let value=state.portrait?.[portraitRole]?.[key]??100;
-      output.textContent=value+'%';output.setAttribute('aria-live','polite');
-      for(const [n,copy] of [[-5,'−'],[5,'＋']]){
-        const button=make(document,'button',copy);button.type='button';button.setAttribute('aria-label',(n>0?'增加':'减少')+'头像'+label);
-        button.onclick=()=>{value=Math.max(min,Math.min(max,value+n));output.textContent=value+'%';actions.portrait(portraitRole,key,value);status.textContent='已更新当前主题头像';};
-        if(n>0)step.append(output);step.append(button);
-      }
-      row.append(make(document,'span',label),step);section.append(row);
+      const value=state.portrait?.[portraitRole]?.[key]??100;
+      section.append(slider(label,'头像'+label,value,min,max,1,'%',v=>{actions.portrait(portraitRole,key,Number(v));status.textContent='已更新当前主题头像';}));
     }
-    const frameRow=make(document,'div',null,'quick-row'), frameSelect=make(document,'select');
-    frameSelect.setAttribute('aria-label','头像框');
-    for(const [id,label] of Object.entries(portraitFrames)){const option=make(document,'option',label);option.value=id;frameSelect.append(option);}
-    frameSelect.value=state.portrait?.[portraitRole]?.frame??'original';
-    frameSelect.onchange=()=>{actions.portraitFrame(portraitRole,frameSelect.value);status.textContent='已更新所选头像框';};
-    frameRow.append(make(document,'span','头像框'),frameSelect);section.append(frameRow);
-    content.append(section);
+    editorHeading(section,'头像框',effectIcons.portrait);
+    const frames=make(document,'div',null,'quick-frame-grid');
+    const selected=state.portrait?.[portraitRole]?.frame??'original';
+    for(const [id,name] of Object.entries(portraitFrames)){
+      const button=make(document,'button');button.type='button';button.dataset.portraitFrame=id;
+      button.setAttribute('aria-label',name);button.setAttribute('aria-pressed',String(id===selected));
+      const art=make(document,'span',null,'quick-frame-art');
+      art.setAttribute('aria-hidden','true');
+      art.append(svg('M12 7a3 3 0 1 1 0 6 3 3 0 1 1 0-6m-6 11a6 6 0 0 1 12 0','quick-frame-head'));
+      if(frameArt[id]){
+        const [color,path]=frameArt[id],sample=svg(path,'quick-frame-line');
+        sample.setAttribute('viewBox','0 0 100 100');sample.style.stroke=color;art.append(sample);
+      }
+      button.append(art,make(document,'span',id==='original'?'主题原样':name));
+      button.onclick=()=>{actions.portraitFrame(portraitRole,id);draw();
+        content.querySelector('[data-portrait-frame="'+id+'"]')?.focus({preventScroll:true});status.textContent='已更新所选头像框';};
+      frames.append(button);
+    }
+    section.append(frames);content.append(section);
   }
   const svg=(key,cls='')=>{
     const node=document.createElementNS('http://www.w3.org/2000/svg','svg');
@@ -477,7 +524,12 @@ export function createThemeQuickPanel(document,_workbenchShadow,actions) {
     show.setAttribute('aria-label',show.title);show.setAttribute('aria-pressed',String(visible));
   }
   actions.playback(v=>{musicState=v;refreshMusic();});
-  function drawEffectList(effects){
+  function drawEffectList(effects,id){
+    if(!initialEffectGroups.has(id)){
+      initialEffectGroups.add(id);
+      const first=effects.find(effect=>Object.keys(quickParameterFields(effect)).length);
+      if(first)expanded.add(quickEffectKey(first));
+    }
     for(const effect of effects){
       const key=quickEffectKey(effect),[title,copy]=effectCopy(effect);
       const section=make(document,'section',null,'quick-effect-body'),row=make(document,'div',null,'quick-row quick-effect'),caption=make(document,'div');caption.append(make(document,'strong',title));
@@ -490,12 +542,14 @@ export function createThemeQuickPanel(document,_workbenchShadow,actions) {
       sync();row.append(caption,control);section.append(row);content.append(section);
       const tools=make(document,'div',null,'quick-effect-actions');
       if(Object.keys(quickParameterFields(effect)).length){
-        const adjust=make(document,'button',expanded.has(key)?'收起参数':'调整参数');adjust.type='button';
+        const adjust=make(document,'button',expanded.has(key)?'收起参数':'参数设置','quick-parameter-button');adjust.type='button';
+        adjust.prepend(svg('M4 6h16M4 12h16M4 18h16M9 4v4m6 2v4m-7 2v4'));
         adjust.setAttribute('aria-label','调整'+title+'参数');adjust.setAttribute('aria-expanded',String(expanded.has(key)));
         adjust.onclick=()=>{expanded.has(key)?expanded.delete(key):expanded.add(key);draw();
           [...content.querySelectorAll('button')].find(b=>b.getAttribute('aria-label')===adjust.getAttribute('aria-label'))?.focus({preventScroll:true});};
         tools.append(adjust);
       }
+      if(!Object.keys(quickParameterFields(effect)).length)tools.append(make(document,'small','仅开关','quick-noparams'));
       if(effect.local){
         const remove=make(document,'button','移除');remove.type='button';remove.dataset.remove='';
         remove.setAttribute('aria-label','移除'+title);
@@ -537,8 +591,8 @@ export function createThemeQuickPanel(document,_workbenchShadow,actions) {
         else {
           // Existing section renderers append to content; keep their controls together under this header.
           const start=content.children.length;
-          if(id==='avatar'){drawEffectList(avatars);addEffectControls();}
-          else drawEffectList(other);
+          if(id==='avatar'){drawEffectList(avatars,id);addEffectControls();}
+          else drawEffectList(other,id);
           while(content.children.length>start)group.append(content.children[start]);
         }
       }
@@ -557,7 +611,7 @@ export function createThemeQuickPanel(document,_workbenchShadow,actions) {
   }
   return {open,close,visible:()=>!panel.hidden,present(next,nextState) {
     if(theme!==next)epoch++;
-    if(theme?.name!==next?.name){expanded.clear();showAdd=false;portraitRole='ai';effectTab='';if(theme?.external&&!next?.external)tab='text';}
+    if(theme?.name!==next?.name){expanded.clear();initialEffectGroups.clear();showAdd=false;portraitRole='ai';effectTab='';if(theme?.external&&!next?.external)tab='text';}
     theme=next;state=nextState;
     if(next?.external&&tab==='text')tab='effects';
     head.querySelector('p').textContent=next?'当前主题：'+next.name:'';

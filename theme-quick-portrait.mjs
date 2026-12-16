@@ -2,7 +2,7 @@ import {CHAT_AVATAR} from './chat-avatar.mjs';
 
 export const portraitRoles = ['ai', 'user'];
 export const portraitFrames=Object.freeze({original:'使用主题原样',ice:'冰蓝细线',star:'淡紫星角',leaf:'浅金叶角'});
-const frameArt={
+export const frameArt={
   ice:['#d5f6ff','M8 18V8h10m64 0h10v10m0 64v10H82m-64 0H8V82'],
   star:['#e5d7ff','M18 30l3-8 8-3-8-3-3-8-3 8-8 3 8 3zm62 55 2-6 6-2-6-2-2-6-2 6-6 2 6 2z'],
   leaf:['#ffe8b9','M8 31Q10 12 27 9Q26 24 8 31m84 38Q90 88 73 91Q74 76 92 69'],
