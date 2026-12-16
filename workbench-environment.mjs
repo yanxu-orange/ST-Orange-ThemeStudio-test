@@ -2,7 +2,7 @@ import {mobileLayoutShare} from './workbench-mobile.mjs';
 
 export const WORKBENCH_PREFERENCES_KEY = 'huijing.workbench.v2.environment';
 export const defaultPreferences = {scrollbars:false,floating:true,wand:false,extensions:false,mobileShare:54,snap:true,showTavernBackground:false};
-const entryTargets = {wand:'#extensionsMenu',extensions:'#extensions_settings'};
+const entryTargets = {wand:'#extensionsMenu',extensions:'#huijing-extension-workbench-actions, #extensions_settings:not(.huijing-extension-managed)'};
 const entryOpeners = {wand:'#extensionsMenuButton',extensions:'#extensions-settings-button > .drawer-toggle'};
 const entries = ['floating',...Object.keys(entryTargets)];
 const entryLabels = {floating:'悬浮入口',wand:'魔棒菜单',extensions:'扩展页面'};

@@ -9,6 +9,7 @@ import {createQuickPortrait,validPortraitValue,validPortraitFrame} from './theme
 import {normalizeWallpaperWeather,wallpaperWeatherCss,WEATHER_TAKEOVER} from './wallpaper-weather.mjs';
 
 const STORE='huijing.quick-theme.v1';
+const MASTER='huijing.quick-effects.enabled.v1';
 const prefix='--huijing-theme-';
 const empty=()=>({fields:Object.create(null),effects:Object.create(null),params:Object.create(null),portrait:Object.create(null),added:Object.create(null),musicOff:false,paused:false,weather:null});
 export function createThemeQuick(document,shadow,notify) {
@@ -20,8 +21,12 @@ export function createThemeQuick(document,shadow,notify) {
   document.head.append(overrides,weatherStyle);
   let theme,state=empty(),workbenchActive=false,queued=false,selectionBlocked=false,expectedName='',
     latestSheet,activeName,confirmedName='',persistTimer,foreignWallpaper=false;
-  let authorPreview=false;
-  const author=empty(),displayState=()=>authorPreview?author:state;
+  let enabled=true;
+  try{enabled=view.localStorage.getItem(MASTER)!=='false';}catch{}
+  function setEnabled(on){
+    enabled=on;try{view.localStorage.setItem(MASTER,String(enabled));}catch{}
+    paint(true);notify?.();
+  }
   const remembered=new Map();
   const localized=name=>name.trim().slice(0,200);
   try {
@@ -47,8 +52,8 @@ export function createThemeQuick(document,shadow,notify) {
     currentValue,
     playback:music.subscribe,
     togglePlayback:music.togglePlayback,
-    authorPreview:()=>authorPreview,
-    compare(on){authorPreview=on;paint();},
+    enabled:()=>enabled,
+    setEnabled,
     liquidAvailable:fx.allowed,
     portraitAvailable:portrait.available,
     portrait(role,key,value){
@@ -109,32 +114,30 @@ export function createThemeQuick(document,shadow,notify) {
     },
     reset(){
       if(!theme)return;
-      authorPreview=false;Object.assign(state,empty());
+      Object.assign(state,empty());
       paint();persist();
     },
   });
-  function effective(){return theme ? mergeQuickEffects(theme.effects,displayState()) : [];}
+  function effective(){return theme ? mergeQuickEffects(theme.effects,state) : [];}
   function paintFields() {
-    const css=(!workbenchActive && theme && !selectionBlocked)?quickCss(theme,displayState()):'';
+    const css=(enabled && !workbenchActive && theme && !selectionBlocked)?quickCss(theme,state):'';
     if(overrides.textContent!==css) overrides.textContent=css;
   }
   function paintEffects() {
-    const state=displayState();
-    const active=!!theme&&!workbenchActive&&!selectionBlocked&&!state.paused;
+    const active=enabled&&!!theme&&!workbenchActive&&!selectionBlocked&&!state.paused;
     fx.apply(active?effective():[],state,!active);
   }
-  function paintPortrait(recheck=false){portrait.apply(theme&&!workbenchActive&&!selectionBlocked?displayState().portrait:undefined,recheck);}
-  function weatherActive(){const kind=(displayState().weather??theme?.wallpaper?.weather)?.kind;return !!kind&&kind!=='none';}
+  function paintPortrait(recheck=false){portrait.apply(enabled&&theme&&!workbenchActive&&!selectionBlocked?state.portrait:undefined,recheck);}
+  function weatherActive(){const kind=(state.weather??theme?.wallpaper?.weather)?.kind;return !!kind&&kind!=='none';}
   function paintWeather(){
-    const state=displayState();
     const unavailable=workbenchActive||selectionBlocked||foreignWallpaper;
-    const owned=unavailable||!!state.weather||!!(state.paused&&theme?.wallpaper);
+    const owned=unavailable||enabled&&(!!state.weather||!!(state.paused&&theme?.wallpaper));
     root.toggleAttribute(WEATHER_TAKEOVER,owned);
-    const css=theme&&!unavailable&&state.weather&&!state.paused
+    const css=enabled&&theme&&!unavailable&&state.weather&&!state.paused
       ?wallpaperWeatherCss('html['+WEATHER_TAKEOVER+']',state.weather,theme.wallpaper?.layer??'native'):'';
     if(weatherStyle.textContent!==css)weatherStyle.textContent=css;
   }
-  function paint(recheck=false){music.render(!workbenchActive&&!selectionBlocked&&!displayState().musicOff?theme?.music:null);paintFields();paintPortrait(recheck);paintEffects();paintWeather();}
+  function paint(recheck=false){music.render(enabled&&!workbenchActive&&!selectionBlocked&&!state.musicOff?theme?.music:null);paintFields();paintPortrait(recheck);paintEffects();paintWeather();}
   function refresh(force=false) {
     const select=document.getElementById('themes');
     const name=localized(select?.value||'');
@@ -149,7 +152,7 @@ export function createThemeQuick(document,shadow,notify) {
     foreignWallpaper=!!read?.wallpaper&&!valid;
     const prev=theme;
     const next=valid?{name,...read}:name?{name,fields:[],effects:[],external:true}:undefined;
-    if((prev?.name!==next?.name)||!next){authorPreview=false;fx.clear();}
+    if((prev?.name!==next?.name)||!next)fx.clear();
     theme=next;
     if(next){
       state=remembered.get(name)??empty();
@@ -197,9 +200,9 @@ export function createThemeQuick(document,shadow,notify) {
   queue();
   return {
     available:()=>!!theme&&!workbenchActive,
-    canPause:()=>!!effective().length||!!weatherActive(),
+    canPause:()=>enabled&&(!!effective().length||!!weatherActive()),
     isPaused:()=>state.paused,
-    toggle(){if(authorPreview)return;if(!effective().length&&!weatherActive())return;state.paused=!state.paused;paintEffects();paintWeather();persist();notify?.();},
+    toggle(){if(!enabled)return;if(!effective().length&&!weatherActive())return;state.paused=!state.paused;paintEffects();paintWeather();persist();notify?.();},
     open:panel.open,close:panel.close,visible:panel.visible,
     setWorkbenchActive(value){
       if(workbenchActive===value)return;
