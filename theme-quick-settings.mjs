@@ -1,3 +1,4 @@
+import {readMusic} from './theme-music.mjs';
 import {readWallpaperWeather,WEATHER_TOKEN} from './wallpaper-weather.mjs';
 import {FONT_LIBRARY} from './font-library.mjs';
 import {publicThemeUrl,themeCssString} from './theme-export-resources.mjs';
@@ -71,7 +72,8 @@ export function themeQuickFields(sheet) {
   }
   const effects=readThemeEffectsToken(declarations.get(THEME_EFFECTS_PROPERTY.slice(stem.length)))?.effects ?? [];
   const wallpaper=readWallpaperWeather(declarations.get(WEATHER_TOKEN.slice(stem.length)));
-  return fields.length||effects.length||wallpaper ? {fields,effects,...(wallpaper?{wallpaper}:{}),exportName:string(declarations.get('export-name')??'')} : null;
+  const music=readMusic(declarations.get('music'));
+  return fields.length||effects.length||wallpaper||music ? {...(music?{music}:{}),fields,effects,...(wallpaper?{wallpaper}:{}),exportName:string(declarations.get('export-name')??'')} : null;
 }
 export function quickFontLabel(value) {
   const face=family(value);

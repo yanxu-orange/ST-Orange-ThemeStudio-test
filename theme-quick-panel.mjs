@@ -1,5 +1,5 @@
-import {normalizeWallpaperWeather,weatherDensityLabel,WEATHER_CONTROLS,WEATHER_KINDS} from './wallpaper-weather.mjs';
-import {portraitFields} from './theme-quick-portrait.mjs';
+import {normalizeWallpaperWeather,weatherDensityLabel,WEATHER_CONTROLS,QUICK_WEATHER_KINDS} from './wallpaper-weather.mjs';
+import {portraitFields,portraitFrames} from './theme-quick-portrait.mjs';
 import {AVATAR_FX} from './avatar-fx.mjs';
 import {publicThemeUrl} from './theme-export-resources.mjs';
 import {TAVERN_PAGES} from './tavern-page-roots.mjs';
@@ -12,6 +12,7 @@ const categories={text:'文字',image:'图片',effects:'特效'};
 const places={'send-frame':'输入区外框','chat-card':'消息卡片','home-recent':'最近聊天',topbar:'酒馆顶栏','topbar-island':'灵动岛'};
 const roles={common:'共用头像',ai:'AI 头像',user:'用户头像'};
 const css=`
+.quick-theme[hidden]{display:none}
 .quick-theme{position:fixed;inset:auto max(18px,env(safe-area-inset-right,0px)) 18px auto;z-index:10080;width:min(372px,calc(100vw - 28px));max-height:min(79dvh,680px);display:flex;flex-direction:column;overflow:hidden;border:1px solid #e1d5eb;border-radius:12px;box-shadow:0 12px 35px #37233c30;background:#fff;color:#393044;font:13px/1.55 "Microsoft YaHei","PingFang SC",system-ui,sans-serif}
 .quick-theme button{font:inherit}.quick-head{display:grid;grid-template-columns:39px minmax(0,1fr) 34px;gap:9px;align-items:center;padding:12px 13px 8px;background:#fcf9ff;flex:none}
 .quick-head h2{font-size:16px;font-weight:700;color:#42334e;margin:0;letter-spacing:.025em}.quick-head p{font-size:11px;color:#675b76;margin:3px 0 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -35,7 +36,7 @@ const css=`
 .quick-url button[type=submit]{background:#eee6f8;color:#4f376c}.quick-empty{margin:13px 0;color:#6d6079;font-size:12px}.quick-feedback:not(:empty){margin:4px 0 0;color:#8a4663;font-size:11px}
 .quick-switch{display:grid;grid-template-columns:34px 12px;gap:6px;align-items:center;border:0!important;padding:6px 2px!important;color:#6a5a78;font-size:11px!important;flex:none;background:#fff!important}.quick-track{position:relative;width:34px;height:19px;border-radius:20px;background:#ded6e8;border:1px solid #d8cde2}
 .quick-track:before{content:"";position:absolute;top:2px;left:2px;width:13px;height:13px;background:#fff;border-radius:50%;box-shadow:0 1px 2px #0002}.quick-switch[aria-checked=true] .quick-track{background:#8967ac;border-color:#8967ac}.quick-switch[aria-checked=true] .quick-track:before{left:17px}
-.quick-effect{padding:8px 0}.quick-effect strong{font-size:13px}.quick-bottom{padding:7px 13px;display:flex;align-items:center;justify-content:space-between;gap:8px;background:#fcf9ff;border-top:1px solid #eee7f2;font-size:11px;color:#655773;flex:none}
+.quick-music{justify-content:initial;gap:8px}.quick-music strong{margin-inline-end:auto;white-space:nowrap}.quick-music .quick-switch{white-space:nowrap;flex:none}.quick-music [data-quick-playback]{border:1px solid #d8cae8;padding:5px 10px;border-radius:6px;background:#f1e9f7}.quick-music [data-quick-playback]:disabled{opacity:.55}.quick-effect{padding:8px 0}.quick-effect strong{font-size:13px}.quick-bottom{padding:7px 13px;display:flex;align-items:center;justify-content:space-between;gap:8px;background:#fcf9ff;border-top:1px solid #eee7f2;font-size:11px;color:#655773;flex:none}
 .quick-effect-body{border-bottom:1px solid #f0e9f3;padding-bottom:7px}.quick-effect-body:last-child{border-bottom:0}
 .quick-effect-body>.quick-effect{border:0;padding-bottom:3px}.quick-effect-actions{display:flex;gap:6px;flex-wrap:wrap}
 .quick-effect-actions button,.quick-add button{padding:3px 7px;font-size:11px;border-color:#eadff1;color:#59416c;background:#fff}
@@ -74,10 +75,11 @@ export function createThemeQuickPanel(document,shadow,actions) {
   const style=make(document,'style',css);
   const panel=make(document,'aside',null,'quick-theme');
   panel.hidden=true;panel.dataset.themeQuickPanel='';panel.setAttribute('aria-label','主题快调');
-  panel.innerHTML=`<header class="quick-head"><img alt="" class="quick-cat"><div><h2>主题快调</h2><p></p></div><button type="button" class="quick-close" aria-label="关闭主题快调">×</button></header><nav class="quick-tabs" role="tablist" aria-label="快调分类"></nav><div class="quick-content" role="tabpanel"></div><footer class="quick-bottom"><span aria-live="polite">改动仅用于当前主题</span><button type="button">恢复主题默认</button></footer>`;
+  panel.innerHTML=`<header class="quick-head"><img alt="" class="quick-cat"><div><h2>主题快调</h2><p></p></div><button type="button" class="quick-close" aria-label="关闭主题快调">×</button></header><nav class="quick-tabs" role="tablist" aria-label="快调分类"></nav><div class="quick-content" role="tabpanel"></div><footer class="quick-bottom"><span aria-live="polite">改动仅用于当前主题</span><button type="button" data-quick-compare>查看作者原样</button><button type="button" data-quick-reset>恢复主题默认</button></footer>`;
   panel.querySelector('img').src=kitten;
   shadow.append(style,panel);
   const content=panel.querySelector('.quick-content'),nav=panel.querySelector('nav'),head=panel.querySelector('header');
+  const compare=panel.querySelector('[data-quick-compare]'),reset=panel.querySelector('[data-quick-reset]');
   const status=panel.querySelector('footer span'),buttons=new Map(),closeButton=panel.querySelector('.quick-close');
   let tab='text',theme,state,trigger,epoch=0,drag;
   const expanded=new Set();
@@ -103,13 +105,18 @@ export function createThemeQuickPanel(document,shadow,actions) {
     if (!theme || !panel.hidden) return;
     trigger=control;panel.hidden=false;status.textContent='改动仅用于当前主题';syncTab();(theme.external?closeButton:buttons.get(tab)).focus({preventScroll:true});
   };
-  const close=(restore=true)=>{if(panel.hidden)return;panel.hidden=true;epoch++;drag=undefined;panel.removeAttribute('data-dragging');
+  const close=(restore=true)=>{if(panel.hidden)return;stopPlayback?.();stopPlayback=undefined;panel.hidden=true;if(actions.authorPreview())actions.compare(false);epoch++;drag=undefined;panel.removeAttribute('data-dragging');
     if(restore)trigger?.focus({preventScroll:true});
   };
   closeButton.onclick=()=>close();
   panel.onkeydown=e=>{if(e.key==='Escape'&&!e.isComposing){e.preventDefault();e.stopPropagation();close();}};
   for(const type of ['mousedown','touchstart'])panel.addEventListener(type,e=>e.stopPropagation());
-  panel.querySelector('footer button').onclick=()=>{actions.reset();epoch++;expanded.clear();showAdd=false;draw();status.textContent='已恢复当前主题默认设置';};
+  compare.onclick=()=>{
+    const on=!actions.authorPreview();
+    actions.compare(on);epoch++;draw();
+    status.textContent=on?'正在查看作者原样，修改仍保留':'已回到我的设置';
+  };
+  reset.onclick=()=>{actions.reset();epoch++;expanded.clear();showAdd=false;draw();status.textContent='已恢复当前主题默认设置';};
   function place(left,top) {
     const port=view.visualViewport;
     const x=port?.offsetLeft??0,y=port?.offsetTop??0,w=port?.width??view.innerWidth,h=port?.height??view.innerHeight;
@@ -252,7 +259,7 @@ export function createThemeQuickPanel(document,shadow,actions) {
   function drawPortrait(){
     if(!actions.portraitAvailable)return;
     const section=make(document,'section',null,'quick-group');
-    section.append(make(document,'h3','头像亮度与饱和度'));
+    section.append(make(document,'h3','头像外观'));
     const target=make(document,'div',null,'quick-row'),sel=make(document,'select');
     sel.setAttribute('aria-label','调整哪一侧头像');
     for(const [value,label] of [['ai','AI 头像'],['user','用户头像']]){
@@ -272,6 +279,12 @@ export function createThemeQuickPanel(document,shadow,actions) {
       }
       row.append(make(document,'span',label),step);section.append(row);
     }
+    const frameRow=make(document,'div',null,'quick-row'), frameSelect=make(document,'select');
+    frameSelect.setAttribute('aria-label','头像框');
+    for(const [id,label] of Object.entries(portraitFrames)){const option=make(document,'option',label);option.value=id;frameSelect.append(option);}
+    frameSelect.value=state.portrait?.[portraitRole]?.frame??'original';
+    frameSelect.onchange=()=>{actions.portraitFrame(portraitRole,frameSelect.value);status.textContent='已更新所选头像框';};
+    frameRow.append(make(document,'span','头像框'),frameSelect);section.append(frameRow);
     const reset=make(document,'button','恢复头像原色');reset.type='button';
     const controls=make(document,'div',null,'quick-effect-actions');controls.append(reset);section.append(controls);
     reset.onclick=()=>{actions.resetPortrait(portraitRole);draw();[...content.querySelectorAll('button')].find(b=>b.textContent===reset.textContent)?.focus();status.textContent='已恢复所选头像的原色';};
@@ -283,7 +296,7 @@ export function createThemeQuickPanel(document,shadow,actions) {
     let value=state.weather??theme.wallpaper?.weather??{kind:'none'};
     const row=make(document,'div',null,'quick-row'),select=make(document,'select');
     select.setAttribute('aria-label','壁纸特效');
-    for(const [id,label] of Object.entries(WEATHER_KINDS)){
+    for(const [id,label] of Object.entries(QUICK_WEATHER_KINDS)){
       const option=make(document,'option',label);option.value=id;select.append(option);
     }
     const refocus=label=>[...content.querySelectorAll('[aria-label]')].find(x=>x.getAttribute('aria-label')===label)?.focus({preventScroll:true});
@@ -317,7 +330,21 @@ export function createThemeQuickPanel(document,shadow,actions) {
   }
   function drawEffects(){
     const effects=actions.effective();
-    if(!effects.length)content.append(make(document,'p',theme.external?'可以给当前主题的酒馆头像加特效。':'当前主题没有配套特效，可自行添加头像特效。','quick-empty'));
+    if(theme.music){
+      const row=make(document,'div',null,'quick-row quick-effect quick-music'),control=make(document,'button',null,'quick-switch');
+      control.type='button';control.setAttribute('role','switch');control.setAttribute('aria-label','显示音乐播放器');
+      const track=make(document,'span',null,'quick-track'),label=make(document,'span');
+      track.setAttribute('aria-hidden','true');control.append(track,label);
+      const sync=()=>{control.setAttribute('aria-checked',String(!state.musicOff));label.textContent=state.musicOff?'隐藏':'显示';};
+      control.onclick=()=>{actions.music(state.musicOff);sync();};sync();
+      const transport=make(document,'button','播放','quick-switch');transport.type='button';transport.dataset.quickPlayback='';
+      const notice=make(document,'small');notice.setAttribute('aria-live','polite');
+      const render=(value)=>{transport.disabled=!value.available||value.busy;transport.hidden=theme.music.audioMode==='decor';transport.textContent=value.busy?'载入中':value.playing?'暂停':'播放';notice.textContent=value.notice||'';notice.hidden=!value.notice;};
+      stopPlayback=actions.playback(render);
+      transport.onclick=actions.togglePlayback;
+      row.append(make(document,'strong','音乐播放器'),transport,control);content.append(row,notice);
+    }
+    if(!effects.length&&!theme.music)content.append(make(document,'p',theme.external?'可以给当前主题的酒馆头像加特效。':'当前主题没有配套特效，可自行添加头像特效。','quick-empty'));
     for(const effect of effects){
       const key=quickEffectKey(effect),[title,copy]=effectCopy(effect);
       const section=make(document,'section',null,'quick-effect-body'),row=make(document,'div',null,'quick-row quick-effect'),caption=make(document,'div');caption.append(make(document,'strong',title));
@@ -357,7 +384,13 @@ export function createThemeQuickPanel(document,shadow,actions) {
     drawPortrait();
     drawWeather();
   }
+  let stopPlayback;
   function draw(){
+    stopPlayback?.();stopPlayback=undefined;
+    const comparing=actions.authorPreview();
+    compare.textContent=comparing?'回到我的设置':'查看作者原样';
+    compare.setAttribute('aria-pressed',String(comparing));
+    reset.disabled=comparing;content.inert=comparing;
     content.replaceChildren();
     if(!theme)return;
     if(tab==='text')drawText();else if(tab==='image')drawImages();else drawEffects();

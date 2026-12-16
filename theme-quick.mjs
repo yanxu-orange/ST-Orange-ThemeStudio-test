@@ -1,23 +1,27 @@
+import {createThemeMusic} from './theme-music.mjs';
 import {makeLocalAvatarEffect,mergeQuickEffects,openAvatarEffectRoles,validQuickParameter} from './theme-quick-effect-settings.mjs';
 import {createThemeQuickPanel} from './theme-quick-panel.mjs';
 import {createThemeQuickEffects} from './theme-quick-effects.mjs';
 import {quickCss,quickCssValue,quickEffectKey,themeQuickFields} from './theme-quick-settings.mjs';
 
-import {createQuickPortrait,validPortraitValue} from './theme-quick-portrait.mjs';
+import {createQuickPortrait,validPortraitValue,validPortraitFrame} from './theme-quick-portrait.mjs';
 
 import {normalizeWallpaperWeather,wallpaperWeatherCss,WEATHER_TAKEOVER} from './wallpaper-weather.mjs';
 
 const STORE='huijing.quick-theme.v1';
 const prefix='--huijing-theme-';
-const empty=()=>({fields:Object.create(null),effects:Object.create(null),params:Object.create(null),portrait:Object.create(null),added:Object.create(null),paused:false,weather:null});
+const empty=()=>({fields:Object.create(null),effects:Object.create(null),params:Object.create(null),portrait:Object.create(null),added:Object.create(null),musicOff:false,paused:false,weather:null});
 export function createThemeQuick(document,shadow,notify) {
   const view=document.defaultView,root=document.documentElement;
+  const music=createThemeMusic(document,true);
   const fx=createThemeQuickEffects(document),portrait=createQuickPortrait(document);
   const overrides=document.createElement('style');overrides.dataset.huijingQuickOverrides='';
   const weatherStyle=document.createElement('style');weatherStyle.dataset.huijingQuickWeather='';
   document.head.append(overrides,weatherStyle);
   let theme,state=empty(),workbenchActive=false,queued=false,selectionBlocked=false,expectedName='',
     latestSheet,activeName,confirmedName='',persistTimer,foreignWallpaper=false;
+  let authorPreview=false;
+  const author=empty(),displayState=()=>authorPreview?author:state;
   const remembered=new Map();
   const localized=name=>name.trim().slice(0,200);
   try {
@@ -27,7 +31,7 @@ export function createThemeQuick(document,shadow,notify) {
       const value=pair[1];
       let weather=null;
       try{if(value.weather)weather=normalizeWallpaperWeather(value.weather);}catch{}
-      remembered.set(pair[0],{fields:{...value.fields},effects:{...value.effects},params:{...value.params},portrait:{...value.portrait},added:{...value.added},paused:value.paused===true,weather,source:typeof value.source==='string'?value.source:''});
+      remembered.set(pair[0],{fields:{...value.fields},effects:{...value.effects},params:{...value.params},portrait:{...value.portrait},added:{...value.added},musicOff:value.musicOff===true,paused:value.paused===true,weather,source:typeof value.source==='string'?value.source:''});
     }
   } catch {}
   function persist() {
@@ -41,6 +45,10 @@ export function createThemeQuick(document,shadow,notify) {
   function currentValue(field) {return view.getComputedStyle(root).getPropertyValue(field.properties?.[0]??prefix+field.key).trim();}
   const panel=createThemeQuickPanel(document,shadow,{
     currentValue,
+    playback:music.subscribe,
+    togglePlayback:music.togglePlayback,
+    authorPreview:()=>authorPreview,
+    compare(on){authorPreview=on;paint();},
     liquidAvailable:fx.allowed,
     portraitAvailable:portrait.available,
     portrait(role,key,value){
@@ -50,8 +58,15 @@ export function createThemeQuick(document,shadow,notify) {
       state.portrait[role]=next;
       paintPortrait();if(effective().some(e=>e.id==='avatar-reflection'))paintEffects();persist();
     },
+    portraitFrame(role,id){
+      if(!theme||!validPortraitFrame(role,id))return;
+      const next={...state.portrait[role]};
+      if(id==='original')delete next.frame;else next.frame=id;
+      state.portrait[role]=next;paintPortrait();persist();
+    },
     resetPortrait(role){
-      delete state.portrait[role];
+      const frame=state.portrait[role]?.frame;
+      if(frame)state.portrait[role]={frame};else delete state.portrait[role];
       paintPortrait();if(effective().some(e=>e.id==='avatar-reflection'))paintEffects();persist();
     },
     authoredValue(field){return state.fields[field.key] ? field.authored : currentValue(field);},
@@ -86,6 +101,7 @@ export function createThemeQuick(document,shadow,notify) {
       delete state.added[e.target.slice(7)];delete state.effects[key];delete state.params[key];
       paintEffects();persist();
     },
+    music(on){state.musicOff=!on;paint();persist();},
     weather(value){
       if(!theme)return;
       try{state.weather=value?normalizeWallpaperWeather(value):null;}catch{return;}
@@ -93,22 +109,24 @@ export function createThemeQuick(document,shadow,notify) {
     },
     reset(){
       if(!theme)return;
-      Object.assign(state,empty());
+      authorPreview=false;Object.assign(state,empty());
       paint();persist();
     },
   });
-  function effective(){return theme ? mergeQuickEffects(theme.effects,state) : [];}
+  function effective(){return theme ? mergeQuickEffects(theme.effects,displayState()) : [];}
   function paintFields() {
-    const css=(!workbenchActive && theme && !selectionBlocked)?quickCss(theme,state):'';
+    const css=(!workbenchActive && theme && !selectionBlocked)?quickCss(theme,displayState()):'';
     if(overrides.textContent!==css) overrides.textContent=css;
   }
   function paintEffects() {
-    const active=!!theme&&!workbenchActive&&!state.paused;
+    const state=displayState();
+    const active=!!theme&&!workbenchActive&&!selectionBlocked&&!state.paused;
     fx.apply(active?effective():[],state,!active);
   }
-  function paintPortrait(recheck=false){portrait.apply(theme&&!workbenchActive&&!selectionBlocked?state.portrait:undefined,recheck);}
-  function weatherActive(){const kind=(state.weather??theme?.wallpaper?.weather)?.kind;return !!kind&&kind!=='none';}
+  function paintPortrait(recheck=false){portrait.apply(theme&&!workbenchActive&&!selectionBlocked?displayState().portrait:undefined,recheck);}
+  function weatherActive(){const kind=(displayState().weather??theme?.wallpaper?.weather)?.kind;return !!kind&&kind!=='none';}
   function paintWeather(){
+    const state=displayState();
     const unavailable=workbenchActive||selectionBlocked||foreignWallpaper;
     const owned=unavailable||!!state.weather||!!(state.paused&&theme?.wallpaper);
     root.toggleAttribute(WEATHER_TAKEOVER,owned);
@@ -116,7 +134,7 @@ export function createThemeQuick(document,shadow,notify) {
       ?wallpaperWeatherCss('html['+WEATHER_TAKEOVER+']',state.weather,theme.wallpaper?.layer??'native'):'';
     if(weatherStyle.textContent!==css)weatherStyle.textContent=css;
   }
-  function paint(recheck=false){paintFields();paintPortrait(recheck);paintEffects();paintWeather();}
+  function paint(recheck=false){music.render(!workbenchActive&&!selectionBlocked&&!displayState().musicOff?theme?.music:null);paintFields();paintPortrait(recheck);paintEffects();paintWeather();}
   function refresh(force=false) {
     const select=document.getElementById('themes');
     const name=localized(select?.value||'');
@@ -131,7 +149,7 @@ export function createThemeQuick(document,shadow,notify) {
     foreignWallpaper=!!read?.wallpaper&&!valid;
     const prev=theme;
     const next=valid?{name,...read}:name?{name,fields:[],effects:[],external:true}:undefined;
-    if((prev?.name!==next?.name)||!next)fx.clear();
+    if((prev?.name!==next?.name)||!next){authorPreview=false;fx.clear();}
     theme=next;
     if(next){
       state=remembered.get(name)??empty();
@@ -163,7 +181,7 @@ export function createThemeQuick(document,shadow,notify) {
     const name=localized(event.target.value||'');
     if(name!==activeName){
       selectionBlocked=true;expectedName=name;confirmedName='';
-      fx.clear();portrait.apply();paintWeather();overrides.textContent='';panel.close(false);
+      music.render(null);fx.clear();portrait.apply();paintWeather();overrides.textContent='';panel.close(false);
     }
     queue();
   },true);
@@ -181,7 +199,7 @@ export function createThemeQuick(document,shadow,notify) {
     available:()=>!!theme&&!workbenchActive,
     canPause:()=>!!effective().length||!!weatherActive(),
     isPaused:()=>state.paused,
-    toggle(){if(!effective().length&&!weatherActive())return;state.paused=!state.paused;paintEffects();paintWeather();persist();notify?.();},
+    toggle(){if(authorPreview)return;if(!effective().length&&!weatherActive())return;state.paused=!state.paused;paintEffects();paintWeather();persist();notify?.();},
     open:panel.open,close:panel.close,visible:panel.visible,
     setWorkbenchActive(value){
       if(workbenchActive===value)return;

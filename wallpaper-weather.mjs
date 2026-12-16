@@ -1,4 +1,5 @@
 export const WEATHER_KINDS = Object.freeze({none:'无特效',mist:'薄雾',snow:'飘雪',rain:'细雨'});
+export const QUICK_WEATHER_KINDS=Object.freeze({...WEATHER_KINDS,windowlight:'窗光缓慢移动',petals:'少量花瓣飘落'});
 export const WEATHER_CONTROLS = Object.freeze({
   density:{min:20,max:100,step:10},
   speed:{min:40,max:160,step:10},
@@ -6,10 +7,10 @@ export const WEATHER_CONTROLS = Object.freeze({
 export const WEATHER_TOKEN='--huijing-theme-wallpaper-weather';
 export const WEATHER_PROPERTY='--huijing-wallpaper-weather-image';
 export const WEATHER_TAKEOVER='data-huijing-wallpaper-weather-override';
-export const weatherDensityLabel=kind=>kind==='mist'?'浓淡':'密度';
+export const weatherDensityLabel=kind=>kind==='mist'?'浓淡':kind==='windowlight'?'亮度':'密度';
 
 export function normalizeWallpaperWeather(value){
-  if(!value||typeof value!=='object'||!Object.hasOwn(WEATHER_KINDS,value.kind)||
+  if(!value||typeof value!=='object'||!Object.hasOwn(QUICK_WEATHER_KINDS,value.kind)||
     Object.keys(value).some(k=>!['kind','density','speed'].includes(k)))throw Error('壁纸特效设置无效。');
   const {kind}=value;
   if(kind==='none')return {kind};
@@ -22,7 +23,7 @@ export function normalizeWallpaperWeather(value){
   return {kind,...options};
 }
 export function readWallpaperWeather(raw){
-  const m=/^"(mist|snow|rain):(\d{1,3}):(\d{1,3}):(native|chat)"$/u.exec(raw??'');
+  const m=/^"(mist|snow|rain|windowlight|petals):(\d{1,3}):(\d{1,3}):(native|chat)"$/u.exec(raw??'');
   if(!m)return null;
   try{return {weather:normalizeWallpaperWeather({kind:m[1],density:Number(m[2]),speed:Number(m[3])}),layer:m[4]};}catch{return null;}
 }
@@ -64,6 +65,19 @@ function particles(w,animate){
   }
   return '<defs>'+defs+'</defs>'+layers;
 }
+function windowlight(w,animate){
+  return '<defs><radialGradient id="window"><stop stop-color="#fff6df" stop-opacity="'+(w.density*.002)+'"/><stop offset="1" stop-color="#fff6df" stop-opacity="0"/></radialGradient></defs>'+
+    '<g><ellipse cx="84" cy="110" rx="290" ry="400" transform="rotate(-28 84 110)" fill="url(#window)"/>'+
+    (animate?'<animateTransform attributeName="transform" type="translate" values="-28 -16;85 15;-28 -16" keyTimes="0;.5;1" calcMode="spline" keySplines=".42 0 .58 1;.42 0 .58 1" dur="'+(4800/w.speed).toFixed(2)+'s" repeatCount="indefinite"/>':'')+'</g>';
+}
+function petals(w,animate){
+  const count=Math.round(2+w.density*.05);
+  return Array.from({length:count},(_,i)=>{
+    const x=i%2===0?27+i*14:589-i*13, y=45+i*72, sec=(2600+i*240)/w.speed;
+    return '<g transform="translate('+x+' '+y+')"><g><path d="M-4 0Q-1-8 5-4Q7 0 1 5Q-4 4-4 0Z" fill="#edd6e5" opacity="'+(.24+w.density*.0015)+'"/>'+
+      (animate?'<animateTransform attributeName="transform" type="translate" values="0 -64;18 -13;-9 36;9 82" dur="'+sec.toFixed(2)+'s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.22;.79;1" dur="'+sec.toFixed(2)+'s" repeatCount="indefinite"/>':'')+'</g></g>';
+  }).join('');
+}
 const images=new Map();
 export function wallpaperWeatherImage(value,animate=true){
   if(!value||value.kind==='none')return 'none';
@@ -71,7 +85,7 @@ export function wallpaperWeatherImage(value,animate=true){
   const key=[w.kind,w.density,w.speed,animate].join(':');
   if(images.has(key))return images.get(key);
   const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 540" preserveAspectRatio="xMidYMid slice">'+
-    (w.kind==='mist'?mist(w,animate):particles(w,animate))+'</svg>';
+    (({mist,windowlight,petals}[w.kind]??particles)(w,animate))+'</svg>';
   const result='url("data:image/svg+xml,'+encodeURIComponent(svg)+'")';
   if(images.size>=24)images.delete(images.keys().next().value);
   images.set(key,result);
