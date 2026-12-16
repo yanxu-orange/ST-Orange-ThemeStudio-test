@@ -90,7 +90,7 @@ function petals(w,animate){
   return '<defs>'+glyphs+'</defs>'+
     Array.from({length:count},(_,i)=>{
       const tone=['pink','white','white','pink','white','pink','white'][i];
-      const flower=i%3!==2, x=[9,89,17,78,12,91,19][i],y=[16,28,38,61,73,51,84][i];
+      const flower=i===2, x=[9,89,17,78,12,91,19][i],y=[16,28,38,61,73,51,84][i];
       const side=i%2===0?1:-1, tilt=side*(12+i*11),scale=[1,.82,1.12,.94,.72,1.02,.73][i];
       const sec=((1950+i*205)/w.speed).toFixed(2)+'s', begin=(-(i*.127+.18)*parseFloat(sec)).toFixed(2)+'s';
       const drift=animate?'<animateTransform attributeName="transform" type="translate" values="0 -62;'+(side*13)+' -23;'+(side*23)+' 28;'+(side*11)+' 72;'+(side*26)+' 116" keyTimes="0;.19;.46;.73;1" dur="'+sec+'" begin="'+begin+'" repeatCount="indefinite"/><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.17;.8;1" dur="'+sec+'" begin="'+begin+'" repeatCount="indefinite"/>':'';
