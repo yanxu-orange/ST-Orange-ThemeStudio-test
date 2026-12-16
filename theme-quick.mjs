@@ -11,6 +11,7 @@ import {normalizeWallpaperWeather,wallpaperWeatherCss,WEATHER_TAKEOVER} from './
 const STORE='huijing.quick-theme.v1';
 const MASTER='huijing.quick-effects.enabled.v1';
 const prefix='--huijing-theme-';
+const nativeSurfaceEffects=new Set(['mist','windowlight','petals']);
 const empty=()=>({fields:Object.create(null),effects:Object.create(null),params:Object.create(null),portrait:Object.create(null),added:Object.create(null),musicOff:false,paused:false,weather:null});
 export function createThemeQuick(document,shadow,notify) {
   const view=document.defaultView,root=document.documentElement;
@@ -129,12 +130,24 @@ export function createThemeQuick(document,shadow,notify) {
   }
   function paintPortrait(recheck=false){portrait.apply(enabled&&theme&&!workbenchActive&&!selectionBlocked?state.portrait:undefined,recheck);}
   function weatherActive(){const kind=(state.weather??theme?.wallpaper?.weather)?.kind;return !!kind&&kind!=='none';}
+  function weatherLayer(){
+    if(theme.wallpaper?.layer==='chat')return 'chat';
+    if(!nativeSurfaceEffects.has(state.weather?.kind))return 'native';
+    const chat=document.getElementById('chat'),sheet=weatherStyle.sheet;
+    if(!chat)return 'native';
+    // Treat an authored background image as occupied, including CSS gradients.
+    // Temporarily ignore only our prior rule while measuring; never edit the theme.
+    const previous=sheet?.disabled;
+    if(sheet)sheet.disabled=true;
+    try{return view.getComputedStyle(chat).backgroundImage==='none'?'chat-surface':'native';}
+    finally{if(sheet)sheet.disabled=previous;}
+  }
   function paintWeather(){
     const unavailable=workbenchActive||selectionBlocked||foreignWallpaper;
     const owned=unavailable||enabled&&(!!state.weather||!!(state.paused&&theme?.wallpaper));
     root.toggleAttribute(WEATHER_TAKEOVER,owned);
     const css=enabled&&theme&&!unavailable&&state.weather&&!state.paused
-      ?wallpaperWeatherCss('html['+WEATHER_TAKEOVER+']',state.weather,theme.wallpaper?.layer??'native'):'';
+      ?wallpaperWeatherCss('html['+WEATHER_TAKEOVER+']',state.weather,weatherLayer()):'';
     if(weatherStyle.textContent!==css)weatherStyle.textContent=css;
   }
   function paint(recheck=false){music.render(enabled&&!workbenchActive&&!selectionBlocked&&!state.musicOff?theme?.music:null);paintFields();paintPortrait(recheck);paintEffects();paintWeather();}

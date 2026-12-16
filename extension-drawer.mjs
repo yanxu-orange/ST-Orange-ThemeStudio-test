@@ -22,8 +22,10 @@ export function installExtensionDrawer(document) {
   #rm_extensions_block .huijing-extension-native-actions>#third_party_extension_button{grid-row:1;grid-column:3}
   #rm_extensions_block .huijing-extension-native-actions :is(#extensions_details,#third_party_extension_button){justify-content:center;margin:0;min-height:2.5em;min-width:0}
   #rm_extensions_block .huijing-extension-native-actions>label{grid-column:1/-1;min-width:0;margin:0}
-  #rm_extensions_block .huijing-extension-card{flex:0 0 100%;min-width:0;box-sizing:border-box;padding:.55em .65em;border:1px solid var(--SmartThemeBorderColor);margin:0;display:grid;gap:.35em}
-  #rm_extensions_block .huijing-extension-card>div{display:flex;align-items:center;gap:.42em .65em;flex-wrap:wrap}
+  #rm_extensions_block .huijing-extension-card>.inline-drawer-header:focus-visible{outline:2px solid currentColor;outline-offset:-2px}
+  #rm_extensions_block .huijing-extension-card>.inline-drawer-content{padding:.5em .65em}
+  @media (max-width:979px){#huijing-v2-workbench{--hj-extension-float-visibility:visible}body:has(#rm_extensions_block.openDrawer) #huijing-v2-workbench{--hj-extension-float-visibility:hidden}}
+  #rm_extensions_block .huijing-extension-card :is(.huijing-extension-info,#huijing-extension-workbench-actions){display:flex;align-items:center;gap:.42em .65em;flex-wrap:wrap}
   #rm_extensions_block .huijing-extension-card [role=status]{font-size:.9em}
   #rm_extensions_block .huijing-extension-card button,#rm_extensions_block .huijing-extension-card .menu_button{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;flex:0 0 auto;width:auto;min-width:max-content;white-space:nowrap;padding:.22em .58em;margin:0;min-height:2.45em}
   #rm_extensions_block .huijing-extension-card button[hidden]{display:none}
@@ -37,23 +39,50 @@ export function installExtensionDrawer(document) {
     #rm_extensions_block .huijing-extension-card button{min-height:36px}
   }`;
   document.head.append(style);
-  const card = create('section', null, 'huijing-extension-card');
-  const titleRow = create('div'), actions = create('div');
-  const title = create('strong', '绘境'), status = create('span');
-  status.setAttribute('role', 'status');
-  titleRow.append(title,status);
+  const container=create('div',null,'extension_container');
+  const card=create('div',null,'inline-drawer huijing-extension-card');
+  const toggle=create('div',null,'inline-drawer-toggle inline-drawer-header');
+  const arrow=create('div',null,'inline-drawer-icon fa-solid fa-circle-chevron-down down');
+  const content=create('div',null,'inline-drawer-content');
+  const titleRow=create('div',null,'huijing-extension-info'), actions=create('div');
+  const status=create('span');
+  status.setAttribute('role','status');
+  toggle.setAttribute('role','button');
+  toggle.setAttribute('aria-controls','huijing-extension-content');
+  toggle.setAttribute('aria-expanded','false');
+  toggle.tabIndex=0;
+  toggle.addEventListener('keydown',event=>{
+    if(!event.repeat&&(event.key==='Enter'||event.key===' ')){event.preventDefault();toggle.click();}
+  });
+  toggle.append(create('b','绘境'),arrow);
+  content.id='huijing-extension-content';
+  titleRow.append(status);
   actions.id = 'huijing-extension-workbench-actions';
-  const check = create('button','检查更新','menu_button');
-  const update = create('button','前往更新','menu_button');
+  function action(text,iconClass){
+    const button=create('button',null,'menu_button menu_button_icon');
+    const icon=create('i',null,'fa-solid '+iconClass);
+    icon.setAttribute('aria-hidden','true');
+    button.append(icon,create('span',text));
+    return button;
+  }
+  const check=action('检查更新','fa-rotate');
+  const update=action('前往更新','fa-download');
   check.type = update.type = 'button';
   update.hidden = true;
   actions.append(check,update);
-  card.append(titleRow,actions);
-  header.after(card);
+  content.append(titleRow,actions);
+  card.append(toggle,content);
+  container.append(card);
+  settings.prepend(container);
 
   const win = document.defaultView;
+  new win.MutationObserver(()=>toggle.setAttribute('aria-expanded',String(arrow.classList.contains('up'))))
+    .observe(arrow,{attributes:true,attributeFilter:['class']});
   let canUpdate = false, autoChecked = false, current = '';
   const tell = msg => { status.textContent = [current,msg].filter(Boolean).join(' · '); };
+  void import("/scripts/extensions.js").then(({getExtensionManifest})=>{
+    if(!status.textContent){current=getExtensionManifest("third-party/"+entryId)?.version??"";tell("");}
+  }).catch(()=>{});
   const app = () => import('/script.js');
   async function checkVersion() {
     if (check.disabled) return;

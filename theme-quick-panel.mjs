@@ -8,7 +8,7 @@ import {quickEffectKey,quickFontLabel} from './theme-quick-settings.mjs';
 import {quickEffectOn} from './theme-quick-effects.mjs';
 
 const kitten=new URL('./materials/workbench/quick-kitten.webp',import.meta.url).href;
-const categories={text:'文字',image:'图片',effects:'特效'};
+const categories={text:'文字',image:'图片',portrait:'头像外观',effects:'特效'};
 const places={'send-frame':'输入区外框','chat-card':'消息卡片','home-recent':'最近聊天',topbar:'酒馆顶栏','topbar-island':'灵动岛'};
 const roles={common:'共用头像',ai:'AI 头像',user:'用户头像'};
 const css=`
@@ -18,8 +18,7 @@ const css=`
 .quick-head h2{font-size:16px;font-weight:700;color:#42334e;margin:0;letter-spacing:.025em}.quick-head p{font-size:11px;color:#675b76;margin:3px 0 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .quick-cat{width:36px;height:36px;object-fit:contain;padding:3px;border:1px solid #ebdef1;border-radius:8px;background:#f5edf9;user-select:none;pointer-events:none}
 .quick-close{width:34px;height:34px;padding:0!important;font-size:19px!important;color:#695779!important;border-color:#eadff1!important}
-.quick-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:0 11px 8px;border-bottom:1px solid #eee7f2;background:#fcf9ff;flex:none}
-.quick-tabs[data-legacy]{grid-template-columns:repeat(2,minmax(0,1fr))}
+.quick-tabs{display:grid;grid-template-columns:repeat(var(--quick-tab-count,4),minmax(0,1fr));gap:5px;padding:0 11px 8px;border-bottom:1px solid #eee7f2;background:#fcf9ff;flex:none}
 .quick-tabs button{padding:6px 5px;text-align:center;color:#62526f;background:transparent;border-color:transparent}.quick-tabs button[aria-selected=true]{color:#513773;font-weight:680;background:#eee5f8;border-color:#e8dcf3}
 .quick-content{min-height:0;flex:1 1 auto;overflow:auto;overscroll-behavior:contain;padding:0 13px 9px}.quick-content:empty{display:none}
 .quick-group{border-bottom:1px solid #f0e9f3;padding:9px 0}.quick-group:last-child{border-bottom:0}.quick-group h3{margin:0 0 3px;color:#533e69;font-size:13px;font-weight:680;display:flex;align-items:center;gap:6px}
@@ -109,12 +108,12 @@ export function createThemeQuickPanel(document,_workbenchShadow,actions) {
   let tab='text',effectTab='',theme,state,trigger,epoch=0,drag;
   const expanded=new Set();
   let showAdd=false,portraitRole='ai';
-  const visibleTabs=()=>[...buttons.keys()].filter(id=>!(theme?.external&&id==='text'));
+  const visibleTabs=()=>[...buttons.keys()].filter(id=>!(theme?.external&&id==='text')&&(id!=='portrait'||actions.portraitAvailable));
   const syncTab=()=>{
     const shown=visibleTabs();
     if(!shown.includes(tab))tab=theme?.external?'effects':'text';
     for(const [id,button] of buttons){button.hidden=!shown.includes(id);button.setAttribute('aria-selected',String(id===tab));button.tabIndex=id===tab?0:-1;}
-    nav.toggleAttribute('data-legacy',!!theme?.external);
+    nav.style.setProperty('--quick-tab-count', String(shown.length));
     content.setAttribute('aria-label',categories[tab]);draw();
   };
   for (const [id,label] of Object.entries(categories)) {
@@ -387,11 +386,6 @@ export function createThemeQuickPanel(document,_workbenchShadow,actions) {
       }
       row.append(make(document,'span',label),step);section.append(row);
     }
-    if(state.weather){
-      const reset=make(document,'button','恢复壁纸特效默认');reset.type='button';
-      reset.onclick=()=>{actions.weather(null);draw();refocus('壁纸特效');status.textContent='已恢复壁纸特效默认';};
-      const controls=make(document,'div',null,'quick-effect-actions');controls.append(reset);section.append(controls);
-    }
     content.append(section);
   }
   function drawMusic(){
@@ -460,7 +454,6 @@ export function createThemeQuickPanel(document,_workbenchShadow,actions) {
     const weather=QUICK_WEATHER_KINDS[(state.weather??theme.wallpaper?.weather)?.kind??'none'];
     const cards=[
       ['avatar','头像动效',avatars.length?(active(avatars)+' 项开启 · '+avatars.slice(0,2).map(e=>effectCopy(e)[0].split(' · ').at(-1)).join('、')):'可添加到 AI／用户头像'],
-      ...(actions.portraitAvailable?[['portrait','头像外观','亮度、饱和度、头像框']]:[]),
       ['weather','壁纸特效',weather||'当前无特效'],
       ...(other.length?[['interface','界面特效',active(other)+' 项开启']]:[]),
       ...(theme.music?[['music','音乐播放器',state.musicOff?'已隐藏':'可调播放和显示']]:[]),
@@ -483,7 +476,6 @@ export function createThemeQuickPanel(document,_workbenchShadow,actions) {
     back.type='button';back.dataset.effectBack='';back.onclick=()=>{const id=effectTab;effectTab='';draw();content.scrollTop=0;content.querySelector('[data-effect-area="'+id+'"]')?.focus({preventScroll:true});};
     head.append(back,make(document,'strong',cards.find(([id])=>id===effectTab)[1]));content.append(head);
     if(effectTab==='avatar'){drawEffectList(avatars);addEffectControls();}
-    if(effectTab==='portrait')drawPortrait();
     if(effectTab==='weather')drawWeather();
     if(effectTab==='interface')drawEffectList(other);
     if(effectTab==='music')drawMusic();
@@ -497,7 +489,7 @@ export function createThemeQuickPanel(document,_workbenchShadow,actions) {
     content.replaceChildren();
     if(!theme)return;
     if(!enabled)content.append(make(document,'p','插件效果已关闭。已保存的设置会在重新开启时恢复。','quick-system-message'));
-    if(tab==='text')drawText();else if(tab==='image')drawImages();else drawEffects();
+    if(tab==='text')drawText();else if(tab==='image')drawImages();else if(tab==='portrait')drawPortrait();else drawEffects();
     if(!enabled)for(const control of content.querySelectorAll('input,select,button:not([data-effect-area],[data-effect-back])'))control.disabled=true;
   }
   return {open,close,visible:()=>!panel.hidden,present(next,nextState) {

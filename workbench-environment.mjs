@@ -59,7 +59,8 @@ export function createWorkbenchEnvironment(document,root,{open,stop,onClose,onBa
     node.className = key === 'wand' ? 'extension_container' : 'extension_container flex-container flexGap5';
     node.dataset.huijingV2WorkbenchEntry = key;
     function control(action) {
-      const row = document.createElement('div');
+      const row = document.createElement(key==='extensions'?'button':'div');
+      if(key==='extensions')row.type='button';
       row.className = key === 'wand' ? 'interactable' : 'menu_button menu_button_icon';
       row.tabIndex = 0;
       row.setAttribute('role','button');
@@ -71,7 +72,7 @@ export function createWorkbenchEnvironment(document,root,{open,stop,onClose,onBa
         action?.();
       });
       row.addEventListener('keydown',event=>{
-        if (event.key === ' ' && !event.repeat) {
+        if (key!=='extensions' && event.key === ' ' && !event.repeat) {
           event.preventDefault();
           row.click();
         }

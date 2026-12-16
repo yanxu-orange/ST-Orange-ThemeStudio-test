@@ -105,7 +105,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 .launcher{position:fixed;left:14px;bottom:14px;z-index:10025;display:flex;gap:6px;align-items:center;flex-wrap:wrap;max-width:min(460px,calc(100vw - 28px))}
 .launcher button{color:#2f335b;background:#f1effa}.launcher [role=status]:not(:empty){padding:5px 8px;border-radius:6px;background:#fff}
 .launcher [data-float-butterfly]{display:none}
-.launcher[data-mobile-launcher]{left:auto;right:max(10px,env(safe-area-inset-right,0px));top:calc(var(--hj-mobile-edge,100dvh) - max(68px,calc(env(safe-area-inset-bottom,0px) + 58px)));display:block}
+.launcher[data-mobile-launcher]{visibility:var(--hj-extension-float-visibility,visible);left:auto;right:max(10px,env(safe-area-inset-right,0px));top:calc(var(--hj-mobile-edge,100dvh) - max(68px,calc(env(safe-area-inset-bottom,0px) + 58px)));display:block}
 .launcher[data-mobile-launcher] :is([data-open-work-library],[data-stop],[data-float-desktop-label]){display:none}
 .launcher[data-mobile-launcher][data-floating-placed]{transform:none}
 .launcher[data-mobile-launcher]{--launcher-safe-left:env(safe-area-inset-left,0px);--launcher-safe-right:env(safe-area-inset-right,0px);--launcher-safe-top:env(safe-area-inset-top,0px);--launcher-safe-bottom:env(safe-area-inset-bottom,0px)}
