@@ -1,3 +1,5 @@
+import {originalRainSvg} from './rain-original-sample.mjs';
+
 export const WEATHER_KINDS = Object.freeze({none:'无特效',mist:'薄雾',snow:'飘雪',rain:'细雨'});
 export const QUICK_WEATHER_KINDS=Object.freeze({...WEATHER_KINDS,windowlight:'窗光缓慢移动',petals:'少量花瓣飘落'});
 export const WEATHER_CONTROLS = Object.freeze({
@@ -65,51 +67,37 @@ function particles(w,animate){
   }
   return '<defs>'+defs+'</defs>'+layers;
 }
-// Distinct planes move at different speeds; each streak tapers and fades into the background.
-function rain(w,animate){
-  const random=(i,salt)=>{
-    let x=Math.imul(i+1,0x9e3779b1)^Math.imul(salt+11,0x85ebca6b);
-    x=Math.imul(x^(x>>>16),0x7feb352d);x=Math.imul(x^(x>>>15),0x846ca68b);
-    return ((x^(x>>>16))>>>0)/4294967296;
-  };
-  const tile=320,rate=100/w.speed;
-  const planes=[
-    {count:.44,min:12,span:26,width:.54,alpha:.37,time:2.75},
-    {count:.31,min:21,span:41,width:.84,alpha:.57,time:1.74},
-    {count:.12,min:37,span:54,width:1.28,alpha:.72,time:1.20},
-  ];
-  let defs='<linearGradient id="trail" x1="0%" y1="0%" x2="0%" y2="100%"><stop stop-color="#a4c6e2" stop-opacity="0"/><stop offset=".56" stop-color="#c2d9ed" stop-opacity=".34"/><stop offset=".88" stop-color="#e4f1f9" stop-opacity=".92"/><stop offset="1" stop-color="#f0f9ff" stop-opacity=".52"/></linearGradient>', layers='';
-  planes.forEach(({count,min,span,width,alpha,time},depth)=>{
-    const id='rain'+depth;
-    defs+='<pattern id="'+id+'" patternUnits="userSpaceOnUse" width="'+tile+'" height="'+tile+'">';
-    for(let i=0,n=Math.round(w.density*count);i<n;i++){
-      const x=random(i,3+depth*13)*tile,y=random(i,16+depth*13)*tile;
-      const len=min+random(i,39+depth*13)*span, half=width*(.35+random(i,67)*.65);
-      const opacity=((.42+random(i,98)*.58)*alpha).toFixed(2);
-      const trail='<path d="M0 0Q'+half.toFixed(2)+' '+(len*.64).toFixed(1)+' '+half.toFixed(2)+' '+(len*.89).toFixed(1)+'Q0 '+len.toFixed(1)+' '+(-half).toFixed(2)+' '+(len*.9).toFixed(1)+'Q'+(-half*.65).toFixed(2)+' '+(len*.51).toFixed(1)+' 0 0Z" fill="url(#trail)" opacity="'+opacity+'"/>';
-      const at=(xp,yp)=>'<g transform="translate('+xp.toFixed(1)+' '+yp.toFixed(1)+')">'+trail+'</g>';
-      defs+=at(x,y);
-      if(y+len>tile)defs+=at(x,y-tile);
-      if(x<half)defs+=at(x+tile,y)+(y+len>tile?at(x+tile,y-tile):'');
-      if(x>tile-half)defs+=at(x-tile,y)+(y+len>tile?at(x-tile,y-tile):'');
-    }
-    defs+='</pattern>';
-    layers+='<g transform="skewX('+[-9,-11,-13][depth]+')"><g><rect x="-320" y="-640" width="1600" height="1580" fill="url(#'+id+')"/>'+motion('0 0','0 '+tile,time*rate,animate)+'</g></g>';
-  });
-  return '<defs>'+defs+'</defs>'+layers;
-}
 function windowlight(w,animate){
   return '<defs><radialGradient id="window"><stop stop-color="#f8fcff" stop-opacity="'+(w.density*.0044)+'"/><stop offset="1" stop-color="#f8fcff" stop-opacity="0"/></radialGradient><radialGradient id="shade"><stop stop-color="#697d9b" stop-opacity="'+(w.density*.0025)+'"/><stop offset="1" stop-color="#697d9b" stop-opacity="0"/></radialGradient></defs>'+
     '<g><ellipse cx="84" cy="110" rx="290" ry="400" transform="rotate(-28 84 110)" fill="url(#window)"/><ellipse cx="600" cy="405" rx="360" ry="340" fill="url(#shade)"/>'+
     (animate?'<animateTransform attributeName="transform" type="translate" values="-28 -16;85 15;-28 -16" keyTimes="0;.5;1" calcMode="spline" keySplines=".42 0 .58 1;.42 0 .58 1" dur="'+(4800/w.speed).toFixed(2)+'s" repeatCount="indefinite"/>':'')+'</g>';
 }
 function petals(w,animate){
-  const count=Math.round(2+w.density*.05);
-  return Array.from({length:count},(_,i)=>{
-    const x=i%2===0?8+(i%4)*5:92-(i%4)*5, y=11+i*10.5, sec=(2600+i*240)/w.speed;
-    return '<svg x="'+x+'%" y="'+y+'%" overflow="visible"><g><path d="M-4 0Q-1-8 5-4Q7 0 1 5Q-4 4-4 0Z" fill="#d6a6bd" opacity="'+(.34+w.density*.002)+'"/>'+
-      (animate?'<animateTransform attributeName="transform" type="translate" values="0 -64;18 -13;-9 36;9 82" dur="'+sec.toFixed(2)+'s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.22;.79;1" dur="'+sec.toFixed(2)+'s" repeatCount="indefinite"/>':'')+'</g></svg>';
+  const count=Math.round(2+w.density*.05), opacity=.57+w.density*.0022;
+  // Five notched petals give the blossom a silhouette even at chat-panel size.
+  const petal='M0 1C-2.3-.8-5.7-5.8-4.6-9.1Q-3.8-11.8-1.5-11.7Q-.6-11.7 0-10.1Q.6-11.7 1.5-11.7Q3.8-11.8 4.6-9.1C5.7-5.8 2.3-.8 0 1Z';
+  const tones={
+    pink:{shades:['#e491b0','#f0bed0','#fff0f4'],edge:'#ac6d91',single:'#aa6e92',heart:'#fff1dd',line:'#ad6b83',detail:'#bd7793'},
+    white:{shades:['#d9dfee','#f0f3fa','#fffefe'],edge:'#8791ad',single:'#848eaa',heart:'#fff8e9',line:'#9b8fa7',detail:'#a598af'},
+  };
+  const glyphs=Object.entries(tones).map(([key,tone])=>{
+    const gradient='<radialGradient id="petal-tone-'+key+'" cx="50%" cy="85%" r="97%"><stop stop-color="'+tone.shades[0]+'"/><stop offset=".56" stop-color="'+tone.shades[1]+'"/><stop offset="1" stop-color="'+tone.shades[2]+'"/></radialGradient>';
+    const fill='url(#petal-tone-'+key+')';
+    const blossom=Array.from({length:5},(_,i)=>'<path d="'+petal+'" transform="rotate('+(i*72)+')" fill="'+fill+'" stroke="'+tone.edge+'" stroke-width=".48"/>').join('')+
+      '<circle r="2.45" fill="'+tone.heart+'" stroke="'+tone.line+'" stroke-width=".57"/><path d="M-1.2-.6L1.1.65M-.65 1.1L.45-1.1" stroke="'+tone.detail+'" stroke-width=".49" stroke-linecap="round"/>';
+    return gradient+'<g id="petal-flower-'+key+'">'+blossom+'</g><path id="petal-single-'+key+'" d="'+petal+'" fill="'+fill+'" stroke="'+tone.single+'" stroke-width=".55"/>';
   }).join('');
+  return '<defs>'+glyphs+'</defs>'+
+    Array.from({length:count},(_,i)=>{
+      const tone=['pink','white','white','pink','white','pink','white'][i];
+      const flower=i%3!==2, x=[9,89,17,78,12,91,19][i],y=[16,28,38,61,73,51,84][i];
+      const side=i%2===0?1:-1, tilt=side*(12+i*11),scale=[1,.82,1.12,.94,.72,1.02,.73][i];
+      const sec=((1950+i*205)/w.speed).toFixed(2)+'s', begin=(-(i*.127+.18)*parseFloat(sec)).toFixed(2)+'s';
+      const drift=animate?'<animateTransform attributeName="transform" type="translate" values="0 -62;'+(side*13)+' -23;'+(side*23)+' 28;'+(side*11)+' 72;'+(side*26)+' 116" keyTimes="0;.19;.46;.73;1" dur="'+sec+'" begin="'+begin+'" repeatCount="indefinite"/><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.17;.8;1" dur="'+sec+'" begin="'+begin+'" repeatCount="indefinite"/>':'';
+      const turn=animate?'<animateTransform attributeName="transform" type="rotate" values="'+tilt+';'+(tilt+side*39)+';'+(tilt-side*27)+';'+(tilt+side*22)+'" keyTimes="0;.32;.73;1" dur="'+sec+'" begin="'+begin+'" repeatCount="indefinite"/>':'';
+      return '<svg x="'+x+'%" y="'+y+'%" overflow="visible"><g>'+drift+'<g opacity="'+opacity+'" transform="rotate('+tilt+')">'+turn+
+        '<use href="#petal-'+(flower?'flower':'single')+'-'+tone+'" transform="scale('+scale+')"/></g></g></svg>';
+    }).join('');
 }
 const images=new Map();
 export function wallpaperWeatherImage(value,animate=true){
@@ -117,9 +105,9 @@ export function wallpaperWeatherImage(value,animate=true){
   const w=normalizeWallpaperWeather(value);
   const key=[w.kind,w.density,w.speed,animate].join(':');
   if(images.has(key))return images.get(key);
-  const geometry=w.kind==='petals'?'':' viewBox="0 0 620 540" preserveAspectRatio="xMidYMid slice"';
+  const geometry=w.kind==='petals'?'':w.kind==='rain'?' viewBox="0 0 720 900" preserveAspectRatio="xMidYMid slice"':' viewBox="0 0 620 540" preserveAspectRatio="xMidYMid slice"';
   const svg='<svg xmlns="http://www.w3.org/2000/svg"'+geometry+'>'+
-    (({mist,windowlight,petals,rain}[w.kind]??particles)(w,animate))+'</svg>';
+    (({mist,windowlight,petals,rain:originalRainSvg}[w.kind]??particles)(w,animate))+'</svg>';
   const result='url("data:image/svg+xml,'+encodeURIComponent(svg)+'")';
   if(images.size>=24)images.delete(images.keys().next().value);
   images.set(key,result);
