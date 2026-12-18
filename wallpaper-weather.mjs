@@ -32,6 +32,8 @@ export function normalizeWallpaperWeather(value){
   return {kind,...options};
 }
 export function readWallpaperWeather(raw){
+  // An authored chat image with no selected weather still owns the weather plane.
+  if(raw==='"none:0:0:chat"')return {weather:{kind:'none'},layer:'chat'};
   const m=/^"(mist|snow|rain|windowlight|petals):(\d{1,3}):(\d{1,3}):(native|chat)"$/u.exec(raw??'');
   if(!m)return null;
   try{return {weather:normalizeWallpaperWeather({kind:m[1],density:Number(m[2]),speed:Number(m[3])}),layer:m[4]};}catch{return null;}

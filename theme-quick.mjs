@@ -107,6 +107,20 @@ export function createThemeQuick(document,shadow,notify) {
     },
     effective,
     addable(){return theme ? openAvatarEffectRoles(effective()) : [];},
+    canChooseAvatar(role){return !!theme&&openAvatarEffectRoles(theme.effects).includes(role);},
+    avatarChoice(role,kind){
+      const e=makeLocalAvatarEffect(role,kind);
+      if(!e||!theme||!openAvatarEffectRoles(theme.effects).includes(role))return;
+      const key=quickEffectKey(e);
+      if(state.added[role]!==kind)delete state.params[key];
+      state.added[role]=kind;state.effects[key]=true;
+      paintEffects();persist();
+    },
+    avatarNone(role){
+      if(!theme||!['ai','user'].includes(role))return;
+      for(const e of effective())if(e.target==='avatar:'+role)state.effects[quickEffectKey(e)]=false;
+      paintEffects();persist();
+    },
     add(role,kind){
       const e=makeLocalAvatarEffect(role,kind);
       if(!e||!theme||!openAvatarEffectRoles(effective()).includes(role))return;
