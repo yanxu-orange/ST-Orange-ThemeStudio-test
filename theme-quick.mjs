@@ -1,3 +1,4 @@
+import {createFooterRows} from './footer-rows.mjs';
 import {createThemeMusic} from './theme-music.mjs';
 import {makeLocalAvatarEffect,mergeQuickEffects,openAvatarEffectRoles,validQuickParameter} from './theme-quick-effect-settings.mjs';
 import {createThemeQuickPanel} from './theme-quick-panel.mjs';
@@ -15,7 +16,7 @@ const nativeSurfaceEffects=new Set(['mist','windowlight','petals']);
 const empty=()=>({fields:Object.create(null),effects:Object.create(null),params:Object.create(null),portrait:Object.create(null),added:Object.create(null),musicOff:false,paused:false,weather:null,petalColors:null});
 export function createThemeQuick(document,shadow,notify) {
   const view=document.defaultView,root=document.documentElement;
-  const music=createThemeMusic(document,true);
+  const music=createThemeMusic(document,true),footerRows=createFooterRows(document);
   const fx=createThemeQuickEffects(document),portrait=createQuickPortrait(document);
   const overrides=document.createElement('style');overrides.dataset.huijingQuickOverrides='';
   const weatherStyle=document.createElement('style');weatherStyle.dataset.huijingQuickWeather='';
@@ -194,6 +195,7 @@ export function createThemeQuick(document,shadow,notify) {
     const next=valid?{name,...read}:name?{name,fields:[],effects:[],external:true}:undefined;
     if((prev?.name!==next?.name)||!next)fx.clear();
     theme=next;
+    footerRows.refresh();
     if(next){
       state=remembered.get(name)??empty();
       remembered.delete(name);remembered.set(name,state);
