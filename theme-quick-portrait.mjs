@@ -23,11 +23,27 @@ export function portraitFilter(role, settings) {
   return filters.sort(([a],[b])=>a.localeCompare(b)).map(([key,value])=>(key==='saturation'?'saturate':key)+'('+value+'%)').join(' ');
 }
 
+export const framingFields=Object.freeze({zoom:{label:'缩放',min:100,max:300,initial:100},x:{label:'左右',min:0,max:100,initial:50},y:{label:'上下',min:0,max:100,initial:50}});
+export const validFraming=(key,value)=>Object.hasOwn(framingFields,key)&&Number.isInteger(value)&&value>=framingFields[key].min&&value<=framingFields[key].max;
+export function framingStyle(state) {
+ const get=key=>validFraming(key,state?.[key])?state[key]:framingFields[key].initial;
+ const zoom=get('zoom'),x=get('x'),y=get('y'),crop=100-10000/zoom;
+ return zoom===100&&x===50&&y===50?null:{
+  'object-fit':'cover','object-position':x+'% '+y+'%',
+  'object-view-box':zoom===100?'none':`inset(${crop*y/100}% ${crop*(100-x)/100}% ${crop*(100-y)/100}% ${crop*x/100}%)`};
+}
+export function nativeAvatarOriginal(source,base,role) {
+ try{
+  const u=new URL(source,base),f=u.searchParams.get('file');
+  if(u.origin!==new URL(base).origin||u.pathname!=='/thumbnail'||!f||[...f].some(c=>c==='/'||c.charCodeAt(0)===92||c.charCodeAt(0)<32)||f==='.'||f==='..'||u.searchParams.get('type')!==(role==='user'?'persona':'avatar'))return null;
+  return (role==='user'?'/User%20Avatars/':'/characters/')+encodeURIComponent(f);
+ }catch{return null}
+}
 export function createQuickPortrait(document) {
   const view = document.defaultView, selector = CHAT_AVATAR+' > img', entries = new Map();
   const available = typeof view.getComputedStyle==='function';
-  let filters={}, frames={}, chat, pending=0, watching=false;
-  const ornaments=new Map();
+  let filters={}, frames={}, prefs={}, chat, pending=0, watching=false;
+  const ornaments=new Map(), crops=new Map(), originals=new Map();
   const observer = new view.MutationObserver(records=>{
     if (records.some(r=>r.type==='attributes' ||
       [...r.addedNodes,...r.removedNodes].some(n=>n.nodeType===1 &&
@@ -69,20 +85,65 @@ export function createQuickPortrait(document) {
     path.setAttribute('d',accent);path.setAttribute('stroke',color);path.setAttribute('stroke-width','2');path.setAttribute('fill','none');
     svg.append(path);node.append(svg);host.append(node);ornaments.set(image,{node,host,owned,position,priority,id});
   }
+  function restoreCrop(image,owned) {
+    for(const [key,item] of Object.entries(owned)){
+      if(image.style.getPropertyValue(key)!==item.applied||image.style.getPropertyPriority(key)!=='important')continue;
+      if(item.original)image.style.setProperty(key,item.original,item.priority);else image.style.removeProperty(key);
+    }
+    crops.delete(image);
+  }
+  function applyCrop(image,style){
+    const previous=crops.get(image);
+    if(previous&&Object.entries(style??{}).length&&Object.entries(previous).every(([k,v])=>style[k]===v.request))return;
+    if(previous)restoreCrop(image,previous);
+    if(!style)return;
+    const owned={};for(const [key,request] of Object.entries(style)){
+      owned[key]={request,original:image.style.getPropertyValue(key),priority:image.style.getPropertyPriority(key)};
+      image.style.setProperty(key,request,'important');owned[key].applied=image.style.getPropertyValue(key);
+    }crops.set(image,owned);
+  }
+  function releaseOriginal(image,entry){
+    originals.delete(image);
+    if(entry.applied&&image.getAttribute('src')===entry.target)image.setAttribute('src',entry.source);
+  }
+  function applyOriginal(image,role){
+    const prior=originals.get(image),source=image.getAttribute('src');
+    if(image.hasAttribute('srcset')){if(prior)releaseOriginal(image,prior);return;}
+    if(prior&&(source===prior.source||prior.applied&&source===prior.target)&&prior.role===role)return;
+    if(prior)releaseOriginal(image,prior);
+    if(!source||image.hasAttribute('srcset'))return;
+    const target=nativeAvatarOriginal(source,document.baseURI,role);
+    if(!target)return;
+    const entry={source,target,role,applied:false};originals.set(image,entry);
+    const preload=new view.Image();
+    preload.onload=()=>{if(originals.get(image)===entry&&image.isConnected&&image.getAttribute('src')===source){entry.applied=true;image.setAttribute('src',target);}};
+    preload.src=target;
+  }
+  function sample(role){
+    const list=[...document.querySelectorAll(selector)].reverse();
+    const candidates=list.filter(image=>{
+      const mes=image.closest('.mes');return mes&&mes.getAttribute('is_system')!=='true'&&(mes.getAttribute('is_user')==='true'?'user':'ai')===role;
+    });
+    return (candidates.find(image=>image.complete&&image.naturalWidth>0)??candidates[0])?.getAttribute('src')||'';
+  }
   function sync() {
-    const current=document.getElementById('chat'), active=!!(filters.ai||filters.user||frames.ai||frames.user);
+    const current=document.getElementById('chat'), active=!!(filters.ai||filters.user||frames.ai||frames.user||portraitRoles.some(role=>prefs[role]?.hd||framingStyle(prefs[role])));
     if (active!==watching || (active&&current!==chat)) {
       observer.disconnect();
       watching=active;chat=active?current:undefined;
       if (chat) {
-        observer.observe(chat,{childList:true,subtree:true,attributes:true,attributeFilter:['is_user','is_system']});
+        observer.observe(chat,{childList:true,subtree:true,attributes:true,attributeFilter:['is_user','is_system','src','srcset']});
         if(chat.parentElement)observer.observe(chat.parentElement,{childList:true});
       } else if(active) observer.observe(document.body,{childList:true,subtree:true});
     }
     const changed=active&&chat ? document.querySelectorAll(selector) : [];
-    const used=new Set(), usedFrames=new Set(), updates=[];
+    const used=new Set(), usedFrames=new Set(), usedCrop=new Set(), usedHD=new Set(), updates=[];
     for (const image of changed) {
       const role=image.closest('.mes')?.getAttribute('is_user')==='true'?'user':'ai';
+      if(image.closest('.mes')?.getAttribute('is_system')!=='true'){
+        if(prefs[role]?.hd===true){usedHD.add(image);applyOriginal(image,role);}
+        const crop=framingStyle(prefs[role]);if(crop){usedCrop.add(image);applyCrop(image,crop);}
+      }
       if(Object.hasOwn(frameArt,frames[role])){usedFrames.add(image);drawFrame(image,frames[role]);}
       const filter=filters[role];
       if (!filter) continue;
@@ -94,6 +155,8 @@ export function createQuickPortrait(document) {
     }
     for (const [image,entry] of entries) if(!used.has(image)){restore(image,entry);entries.delete(image);}
     for(const [image,entry] of ornaments)if(!usedFrames.has(image))clearFrame(image,entry);
+    for(const [image,entry] of originals)if(!usedHD.has(image))releaseOriginal(image,entry);
+    for(const [image,entry] of crops)if(!usedCrop.has(image))restoreCrop(image,entry);
     // Batch reads before writes to avoid forcing style recalculation per image.
     const bases=updates.map(([image])=>view.getComputedStyle(image).filter);
     updates.forEach(([image,entry],i)=>{
@@ -103,10 +166,12 @@ export function createQuickPortrait(document) {
       entries.set(image,entry);
     });
   }
-  return {available,apply(state,recheck=false){
+  return {available,sample,apply(state,recheck=false){
     if(!available)return;
+    prefs=state??{};
     frames=Object.fromEntries(portraitRoles.map(role=>[role,state?.[role]?.frame]));
     filters=Object.fromEntries(portraitRoles.map(role=>[role,portraitFilter(role,state?.[role])]));
     if(recheck&&entries.size)rebase();else sync();
   }};
 }
+

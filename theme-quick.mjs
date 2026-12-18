@@ -4,7 +4,7 @@ import {createThemeQuickPanel} from './theme-quick-panel.mjs';
 import {createThemeQuickEffects} from './theme-quick-effects.mjs';
 import {quickCss,quickCssValue,quickEffectKey,themeQuickFields} from './theme-quick-settings.mjs';
 
-import {createQuickPortrait,validPortraitValue,validPortraitFrame} from './theme-quick-portrait.mjs';
+import {createQuickPortrait,validPortraitValue,validPortraitFrame,validFraming,framingFields} from './theme-quick-portrait.mjs';
 
 import {normalizeWallpaperWeather,wallpaperWeatherCss,WEATHER_TAKEOVER} from './wallpaper-weather.mjs';
 
@@ -65,6 +65,18 @@ export function createThemeQuick(document,shadow,notify) {
       state.portrait[role]=next;
       paintPortrait();if(effective().some(e=>e.id==='avatar-reflection'))paintEffects();persist();
     },
+    portraitSample:portrait.sample,
+    portraitAppearance(role,key,value){
+      if(!theme||!['ai','user'].includes(role)||!(key==='hd'?typeof value==='boolean':validFraming(key,value)))return;
+      const next={...state.portrait[role]};
+      if(value===(key==='hd'?false:framingFields[key].initial))delete next[key];else next[key]=value;
+      state.portrait[role]=next;paintPortrait();persist();
+    },
+    resetFraming(role){
+      const next={...state.portrait[role]};
+      for(const key of Object.keys(framingFields))delete next[key];
+      state.portrait[role]=next;paintPortrait();persist();
+    },
     portraitFrame(role,id){
       if(!theme||!validPortraitFrame(role,id))return;
       const next={...state.portrait[role]};
@@ -72,8 +84,7 @@ export function createThemeQuick(document,shadow,notify) {
       state.portrait[role]=next;paintPortrait();persist();
     },
     resetPortrait(role){
-      const frame=state.portrait[role]?.frame;
-      if(frame)state.portrait[role]={frame};else delete state.portrait[role];
+      const next={...state.portrait[role]};delete next.brightness;delete next.saturation;state.portrait[role]=next;
       paintPortrait();if(effective().some(e=>e.id==='avatar-reflection'))paintEffects();persist();
     },
     authoredValue(field){return state.fields[field.key] ? field.authored : currentValue(field);},
@@ -228,3 +239,4 @@ export function createThemeQuick(document,shadow,notify) {
     },
   };
 }
+

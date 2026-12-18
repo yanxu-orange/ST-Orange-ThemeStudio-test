@@ -1,5 +1,5 @@
 import {normalizeWallpaperWeather,weatherDensityLabel,WEATHER_CONTROLS,QUICK_WEATHER_KINDS,DEFAULT_PETAL_COLORS} from './wallpaper-weather.mjs';
-import {portraitFields,portraitFrames,frameArt} from './theme-quick-portrait.mjs';
+import {portraitFields,portraitFrames,frameArt,framingFields,framingStyle,nativeAvatarOriginal} from './theme-quick-portrait.mjs';
 import {AVATAR_FX} from './avatar-fx.mjs';
 import {publicThemeUrl} from './theme-export-resources.mjs';
 import {TAVERN_PAGES} from './tavern-page-roots.mjs';
@@ -59,7 +59,7 @@ const css=`
 
 .quick-head{touch-action:none;cursor:grab;user-select:none}.quick-theme[data-dragging] :is(.quick-head,.quick-move){cursor:grabbing}
 .quick-bottom{min-height:40px}.quick-master{display:flex;align-items:center;gap:6px;color:#533f67;font-weight:650;white-space:nowrap;margin-inline-end:auto}
-.quick-master .quick-switch{background:transparent!important;font-weight:500}.quick-master .quick-switch:focus-visible,.quick-item:focus-visible,.quick-fit:focus-visible{outline:2px solid #9169af;outline-offset:2px}
+.quick-portrait .quick-appearance-row{min-height:36px;border-bottom:1px solid #eee7f2}.quick-portrait summary.quick-appearance-row{list-style:none;cursor:pointer}.quick-portrait summary::-webkit-details-marker{display:none}.quick-portrait summary.quick-appearance-row{border-bottom-color:transparent}.quick-portrait details[open]>summary{border-bottom-color:transparent}.quick-portrait summary svg{width:14px;height:14px;stroke:#9274b6;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}.quick-portrait details[open] summary svg{transform:rotate(180deg)}.quick-crop-preview{display:block;width:74px;height:70px;border-radius:6px;overflow:hidden;margin:5px auto 8px;background:#eee6f5;touch-action:none;cursor:grab}.quick-crop-preview img{width:100%;height:100%;object-fit:cover;pointer-events:none}.quick-crop-controls{padding-bottom:0}.quick-portrait .quick-crop-reset{display:flex;justify-content:flex-end}.quick-theme .quick-crop-reset button{min-height:36px;padding:5px 0 5px 12px;border:0;background:transparent;color:#7952a6}.quick-master .quick-switch{background:transparent!important;font-weight:500}.quick-master .quick-switch:focus-visible,.quick-item:focus-visible,.quick-fit:focus-visible{outline:2px solid #9169af;outline-offset:2px}
 .quick-system-message{margin:8px 0;padding:8px 10px;border:1px solid #ece4f2;background:#faf7fd;color:#665378;border-radius:6px}
 .quick-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0 2px}.quick-item{min-width:0;display:grid;grid-template-columns:22px minmax(0,1fr);gap:7px;align-items:start;text-align:left;padding:9px 8px!important;border:1px solid #e9dff0;background:#fcf9fe;color:#483559;border-radius:6px;min-height:59px}
 .quick-item[data-current]{background:#f2eafa;border-color:#d7c0e8}.quick-item svg{width:20px;height:20px;stroke:#82649a;fill:none;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round}.quick-item b{display:block;font-size:13px;line-height:1.25}.quick-item small{display:block;font-size:10px;color:#6c597c;margin-top:3px;line-height:1.24}
@@ -428,6 +428,49 @@ export function createThemeQuickPanel(document,_workbenchShadow,actions) {
       const value=state.portrait?.[portraitRole]?.[key]??100;
       section.append(slider(label,'头像'+label,value,min,max,1,'%',v=>{actions.portrait(portraitRole,key,Number(v));status.textContent='已更新当前主题头像';}));
     }
+    const role=portraitRole, prefs=state.portrait?.[role]??{};
+    const hdRow=make(document,'div',null,'quick-row quick-appearance-row'),hd=make(document,'button',null,'quick-switch');
+    hd.type='button';hd.setAttribute('role','switch');hd.setAttribute('aria-label','高清头像');
+    const track=make(document,'span',null,'quick-track');track.setAttribute('aria-hidden','true');hd.append(track,make(document,'span'));
+    hdRow.append(make(document,'span','高清头像'),hd);section.append(hdRow);
+    const details=make(document,'details'),summary=make(document,'summary','头像取景','quick-row quick-appearance-row');
+    summary.append(svg('m6 9 6 6 6-6'));
+    const body=make(document,'div',null,'quick-crop-controls'),preview=make(document,'div',null,'quick-crop-preview'),photo=make(document,'img');
+    photo.alt='头像取景预览';photo.draggable=false;preview.append(photo);body.append(preview);
+    const values=Object.fromEntries(Object.entries(framingFields).map(([key,f])=>[key,prefs[key]??f.initial])), controls={};
+    function updatePhoto(){
+      const source=actions.portraitSample(role);
+      if(!source)return;
+      photo.src=source;
+      const original=hd.getAttribute('aria-checked')==='true'&&nativeAvatarOriginal(source,document.baseURI,role);
+      if(original){const img=new view.Image();img.onload=()=>{if(photo.isConnected&&photo.getAttribute('src')===source&&hd.getAttribute('aria-checked')==='true')photo.src=original;};img.src=original;}
+    }
+    const showHD=on=>{hd.setAttribute('aria-checked',String(on));hd.lastElementChild.textContent=on?'开':'关';if(details.open)updatePhoto();};
+    showHD(prefs.hd===true);
+    hd.onclick=()=>{const on=hd.getAttribute('aria-checked')!=='true';actions.portraitAppearance(role,'hd',on);showHD(on);};
+    function paintCrop(){
+      for(const key of ['object-fit','object-position','object-view-box'])photo.style.removeProperty(key);
+      for(const [key,value] of Object.entries(framingStyle(values)??{}))photo.style.setProperty(key,value);
+    }
+    for(const [key,f] of Object.entries(framingFields)){
+      const row=slider(f.label,'头像'+f.label,values[key],f.min,f.max,1,'%',v=>{values[key]=Number(v);actions.portraitAppearance(role,key,values[key]);paintCrop();});
+      controls[key]=row.querySelector('input');body.append(row);
+    }
+    let drag;
+    preview.onpointerdown=e=>{if(!photo.getAttribute('src'))return;drag=[e.clientX,e.clientY,values.x,values.y];preview.setPointerCapture(e.pointerId);};
+    preview.onpointermove=e=>{if(!drag)return;for(const [axis,delta,offset] of [['x',e.clientX-drag[0],2],['y',e.clientY-drag[1],3]]){
+      controls[axis].value=Math.min(100,Math.max(0,drag[offset]-Math.round(delta)));
+      controls[axis].dispatchEvent(new view.Event('input',{bubbles:true}));
+    }};
+    preview.onpointerup=preview.onpointercancel=()=>{drag=null;};
+    const reset=make(document,'button','恢复取景');reset.type='button';reset.onclick=()=>{
+      actions.resetFraming(role);
+      for(const [key,f] of Object.entries(framingFields)){controls[key].value=f.initial;controls[key].dispatchEvent(new view.Event('input',{bubbles:true}));}
+      paintCrop();
+    };
+    const cropActions=make(document,'div',null,'quick-crop-reset');cropActions.append(reset);body.append(cropActions);
+    details.append(summary,body);details.ontoggle=()=>{if(details.open){updatePhoto();paintCrop();}};
+    section.append(details);
     editorHeading(section,'头像框',effectIcons.portrait);
     const frames=make(document,'div',null,'quick-frame-grid');
     const selected=state.portrait?.[portraitRole]?.frame??'original';
@@ -619,3 +662,4 @@ export function createThemeQuickPanel(document,_workbenchShadow,actions) {
     else if(!panel.hidden)syncTab();
   }};
 }
+
