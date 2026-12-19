@@ -105,7 +105,7 @@ test('wallpaper receipts, loading and correction share one line without coloring
     make:(_document,...args)=>new Element(...args),
     view:{Image:class {constructor(){preview=this;}},setTimeout:()=>1,clearTimeout(){}},
   });
-  const [current,,choices,setup,feedback]=content.children[0].children;
+  const [current,,,,choices,setup,feedback]=content.children[0].children;
   const [tavern,local,remote]=choices.children;
   const check=(text,error=false)=>{
     assert.equal(feedback.textContent,text);
@@ -125,8 +125,9 @@ test('wallpaper receipts, loading and correction share one line without coloring
   preview.onerror();check('图片未能读取，原壁纸保持不变。',true);
   submit(form);check('正在读取图片…');preview.naturalWidth=10;preview.naturalHeight=10;
   preview.onload();check('已设为当前主题的壁纸。');
-  current.children[1].onclick();check('已取消主题壁纸。');
+  current.children[1].onclick();check('已跟随酒馆。');
   const failure=tavern.onclick();pending.reject(Error('读取失败'));await failure;check('读取失败',true);
   const stale=tavern.onclick();current.children[1].onclick();pending.reject(Error('旧请求'));
-  await stale;check('已取消主题壁纸。');
+  await stale;check('已跟随酒馆。');
 });
+

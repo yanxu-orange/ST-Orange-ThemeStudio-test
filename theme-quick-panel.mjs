@@ -1,4 +1,4 @@
-import {normalizeQuickWallpaper} from './theme-quick-wallpaper.mjs';
+import {normalizeQuickWallpaper,tavernBackgroundPath} from './theme-quick-wallpaper.mjs';
 import {normalizeWallpaperWeather,weatherDensityLabel,WEATHER_CONTROLS,QUICK_WEATHER_KINDS,DEFAULT_PETAL_COLORS} from './wallpaper-weather.mjs';
 import {portraitFields,portraitFrames,frameArt,framingFields,framingStyle,nativeAvatarOriginal} from './theme-quick-portrait.mjs';
 import {AVATAR_FX} from './avatar-fx.mjs';
@@ -21,6 +21,14 @@ const css=`
 .quick-cat{width:36px;height:36px;object-fit:contain;padding:3px;border:1px solid #ebdef1;border-radius:8px;background:#f5edf9;user-select:none;pointer-events:none}
 .quick-close{width:34px;height:34px;padding:0!important;font-size:19px!important;color:#695779!important;border-color:#eadff1!important}
 .quick-wallpaper{display:grid;gap:9px}.quick-wallpaper h3{margin:0}.quick-wallpaper-current{display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between;align-items:center}
+.quick-wallpaper .quick-wallpaper-rules{display:grid;gap:3px;margin:0;color:#62526f;font-size:12px;line-height:1.55}
+.quick-wallpaper-rules p,.quick-wallpaper-binding p{margin:0}
+.quick-wallpaper-binding{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:7px 8px 7px 11px;background:#f8f4fb;border:1px solid #eadff1;border-radius:7px;color:#59456b;font-size:12px;min-height:47px}
+.quick-wallpaper-binding strong{font-weight:650;color:#483555}
+.quick-wallpaper-binding p{overflow-wrap:anywhere;line-height:1.45}
+.quick-wallpaper-binding small{display:block;margin-top:2px;color:#62526f;font-size:12px}
+.quick-wallpaper-thumb{display:block;width:70px;height:43px;border-radius:4px;object-fit:cover;background:#eee7f4}
+.quick-wallpaper [hidden]{display:none!important}
 .quick-wallpaper-choices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
 .quick-wallpaper-choices button{min-height:36px;padding-inline:3px;white-space:nowrap}
 .quick-wallpaper-setup form{display:flex;gap:6px;align-items:center}.quick-wallpaper-setup :is(input,select){flex:1;min-width:0;width:100%}
@@ -340,15 +348,22 @@ export function createThemeQuickPanel(document,_workbenchShadow,actions) {
     if(!actions.wallpaperStatus)return;
     const group=make(document,'section',null,'quick-editor-group quick-wallpaper');group.dataset.quickWallpaper='';
     const current=make(document,'div',null,'quick-wallpaper-current'),headline=make(document,'h3','壁纸');
-    const clear=make(document,'button','取消主题壁纸');clear.type='button';clear.dataset.wallpaperClear='';
-    const source=make(document,'p',null,'quick-system-message');source.dataset.wallpaperSource='';source.setAttribute('role','status');
+    const clear=make(document,'button','跟随酒馆');clear.type='button';clear.dataset.wallpaperClear='';
+    const rules=make(document,'div',null,'quick-wallpaper-rules');
+    rules.append(make(document,'p','优先级：酒馆聊天壁纸＞绘境主题壁纸＞酒馆全局壁纸'),make(document,'p','绘境主题壁纸和美化主题绑定'));
+    const binding=make(document,'div',null,'quick-wallpaper-binding');binding.dataset.wallpaperBinding='';
+    const caption=make(document,'div'),name=make(document,'strong','绘境主题壁纸'),source=make(document,'small');
+    source.dataset.wallpaperSource='';source.setAttribute('role','status');
+    const thumb=make(document,'img',null,'quick-wallpaper-thumb');thumb.alt='绘境主题壁纸预览';thumb.referrerPolicy='no-referrer';thumb.hidden=true;
+    const lock=make(document,'p','当前聊天正在使用已锁定的壁纸','quick-system-message');lock.dataset.wallpaperLock='';lock.setAttribute('role','status');
+    caption.append(name,source);binding.append(caption,thumb);
     const feedback=make(document,'p',null,'quick-feedback');feedback.setAttribute('role','status');
     const report=(text='',error=false)=>{feedback.toggleAttribute('data-error',error);feedback.textContent=text;};
     const choices=make(document,'div',null,'quick-wallpaper-choices'),setup=make(document,'div',null,'quick-wallpaper-setup');
     let generation=0;
     const from=label=>{const b=make(document,'button',label);b.type='button';choices.append(b);return b};
     const tavern=from('酒馆背景'),local=from('本地上传'),remote=from('外部链接');
-    current.append(headline,clear);group.append(current,source,choices,setup,feedback);content.append(group);
+    current.append(headline,clear);group.append(current,rules,binding,lock,choices,setup,feedback);content.append(group);
     wallpaperChanged();
     const open=()=>{setup.replaceChildren();report();return ++generation};
     const active=ticket=>generation===ticket&&group.isConnected&&!panel.hidden;
@@ -356,7 +371,7 @@ export function createThemeQuickPanel(document,_workbenchShadow,actions) {
       if(!active(ticket)||!actions.wallpaperSelect(value))return;
       setup.replaceChildren();wallpaperChanged();report('已设为当前主题的壁纸。');clear.disabled=false;
     };
-    clear.onclick=()=>{const ticket=open();if(active(ticket)&&actions.wallpaperSelect({kind:'native'})){wallpaperChanged();report('已取消主题壁纸。');}};
+    clear.onclick=()=>{const ticket=open();if(active(ticket)&&actions.wallpaperSelect({kind:'native'})){wallpaperChanged();report('已跟随酒馆。');}};
     tavern.onclick=async()=>{
       const ticket=open();report('正在读取酒馆背景…');
       try{
@@ -411,12 +426,26 @@ export function createThemeQuickPanel(document,_workbenchShadow,actions) {
   function wallpaperChanged(){
     const group=content.querySelector('[data-quick-wallpaper]');
     if(!group)return;
-    const selected=actions.wallpaperStatus(),assigned=state.wallpaper;
-    const label={locked:'聊天锁定背景',theme:'主题壁纸',authored:'主题原有壁纸',native:'酒馆背景'}[selected.kind];
-    let text='当前显示：'+label;
-    if(selected.kind==='locked'&&assigned&&assigned.kind!=='native')text+='；主题壁纸会在未锁定背景的聊天中显示。';
-    group.querySelector('[data-wallpaper-source]').textContent=text;
-    group.querySelector('[data-wallpaper-clear]').disabled=!(assigned&&assigned.kind!=='native'||selected.kind==='authored');
+    const selected=actions.wallpaperStatus(),assigned=normalizeQuickWallpaper(state.wallpaper);
+    const url=assigned?.kind==='remote'?assigned.url:tavernBackgroundPath(assigned?.file);
+    const binding=group.querySelector('[data-wallpaper-binding]'),thumb=binding.querySelector('img'),source=binding.querySelector('[data-wallpaper-source]');
+    const locked=selected.kind==='locked';
+    binding.hidden=!url;
+    group.querySelector('[data-wallpaper-lock]').hidden=!locked;
+    group.querySelector('[data-wallpaper-clear]').disabled=!(url||selected.kind==='authored');
+    if(thumb.dataset.source===(url||''))return;
+    thumb.dataset.source=url||'';
+    thumb.hidden=true;
+    thumb.removeAttribute('src');
+    source.textContent=assigned?.kind==='local'?'本地上传':assigned?.kind==='remote'?'外部链接':url?'酒馆背景':'';
+    if(!url)return;
+    // Avoid showing a broken image, and discard an older load when the choice changes.
+    const probe=new view.Image();
+    probe.referrerPolicy='no-referrer';
+    probe.onload=()=>{if(thumb.dataset.source===url){thumb.src=url;thumb.hidden=false;}};
+    probe.onerror=()=>{if(thumb.dataset.source===url){thumb.hidden=true;source.textContent='暂时无法预览';}};
+    thumb.onerror=()=>{if(thumb.dataset.source===url){thumb.hidden=true;source.textContent='暂时无法预览';}};
+    probe.src=url;
   }
   function drawImages() {
     drawWallpaper();
@@ -548,8 +577,10 @@ export function createThemeQuickPanel(document,_workbenchShadow,actions) {
       art.setAttribute('aria-hidden','true');
       art.append(svg('M12 7a3 3 0 1 1 0 6 3 3 0 1 1 0-6m-6 11a6 6 0 0 1 12 0','quick-frame-head'));
       if(frameArt[id]){
-        const [color,path]=frameArt[id],sample=svg(path,'quick-frame-line');
-        sample.setAttribute('viewBox','0 0 100 100');sample.style.stroke=color;art.append(sample);
+        const [color,path,style]=frameArt[id],sample=svg(path,'quick-frame-line');
+        sample.setAttribute('viewBox','0 0 100 100');sample.style.stroke=color;
+        if(style)sample.style.strokeWidth=String(style.sampleWidth);
+        art.append(sample);
       }
       button.append(art,make(document,'span',id==='original'?'主题原样':name));
       button.onclick=()=>{actions.portraitFrame(portraitRole,id);draw();

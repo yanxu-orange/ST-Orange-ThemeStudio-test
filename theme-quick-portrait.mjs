@@ -1,11 +1,18 @@
 import {CHAT_AVATAR} from './chat-avatar.mjs';
 
 export const portraitRoles = ['ai', 'user'];
-export const portraitFrames=Object.freeze({original:'使用主题原样',ice:'冰蓝细线',star:'淡紫星角',leaf:'浅金叶角'});
+export const portraitFrames=Object.freeze({
+  original:'使用主题原样',ice:'冰蓝细线',star:'淡紫星角',leaf:'浅金叶角',
+  silver:'雾银双刻',rose:'玫瑰书角',crescent:'淡金月弧',ink:'墨灰短线',
+});
 export const frameArt={
   ice:['#d5f6ff','M8 18V8h10m64 0h10v10m0 64v10H82m-64 0H8V82'],
   star:['#e5d7ff','M18 30l3-8 8-3-8-3-3-8-3 8-8 3 8 3zm62 55 2-6 6-2-6-2-2-6-2 6-6 2 6 2z'],
   leaf:['#ffe8b9','M8 31Q10 12 27 9Q26 24 8 31m84 38Q90 88 73 91Q74 76 92 69'],
+  silver:['#9ba9bc','M8 26V8h19M13 22v-9h11M92 74v18H73m14-14v9H76',{width:2.25,sampleWidth:3.1}],
+  rose:['#bd8894','M9 27V9h18L9 27m0-9h9M91 74v17H74l17-17m0 9h-8',{width:2.65,sampleWidth:3.4}],
+  crescent:['#ddc293','M74 9Q91 11 93 32Q88 18 74 9M9 69Q11 86 28 92',{width:2.55,sampleWidth:3.5}],
+  ink:['#858192','M33 9h14m6 0h14M9 38v24m82-24v24M33 91h14m6 0h14',{width:2.45,sampleWidth:3.5}],
 };
 export const validPortraitFrame=(role,id)=>portraitRoles.includes(role)&&Object.hasOwn(portraitFrames,id);
 export const portraitFields = Object.freeze({
@@ -74,15 +81,20 @@ export function createQuickPortrait(document) {
     if(prior?.id===id&&prior.node.parentElement===host)return;
     if(prior)clearFrame(image,prior);
     if(!Object.hasOwn(frameArt,id)||!host)return;
-    const [color,accent]=frameArt[id], node=document.createElement('span');
+    const [color,accent,style]=frameArt[id], node=document.createElement('span');
     const position=host.style.position, priority=host.style.getPropertyPriority('position');
     const owned=view.getComputedStyle(host).position==='static';
     if(owned)host.style.position='relative';
     node.dataset.huijingQuickFrame=id;node.setAttribute('aria-hidden','true');
-    node.style.cssText='position:absolute;inset:0;pointer-events:none;z-index:2;border-radius:'+view.getComputedStyle(image).borderRadius+';box-shadow:inset 0 0 0 1.5px '+color+', inset 0 0 0 2.5px #271d3d42;';
+    node.style.cssText='position:absolute;inset:0;pointer-events:none;z-index:2;border-radius:'+view.getComputedStyle(image).borderRadius+';';
+    if(!style)node.style.boxShadow='inset 0 0 0 1.5px '+color+', inset 0 0 0 2.5px #271d3d42';
     const svg=document.createElementNS('http://www.w3.org/2000/svg','svg'), path=document.createElementNS(svg.namespaceURI,'path');
     svg.setAttribute('viewBox','0 0 100 100');svg.setAttribute('width','100%');svg.setAttribute('height','100%');
-    path.setAttribute('d',accent);path.setAttribute('stroke',color);path.setAttribute('stroke-width','2');path.setAttribute('fill','none');
+    path.setAttribute('d',accent);path.setAttribute('stroke',color);path.setAttribute('stroke-width',String(style?.width??2));path.setAttribute('fill','none');
+    if(style){
+      svg.style.filter='drop-shadow(0 0 .65px #291c355e)';
+      path.setAttribute('stroke-linecap','round');path.setAttribute('stroke-linejoin','round');
+    }
     svg.append(path);node.append(svg);host.append(node);ornaments.set(image,{node,host,owned,position,priority,id});
   }
   function restoreCrop(image,owned) {
