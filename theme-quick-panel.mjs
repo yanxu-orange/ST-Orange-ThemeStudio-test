@@ -1,3 +1,4 @@
+import {normalizeQuickWallpaper} from './theme-quick-wallpaper.mjs';
 import {normalizeWallpaperWeather,weatherDensityLabel,WEATHER_CONTROLS,QUICK_WEATHER_KINDS,DEFAULT_PETAL_COLORS} from './wallpaper-weather.mjs';
 import {portraitFields,portraitFrames,frameArt,framingFields,framingStyle,nativeAvatarOriginal} from './theme-quick-portrait.mjs';
 import {AVATAR_FX} from './avatar-fx.mjs';
@@ -19,6 +20,11 @@ const css=`
 .quick-head h2{font-size:16px;font-weight:700;color:#42334e;margin:0;letter-spacing:.025em}.quick-head p{font-size:11px;color:#675b76;margin:3px 0 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .quick-cat{width:36px;height:36px;object-fit:contain;padding:3px;border:1px solid #ebdef1;border-radius:8px;background:#f5edf9;user-select:none;pointer-events:none}
 .quick-close{width:34px;height:34px;padding:0!important;font-size:19px!important;color:#695779!important;border-color:#eadff1!important}
+.quick-wallpaper{display:grid;gap:9px}.quick-wallpaper h3{margin:0}.quick-wallpaper-current{display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between;align-items:center}
+.quick-wallpaper-choices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.quick-wallpaper-choices button{min-height:36px;padding-inline:3px;white-space:nowrap}
+.quick-wallpaper-setup form{display:flex;gap:6px;align-items:center}.quick-wallpaper-setup :is(input,select){flex:1;min-width:0;width:100%}
+.quick-wallpaper-setup button{flex:none;min-height:34px}.quick-wallpaper .quick-feedback{margin:0}.quick-wallpaper .quick-feedback:not([data-error]){color:#62526f}
 .quick-tabs{display:grid;grid-template-columns:repeat(var(--quick-tab-count,4),minmax(0,1fr));gap:5px;padding:0 11px 8px;border-bottom:1px solid #eee7f2;background:#fcf9ff;flex:none}
 .quick-tabs button{padding:6px 5px;text-align:center;color:#62526f;background:transparent;border-color:transparent}.quick-tabs button[aria-selected=true]{color:#513773;font-weight:680;background:#eee5f8;border-color:#e8dcf3}
 .quick-content{min-height:0;flex:1 1 auto;overflow:auto;overscroll-behavior:contain;padding:0 13px 9px}.quick-content:empty{display:none}
@@ -330,7 +336,90 @@ export function createThemeQuickPanel(document,_workbenchShadow,actions) {
       }
     }
   }
+  function drawWallpaper(){
+    if(!actions.wallpaperStatus)return;
+    const group=make(document,'section',null,'quick-editor-group quick-wallpaper');group.dataset.quickWallpaper='';
+    const current=make(document,'div',null,'quick-wallpaper-current'),headline=make(document,'h3','壁纸');
+    const clear=make(document,'button','取消主题壁纸');clear.type='button';clear.dataset.wallpaperClear='';
+    const source=make(document,'p',null,'quick-system-message');source.dataset.wallpaperSource='';source.setAttribute('role','status');
+    const feedback=make(document,'p',null,'quick-feedback');feedback.setAttribute('role','status');
+    const report=(text='',error=false)=>{feedback.toggleAttribute('data-error',error);feedback.textContent=text;};
+    const choices=make(document,'div',null,'quick-wallpaper-choices'),setup=make(document,'div',null,'quick-wallpaper-setup');
+    let generation=0;
+    const from=label=>{const b=make(document,'button',label);b.type='button';choices.append(b);return b};
+    const tavern=from('酒馆背景'),local=from('本地上传'),remote=from('外部链接');
+    current.append(headline,clear);group.append(current,source,choices,setup,feedback);content.append(group);
+    wallpaperChanged();
+    const open=()=>{setup.replaceChildren();report();return ++generation};
+    const active=ticket=>generation===ticket&&group.isConnected&&!panel.hidden;
+    const finish=(value,ticket)=>{
+      if(!active(ticket)||!actions.wallpaperSelect(value))return;
+      setup.replaceChildren();wallpaperChanged();report('已设为当前主题的壁纸。');clear.disabled=false;
+    };
+    clear.onclick=()=>{const ticket=open();if(active(ticket)&&actions.wallpaperSelect({kind:'native'})){wallpaperChanged();report('已取消主题壁纸。');}};
+    tavern.onclick=async()=>{
+      const ticket=open();report('正在读取酒馆背景…');
+      try{
+        const files=await actions.wallpaperBackgrounds();
+        if(!active(ticket))return;
+        if(!files.length){report('酒馆里还没有背景。');return;}
+        report();
+        const form=make(document,'form'),select=make(document,'select');select.setAttribute('aria-label','选择酒馆背景');
+        for(const file of files){const option=make(document,'option',file);option.value=file;select.append(option);}
+        if(files.includes(state.wallpaper?.file))select.value=state.wallpaper.file;
+        const apply=make(document,'button','设为壁纸');apply.type='submit';form.append(select,apply);setup.append(form);
+        form.onsubmit=event=>{event.preventDefault();finish({kind:'tavern',file:select.value},ticket);};
+        select.focus();
+      }catch(error){if(active(ticket))report(error.message,true);}
+    };
+    local.onclick=()=>{
+      const ticket=open(),file=make(document,'input');file.type='file';file.accept='image/png,image/jpeg,image/webp,image/gif';file.hidden=true;setup.append(file);
+      file.onchange=async()=>{
+        if(!file.files[0])return;
+        report('正在上传壁纸…');
+        try{
+          if(await actions.wallpaperUpload(file.files[0],()=>active(ticket))&&active(ticket)){
+            setup.replaceChildren();wallpaperChanged();report('已设为当前主题的壁纸。');
+          }
+        }catch(error){if(active(ticket))report(error.message,true);}
+      };
+      file.click();
+    };
+    remote.onclick=()=>{
+      const ticket=open(),form=make(document,'form'),input=make(document,'input');
+      input.type='url';input.required=true;input.placeholder='粘贴 HTTPS 图片链接';input.setAttribute('aria-label','壁纸图片链接');
+      if(state.wallpaper?.kind==='remote')input.value=state.wallpaper.url;
+      const apply=make(document,'button','设为壁纸');apply.type='submit';form.append(input,apply);setup.append(form);
+      form.onsubmit=event=>{
+        event.preventDefault();
+        const value=normalizeQuickWallpaper({kind:'remote',url:input.value});
+        if(!value){report('请填写可公开访问的 HTTPS 图片链接。',true);return;}
+        apply.disabled=true;report('正在读取图片…');
+        const image=new view.Image();image.referrerPolicy='no-referrer';
+        const done=ok=>{
+          view.clearTimeout(timer);image.onload=image.onerror=null;
+          if(!active(ticket))return;
+          apply.disabled=false;
+          if(ok)finish(value,ticket);else report('图片未能读取，原壁纸保持不变。',true);
+        };
+        const timer=view.setTimeout(()=>done(false),7000);
+        image.onload=()=>done(Boolean(image.naturalWidth&&image.naturalHeight));image.onerror=()=>done(false);image.src=value.url;
+      };
+      input.focus();
+    };
+  }
+  function wallpaperChanged(){
+    const group=content.querySelector('[data-quick-wallpaper]');
+    if(!group)return;
+    const selected=actions.wallpaperStatus(),assigned=state.wallpaper;
+    const label={locked:'聊天锁定背景',theme:'主题壁纸',authored:'主题原有壁纸',native:'酒馆背景'}[selected.kind];
+    let text='当前显示：'+label;
+    if(selected.kind==='locked'&&assigned&&assigned.kind!=='native')text+='；主题壁纸会在未锁定背景的聊天中显示。';
+    group.querySelector('[data-wallpaper-source]').textContent=text;
+    group.querySelector('[data-wallpaper-clear]').disabled=!(assigned&&assigned.kind!=='native'||selected.kind==='authored');
+  }
   function drawImages() {
+    drawWallpaper();
     const fields=theme.fields.filter(f=>f.type==='image');
     if(!fields.length){
       content.append(make(document,'p','当前主题没有开放可替换的插图位置。','quick-empty'));
@@ -630,9 +719,9 @@ export function createThemeQuickPanel(document,_workbenchShadow,actions) {
     if(!theme)return;
     if(!enabled)content.append(make(document,'p','插件效果已关闭。已保存的设置会在重新开启时恢复。','quick-system-message'));
     if(tab==='text')drawText();else if(tab==='image')drawImages();else if(tab==='portrait')drawPortrait();else drawEffects();
-    if(!enabled)for(const control of content.querySelectorAll('input,select,button:not([data-effect-area],[data-effect-back])'))control.disabled=true;
+    if(!enabled)for(const control of content.querySelectorAll('input,select,button:not([data-effect-area],[data-effect-back])'))if(!control.closest('[data-quick-wallpaper]'))control.disabled=true;
   }
-  return {open,close,visible:()=>!panel.hidden,present(next,nextState) {
+  return {open,close,wallpaperChanged,visible:()=>!panel.hidden,present(next,nextState) {
     if(theme!==next)epoch++;
     if(theme?.name!==next?.name){focusedEffect='';portraitRole='ai';if(theme?.external&&!next?.external)tab='text';}
     theme=next;state=nextState;
