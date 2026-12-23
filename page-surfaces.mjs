@@ -1,5 +1,5 @@
 import {normalizeSendMaterial} from './glass-material.mjs';
-import {normalizeWorkImages} from './send-icon-assets.mjs';
+import {sameWorkImage,workImageEntry,normalizeWorkImages} from './send-icon-assets.mjs';
 import {TAVERN_PAGES} from './tavern-page-roots.mjs';
 import {uniqueId} from './unique-id.mjs';
 import {normalizePagePanel} from './page-appearance.mjs';
@@ -23,7 +23,7 @@ export function normalizePageImage(value) {
   if (value.fit !== undefined) result.fit = value.fit;
   for (const key of ['x','y']) {
     if (value[key] === undefined) continue;
-    if (!Number.isInteger(value[key]) || value[key] < 0 || value[key] > 100) throw Error('图片取景须为 0–100 的整数。');
+    if (!Number.isInteger(value[key]) || value[key] < 0 || value[key] > 100) throw Error('背景图片的位置须为 0–100 的整数。');
     result[key] = value[key];
   }
   return result;
@@ -67,7 +67,7 @@ export function normalizePageSurfaces(value) {
     }
     if (Object.keys(page).length) pages[id] = page;
   }
-  return {pages,images:normalizeWorkImages(value.images,references)};
+  return {pages,images:normalizeWorkImages(value.images,references,{external:true})};
 }
 
 export function editPageSurface(current,id,group,value,assets=current?.images) {
@@ -89,8 +89,8 @@ function replaceSurfaceImage(current,id,asset,createId,section) {
     : editPageSurface(current,id,'image',image,images);
   if (!asset) return edit({mode:previous?.mode ?? 'none'});
   const images = {...current?.images};
-  const key = Object.keys(images).find(ref=>images[ref].image === asset.image) ?? createId();
-  images[key] ??= {name:asset.name,image:asset.image};
+  const key = Object.keys(images).find(ref=>sameWorkImage(images[ref],asset)) ?? createId();
+  images[key] ??= workImageEntry(asset);
   return edit({...previous,mode:'image',asset:key},images);
 }
 

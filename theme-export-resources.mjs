@@ -1,10 +1,13 @@
+import {validImageUrl} from './image-sources.mjs';
 import {exportCssSection} from './theme-export-format.mjs';
 import {blobToDataUrl} from './image-processing.mjs';
-import {FONT_LIBRARY} from './font-library.mjs';
+import {FONT_LIBRARY,hostedFontUrl} from './font-library.mjs';
 import {imageBytes,verifyWorkImages} from './send-icon-assets.mjs';
 import {themeSha256} from './theme-export-sha256.mjs';
 
 const fontAssets = {
+  'source-han-sans-cn': ['LICENSE-SourceHanSans.txt',7711988,
+    'f971e3bff46f76b49e1d5510556c2297c618ec4b491a295a4e741cdd38257799','fcac737e761ec63dbfbdce11030a1780161920d80315edba9c8beff1c2bac5a2'],
   'source-han-serif-cn': ['LICENSE-SourceHanSerif.txt',11035128,
     '556749ba783b148fa1f48644e8883e5b9351f01abd0d1faad0ba24a21185e76a','9ff5bb567e1b92c801fc1069e5fbf992ff8efccacb9db94e5959a5b3ba9bb903'],
   'bodoni-moda': ['LICENSE-Bodoni-Moda.txt',7184,
@@ -32,6 +35,29 @@ export function publicThemeUrl(value) {
   return value.trim();
 }
 
+const imageReference = /url\("urn:huijing-export:(asset-\d+|slot-[\w-]+)"\)/gu;
+
+// Count generated references before URL substitution. Single-use embedded
+// chat images can skip inherited CSS variables during incremental layout.
+// Keep named slots and resources shared with other sections addressable.
+function singleUseChatImages(messages,css,header,slots) {
+  const direct = new Set();
+  for (const [,id] of messages.matchAll(imageReference))
+    if (id.startsWith('asset-')) direct.add(id);
+  if (!direct.size) return direct;
+  for (const {asset} of slots.values()) direct.delete(asset.id);
+  const seen = new Set();
+  for (const section of [css,header]) {
+    for (const [,id] of section.matchAll(imageReference)) {
+      if (seen.has(id)) direct.delete(id);
+      else seen.add(id);
+    }
+  }
+  return direct;
+}
+
+export class ThemeResourceReadError extends Error {}
+
 export function createThemeResources({fetchFile=fetch,encode=blobToDataUrl,verify=verifyWorkImages}={}) {
   const active = new Map(), faces = new Map(), licenses = new Map(), vectors = new Map(), verified = new Map(), slots = new Map();
   function resource(name,kind,source,region,bytes=null,requiresEmbedding=false) {
@@ -46,12 +72,15 @@ export function createThemeResources({fetchFile=fetch,encode=blobToDataUrl,verif
   }
   async function image(value,region,kind='local-image',requiresEmbedding=false,slot) {
     if (!value?.image) throw Error(region+'缺少图片。');
-    const bytes = imageBytes(value.image);
-    if (!bytes) throw Error(region+'的图片格式或大小无效。');
-    if (!verified.has(value.image)) verified.set(value.image,Promise.resolve().then(()=>verify({images:{item:value}})));
-    try { await verified.get(value.image); }
-    catch (error) { throw Error(region+'的图片无法读取。',{cause:error}); }
-    const item = resource(value.name,kind,value.image,slot ? null : region,bytes,requiresEmbedding);
+    const linked = validImageUrl(value.image) && !requiresEmbedding;
+    const bytes = linked ? null : imageBytes(value.image);
+    if (!linked && !bytes) throw Error(region+'的图片格式或大小无效。');
+    if (!linked) {
+      if (!verified.has(value.image)) verified.set(value.image,Promise.resolve().then(()=>verify({images:{item:value}})));
+      try { await verified.get(value.image); }
+      catch (error) { throw Error(region+'的图片无法读取。',{cause:error}); }
+    }
+    const item = resource(value.name,linked ? 'external-image' : kind,linked ? publicThemeUrl(value.image) : value.image,slot ? null : region,bytes,requiresEmbedding);
     if (slot) {
       const {key,name} = slot;
       if (!/^[\w-]{1,140}$/u.test(key) || requiresEmbedding) throw Error('导出的图片位置无效。');
@@ -63,10 +92,18 @@ export function createThemeResources({fetchFile=fetch,encode=blobToDataUrl,verif
     }
     return 'urn:huijing-export:'+item.id;
   }
+  async function readResource(url,label,format='arrayBuffer') {
+    let response;
+    try {
+      response=await fetchFile(url);
+      if (response.ok) return await response[format]();
+    } catch (cause) {
+      throw new ThemeResourceReadError('未能读取'+label+'。请检查网络连接后重试。',{cause});
+    }
+    throw new ThemeResourceReadError('未能读取'+label+'（HTTP '+response.status+'）。请稍后重试。');
+  }
   async function pngData(url,region) {
-    const response = await fetchFile(url);
-    if (!response.ok) throw Error('无法读取'+region+'的内置图片。');
-    const blob = new Blob([await response.arrayBuffer()],{type:'image/png'});
+    const blob = new Blob([await readResource(url,region+'的内置图片')],{type:'image/png'});
     return {blob,source:await encode(blob)};
   }
   async function png(url,name,region) {
@@ -87,9 +124,7 @@ export function createThemeResources({fetchFile=fetch,encode=blobToDataUrl,verif
   }
   async function vector(url,name,region) {
     if (!vectors.has(url)) {
-      const response = await fetchFile(url);
-      if (!response.ok) throw Error('无法读取'+region+'的内置图标。');
-      const svg = await response.text();
+      const svg = await readResource(url,region+'的内置图标「'+name+'」','text');
       const tags = [...svg.matchAll(/<\/?([a-z][\w:-]*)/giu)].map(match=>match[1]);
       const allowed = ['svg','path','circle','ellipse','line','polyline','polygon','rect','g','title','desc','defs','clippath'];
       if (svg.length > 12000 || !/^\s*<svg\b[\s\S]*<\/svg>\s*$/iu.test(svg) ||
@@ -105,13 +140,10 @@ export function createThemeResources({fetchFile=fetch,encode=blobToDataUrl,verif
   async function bundled(id) {
     const font = FONT_LIBRARY[id];
     const [licenseFile,length,fontHash,licenseHash] = fontAssets[id];
-    const read = async file=>{
-      const response = await fetchFile(new URL(file,fontDirectory));
-      if (!response.ok) throw Error('无法读取'+font.label+'的字体或许可证。');
-      return response;
-    };
-    const [file,permission] = await Promise.all([read(font.file),read(licenseFile)]);
-    const [data,license] = await Promise.all([file.arrayBuffer(),permission.arrayBuffer()]);
+    const [data,license] = await Promise.all([
+      readResource(new URL(font.file,fontDirectory),'内置字体「'+font.label+'」'),
+      readResource(new URL(licenseFile,fontDirectory),'「'+font.label+'」的字体许可证'),
+    ]);
     if (data.byteLength !== length || license.byteLength > 10000 ||
         await themeSha256(data) !== fontHash || await themeSha256(license) !== licenseHash)
       throw Error(font.label+'的字体或许可证未通过完整性校验。');
@@ -124,7 +156,11 @@ export function createThemeResources({fetchFile=fetch,encode=blobToDataUrl,verif
     if (!id || !family) return;
     if (!faces.has(id)) {
       const builtin = Object.hasOwn(FONT_LIBRARY,id);
-      if (builtin) {
+      const link = hostedFontUrl(id);
+      if (link) {
+        const font=FONT_LIBRARY[id];
+        faces.set(id,[{family,weight:font.weight,asset:resource(font.label,'external-font',publicThemeUrl(link),region)}]);
+      } else if (builtin) {
         const font=FONT_LIBRARY[id], asset=await bundled(id);
         faces.set(id,[{family,asset:resource(font.label,'builtin-font',asset.source,region,asset.bytes),weight:font.weight,format:font.format ?? 'woff2'}]);
       } else {
@@ -141,9 +177,9 @@ export function createThemeResources({fetchFile=fetch,encode=blobToDataUrl,verif
     return [...[...active.values()].filter(item=>item.regions.size).map(({source,regions,...item})=>({...item,regions:[...regions],
       url:item.kind.startsWith('external-') ? source : '',
       editable:!item.kind.startsWith('builtin-') && !item.requiresEmbedding})),
-      ...[...slots.values()].map(({asset,...slot})=>({...slot,bytes:null,url:'',editable:true}))];
+      ...[...slots.values()].map(({asset,...slot})=>({...slot,bytes:null,url:asset.kind==='external-image' ? asset.source : '',editable:true}))];
   }
-  function render(css,replacements={},header='') {
+  function render(css,replacements={},header='',{messages='',omitBundledFonts=false}={}) {
     const byId = new Map([...active.values()].map(item=>[item.id,item]));
     for (const id of Object.keys(replacements)) {
       const item = slots.get(id) ?? byId.get(id);
@@ -151,11 +187,12 @@ export function createThemeResources({fetchFile=fetch,encode=blobToDataUrl,verif
       if (item.requiresEmbedding) throw Error('「'+item.name+'」需内嵌才能保留其旋转、透明度或取景。请清空本次替代链接。');
     }
     const url = item=>themeCssString(Object.hasOwn(replacements,item.id) ? publicThemeUrl(replacements[item.id]) : item.source);
-    const fontRules = [...faces.values()].flatMap(family=>family.map(({family,asset,weight,format})=>
+    const fontRules = [...faces.values()].flatMap(family=>family.filter(({asset})=>!omitBundledFonts||asset.kind!=='builtin-font').map(({family,asset,weight,format})=>
       '@font-face{font-family:'+themeCssString(family)+';src:url('+url(asset)+')'+(format?' format('+themeCssString(format)+')':'')+
       ';font-weight:'+weight+';font-style:normal;font-display:swap}'));
     const usedImages = new Set(), usedSlots = new Map();
-    const resolve = text=>text.replace(/url\("urn:huijing-export:(asset-\d+|slot-[\w-]+)"\)/gu,(_,id)=>{
+    const direct = singleUseChatImages(messages,css,header,slots);
+    const resolve = text=>text.replace(imageReference,(_,id)=>{
       const slot = slots.get(id);
       if (slot) {
         if (Object.hasOwn(replacements,id)) usedSlots.set(id,'url('+url(slot)+')');
@@ -166,6 +203,8 @@ export function createThemeResources({fetchFile=fetch,encode=blobToDataUrl,verif
       } else {
         const image = byId.get(id);
         if (!image) throw Error('无法解析导出的图片引用。');
+        if (direct.has(id) && image.kind==='local-image' && image.source.startsWith('data:image/') &&
+            !Object.hasOwn(replacements,id)) return 'url('+url(image)+')';
         usedImages.add(image);
       }
       return 'var(--huijing-theme-'+id+')';
@@ -173,7 +212,7 @@ export function createThemeResources({fetchFile=fetch,encode=blobToDataUrl,verif
     const rendered = resolve(css), renderedHeader = resolve(header);
     const imageVars = usedImages.size ? 'html{'+[...usedImages].map(item=>'--huijing-theme-'+item.id+':url('+url(item)+')').join(';')+'}' : '';
     const slotVars = usedSlots.size ? '/* 图片素材与装饰位置 */\nhtml{'+[...usedSlots].flatMap(([id,value])=>['--huijing-theme-'+id+':'+value,'--huijing-theme-slot-name-'+id.slice(5)+':'+themeCssString(slots.get(id).name)]).join(';\n')+'}' : '';
-    const attribution = [...licenses.values()].map(text=>'/*\n'+text.replace(/\*\//gu,'* /')+'\n*/');
+    const attribution = omitBundledFonts ? [] : [...licenses.values()].map(text=>'/*\n'+text.replace(/\*\//gu,'* /')+'\n*/');
     const sources = exportCssSection('字体与图片资源',[...attribution,...fontRules,imageVars]);
     return [renderedHeader,slotVars,rendered,sources].filter(Boolean).join('\n');
   }

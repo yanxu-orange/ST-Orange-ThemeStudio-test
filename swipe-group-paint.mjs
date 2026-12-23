@@ -1,6 +1,7 @@
+import {messageFooterOffset} from './message-footer-offset.mjs';
 import {CHAT_CARD} from './chat-layout.mjs';
 import {movesSwipeGroup,swipeHistoryVisibility} from './swipe-group.mjs';
-import {independentSwipeColor,separateSwipeStyle} from './swipe-buttons.mjs';
+import {compactSwipeDimensions,independentSwipeColor,separateSwipeStyle} from './swipe-buttons.mjs';
 import {independentCounterStyle,isSwipeCounterSeparate} from './swipe-counter.mjs';
 
 const cardSelector = CHAT_CARD+'[is_user="false"]';
@@ -33,9 +34,10 @@ export function swipeGroupCss(scope,settings,buttons,counter) {
   const history = swipeHistoryVisibility(settings?.history);
   if (history) {
     const eligible = 'body:not(.hideAllSwipeButtons) '+historyCard;
-    for (const path of arrowPaths) rule((history.arrows ? eligible : historyCard)+path+':not([hidden])',history.arrows ?
+    const past=cardSelector+':not(.last_mes)';
+    for (const path of arrowPaths) rule((history.arrows ? eligible : past)+path+':not([hidden])',history.arrows ?
       ['visibility:visible','opacity:.38','pointer-events:none','interactivity:inert'] : ['display:none']);
-    for (const path of countPaths) rule(historyCard+path+':not([hidden])',history.count ?
+    for (const path of countPaths) rule((history.count?historyCard:past)+path+':not([hidden])',history.count ?
       ['visibility:visible','pointer-events:auto','interactivity:auto','opacity:.55'] : ['display:none']);
   }
   const color = settings?.colorSource === 'custom' && settings.color && 'color:'+settings.color;
@@ -61,7 +63,23 @@ export function swipeGroupCss(scope,settings,buttons,counter) {
     ]);
     hideVacant(row);
     rule(owner+compactOwner,['display:flex','justify-content:center']);
-    rule(owner+endsOwner,['grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)']);
+    if(settings.region==='footer'){
+      const compact=owner+compactOwner;
+      const {height,side,center}=compactSwipeDimensions(settings,buttons,counter);
+      rule(compact,['padding-inline:0','gap:min('+gap+'px,6.25%)']);
+      rule(compact+' > '+allNodes,['box-sizing:border-box','min-height:'+height+'px','margin:0','align-items:center','justify-content:center','text-align:center','line-height:'+height+'px','font-variant-numeric:tabular-nums']);
+      rule(compact+' > :is(.swipe_left,.swipe_right):not([hidden])',['width:min('+side+'px,25%)']);
+      rule(compact+' > .swipes-counter',['min-width:0','width:min('+center+'px,calc(100% / 3))','padding:0']);
+    }
+    const rightGroup=owner+row+'[data-arrangement="right"]';
+    rule(rightGroup,['display:flex','justify-content:flex-end','padding-inline:0']);
+    rule(rightGroup+' > '+allNodes,['box-sizing:border-box','padding:0','transform:none','translate:none','inset:auto','align-items:center','justify-content:center','line-height:1','min-width:0','height:32px','min-height:32px','text-align:center','font-variant-numeric:tabular-nums']);
+    rule(rightGroup+' > :is(.swipe_left,.swipe_right)',['width:min(64px,30%)','flex:0 0 min(64px,30%)']);
+    rule(rightGroup+' > .swipes-counter',['width:min(48px,30%)','flex:0 0 min(48px,30%)']);
+    rule(owner+endsOwner,['grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)','padding-inline:4px']);
+    if(settings.region==='footer')rule(owner+endsOwner+' > :is(.swipe_left,.swipe_right)',[
+      'box-sizing:border-box','width:min(84px,100%)','height:36px','line-height:36px','padding:0','justify-content:center','align-items:center'
+    ]);
     rule(owner+row+' > '+allNodes,['position:static','margin:0','align-self:center','z-index:auto','grid-row:1']);
     rule(owner+row+' > .swipe_left',['grid-column:1','justify-self:start','text-align:center']);
     rule(owner+row+' > .swipes-counter',['grid-column:2','justify-self:center']);
@@ -154,7 +172,7 @@ export function createSwipeGroupPaint(document,scope) {
     if (!group) { entry.row?.remove();entry.row = null; }
     if (!separate) { entry.counterRow?.remove();entry.counterRow = null; }
     if (group) {
-      const arrangement = settings.arrangement === 'ends' ? 'ends' : 'compact';
+      const arrangement = settings.arrangement ?? 'compact';
       if (group.dataset.arrangement !== arrangement) group.dataset.arrangement = arrangement;
     }
     const byRegion = {avatar:[],footer:[]};
@@ -168,15 +186,20 @@ export function createSwipeGroupPaint(document,scope) {
         before = item;
       }
     }
-    const footer = block.querySelector(':scope > '+footerNodes);
+    const bar=view.getComputedStyle(block).getPropertyValue('--huijing-footer-bar').trim()==='1';
+    const footer = block.querySelector(':scope > '+footerNodes+(bar?':not([data-huijing-v2-stats-row],[data-huijing-v2-message-button-space])':''));
+    for(const item of [group,separate])item?.toggleAttribute('data-footer-row',byRegion.footer.includes(item));
     insert(byRegion.footer,footer);
     const avatarAnchor = !afterHeading || afterHeading === footer ? byRegion.footer[0] ?? footer : afterHeading;
     insert(byRegion.avatar,avatarAnchor);
   }
   function shift(group,container,visible,options) {
     if (!visible.length) return;
-    const x = options.x ?? 0, y = Math.min(0,options.y ?? 0);
+    const isFooter = group.hasAttribute('data-footer-row');
+    const {x=0,y:storedY} = isFooter ? messageFooterOffset(options) : options;
+    const y = Math.min(0,storedY ?? 0);
     const set = (key,value)=>group.style.setProperty('--huijing-v2-swipe-'+key,value+'px');
+    if (isFooter) {set('x',x);set('y',y);return;}
     if (!x && !y) {set('x',0);set('y',0);return;}
     const previousX = parseFloat(group.style.getPropertyValue('--huijing-v2-swipe-x')) || 0;
     const previousY = parseFloat(group.style.getPropertyValue('--huijing-v2-swipe-y')) || 0;

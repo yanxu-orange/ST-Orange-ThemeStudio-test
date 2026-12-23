@@ -1,8 +1,18 @@
 export const FONT_LIBRARY = Object.freeze({
+  'source-han-sans-cn': {label:'思源黑体',family:'Huijing2SourceHanSans',file:'SourceHanSansCN-VF.ttf.woff2',weight:'100 900'},
   'source-han-serif-cn': {label:'思源宋体',family:'Huijing2SourceHanSerif',file:'SourceHanSerifCN-VF.ttf.woff2',weight:'250 900'},
   'bodoni-moda': {label:'Bodoni Moda',family:'Huijing2BodoniModa',file:'bodoni-moda-24pt.woff2',weight:'400'},
   'poem-serif-light': {label:'春日来信 · 诗句宋体',family:'Huijing2PoemSerifLight',file:'poem-serif-light.ttf',format:'truetype',weight:'300'},
 });
+
+// Only the plugin entry opts in. Keep the same IDs in projects on both hosts.
+const hostedFonts = new Map();
+export function usePluginFontLinks() {
+  for (const id of ['source-han-sans-cn','source-han-serif-cn']) {
+    hostedFonts.set(id,'https://assets.lemonadeonice.com/fonts/files/'+id+'-v1.woff2');
+  }
+}
+export const hostedFontUrl = id=>hostedFonts.get(id);
 
 export const isExternalFontId = id=>typeof id === 'string' && /^work-font-[a-z0-9_-]{1,80}$/u.test(id);
 export const isFontId = id=>typeof id === 'string' && (Object.hasOwn(FONT_LIBRARY,id) || isExternalFontId(id));
@@ -77,7 +87,7 @@ export function fontFaceCss(...ids) {
   return [...new Set(ids)].flatMap(id=>{
     const font = Object.hasOwn(FONT_LIBRARY,id) && FONT_LIBRARY[id];
     if (!font) return [];
-    const url = new URL('./fonts/'+font.file,import.meta.url).href;
+    const url = hostedFontUrl(id) ?? new URL('./fonts/'+font.file,import.meta.url).href;
     return ['@font-face{font-family:"'+font.family+'";src:url("'+url+'") format("'+(font.format ?? 'woff2')+'");font-weight:'+font.weight+';font-display:swap}'];
   }).join('');
 }

@@ -1,7 +1,11 @@
+import {paintCaptionText} from './caption-special.mjs';
+import {resolveAvatarLayers} from './avatar-layer-order.mjs';
+import {AVATAR_STACK_DEPTH,AVATAR_STACK_RANK} from './avatar-decor-paint.mjs';
+import {layoutBounds as bounds} from './chat-bounds.mjs';
 import {CHAT_CARD} from './chat-layout.mjs';
-import {METADATA_ITEMS,METADATA_LINE,arrangedMetadata,metadataArrangement,metadataCaption,metadataItem,metadataPlacement} from './chat-metadata.mjs';
+import {METADATA_ACTION_GAP,METADATA_ITEMS,METADATA_LINE,arrangedMetadata,metadataArrangement,metadataCaption,metadataItem,metadataPlacement} from './chat-metadata.mjs';
 import {avatarTextCss} from './avatar-decor.mjs';
-import {avatarScopedValue} from './chat-avatar.mjs';
+import {avatarScopedValue,METADATA_HEADING_RESERVE} from './chat-avatar.mjs';
 
 const MARK = 'data-huijing-v2-metadata-position';
 const SLOT = 'data-huijing-v2-metadata-reserve';
@@ -18,29 +22,31 @@ function usable(node,view) {
   return css.display !== 'none' && !['hidden','collapse'].includes(css.visibility);
 }
 
-export function metadataGeometry(card,view,area,slot) {
+// Placement is written in layout pixels. Keep screen coordinates for guide overlays and hit testing.
+const screenBounds=node=>node?.getBoundingClientRect();
+export function metadataGeometry(card,view,area,slot,bounds=screenBounds) {
   const header = card.querySelector(':scope > .mes_block > .ch_name');
   const body = card.querySelector(':scope > .mes_block > .mes_text');
   if (!header || !body || !card.getClientRects().length) return null;
   const pixels = (css,key)=>parseFloat(css[key]) || 0;
-  const cardStyle = view.getComputedStyle(card), cardRect = card.getBoundingClientRect();
+  const cardStyle = view.getComputedStyle(card), cardRect = bounds(card);
   const boundaryLeft = cardRect.left+card.clientLeft+pixels(cardStyle,'paddingLeft');
   const contentWidth = card.clientWidth-pixels(cardStyle,'paddingLeft')-pixels(cardStyle,'paddingRight');
   if (!(contentWidth > 0)) return null;
   if (area === 'body') {
-    const rect = body.getBoundingClientRect(), css = view.getComputedStyle(body);
+    const rect = bounds(body), css = view.getComputedStyle(body);
     const left = rect.left+body.clientLeft+pixels(css,'paddingLeft');
     const width = body.clientWidth-pixels(css,'paddingLeft')-pixels(css,'paddingRight');
-    return {left,top:rect.top-(slot?.getBoundingClientRect().height ?? 0),width:Math.max(1,width),contentWidth,boundaryLeft};
+    return {left,top:rect.top-(bounds(slot)?.height ?? 0),width:Math.max(1,width),contentWidth,boundaryLeft};
   }
-  const rect = header.getBoundingClientRect();
+  const rect = bounds(header);
   const buttons = [...header.querySelectorAll(':scope > :is(.mes_buttons,.mes_edit_buttons)')]
-    .filter(node=>usable(node,view)).map(node=>node.getBoundingClientRect()).filter(bounds=>bounds.width > 0 && bounds.height > 0);
-  const nativeRow = header.querySelector(':scope > .flex1')?.getBoundingClientRect();
+    .filter(node=>usable(node,view)).map(node=>bounds(node)).filter(bounds=>bounds.width > 0 && bounds.height > 0);
+  const nativeRow = bounds(header.querySelector(':scope > .flex1'));
   const rowTop = nativeRow?.top ?? rect.top;
   const rightSide = buttons.filter(bounds=>bounds.left > rect.left+24 && bounds.top < rowTop+Math.max(18,nativeRow?.height ?? 0) && bounds.bottom > rowTop);
   const fullRowEnd = Math.max(rect.top,...buttons.filter(bounds=>bounds.left <= rect.left+24).map(bounds=>bounds.bottom));
-  const right = Math.min(rect.right,...rightSide.map(bounds=>bounds.left-6));
+  const right = Math.min(rect.right,...rightSide.map(bounds=>bounds.left-METADATA_ACTION_GAP));
   return {left:rect.left,top:rect.top,width:Math.max(1,right-rect.left),contentWidth,boundaryLeft,fullRowEnd};
 }
 
@@ -65,7 +71,7 @@ function cardLocal(region,origin) {
 export function createMetadataPaint(document) {
   const view = document.defaultView;
   const records = new Map(), byCard = new Map();
-  let config, scale, captionItems, family, avatarPhotos, changes, resize, style, frame, sequence=0;
+  let config, scale, captionScene, captionItems, family, avatarPhotos, changes, resize, style, frame, sequence=0;
   function schedule() { if (style && !frame) frame = view.requestAnimationFrame(()=>{frame=null;reconcile();}); }
   function own(node,offset) {
     let record = records.get(node);
@@ -113,9 +119,16 @@ export function createMetadataPaint(document) {
     }
     if (node.parentElement !== header) header.append(node);
     node.dataset.huijingV2AvatarTextId = caption.id;
-    if (node.textContent !== caption.content) node.textContent = caption.content;
+    paintCaptionText(node,caption);
     node.style.cssText = avatarTextCss({...caption,widthMode:'auto',x:0,y:0},factor,scale?.textScale === 'fixed');
     node.style.position = 'absolute';
+    const layer=captionScene?.stack&&resolveAvatarLayers(captionScene,roleOf(card)).layers.find(item=>item.id==='text:'+caption.id);
+    if(layer){
+      node.setAttribute(AVATAR_STACK_DEPTH,layer.depth);
+      node.setAttribute(AVATAR_STACK_RANK,String(4+layer.index));
+    }else{
+      node.removeAttribute(AVATAR_STACK_DEPTH);node.removeAttribute(AVATAR_STACK_RANK);
+    }
     const inherited = view.getComputedStyle(card);
     if (!node.style.fontFamily) node.style.fontFamily = family || inherited.fontFamily;
     if (!caption.weight) node.style.fontWeight = inherited.fontWeight;
@@ -131,16 +144,16 @@ export function createMetadataPaint(document) {
       const value = metadataItem(config,role,key) ?? {}, node = line.querySelector(':scope > '+(key === 'name' ? '.name_text' : '.timestamp'));
       const grouped = !!layout && value.region !== 'body';
       if (!grouped && !metadataPlacement(value) || !usable(node,view) || !node.textContent.trim()) continue;
-      const icon = key === 'time' ? line.querySelector(':scope > .timestamp-icon') : null;
+      const icon = key === 'time' ? line.querySelector(':scope > .timestamp-icon') : line.querySelector(':scope > .mes_ghost');
       items.push({key,node,value,grouped,icon:usable(icon,view) ? icon : null});
     }
     if (!items.length && !caption) return null;
     const slot = slotFor(card);
     if (!slot) return null;
     const nativeHeader = nativeHeaders.get(card);
-    const origin = card.getBoundingClientRect();
-    const header = nativeHeader?.geometry ?? metadataGeometry(card,view,'header',slot);
-    const body = metadataGeometry(card,view,'body',slot);
+    const origin = bounds(card);
+    const header = nativeHeader?.geometry ?? metadataGeometry(card,view,'header',slot,bounds);
+    const body = metadataGeometry(card,view,'body',slot,bounds);
     if (!header || !body) return null;
     const box = nativeHeader?.geometry ?? cardLocal(header,origin);
     const measuredWidth = scale ? box.contentWidth/scale.width : 1;
@@ -151,14 +164,14 @@ export function createMetadataPaint(document) {
     const anchorConfig = anchor?.region === 'body' ? {} : anchor ?? {};
     const measuredLimit = anchorConfig.widthMode === 'manual' && anchorConfig.width !== undefined ?
       anchorConfig.width*(scale ? measuredWidth : box.width/100) : Infinity;
-    const groupWidth = layout ? Math.max(1,Math.min(box.width,measuredLimit,(layout.maxWidth ?? Infinity)*measuredWidth)) : box.width;
+    const groupWidth = layout ? Math.max(1,Math.min(box.width-(anchorConfig.align==='left'?Math.max(0,anchorConfig.x??0)*measuredWidth:0),measuredLimit,(layout.maxWidth ?? Infinity)*measuredWidth)) : box.width;
     for (const item of items) {
       item.region = item.value.region === 'body' ? cardLocal(body,origin) : box;
       item.lease = own(item.node,offsets.get(item.node));
       if (item.icon) item.iconLease = own(item.icon);
       const width = item.value.widthMode === 'manual' && item.value.width !== undefined ?
         clamp(item.value.width*(scale ? measuredWidth : item.region.width/100),1,item.region.width) : item.region.width;
-      item.iconWidth = item.icon ? item.icon.getBoundingClientRect().width : 0;
+      item.iconWidth = item.icon ? bounds(item.icon).width : 0;
       item.iconGap = item.iconWidth ? 4 : 0;
       item.maxWidth = Math.max(1,((item.grouped ? groupWidth : width)-item.iconWidth-item.iconGap)/(item.scaleX ?? 1));
     }
@@ -169,24 +182,25 @@ export function createMetadataPaint(document) {
       const portrait = wrapper?.querySelector(':scope > .avatar');
       const reflection = wrapper?.querySelector(':scope > [data-huijing-v2-avatar-reflection]:not([hidden]) > div');
       const below = layout.mode === 'row' && layout.belowAvatar && avatarScopedValue(avatarPhotos,role)?.display === 'fill' && usable(portrait,view);
-      const bottom = below ? Math.max(portrait.getBoundingClientRect().bottom,reflection?.getBoundingClientRect().bottom ?? -Infinity)-origin.top : null;
+      const bottom = below ? Math.max(bounds(portrait).bottom,bounds(reflection)?.bottom ?? -Infinity)-origin.top : null;
       const editingFloor = box.fullRowEnd > box.top ? box.fullRowEnd : -Infinity;
       group = {layout,width:groupWidth,heading,top:box.top,lease:own(heading),minimum:nativeHeader?.minimum ?? 0,
         region:{...box,top:bottom ?? box.top},anchor:below ? {...anchorConfig,y:Math.max(0,anchorConfig.y ?? 0)} : anchorConfig,
         offset:below ? {x:name?.lease.offset.x ?? 0,y:0} : name?.lease.offset ?? {x:0,y:0},below:!!below,editingFloor};
     }
-    return {card,slot,items,group,measuredWidth};
+    const reservesHeader=items.some(item=>!item.grouped&&item.value.region!=='body'&&item.value.flow!=='overlay');
+    return {card,slot,items,group,measuredWidth,heading,header:box,headingLease:reservesHeader?own(heading):group?.lease};
   }
   const rule = (lease,props)=>'['+MARK+'="'+lease.id+'"]{'+props.join('!important;')+'!important}';
   function baseStyle(item) {
     const width = !item.grouped && item.value.widthMode === 'manual' && item.value.width !== undefined ? item.maxWidth+'px' : 'max-content';
     return rule(item.lease,['position:absolute','right:auto','bottom:auto','margin:0','inline-size:'+width,
-      'max-inline-size:'+item.maxWidth+'px','box-sizing:border-box','white-space:'+(item.key === 'caption' ? 'pre-wrap' : 'normal'),'overflow-wrap:anywhere','z-index:3'])+
+      'max-inline-size:'+item.maxWidth+'px','box-sizing:border-box','white-space:'+(item.key === 'caption' ? 'pre-wrap' : 'normal'),'overflow-wrap:anywhere','z-index:'+(item.node.getAttribute(AVATAR_STACK_RANK)??3)])+
       (item.iconLease ? rule(item.iconLease,['position:absolute','right:auto','bottom:auto','margin:0','z-index:3']) : '');
   }
   function position(node,lease,x,y) {
     const parent = node.offsetParent;
-    const origin = parent?.getBoundingClientRect() ?? {left:0,top:0};
+    const origin = bounds(parent) ?? {left:0,top:0};
     const left = origin.left+(parent?.clientLeft ?? 0)-(parent?.scrollLeft ?? 0);
     const top = origin.top+(parent?.clientTop ?? 0)-(parent?.scrollTop ?? 0);
     return rule(lease,['left:'+(x-left)+'px','top:'+(y-top)+'px']);
@@ -199,11 +213,11 @@ export function createMetadataPaint(document) {
         const line = card.querySelector(':scope'+METADATA_LINE);
         const header = card.querySelector(':scope > .mes_block > .ch_name');
         if (!line || !header) continue;
-        const origin = header.getBoundingClientRect();
+        const origin = bounds(header);
         const layout = metadataArrangement(config,roleOf(card));
-        const geometry = layout && metadataGeometry(card,view,'header');
+        const geometry = layout && metadataGeometry(card,view,'header',null,bounds);
         if (geometry) nativeHeaders.set(card,{
-          geometry:cardLocal(geometry,card.getBoundingClientRect()),
+          geometry:cardLocal(geometry,bounds(card)),
           minimum:parseFloat(view.getComputedStyle(header).minBlockSize) || 0,
         });
         for (const key of METADATA_ITEMS) {
@@ -211,7 +225,7 @@ export function createMetadataPaint(document) {
           if (!layout && !metadataPlacement(item) || item?.align && item.y !== undefined) continue;
           const node = line.querySelector(':scope > '+(key === 'name' ? '.name_text' : '.timestamp'));
           if (!usable(node,view)) continue;
-          const rect = node.getBoundingClientRect();
+          const rect = bounds(node);
           offsets.set(node,{x:rect.left-origin.left,y:rect.top-origin.top});
         }
       }
@@ -227,7 +241,7 @@ export function createMetadataPaint(document) {
       if (!layout) continue;
       layouts.push(layout);cards.add(card);
       for (const {node,icon} of layout.items) { desired.add(node);if (icon) desired.add(icon); }
-      if (layout.group) desired.add(layout.group.heading);
+      if (layout.headingLease) desired.add(layout.heading);
     }
     for (const [node,record] of records) if (!desired.has(node)) forget(node,record);
     for (const [card,entry] of byCard) if (!cards.has(card)) releaseSlot(card,entry);
@@ -239,38 +253,56 @@ export function createMetadataPaint(document) {
     if (style.textContent !== base) style.textContent = base;
     let reserveRules = '';
     const placements = [];
-    for (const {card,items,group,measuredWidth} of layouts) {
+    for (const {card,items,group,measuredWidth,header,headingLease} of layouts) {
+      let minimum=0;
+      for(const item of items){
+        if(item.grouped||item.value.region==='body')continue;
+        const {node,value,region,lease,icon,iconLease,iconWidth,iconGap}=item;
+        const rect=bounds(node), iconHeight=bounds(icon)?.height??0;
+        const point=metadataFreeBox(value,region,{width:rect.width+iconWidth+iconGap},lease.offset,measuredWidth,!!scale);
+        if(value.flow!=='overlay')minimum=Math.max(minimum,point.top+Math.max(rect.height,iconHeight)-header.top);
+        placements.push([card,node,lease,point.left,point.top]);
+        if(icon)placements.push([card,icon,iconLease,point.left+rect.width+iconGap,point.top+Math.max(0,(rect.height-iconHeight)/2)]);
+      }
       if (group) {
         const rows = items.filter(item=>item.grouped).map(item=>{
-          const rect = item.node.getBoundingClientRect(), icon = item.icon?.getBoundingClientRect();
+          const rect = bounds(item.node), icon = bounds(item.icon);
           return {...item,width:rect.width+item.iconWidth+item.iconGap,height:Math.max(rect.height,icon?.height ?? 0),rect,iconRect:icon};
         });
+        // Keep a readable name column below a full-width photo. Long names
+        // take their natural width, with the timestamp wrapping when needed.
+        const name=rows.find(row=>row.key==='name');
+        if(group.below && name)name.width=Math.max(name.width,group.width*.4);
         const flow = arrangedMetadata(rows,group.width,group.layout.mode);
         const point = metadataFreeBox(group.anchor,group.region,{width:flow.width},group.offset,measuredWidth,!!scale);
         point.top = Math.max(point.top,group.editingFloor);
         for (const [index,row] of rows.entries()) {
           const cell = flow.cells[index], left = point.left+cell.x, top = point.top+cell.y;
-          placements.push([card,row.node,row.lease,left,top]);
-          if (row.iconLease) placements.push([card,row.icon,row.iconLease,left+row.rect.width+row.iconGap,top+(row.rect.height-row.iconRect.height)/2]);
+          const center=row.key==='time' && name && cell.x>0 ? Math.max(0,(name.height-row.height)/2) : 0;
+          placements.push([card,row.node,row.lease,left,top+center]);
+          if (row.iconLease) placements.push([card,row.icon,row.iconLease,left+row.rect.width+row.iconGap,top+center+(row.rect.height-row.iconRect.height)/2]);
         }
         if (group.below || group.anchor.flow !== 'overlay') {
-          const minimum = Math.max(group.minimum,Math.ceil(point.top+flow.height-group.top));
-          reserveRules += rule(group.lease,['min-block-size:'+minimum+'px','align-content:start']);
+          minimum=Math.max(minimum,group.minimum,point.top+flow.height-group.top);
         }
+      }
+      if(headingLease&&minimum>0){
+        const size=Math.ceil(minimum)+'px';
+        reserveRules+=rule(headingLease,[METADATA_HEADING_RESERVE+':'+size,'min-block-size:max(22px,var('+METADATA_HEADING_RESERVE+'))','align-content:start']);
       }
     }
     const reservedStyles = base+reserveRules;
     if (style.textContent !== reservedStyles) style.textContent = reservedStyles;
     for (const {card,slot,items,measuredWidth} of layouts) {
-      const body = metadataGeometry(card,view,'body',slot);
+      const body = metadataGeometry(card,view,'body',slot,bounds);
       if (!body) continue;
-      const reading = cardLocal(body,card.getBoundingClientRect());
+      const reading = cardLocal(body,bounds(card));
       let latest = reading.top;
       for (const item of items) {
-        if (item.grouped) continue;
-        const {node,value,region,lease,icon,iconLease,iconWidth,iconGap} = item;
-        const rect = node.getBoundingClientRect(), iconHeight = icon?.getBoundingClientRect().height ?? 0;
-        const point = metadataFreeBox(value,value.region === 'body' ? reading : region,
+        if (item.grouped || item.value.region!=='body') continue;
+        const {node,value,lease,icon,iconLease,iconWidth,iconGap} = item;
+        const rect = bounds(node), iconHeight = bounds(icon)?.height ?? 0;
+        const point = metadataFreeBox(value,reading,
           {width:rect.width+iconWidth+iconGap},lease.offset,measuredWidth,!!scale);
         if (value.flow !== 'overlay') latest = Math.max(latest,point.top+Math.max(rect.height,iconHeight));
         placements.push([card,node,lease,point.left,point.top]);
@@ -286,7 +318,7 @@ export function createMetadataPaint(document) {
       slot.hidden = !reserved;
     }
     const final = reservedStyles+placements.map(([card,node,lease,x,y])=>{
-      const origin = card.getBoundingClientRect();
+      const origin = bounds(card);
       return position(node,lease,origin.left+x,origin.top+y);
     }).join('');
     if (style.textContent !== final) style.textContent = final;
@@ -297,7 +329,7 @@ export function createMetadataPaint(document) {
     document.head.append(style);
     resize = view.ResizeObserver && new view.ResizeObserver(schedule);
     changes = view.MutationObserver && new view.MutationObserver(items=>{
-      const needed = '.mes,.mes_block,.ch_name,.name_text,.timestamp,.timestamp-icon,.mesAvatarWrapper,.avatar';
+      const needed = '.mes,.mes_block,.ch_name,.name_text,.timestamp,.timestamp-icon,.mes_ghost,.mesAvatarWrapper,.avatar';
       if (items.some(item=>item.type === 'attributes' ? item.target === document.body || item.target.matches(needed) :
           item.target.parentElement?.matches('.name_text,.timestamp') || item.target.matches?.('.name_text,.timestamp') ||
           [...item.addedNodes,...item.removedNodes].some(node=>node.nodeType === 1 && node.matches(needed)))) schedule();
@@ -316,10 +348,10 @@ export function createMetadataPaint(document) {
     style.remove();style = null;
   }
   return {
-    render(settings,scaling,captions,sharedFamily,photos) {
+    render(settings,scaling,captions,sharedFamily,photos,scene) {
       scale = scaling;
       config = scale ? scale.working.metadata : settings;
-      captionItems = captions;family = sharedFamily;
+      captionItems = captions;captionScene=scene;family = sharedFamily;
       avatarPhotos = scale ? scale.working.avatarPhoto : photos;
       if (!['ai','user'].some(role=>metadataArrangement(config,role) || METADATA_ITEMS.some(key=>metadataPlacement(metadataItem(config,role,key))))) { stop();return; }
       setup();schedule();
@@ -337,7 +369,7 @@ export function createMetadataPaint(document) {
     geometry(role,area) {
       const cards = document.querySelectorAll(scopeCard+'[is_user="'+String(role === 'user')+'"]');
       for (const card of cards) {
-        const region = metadataGeometry(card,view,area,byCard.get(card)?.slot);
+        const region = metadataGeometry(card,view,area,byCard.get(card)?.slot,bounds);
         if (region) return region;
       }
       return null;

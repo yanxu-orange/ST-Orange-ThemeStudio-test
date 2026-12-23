@@ -1,0 +1,29 @@
+/* Shared by the complete guide, help cards and the editor shadow host. */
+[data-guide-palette="lavender"], :host([data-guide-palette="lavender"]) {
+  --fig-ink:#332c4b; --fig-text:#514565; --fig-muted:#706381;
+  --fig-strong:#50337e; --fig-accent:#684b95; --fig-mark:#8561af;
+  --fig-line:#a188c0; --fig-edge:#c1add8; --fig-border:#ddd3ea;
+  --fig-shade:#e5d7f5; --fig-tint:#f0e9fa; --fig-soft:#f7f3fc;
+  --fig-paper:#fcfaff; --fig-gold:#f3d59d; --fig-shadow:#39215626;
+}
+[data-guide-palette="butterfly"], :host([data-guide-palette="butterfly"]) {
+  --fig-ink:#213759; --fig-text:#374f71; --fig-muted:#546887;
+  --fig-strong:#244785; --fig-accent:#355eaa; --fig-mark:#537bcc;
+  --fig-line:#779ad3; --fig-edge:#a0bce6; --fig-border:#d2e1f7;
+  --fig-shade:#d6e7ff; --fig-tint:#eaf3ff; --fig-soft:#f2f7ff;
+  --fig-paper:#f9fbff; --fig-gold:#f6df92; --fig-shadow:#14285826;
+}
+[data-guide-palette="mist"], :host([data-guide-palette="mist"]) {
+  --fig-ink:#253a50; --fig-text:#39536b; --fig-muted:#536779;
+  --fig-strong:#325373; --fig-accent:#3e6386; --fig-mark:#577fa4;
+  --fig-line:#7896af; --fig-edge:#92abc2; --fig-border:#d4e1eb;
+  --fig-shade:#d5e5f1; --fig-tint:#e2edf7; --fig-soft:#eff5fa;
+  --fig-paper:#f4f8fb; --fig-gold:#f6df92; --fig-shadow:#20374c26;
+}
+[data-guide-palette="linen"], :host([data-guide-palette="linen"]) {
+  --fig-ink:#47382f; --fig-text:#57473b; --fig-muted:#6d5b4f;
+  --fig-strong:#704a33; --fig-accent:#80583e; --fig-mark:#956944;
+  --fig-line:#a07b5a; --fig-edge:#b99b81; --fig-border:#e5d9ca;
+  --fig-shade:#e5d9ca; --fig-tint:#eee1d3; --fig-soft:#f8f3eb;
+  --fig-paper:#fffdf9; --fig-gold:#f3d59d; --fig-shadow:#49372b26;
+}

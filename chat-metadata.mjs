@@ -2,6 +2,7 @@ import {fontFamily,isFontId} from './font-library.mjs';
 import {CHAT_CARD} from './chat-layout.mjs';
 
 const roles = ['ai','user'];
+export const METADATA_ACTION_GAP=6;
 export const METADATA_ITEMS = ['name','time'];
 export const METADATA_LIMITS = Object.freeze({x:[-400,400],y:[-400,1600],size:[8,200]});
 export const METADATA_WIDTH = Object.freeze({percent:[10,100],px:[.1,20000]});

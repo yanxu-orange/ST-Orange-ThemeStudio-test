@@ -23,8 +23,6 @@ export const birdWorkbenchStyles = `
 .bar [popover=manual]{position:fixed;inset:auto;margin:0;color:inherit}
 .workbench-file-panel{padding:5px;width:max-content;display:grid;gap:4px;background:#fff;border:1px solid #e3e4ef;border-radius:7px;box-shadow:0 5px 16px #39366b1c}
 .workbench-file-panel button{text-align:start}
-.workbench-file-icon{display:none}
-.workbench-file-panel .workbench-file-icon{display:inline-block;min-width:1em;margin-inline-end:6px;color:#645d89;text-align:center}
 .bar [data-pc-file-button]::after{content:"";display:inline-block;width:5px;height:5px;margin-inline-start:6px;vertical-align:3px;border:solid currentColor;border-width:0 1px 1px 0;transform:rotate(45deg)}
 .bar [data-close]{color:#6f728b;font-weight:500}
 .bar-actions [data-apply]{background:#6367a4;border-color:#6367a4;color:white}
@@ -37,6 +35,18 @@ export const birdWorkbenchStyles = `
 .directory-heading [role=status]:empty{display:none}
 .tree{padding:10px 10px 15px}
 .tree details{padding:0;margin-top:2px}
+
+:is(details.work-material-links,.work-library-card details,.theme-export-dialog details,details[data-caption-special],dialog.layout-picker details)>summary{list-style:none;cursor:pointer}
+:is(details.work-material-links,.work-library-card details,.theme-export-dialog details,details[data-caption-special],dialog.layout-picker details)>summary::-webkit-details-marker{display:none}
+:is(details.work-material-links,.work-library-card details,.theme-export-dialog details,details[data-caption-special],dialog.layout-picker details)>summary::before{content:"";display:inline-block;width:7px;height:7px;border:solid var(--wb-accent,currentColor);border-width:1.6px 1.6px 0 0;transform:rotate(45deg);vertical-align:.12em;margin-inline:2px 10px}
+:is(details.work-material-links,.work-library-card details,.theme-export-dialog details,details[data-caption-special],dialog.layout-picker details)[open]>summary::before{transform:rotate(135deg)}
+@media(prefers-reduced-motion:no-preference){
+ :is(details.work-material-links,.work-library-card details,.theme-export-dialog details,details[data-caption-special],dialog.layout-picker details)>summary::before,.tree summary::before{transition:transform .16s ease}
+ @supports (interpolate-size:allow-keywords){
+  :is(details.work-material-links,.work-library-card details,.theme-export-dialog details,details[data-caption-special],dialog.layout-picker details)::details-content{interpolate-size:allow-keywords;height:0;overflow:clip;transition:height .18s ease,content-visibility .18s allow-discrete}
+  :is(details.work-material-links,.work-library-card details,.theme-export-dialog details,details[data-caption-special],dialog.layout-picker details)[open]::details-content{height:auto}
+ }
+}
 .tree summary{list-style:none;display:flex;align-items:center;gap:8px;padding:8px 9px;line-height:1.5;border-radius:5px}
 .tree summary::-webkit-details-marker{display:none}
 .tree summary::before{content:"›";font-size:18px;color:#6f728b;line-height:1}
@@ -66,7 +76,8 @@ export const birdWorkbenchStyles = `
 .workbench-settings legend{padding-inline:5px;font-weight:650}
 .workbench-settings fieldset label{display:flex;gap:7px;align-items:center;padding-block:4px}
 .workbench-settings [role=status]:empty{display:none}
-.workbench[data-workbench-hide-scrollbars] :is(.directory,.inspector){scrollbar-width:none}
+.workbench[data-workbench-hide-scrollbars] :is(.directory,.inspector,[data-layer-rows],[data-material-grid],.mix-body){scrollbar-width:none!important}
+.workbench[data-workbench-hide-scrollbars] :is(.directory,.inspector,[data-layer-rows],[data-material-grid],.mix-body)::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}
 @media(max-width:1130px){
   .columns{grid-template-columns:195px minmax(0,1fr) 287px}
   :is(.preview-bar,.preview-status){padding-inline:11px}

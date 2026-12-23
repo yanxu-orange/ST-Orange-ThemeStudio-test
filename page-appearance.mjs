@@ -1,8 +1,9 @@
+import {controlCss,controlTypes,normalizeControl,pageControls,foldPages} from './drawer-controls.mjs';
 import {TAVERN_PAGES} from './tavern-page-roots.mjs';
 import {normalizeSharedText} from './shared-text.mjs';
 import {normalizeSharedTitles} from './shared-titles.mjs';
 import {normalizeSharedButtons} from './shared-buttons.mjs';
-import {normalizeSharedFields,SHARED_NATIVE_FIELD,SHARED_SELECT2_FIELD} from './shared-fields.mjs';
+import {normalizeSharedFields,multilineCss,SHARED_NATIVE_FIELD,SHARED_SELECT2_FIELD} from './shared-fields.mjs';
 import {normalizeSharedPanel} from './shared-panel.mjs';
 
 const object = value=>value && typeof value === 'object' && !Array.isArray(value);
@@ -21,8 +22,18 @@ function normalizeFoldArrows(value) {
   return {...normalizeSharedButtons(color === undefined ? {} : {color}),
     ...(style ? {style} : {}),...normalizeShadow(shadow)};
 }
-export function settingsControlCss(scope,settings) {
-  const root = scope+' '+TAVERN_PAGES.settings.root+' ';
+export function drawerAppearanceCss(scope,pages){
+  return Object.entries(pageControls).map(([id,groups])=>{
+    const settings=pages?.[id];
+    if(!settings)return '';
+    const root=scope+' '+TAVERN_PAGES[id].root;
+    const values={};
+    for(const key of Object.keys(groups))if(settings[key]?.mode==='custom')values[key]=settings[key].values;
+    return [controlCss(root,values),settingsControlCss(scope,settings,id),multilineCss(root,values.multiline)].join('\n');
+  }).join('\n').trim();
+}
+function settingsControlCss(scope,settings,id) {
+  const root = scope+' '+TAVERN_PAGES[id].root+' ';
   const fold = settings?.foldArrows?.mode === 'custom' ? settings.foldArrows.values : {};
   const row = root+'.inline-drawer-toggle:has(> .inline-drawer-icon)';
   const arrow = root+SETTINGS_FOLD_ARROW;
@@ -41,10 +52,12 @@ export function settingsControlCss(scope,settings) {
   return rules.join('\n');
 }
 const groups = {
+  ...Object.fromEntries(Object.keys(controlTypes).map(key=>[key,{normalize:v=>normalizeControl(key,v)}])),
+  multiline:{normalize:normalizeSharedFields},
   text: {shared:'sharedText',normalize:normalizeSharedText},
   titles: {shared:'sharedTitles',normalize:normalizeSharedTitles},
   buttons: {shared:'sharedButtons',normalize:normalizeSharedButtons},
-  deleteThemeButton: {normalize:normalizeSharedButtons},
+  deleteThemeButton: {shared:'sharedDeleteButtons',normalize:normalizeSharedButtons},
   foldArrows: {normalize:normalizeFoldArrows},
   fieldShadow: {normalize:normalizeShadow},
   fields: {shared:'sharedFields',normalize:normalizeSharedFields},
@@ -69,7 +82,9 @@ export function normalizePageAppearance(value) {
     if (!Object.hasOwn(TAVERN_PAGES,id) || !object(page)) throw Error('页面外观对象无效。');
     const active = {};
     for (const [group,entry] of Object.entries(page)) {
-      if (!Object.hasOwn(groups,group) || (['deleteThemeButton','foldArrows','fieldShadow'].includes(group) && id !== 'settings') || !object(entry) || Object.keys(entry).some(key=>key !== 'mode' && key !== 'values') ||
+      if (!Object.hasOwn(groups,group) || (['deleteThemeButton','fieldShadow'].includes(group) && id !== 'settings') ||
+          (group==='foldArrows'&&!foldPages.includes(id)) ||
+          ((Object.hasOwn(controlTypes,group)||group==='multiline')&&!pageControls[id]?.[group]) || !object(entry) || Object.keys(entry).some(key=>key !== 'mode' && key !== 'values') ||
           (entry.mode !== undefined && entry.mode !== 'custom')) throw Error('页面外观分组无效。');
       const values = groups[group].normalize(entry.values === undefined ? {} : entry.values);
       if (entry.mode === 'custom' || Object.keys(values).length)
@@ -80,8 +95,12 @@ export function normalizePageAppearance(value) {
   return result;
 }
 
+export function pageSharedAppearanceKey(group) {
+  return groups[group]?.shared;
+}
+
 export function pageAppearanceValue(overrides,id,group) {
-  const shared = overrides[groups[group].shared];
+  const shared = overrides[pageSharedAppearanceKey(group)];
   const entry = overrides.pageAppearance?.[id]?.[group];
   if (entry?.mode !== 'custom') return shared;
   if (group === 'text' && entry.values.fontSource !== 'library') {

@@ -1,8 +1,11 @@
+import {artworkKind} from './send-icon-assets.mjs';
+import {movesSwipeGroup} from './swipe-group.mjs';
+import {swipeArtworkCss} from './button-readability.mjs';
 import {fontFamily} from './font-library.mjs';
 import {BUILTIN_ICONS} from './send-icon-assets.mjs';
 import {buttonIconArtwork} from './send-icon-style.mjs';
 import {sharedFontFamily} from './shared-text.mjs';
-import {separateSwipeStyle,SWIPE_BUTTONS} from './swipe-buttons.mjs';
+import {swipeImageSize,separateSwipeStyle,SWIPE_BUTTONS} from './swipe-buttons.mjs';
 import {swipeButtonTargets} from './swipe-group-paint.mjs';
 import {createWorkImageSource} from './work-image-source.mjs';
 
@@ -17,7 +20,7 @@ function familyOf(value,shared) {
     sharedFontFamily(shared) || 'var(--mainFontFamily,sans-serif)';
 }
 
-export function swipeButtonsCss(scope,value,shared,drawable) {
+export function swipeButtonsCss(scope,value,shared,drawable,group) {
   const css = [];
   const rule = (selector,declarations)=>{
     const present = declarations.filter(Boolean);
@@ -29,6 +32,7 @@ export function swipeButtonsCss(scope,value,shared,drawable) {
       rule(target,[own?.colorSource === 'custom' && own.color && 'color:'+own.color,
         !view && own?.fontSize !== undefined && 'font-size:'+own.fontSize+'px']);
       if (!view) continue;
+      css.push(swipeArtworkCss(scope,target,view.text,movesSwipeGroup(group),own?.fontSize??group?.size));
       const paint = target+' > '+overlay;
       rule(target+'['+anchor+']',['position:relative','inset:auto']);
       rule(target+':has(> '+overlay+')::before',['visibility:hidden']);
@@ -39,10 +43,10 @@ export function swipeButtonsCss(scope,value,shared,drawable) {
       if (view.text) rule(paint,[
         'inline-size:100%','max-block-size:100%','overflow:hidden','white-space:nowrap','text-overflow:ellipsis','text-align:center','line-height:1',
         'font-family:'+familyOf(own,shared),'font-weight:'+(own?.weight ?? 400),
-        'font-size:min('+(own?.fontSize === undefined ? '1em' : own.fontSize+'px')+',var(--huijing-v2-swipe-mark-height,48px))',
+        'font-size:min('+(own?.fontSize === undefined ? (movesSwipeGroup(group)?'1em':(group?.size??12)+'px') : own.fontSize+'px')+',var(--huijing-v2-swipe-mark-height,48px))',
       ]);
       else {
-        const size = item.imageSize === undefined ? '1em' : item.imageSize+'px';
+        const size = swipeImageSize(item,group)+'px';
         rule(paint,['inline-size:min(100%,'+size+')','block-size:min(100%,'+size+')']);
         css.push(scope+' '+paint+'{'+buttonIconArtwork(view.kind,view.url)+'}');
       }
@@ -153,7 +157,7 @@ export function createSwipeButtonsPaint(document,scope,onChange) {
     return icon.kind === 'icon' ? BUILTIN_ICONS[icon.id]?.url : assets?.[icon.id]?.image;
   }
   return {
-    render(settings,shared) {
+    render(settings,shared,group) {
       const needed = new Set(), upcoming = {};
       for (const side of names) {
         const item = settings?.style?.[side], icon = settings?.buttons?.[side];
@@ -164,7 +168,7 @@ export function createSwipeButtonsPaint(document,scope,onChange) {
         needed.add(source);
         if (!images.has(source)) images.set(source,createWorkImageSource(view,onChange));
         const url = images.get(source).read(source,{builtin:icon.kind === 'icon'});
-        if (url) upcoming[side] = {kind:icon.kind,url};
+        if (url) upcoming[side] = {kind:artworkKind(icon),url};
       }
       for (const [source,loader] of images) if (!needed.has(source)) {
         loader.read(undefined);images.delete(source);
@@ -182,7 +186,7 @@ export function createSwipeButtonsPaint(document,scope,onChange) {
         frame = null;
         if (leases.size) sync();
       }
-      return swipeButtonsCss(scope,settings,shared,drawable);
+      return swipeButtonsCss(scope,settings,shared,drawable,group);
     },
     refresh,
     status(icon,assets) {

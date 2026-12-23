@@ -4,34 +4,39 @@ const options = entries=>entries.map(([value,label])=>`<option value="${value}">
 const select = (key,label,entries)=>`<label class="field">${label}<select data-world-entry-detail="${key}">${options(entries)}</select></label>`;
 const size = (key,label,min,max)=>`<label class="field">${label}<span class="composer-value">
   <input type="number" min="${min}" max="${max}" step="1" placeholder="沿用现有" data-world-entry-detail="${key}"> px</span></label>`;
-const color = (key,label)=>`<div class="field"><span>${label}</span><span class="composer-color">
-  <input type="color" data-world-entry-pick="${key}" aria-label="选择删除按钮${label}">
-  <input type="text" maxlength="7" placeholder="沿用酒馆删除按钮${label}" spellcheck="false" data-world-entry-detail="${key}" aria-label="删除按钮${label} HEX">
+const color = (key,label=WORLD_ENTRY_CONTROL_COLORS[key])=>`<div class="field"><span>${label}</span><span class="composer-color">
+  <input type="color" data-world-entry-pick="${key}" aria-label="选择${label}">
+  <input type="text" maxlength="7" placeholder="沿用酒馆${label}" spellcheck="false" data-world-entry-detail="${key}" aria-label="${label} HEX">
 </span></div>`;
 
 export const worldEntryDetailsMarkup = `<div class="composer-fields" data-world-entry-details hidden>
   <div data-world-entry-detail-group="spacing" hidden>
-    ${select('source','条目卡片间距与留白',[['native','保持现有排版'],['custom','单独设置']])}
-    <div data-world-entry-spacing-values hidden>
+    ${select('source','条目卡片间距与留白',[['native','保持现有排版'],['custom','独立设置']])}
+    <fieldset data-world-entry-spacing-values hidden><legend>尺寸与排版</legend>
       ${Object.entries(WORLD_ENTRY_SPACING).map(([key,label])=>size(key,label,0,WORLD_ENTRY_SPACE_LIMIT)).join('')}
-    </div>
+    </fieldset>
   </div>
   <div data-world-entry-detail-group="controls" hidden>
     <fieldset><legend>操作按钮</legend>
+      ${color('arrowColor')}${color('actionColor')}
       ${size('arrow','展开箭头大小',...WORLD_ENTRY_ARROW_SIZE)}
       ${select('icons','操作图标外观',[['button','沿用按钮样式'],['plain','只显示图标']])}
     </fieldset>
     <fieldset><legend>删除按钮</legend>
-      ${Object.entries(WORLD_ENTRY_CONTROL_COLORS).map(([key,label])=>color(key,label)).join('')}
+      ${color('deleteColor')}${color('deleteBackground')}${color('deleteBorder')}
+    </fieldset>
+    <fieldset><legend>条目正文</legend>
+      ${color('contentColor')}${color('contentBackground')}${size('contentSize','正文字号',10,40)}
+      <p class="subtle">只影响展开后的正文框。留空时沿用输入框样式。</p>
     </fieldset>
     <fieldset><legend>输入框</legend>
       ${select('inputFont','字体与字号',[['page','沿用页面字体与字号'],['native','使用酒馆原有设置']])}
-      <p class="subtle">条目标题的字号优先使用「条目标题外观」生效的字号。</p>
+      <p class="subtle">条目标题的字号以<span data-pc-path="「条目标题」">「条目标题外观」</span>中的设置为准。</p>
     </fieldset>
   </div>
   <div data-world-entry-detail-group="disabled" hidden>
     ${select('disabled','停用条目的文字和标题背景',[['native','保持现有外观'],['muted','使用辅助文字色']])}
-    <p class="subtle">选「使用辅助文字色」时，停用条目的标题背景也会沿用页面输入框的背景色。</p>
+    <p class="subtle">选「使用辅助文字色」时，停用条目的标题背景也会沿用页面输入框的底色。</p>
   </div>
   <p role="status" data-world-entry-detail-status></p>
 </div>`;

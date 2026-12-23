@@ -17,6 +17,7 @@ import {CHAT_CARD} from './chat-layout.mjs';
 import {FOOTER_TEXT_NODE,FOOTER_ART_NODE,FOOTER_ART_HIT_AREA} from './footer-text-paint.mjs';
 import {CARD_ART_NODE} from './card-art-paint.mjs';
 import {homeHeadObjects,worldEntryGroups} from './page-appearance-editor.mjs';
+import {PRESET_ROW} from './preset-content-paint.mjs';
 import {presetContentGroups} from './preset-content-editor.mjs';
 import {PAGE_TOOLBAR_LABELS} from './page-toolbar-layout.mjs';
 import {TOPBAR_ICONS,topIconObjectId,topbarIconGlyph} from './topbar-icons.mjs';
@@ -24,13 +25,14 @@ import {topbarAppearanceObject} from './topbar-appearance-editor.mjs';
 import {ISLAND_ATTRIBUTE,ISLAND_BALL} from './topbar-island.mjs';
 import {HOME_OBJECTS,HOME_BUTTONS} from './home-native.mjs';
 import {RECENT_CHAT_CARD} from './shared-panel.mjs';
-import {DELETE_THEME_BUTTON,SHARED_BUTTON_TARGET,SHARED_DELETE_TARGET} from './shared-buttons.mjs';
+import {EXTRA_PAGE_BUTTONS,DELETE_THEME_BUTTON,SHARED_BUTTON_TARGET,SHARED_DELETE_TARGET} from './shared-buttons.mjs';
+import {pageControls,foldPages} from './drawer-controls.mjs';
 import {SETTINGS_FOLD_ARROW} from './page-appearance.mjs';
 import {SHARED_NATIVE_FIELD,SHARED_SELECT2_FIELD} from './shared-fields.mjs';
 import {WORLD_ENTRY_CARD,WORLD_ENTRY_TITLE} from './world-entries-paint.mjs';
 import {CHAT_WALLPAPER_TARGET} from './chat-wallpaper.mjs';
 import {CHAT_AVATAR} from './chat-avatar.mjs';
-import {AVATAR_ART_NODE,AVATAR_TEXT_NODE,visibleAvatarDecorBounds} from './avatar-decor-paint.mjs';
+import {AVATAR_ART_NODE,AVATAR_TEXT_NODE,AVATAR_STACK_MARK,AVATAR_STACK_DEPTH,AVATAR_STACK_RANK,visibleAvatarDecorBounds} from './avatar-decor-paint.mjs';
 import {AVATAR_ATTACHED_NODE,visibleAvatarAttachment} from './avatar-attached-paint.mjs';
 import {METADATA_TARGETS} from './chat-metadata.mjs';
 import {OPERATION_APPEARANCE_TARGETS} from './operation-appearance.mjs';
@@ -70,7 +72,7 @@ for (const object of Object.keys(homeHeadObjects))
   SELECT_TARGETS[object] = '#chat > .welcomePanel > [data-huijing-v2-page-head="home"]';
 const DRAWER_TARGETS = new Set(['sharedTitles']);
 for (const [id,{root}] of Object.entries(TAVERN_PAGES)) {
-  for (const group of ['text','titles','buttons','fields','panel','glass','titleLayout','subtitle','titleDecoration','mainImage','newTitle','headWords','headArt','headHeight','headSpacing']) {
+  for (const group of ['text','titles','buttons','fields','panel','glass','titleLayout','subtitle','titleDecoration','mainImage','newTitle','headWords','headArt','headMusic','headHeight','headSpacing']) {
     const object = pageObjectId(id,group);
     SELECT_TARGETS[object] = group === 'titles' ? pageTitleTextSelector(id) : [root,...(drawerPartTargets[group] ?? []).map(selector=>root+' '+selector)].join(',');
     DRAWER_TARGETS.add(object);
@@ -78,22 +80,38 @@ for (const [id,{root}] of Object.entries(TAVERN_PAGES)) {
 }
 for (const group of Object.keys(worldEntryGroups)) {
   const object = pageObjectId('worldbook',group);
-  SELECT_TARGETS[object] = TAVERN_PAGES.worldbook.root+(group === 'worldTitle' ? ','+WORLD_ENTRY_TITLE : '');
+  SELECT_TARGETS[object] = TAVERN_PAGES.worldbook.root+(group === 'worldTitle' ? ','+WORLD_ENTRY_TITLE : group === 'worldControls' ? ','+WORLD_ENTRY_CARD+' :is(.move_entry_button,.duplicate_entry_button,.delete_entry_button,textarea,input,.inline-drawer-icon)' : '');
   DRAWER_TARGETS.add(object);
 }
+const presetParts = {
+  presetPin:'#left-nav-panel > #lm_button_panel_pin_div label',
+  presetSwitch:'#left-nav-panel #completion_prompt_manager .prompt-manager-toggle-action',
+  presetEntry:PRESET_ROW,
+  presetSlider:'#left-nav-panel > #clickSlidersTips',
+  baiGroup:'#left-nav-panel #completion_prompt_manager .bai-bai-preset-group',
+  baiLibrary:'#left-nav-panel #completion_prompt_manager .bai-bai-preset-global-library'
+};
 for (const group of Object.keys(presetContentGroups)) {
   const object = pageObjectId('presets',group);
-  SELECT_TARGETS[object] = TAVERN_PAGES.presets.root;
+  SELECT_TARGETS[object] = [presetParts[group]??({range:'#left-nav-panel input[type=range]',check:'#left-nav-panel input[type=checkbox]'})[group],TAVERN_PAGES.presets.root].filter(Boolean).join(',');
   DRAWER_TARGETS.add(object);
 }
+SELECT_TARGETS.sharedButtons = TAVERN_DRAWERS.map(root=>root+' '+SHARED_BUTTON_TARGET).join(',');
+DRAWER_TARGETS.add('sharedButtons');
 SELECT_TARGETS.sharedDeleteButtons = TAVERN_DRAWERS.map(root=>root+' '+SHARED_DELETE_TARGET).join(',');
 DRAWER_TARGETS.add('sharedDeleteButtons');
 const deleteThemeButton = pageObjectId('settings','deleteThemeButton');
 SELECT_TARGETS[deleteThemeButton] = TAVERN_PAGES.settings.root+' '+DELETE_THEME_BUTTON;
 DRAWER_TARGETS.add(deleteThemeButton);
-const foldArrows = pageObjectId('settings','foldArrows');
-SELECT_TARGETS[foldArrows] = TAVERN_PAGES.settings.root+' '+SETTINGS_FOLD_ARROW;
-DRAWER_TARGETS.add(foldArrows);
+for(const page of Object.keys(pageControls)){
+  const parts={...pageControls[page]};
+  if(foldPages.includes(page))parts.foldArrows=SETTINGS_FOLD_ARROW;
+  for(const [key,selector] of Object.entries(parts)){
+    const id=pageObjectId(page,key);
+    SELECT_TARGETS[id]=TAVERN_PAGES[page].root+' '+selector;
+    DRAWER_TARGETS.add(id);
+  }
+}
 const settingsPanels = pageObjectId('settings','settingsPanels');
 SELECT_TARGETS[settingsPanels] = TAVERN_PAGES.settings.root;
 DRAWER_TARGETS.add(settingsPanels);
@@ -109,7 +127,6 @@ const operationOpeners = {
 };
 for (const [id,selector] of Object.entries(operationOpeners))
   SELECT_TARGETS[id] += ','+TAVERN_PAGES.extensions.root+'.openDrawer '+selector;
-const regexDisclosure = '.regex_settings > .inline-drawer > .inline-drawer-toggle';
 const operationDialogExit = '.popup-button-cancel,.popup-button-close';
 const ordinaryDrawers = Object.entries(TAVERN_PAGES).filter(([page])=>!['presets','worldbook','characters'].includes(page))
   .map(([,entry])=>entry.root).join(',');
@@ -121,7 +138,7 @@ const keyboardTargets = [
   {name:'最近聊天卡片',selector:SELECT_TARGETS.homeRecentMaterial},
 ];
 const swipeControls = ['swipeLeft','swipeRight','swipeCounter'];
-const nativeInteraction = 'button,input:not([type=hidden]),select,textarea,a[href],summary,.menu_button,.inline-drawer-toggle,'+
+const nativeInteraction = EXTRA_PAGE_BUTTONS+',button,input:not([type=hidden]),select,textarea,a[href],summary,.menu_button,.inline-drawer-toggle,'+
   '.select2-selection,[role=button],[role=combobox],[role=checkbox],[role=switch],[role=slider],[contenteditable=true]';
 const nativeDialog = 'dialog,[role=dialog],[role=menu]';
 const inactiveControl = ':disabled,[disabled],[aria-disabled=true],.disabled';
@@ -133,19 +150,52 @@ const ACTIVE = 'data-huijing-v2-preview';
 const TARGET = 'data-huijing-v2-selected';
 const FIELD_EXAMPLE = 'data-huijing-v2-field-example';
 const MOBILE = 'data-huijing-v2-preview-mobile';
-const MOBILE_FOCUS = 'data-huijing-v2-preview-focus';
 const SCOPE = 'html[' + ACTIVE + ']';
 
 // Confine the stable workbench's fixed-position preview to the shell and topbar.
 // Keep the actual welcome, recent chats, dialogs and theme styles in the host.
-export function tavernGeometry({left, top, width, height}) {
+export function tavernGeometry({left, top, width, height, viewport, desktopLane, zoom=1, regions="111"}) {
   if (width <= 0 || height < 44) return `
 ${SCOPE} body :is(#sheld,#top-bar,#top-settings-holder,${ISLAND_BALL}){display:none!important}
 `;
-  const area = `position:fixed!important;left:${left}px!important;right:auto!important;width:${width}px!important;min-width:0!important;max-width:${width}px!important;margin:0!important;transform:none!important`;
-  const toolbar = 'var(--topBarBlockSize,48px)';
+  const visual={left,top,width,height};
+  const gutter=desktopLane ? (desktopLane.width-desktopLane.lane)/2 : 0;
+  const laneOffset=desktopLane?.left ?? gutter;
+  function clip(offset='0px'){
+    if(!viewport)return '';
+    const x=(viewport.left-visual.left)/zoom-laneOffset;
+    const right=x+viewport.width/zoom, y=(viewport.top-visual.top)/zoom;
+    const a=`calc(${y}px - ${offset})`, b=`calc(${y+viewport.height/zoom}px - ${offset})`;
+    return `clip-path:polygon(${x}px ${a},${right}px ${a},${right}px ${b},${x}px ${b})!important`;
+  }
+  left/=zoom; top/=zoom; width/=zoom; height/=zoom;
+  const area = `${zoom!==1 ? `zoom:${zoom}!important;` : ""}position:fixed!important;left:${left}px!important;right:auto!important;width:${width}px!important;min-width:0!important;max-width:${width}px!important;margin:0!important;transform:none!important`;
+  const toolbar = regions[0]==='0'?'0px':'var(--topBarBlockSize,48px)';
   const nativeBar = SCOPE+':not(['+ISLAND_ATTRIBUTE+'])';
   const viewHeight = `max(1px,calc(${height}px - ${toolbar}))`;
+  const split = desktopLane ? (() => {
+    const zoom = visual.width/desktopLane.width, side=desktopLane.side ?? gutter;
+    const start=visual.left/zoom, y=visual.top/zoom, mid=start+laneOffset;
+    const height=visual.height, centerWidth=desktopLane.lane;
+    const cssBox=(x,w)=>`zoom:${zoom}!important;position:fixed!important;box-sizing:border-box!important;left:${x}px!important;right:auto!important;width:${w}px!important;min-width:0!important;max-width:${w}px!important;margin:0!important;transform:none!important;translate:none!important`;
+    const base=`${SCOPE}:not([${MOBILE}]) body:not(.movingUI)`;
+    const native=`${nativeBar}:not([${MOBILE}]) body:not(.movingUI)`;
+    const drawers=native+' #top-settings-holder > .drawer > ';
+    const flank=x=>cssBox(x,side).replace(`zoom:${zoom}!important;`,'')+
+      `;top:${y}px!important;bottom:auto!important;min-height:0!important;height:${height/zoom}px!important;max-height:${height/zoom}px!important`;
+    const fixed=(x,w)=>cssBox(x,w).replace(`zoom:${zoom}!important;`,'')+
+      `;top:calc(${y}px + ${toolbar})!important;bottom:auto!important;max-height:max(1px,calc(${height/zoom}px - ${toolbar}))!important`;
+    return `
+${base}{--huijing-v2-page-head-preview-width:${centerWidth}px}
+${base} #sheld{${cssBox(mid,centerWidth)};top:calc(${y}px + ${toolbar})!important;height:max(1px,calc(${height/zoom}px - ${toolbar}))!important;max-height:max(1px,calc(${height/zoom}px - ${toolbar}))!important;--sheldWidth:${centerWidth}px}
+${base} #sheld > #chat{max-height:none!important}
+${native} :is(#top-bar,#top-settings-holder){${cssBox(mid,centerWidth)};top:${y}px!important;--sheldWidth:${centerWidth}px}
+${native} #top-settings-holder > #ai-config-button > #left-nav-panel.openDrawer{${flank(start)}}
+${native} #top-settings-holder > #rightNavHolder > #right-nav-panel.openDrawer{${flank(mid+centerWidth)}}
+${drawers}:is(${ordinaryDrawers}).openDrawer,${native} #top-settings-holder > #WI-SP-button > #WorldInfo.openDrawer{${fixed(mid,centerWidth)}}
+`;
+  })() : '';
+
   return `
 ${SCOPE}{--huijing-v2-page-head-preview-width:${width}px}
 ${SCOPE} #sheld{${area};top:calc(${top}px + ${toolbar})!important;bottom:auto!important;height:${viewHeight}!important;max-height:${viewHeight}!important;min-height:0!important;z-index:10000!important}
@@ -155,18 +205,58 @@ ${nativeBar} #top-settings-holder > #WI-SP-button > #WorldInfo.openDrawer{top:ca
 ${nativeBar} body:not(.movingUI) #top-settings-holder > #WI-SP-button > #WorldInfo.openDrawer:not([style*="left:"],[style*="right:"]){left:${left}px;right:calc(100vw - ${left+width}px);max-width:${width}px}
 ${nativeBar} body:not(.movingUI) #top-settings-holder > #ai-config-button > #left-nav-panel.openDrawer{left:${left}px!important;right:auto!important;top:calc(${top}px + ${toolbar})!important;max-width:${width}px;max-height:${viewHeight}}
 ${nativeBar} body:not(.movingUI) #top-settings-holder > #rightNavHolder > #right-nav-panel.openDrawer{left:auto!important;right:calc(100vw - ${left+width}px)!important;top:calc(${top}px + ${toolbar})!important;max-width:${width}px;max-height:${viewHeight}}
+/* The drawer inherits toolbar zoom. Keep its scroll area above the editor footer. */
+${nativeBar}:not([${MOBILE}]) body:not(.movingUI) #top-settings-holder > .drawer > :is(${ordinaryDrawers}).openDrawer{
+ box-sizing:border-box!important;min-height:0!important;max-height:${viewHeight}!important;overscroll-behavior:contain
+}
+/* Keep the nine native icons inside narrow previews without widening the editor viewport. */
+${nativeBar}[${MOBILE}] #top-settings-holder > .drawer{min-width:0}
+@media(max-width:350px){
+  ${nativeBar}[${MOBILE}] #top-settings-holder > .drawer > .drawer-toggle > .drawer-icon{padding-inline:0}
+  ${nativeBar}[${MOBILE}] #top-settings-holder #rightNavDrawerIcon{overflow-x:clip}
+}
 /* Mobile native drawers default to viewport coordinates. Anchor all nine to the preview instead. */
 ${nativeBar}[${MOBILE}] #top-settings-holder > .drawer > :is(${drawerScope}).openDrawer{
- ${area};inset:calc(${top}px + ${toolbar}) auto auto ${left}px!important;box-sizing:border-box!important;translate:none!important;
+ ${area.replace(/^zoom:[^;]+;/,'')};inset:calc(${top}px + ${toolbar}) auto auto ${left}px!important;box-sizing:border-box!important;translate:none!important;
  height:auto!important;min-height:0!important;max-height:${viewHeight}!important;overflow-y:auto!important;overscroll-behavior:contain
 }
+html[data-hj-static-preview][${ACTIVE}][${MOBILE}] #top-settings-holder > .drawer > :is(${drawerScope}).openDrawer{
+ ${area.replace(/^zoom:[^;]+;/,'')};inset:calc(${top}px + ${toolbar}) auto auto ${left}px!important;box-sizing:border-box!important;translate:none!important;
+ height:${viewHeight}!important;min-height:0!important;max-height:${viewHeight}!important;overflow-y:auto!important;overscroll-behavior:contain;
+ z-index:4!important;background-color:var(--SmartThemeBlurTintColor,#202022)
+}
+html[data-hj-static-preview][${ACTIVE}][${MOBILE}]:has(#top-settings-holder > .drawer > .openDrawer) #sheld{visibility:hidden!important;pointer-events:none!important}
 ${nativeBar}[${MOBILE}] #top-settings-holder > .drawer > :is(#left-nav-panel,#right-nav-panel).openDrawer{height:${viewHeight}!important;overflow:hidden!important}
 ${nativeBar}[${MOBILE}] #top-settings-holder > .drawer > #Backgrounds.openDrawer #bg_tabs{min-height:0}
 ${nativeBar}[${MOBILE}] #top-settings-holder > .drawer > #Backgrounds.openDrawer .bg_tab_panel{min-height:0}
-${SCOPE}[${MOBILE_FOCUS}] #sheld #form_sheld{display:none!important}
+/* Native drawer positions are viewport-relative. Use the editor slot, accounting
+   for the toolbar zoom inherited by its children. Split lanes supply their own boxes. */
+${desktopLane ? '' : `
+${nativeBar}:not([${MOBILE}]) body:not(.movingUI) #top-settings-holder > .drawer > :is(${drawerScope}).openDrawer{
+ position:fixed!important;box-sizing:border-box!important;min-width:0!important;max-width:${width}px!important;
+ min-height:0!important;max-height:${viewHeight}!important;top:calc(${top}px + ${toolbar})!important;
+ transform:none!important;translate:none!important;margin:0!important;bottom:auto!important
+}
+${nativeBar}:not([${MOBILE}]) body:not(.movingUI) #top-settings-holder > .drawer > :is(${drawerScope}).openDrawer:not(#right-nav-panel){
+ left:${left}px!important;right:auto!important
+}
+${nativeBar}:not([${MOBILE}]) body:not(.movingUI) #top-settings-holder > #rightNavHolder > #right-nav-panel.openDrawer{
+ left:${left+width}px!important;right:auto!important;translate:-100% 0!important
+}`}
+${split}
+${SCOPE} body :is(#top-bar,#top-settings-holder){${clip()}}
+${SCOPE} body #sheld{${clip(toolbar)}}
+${regions[0]==='0'?`${SCOPE} body :is(#top-bar,#top-settings-holder,${ISLAND_BALL}){display:none!important}`:''}
+${regions[1]==='0'?`${SCOPE} #sheld #chat{visibility:hidden!important;pointer-events:none!important}`:''}
+${regions[2]==='0'?`${SCOPE} #sheld #form_sheld{display:none!important}`:''}
 ${SCOPE} #chat{min-height:0!important;overflow-y:auto!important;overscroll-behavior:contain}
 ${SCOPE} #chat[data-huijing-v2-position-dragging]{overflow-anchor:none!important}
+${SCOPE} #Backgrounds .bg_example[${TARGET}] .jg-menu{visibility:visible!important;opacity:1!important;display:flex!important;transform:none!important;max-width:calc(100% - 4px);flex-wrap:wrap}
+${SCOPE} #Backgrounds .bg_example .thumbnail-clipper[${TARGET}] .BGSampleTitle{opacity:1!important}
+${SCOPE} #Backgrounds .bg_example .thumbnail-clipper[${TARGET}]{outline-offset:-5px}
 ${SCOPE} [${TARGET}]{outline:2px solid #9c9bd4!important;outline-offset:2px}
+${SCOPE}[data-huijing-book-guide] [data-book-focus]{opacity:1!important;outline:3px solid #a14111!important;outline-offset:-3px!important;box-shadow:inset 0 0 0 5px #ffde88!important}
+${SCOPE}[data-huijing-book-guide] [${TARGET}]{outline:2px dashed #a14111!important;outline-offset:1px;box-shadow:0 0 0 3px #fff8e7!important}
 ${SCOPE} [${FIELD_EXAMPLE}]{outline:2px solid #a594ca!important;outline-offset:2px;box-shadow:inset 0 0 0 3px #8e78ba2a!important}
 `;
 }
@@ -245,6 +335,13 @@ export function createTavernPreview(document, {onSelect, onTargetsChange, onFiel
     return visible(node) && !!parseNativeStat(statByObject[id],node.textContent) &&
       (!wishedRole || node.closest('.mes')?.getAttribute('is_user') === String(wishedRole === 'user'));
   }
+  function avatarTarget(nodes) {
+    if(document.documentElement.hasAttribute('data-huijing-book-guide')){
+      const role=nodes.find(node=>node.closest('.mes[is_user="false"]:has(.mes_reasoning_details)'));
+      if(role)return role;
+    }
+    return nodes[0]??null;
+  }
   function renderedTarget(id) {
     if (!Object.hasOwn(SELECT_TARGETS,id)) return null;
     if (id === 'sendArt') {
@@ -260,7 +357,7 @@ export function createTavernPreview(document, {onSelect, onTargetsChange, onFiel
         const matching = candidates.filter(node=>node.closest('.mes').getAttribute('is_user') === role);
         return matching.find(node=>node.closest('.mes') === card || node.closest('.mes').getAttribute('mesid') === mesid) ?? matching[0] ?? candidates[0] ?? null;
       }
-      return candidates[0] ?? null;
+      return id==='avatarArt' ? avatarTarget(candidates) : candidates[0] ?? null;
     }
     if (id === 'footerText') {
       const item = footerEntry?.();
@@ -268,7 +365,7 @@ export function createTavernPreview(document, {onSelect, onTargetsChange, onFiel
     }
     if (id === 'avatarText') {
       const item = avatarTextEntry?.();
-      return Array.from(document.querySelectorAll(SELECT_TARGETS[id])).find(node=>node.dataset.huijingV2AvatarTextId === item && visibleAvatarDecoration(node)) ?? null;
+      return avatarTarget(Array.from(document.querySelectorAll(SELECT_TARGETS[id])).filter(node=>node.dataset.huijingV2AvatarTextId === item && visibleAvatarDecoration(node)));
     }
     if (id === 'avatarPhoto' || id === 'avatarFraming')
       return Array.from(document.querySelectorAll(CHAT_AVATAR)).find(node=>matchesAvatarRole(node) && visible(node)) ?? null;
@@ -338,8 +435,12 @@ export function createTavernPreview(document, {onSelect, onTargetsChange, onFiel
         const launcher = element.closest(selector);
         if (visible(launcher) && !launcher.matches(inactiveControl)) return {id,node:launcher};
       }
-      // This only expands the list, so users can reach its editor entry without leaving Edit.
-      if (element.closest(regexDisclosure)) return null;
+      const expansion=element.closest('.inline-drawer-toggle');
+      if(expansion&&!element.closest('input,button,select,textarea,a,.menu_button')){
+        const arrow=element.closest('.inline-drawer-icon');
+        if(arrow)return {id:pageObjectId('extensions','foldArrows'),node:arrow};
+        return {id:pageObjectId('extensions','titles'),node:expansion};
+      }
     }
     const recent = element.closest(SELECT_TARGETS.homeRecentMaterial);
     if (visible(recent)) return {id:!element.closest(nativeInteraction) && hasSelectedText(recent) ? null : 'homeRecentMaterial',node:recent};
@@ -349,6 +450,11 @@ export function createTavernPreview(document, {onSelect, onTargetsChange, onFiel
     const body = link?.closest(BODY_TEXT);
     if (visible(body) && !link.closest(cardControls))
       return {id:hasSelectedText(body) ? null : 'body',node:body};
+    // Only the bar itself and gaps between triggers. Drawer contents keep their own hit tests.
+    if (element.matches('#top-bar,#top-settings-holder,#top-settings-holder > .drawer')) {
+      const holder=document.querySelector('#top-settings-holder');
+      if (visible(holder)) return {id:topbarAppearanceObject,node:holder};
+    }
     const opener = element.closest(drawerOpeners);
     const topPage = opener && pageByOpener[opener.parentElement.id];
     if (topPage) {
@@ -362,22 +468,82 @@ export function createTavernPreview(document, {onSelect, onTargetsChange, onFiel
     const drawer = element.closest(drawerScope);
     if (!visibleTitle(drawer)) return null;
     const [page] = Object.entries(TAVERN_PAGES).find(([,item])=>drawer.matches(item.root));
+    // Hit-test the whole prompt row, including its icon, label and token count.
+    if(page==='presets'){
+      for(const [group,selector] of Object.entries(presetParts)){
+        const part=element.closest(selector);
+        if(visibleTitle(part) && (!group.startsWith('bai')||!element.closest(nativeInteraction)||element.closest('.bai-bai-preset-group-enable-toggle,.bai-bai-preset-group-count')))
+          return {id:pageObjectId(page,group),node:part};
+      }
+    }
+    if(page==='backgrounds'){
+      const tab=element.closest('.bg_tab_button');
+      if(tab)return {id:pageObjectId(page,'backgroundTabs'),node:tab};
+      const card=element.closest('.bg_example');
+      if(card&&!element.closest(SHARED_DELETE_TARGET)){
+        const menu=element.closest('.jg-menu,.mobile-only-menu-toggle');
+        return {id:pageObjectId(page,menu?'tileMenu':'tiles'),node:menu?card:card.querySelector('.thumbnail-clipper')??card};
+      }
+    }
+    if(foldPages.includes(page)){
+      const status=page==='connection'?element.closest('.online_status'):null;
+      if(visible(status))return {id:pageObjectId(page,'connectionStatus'),node:status};
+      const header=element.closest('.inline-drawer-toggle');
+      const arrow=header?.querySelector(':scope > .inline-drawer-icon');
+      if(visible(arrow)&&!element.closest('input,button,select,textarea,a,.menu_button'))
+        return {id:pageObjectId(page,'foldArrows'),node:arrow};
+    }
+    if(page==='characters'||page==='personas'){
+      for(const group of ['characterSwitch','quickSwap','characterRows','personaRows']){
+        const selector=pageControls[page][group];
+        const part=selector&&element.closest(selector);
+        if(!part||!visible(part))continue;
+        if(group!=='characterSwitch'&&element.closest(SHARED_BUTTON_TARGET+','+SHARED_DELETE_TARGET+',input,select,textarea,.tag'))continue;
+        return {id:pageObjectId(page,group),node:part};
+      }
+    }
+    const character = page === 'characters' && element.closest('.character_select');
+    if (visible(character) && !element.closest(SHARED_BUTTON_TARGET+','+SHARED_DELETE_TARGET)) {
+      const heading = character.querySelector('.ch_name');
+      return {id:pageObjectId(page,'text'),node:visible(heading) ? heading : character};
+    }
+    const titleContext = page === 'worldbook' && element.closest(WORLD_ENTRY_CARD);
+    if(titleContext && element.closest('.killSwitch'))
+      return {id:pageObjectId(page,'worldDisabled'),node:element.closest('.killSwitch')};
+    if (titleContext && element.closest('.inline-drawer-toggle.inline-drawer-icon'))
+      return {id:pageObjectId(page,'worldControls'),node:element.closest('.inline-drawer-icon')};
     const labelControl = element.closest('label')?.control;
-    const control = element.closest(nativeInteraction) ?? labelControl;
+    const control = element.closest(SHARED_DELETE_TARGET) ?? element.closest(SHARED_BUTTON_TARGET) ??
+      element.closest(nativeInteraction) ?? labelControl;
     if (control && drawer.contains(control) && visible(control)) {
       const field = sharedPageFields.map(selector=>element.closest(selector)).find(Boolean);
       const node = field ?? control;
       const worldEntry = page === 'worldbook' && node.closest(WORLD_ENTRY_CARD);
       if (worldEntry && node.matches(WORLD_ENTRY_TITLE)) return {id:pageObjectId(page,'worldTitle'),node};
+      if(pageControls[page]?.radio && node.matches('input[type=radio]')&&!node.matches(inactiveControl))
+        return {id:pageObjectId(page,'radio'),node};
+      if(pageControls[page]?.range && node.matches(drawerTextControl) && node.type==='range')
+        return {id:pageObjectId(page,'range'),node};
+      if(pageControls[page]?.check && node.matches(drawerTextControl) && node.type==='checkbox')
+        return {id:pageObjectId(page,'check'),node};
+      if(pageControls[page]?.multiline && node.matches('textarea') && node.matches(SHARED_NATIVE_FIELD))
+        return {id:pageObjectId(page,'multiline'),node};
+      if(page==='presets' && node.matches(drawerTextControl))
+        return {id:pageObjectId(page,node.type==='range'?'range':'check'),node};
       if (node.matches(drawerTextControl)) return {id:pageObjectId(page,'text'),node};
-      if (worldEntry) return {id:null,node};
+      if (worldEntry && node.matches('.move_entry_button,.duplicate_entry_button,.delete_entry_button,textarea,input:not([type]),input:is([type=text],[type=number],[type=search],[type=url])'))
+        return {id:pageObjectId(page,'worldControls'),node};
       if (field || node.matches(SHARED_NATIVE_FIELD)) return {id:pageObjectId(page,'fields'),node};
-      if (page === 'settings' && element.closest(SETTINGS_FOLD_ARROW)) return {id:foldArrows,node:control};
       if (page === 'settings' && node.matches(DELETE_THEME_BUTTON)) return {id:pageObjectId(page,'deleteThemeButton'),node};
       if (node.matches(SHARED_DELETE_TARGET)) return {id:'sharedDeleteButtons',node};
       if (node.matches(SHARED_BUTTON_TARGET)) return {id:pageObjectId(page,'buttons'),node};
       return {id:null,node};
     }
+    const expandedArea=page==='extensions'&&element.closest('.inline-drawer-content');
+    if(expandedArea&&!element.closest(nativeInteraction)&&!hasSelectedText(expandedArea))
+      return {id:pageObjectId(page,'extensionBody'),node:expandedArea};
+    if(titleContext && !element.closest(nativeInteraction) && !hasSelectedText(titleContext))
+      return {id:pageObjectId(page,'worldEntry'),node:titleContext};
     return element === drawer ? {id:pageObjectId(page,'panel'),node:drawer} : null;
   }
   function editControl(event,control) {
@@ -386,6 +552,12 @@ export function createTavernPreview(document, {onSelect, onTargetsChange, onFiel
   }
   function pointerDown(event) {
     if (event.button !== 0) return;
+    if (event.type==='pointerdown' && edit && event.isPrimary && event.pointerType==='mouse' &&
+        !event.shiftKey && !event.ctrlKey && !event.metaKey && !event.altKey && event.target.closest?.('#chat .mes')) {
+      const hit=target(event);
+      if (hit && ['avatarArt','avatarAttached','cardArt'].includes(hit.id) &&
+          onSelect?.(hit.id,hit.node,event)) return;
+    }
     const control = previewControl(event.target);
     if (control && (Object.hasOwn(OPERATION_APPEARANCE_TARGETS,control.id) || control.node.matches(nativeInteraction))) intercept(event);
   }
@@ -401,10 +573,13 @@ export function createTavernPreview(document, {onSelect, onTargetsChange, onFiel
     const field = event.target;
     if (field === document.activeElement && field?.matches?.('input[type=number]') && protectedTextField(field)) intercept(event);
   }
-  function target(event) {
-    if (!edit || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return null;
+  function target(event,layerModifier=false) {
+    if (!edit || event.defaultPrevented || event.altKey || !layerModifier&&(event.ctrlKey||event.metaKey||event.shiftKey)) return null;
     const element = event.target;
     if (typeof element?.closest !== 'function') return null;
+    const bai=element.closest('#left-nav-panel #completion_prompt_manager :is(.bai-bai-preset-group,.bai-bai-preset-global-library)');
+    if(bai&&element.closest('.bai-bai-preset-group-title,.bai-bai-preset-group-count,.bai-bai-preset-group-enable-toggle')&&!element.closest('input,textarea,[contenteditable=true]'))
+      return {id:pageObjectId('presets',bai.matches('.bai-bai-preset-global-library')?'baiLibrary':'baiGroup'),node:bai};
     if (event.isTrusted && element.closest(drawerScope)) {
       const title = titleTextAt(document,event);
       if (visibleTitle(title)) {
@@ -426,6 +601,8 @@ export function createTavernPreview(document, {onSelect, onTargetsChange, onFiel
       const node = element.closest(selector);
       if (node && parseNativeStat(id,node.textContent) && visible(node) && !document.getSelection?.()?.toString()) return {id:object,node};
     }
+    const reasoningTools = element.closest(REASONING_ACTION_ROW);
+    if (visible(reasoningTools)) return {id:'reasoningActions',node:element.closest('.mes_button,.menu_button') ?? reasoningTools};
     const action = element.closest(MESSAGE_BUTTON_TARGETS);
     if (visible(action) && !action.matches('[hidden],[disabled],[aria-disabled="true"],.disabled') &&
         !document.getSelection?.()?.toString()) return {id:'messageButtons',node:action};
@@ -434,9 +611,26 @@ export function createTavernPreview(document, {onSelect, onTargetsChange, onFiel
       const node = element.closest(selector);
       if (node?.textContent.trim() && visible(node) && !document.getSelection?.()?.toString()) return {id,node};
     }
+    const stack=element.closest('['+AVATAR_STACK_MARK+']');
+    const rank=node=>Number(node?.getAttribute(AVATAR_STACK_RANK)??-1);
+    const visibleDecoration=(event,photo)=>{
+      const attachment=avatarAttachedAt?.(event,photo);
+      const groupCaption=metadataCaptionAt?.(event);
+      const caption=groupCaption&&{id:'avatarText',node:groupCaption};
+      const areaDecoration=avatarDecorAt?.(event);
+      const choices=[
+        attachment&&{id:isAvatarFrameLayer?.(attachment.dataset.huijingArtLayer)?'avatarFraming':'avatarAttached',node:attachment},
+        caption,areaDecoration,
+      ].filter(Boolean);
+      if(stack || choices.some(({node})=>node.hasAttribute(AVATAR_STACK_RANK)))return choices.filter(({node})=>!photo||node.getAttribute(AVATAR_STACK_DEPTH)==='front')
+        .sort((a,b)=>rank(b.node)-rank(a.node))[0];
+      return photo?choices.find(item=>item.node===attachment):caption??choices.find(item=>item.node===attachment)??areaDecoration;
+    };
+    const selectionForDecoration=item=>item?.id==='avatarFraming'
+      ? {...item,node:item.node.closest('.mes')?.querySelector(CHAT_AVATAR)} : item;
     if (visible(avatar) && !avatar.matches('[hidden],[aria-disabled="true"]')) {
-      const attachment = !element.closest('a,button,input,select,textarea,[role=button]') && avatarAttachedAt?.(event,true);
-      return attachment ? {id:isAvatarFrameLayer?.(attachment.dataset.huijingArtLayer) ? 'avatarFraming' : 'avatarAttached',node:isAvatarFrameLayer?.(attachment.dataset.huijingArtLayer) ? avatar : attachment} : {id:selected === 'avatarFraming' ? 'avatarFraming' : 'avatarPhoto',node:avatar};
+      const decoration=!element.closest('a,button,input,select,textarea,[role=button]')&&visibleDecoration(event,true);
+      return selectionForDecoration(decoration)||{id:selected === 'avatarFraming' ? 'avatarFraming' : 'avatarPhoto',node:avatar};
     }
     if (visible(area)) return !area.disabled && !area.readOnly ? {id:'input',node:area} : null;
     if (element.matches('#form_sheld,#send_form,#nonQRFormItems,#leftSendForm,#rightSendForm')) {
@@ -445,6 +639,11 @@ export function createTavernPreview(document, {onSelect, onTargetsChange, onFiel
         const artwork = artAt?.(event);
         return artwork ? {id:'sendArt',node:artwork} : {id:'sendFrame',node:frame};
       }
+    }
+    // A painted part of the input decoration can extend above the composer.
+    if (!element.closest('a,button,input,select,textarea,summary,[role=button],[contenteditable=true],.mes_button,.menu_button') && !document.getSelection?.()?.toString()) {
+      const protruding=artAt?.(event);
+      if(protruding && !element.closest(SEND_FRAME))return {id:'sendArt',node:protruding};
     }
     const interactive = element.closest('a,button,input,select,textarea,summary,[role=button],[contenteditable=true],video,audio,iframe,.mes_button,.menu_button');
     if (reason && visible(reason) && (!interactive || interactive === reason.closest('summary')) &&
@@ -455,15 +654,15 @@ export function createTavernPreview(document, {onSelect, onTargetsChange, onFiel
       const drawing = reasoningArtAt?.(event);
       return drawing ? {id:'reasoningArt',node:drawing} : {id:'reasoningBody',node:reasoningBody};
     }
-    if (!interactive && !element.closest(cardControls) && !document.getSelection?.()?.toString()) {
+    const controlArea=element.closest(cardControls);
+    // The avatar wrapper can extend across the card header without painting or
+    // handling anything in that area. Keep the actual portrait and controls
+    // above decorations, but don't let the empty wrapper block painted layers.
+    const bareAvatarWrapper=controlArea===element&&element.matches('.mesAvatarWrapper');
+    if (!interactive && (!controlArea || bareAvatarWrapper) && !document.getSelection?.()?.toString()) {
       if (!element.closest('.name_text,.timestamp')) {
-        const groupCaption = metadataCaptionAt?.(event);
-        if (groupCaption) return {id:'avatarText',node:groupCaption};
-        const attachment = avatarAttachedAt?.(event,false);
-        if (attachment) return isAvatarFrameLayer?.(attachment.dataset.huijingArtLayer)
-          ? {id:'avatarFraming',node:attachment.closest('.mes')?.querySelector(CHAT_AVATAR)} : {id:'avatarAttached',node:attachment};
-        const avatarDecor = avatarDecorAt?.(event);
-        if (avatarDecor) return avatarDecor;
+        const decoration=visibleDecoration(event,false);
+        if(decoration)return selectionForDecoration(decoration);
       }
       const artwork = cardArtAt?.(event);
       if (artwork) return {id:'cardArt',node:artwork};
@@ -474,18 +673,32 @@ export function createTavernPreview(document, {onSelect, onTargetsChange, onFiel
       if (art) return {id:'footerArt',node:art};
     }
     if (!interactive && element.matches(FOOTER_TEXT_NODE) && visible(element) && !document.getSelection?.()?.toString()) return {id:'footerText',node:element};
-    if (!interactive && element.matches(CHAT_CARD) && visible(element) && !document.getSelection?.()?.toString()) return {id:'cardLayout',node:element};
+    if (!interactive && !document.getSelection?.()?.toString()) {
+      if (element.matches(CHAT_CARD+', '+CHAT_CARD+' > .mes_block') && visible(element))
+        return {id:'cardLayout',node:element.closest(CHAT_CARD)};
+      if (element.matches(CHAT_WALLPAPER_TARGET) && visible(element) && !visible(element.querySelector('.welcomePanel')))
+        return {id:'chatWallpaper',node:element};
+    }
     return null;
   }
   function intercept(event) { event.preventDefault(); event.stopImmediatePropagation(); }
   function handleClick(event) {
     if (navigation.dispatching || event.button !== 0) return;
+    if(event.ctrlKey||event.metaKey||event.shiftKey){
+      const picked=target(event,true);
+      const data=picked?.node?.dataset;
+      if(data&&(data.huijingArtLayer||data.huijingV2AvatarTextId||data.huijingV2FooterTextId||data.huijingV2PageHeadWord)){
+        intercept(event);onSelect?.(picked.id,picked.node,event);
+      }
+      return;
+    }
     // The welcome renderer dispatches this click itself to restore the expanded list.
     if (!event.isTrusted && event.target.closest?.('#chat > .welcomePanel .showMoreChats')) return;
     const control = previewControl(event.target);
     if (control) {
       const title = event.isTrusted && event.target.closest?.(drawerScope) ? target(event) : null;
-      editControl(event,title ?? control);
+      const direct=control.node.matches('.inline-drawer-icon')||control.node.matches(SHARED_BUTTON_TARGET+','+SHARED_DELETE_TARGET+','+PRESET_ROW);
+      editControl(event,direct ? control : title ?? control);
       return;
     }
     if (navigation.active) {
@@ -634,7 +847,7 @@ export function createTavernPreview(document, {onSelect, onTargetsChange, onFiel
       for (const type of ['beforeinput','paste','cut','drop']) document.addEventListener(type,protectTextChange,capture);
       document.addEventListener('wheel',protectNumberWheel,{...capture,passive:false});
       if (view.MutationObserver) {
-        const observed = '.welcomePanel,.welcomeHeaderTitle,.welcomeHeaderLogo,.welcomeHeaderVersionDisplay,.recentChat,[data-huijing-v2-page-head="home"],'+welcomeButtons+',.mes,.mes_text,.mes_reasoning_details,.mesAvatarWrapper,.mesAvatarWrapper > .avatar,.mes_block > .ch_name,#send_textarea,#send_form,#form_sheld,#options_button,#extensionsMenuButton,#send_but,#mes_stop,[data-huijing-v2-footer-text],[data-huijing-v2-footer-text-id],[data-huijing-v2-card-art],[data-huijing-v2-reasoning-art],[data-huijing-v2-avatar-text-id],[data-huijing-v2-swipe-group],.swipes-counter,.swipe_left,.swipe_right,img[data-huijing-art-layer],[data-huijing-v2-stats-row],'+statElements;
+        const observed = '.welcomePanel,.welcomeHeaderTitle,.welcomeHeaderLogo,.welcomeHeaderVersionDisplay,.recentChatsTitle,.recentChat,[data-huijing-v2-page-head="home"],'+welcomeButtons+',.mes,.mes_text,.mes_reasoning_details,.mesAvatarWrapper,.mesAvatarWrapper > .avatar,.mes_block > .ch_name,#send_textarea,#send_form,#form_sheld,#options_button,#extensionsMenuButton,#send_but,#mes_stop,[data-huijing-v2-footer-text],[data-huijing-v2-footer-text-id],[data-huijing-v2-card-art],[data-huijing-v2-reasoning-art],[data-huijing-v2-avatar-text-id],[data-huijing-v2-swipe-group],.swipes-counter,.swipe_left,.swipe_right,img[data-huijing-art-layer],[data-huijing-v2-stats-row],'+statElements;
         observer = new view.MutationObserver(changes => {
           const relevant = node => node.nodeType === 1 && (node.matches(observed) || node.querySelector(observed));
           if (changes.some(change => {
@@ -672,12 +885,24 @@ export function createTavernPreview(document, {onSelect, onTargetsChange, onFiel
       if (geometry.textContent !== css) geometry.textContent = css;
       checkFieldExample();
     },
-    mobileLayout(mobile,focusMobile) {
+    mobileLayout(mobile) {
       if (root.hasAttribute(MOBILE)!==mobile) root.toggleAttribute(MOBILE,mobile);
-      if (root.hasAttribute(MOBILE_FOCUS)!==focusMobile) root.toggleAttribute(MOBILE_FOCUS,focusMobile);
     },
     present(nextEdit,nextSelected,node) {
       if (navigation && (!nextEdit || nextSelected !== selected)) navigation.pending = null;
+      if (document.documentElement.hasAttribute('data-hj-static-preview')) {
+        document.documentElement.toggleAttribute('data-preview-stop',nextEdit && nextSelected === 'mes_stop');
+        if (nextEdit && (!edit || selected !== nextSelected) &&
+            ['reasoningBody','reasoningActions','reasoningArt'].includes(nextSelected)) {
+          const example = document.querySelector('#chat .mes[is_user="false"] .mes_reasoning_details');
+          if (example) example.open = true;
+        }
+      }
+      // Only the website fixture can switch example states. Never change the user's Tavern list.
+      if (nextEdit && (!edit || nextSelected !== selected) &&
+          ['music','homeShow','homeHide','gear','homeRecentTitle','homeRecentMaterial'].includes(nextSelected)) {
+        document.querySelector('.welcomePanel[data-preview-recent]')?.classList.toggle('recentHidden',nextSelected === 'homeShow');
+      }
       edit = nextEdit;
       if (node || nextSelected !== selected) selectedNode = node ?? null;
       if (nextSelected !== 'avatarAttached') attachmentOwner = null;
@@ -690,6 +915,7 @@ export function createTavernPreview(document, {onSelect, onTargetsChange, onFiel
       else spaceReasoning = null;
       syncTargets();
     },
+    artworkTargetAt:target,
     targetFor(id) { return id === selected && selectedNode ? selectedNode : renderedTarget(id); },
     available(id) { return !!renderedTarget(id); },
     showPageFieldExample,clearFieldExample,
@@ -714,7 +940,6 @@ export function createTavernPreview(document, {onSelect, onTargetsChange, onFiel
       geometry?.remove();
       geometry = null;
       root.removeAttribute(MOBILE);
-      root.removeAttribute(MOBILE_FOCUS);
       root.removeAttribute(ACTIVE);
     },
   };

@@ -1,3 +1,5 @@
+import {layerButtons} from './layer-buttons.mjs';
+import {anchors,reanchor} from './art-position.mjs';
 import {editImagePixels,editImageSize,imageDimensions,requireImageRegion} from './image-sizing.mjs';
 import {ART_LIMIT,ART_SHAPES,unitCss} from './send-art-model.mjs';
 import {AVATAR_IN_ORDER} from './avatar-attached.mjs';
@@ -18,11 +20,15 @@ const dimensions = (kind,head)=>`<div class="art-dimensions" data-art-dimensions
 
 function artworkMarkup(head) {
   return `<div class="composer-fields send-art-fields" ${head ? 'data-page-head-art-fields' : 'data-send-art-fields'} hidden>
-  <fieldset><legend>素材</legend>
+  <fieldset data-art-insert><legend>添加装饰</legend>
     <label class="field">素材类型<select data-art-kind><option value="image">图片</option><option value="shape">形状</option></select></label>
     <label class="field" data-art-insert-shape hidden>形状<select data-art-shape>${shapes}</select></label>
     <div class="bar-actions"><button type="button" data-art-add>添加图片</button>
       ${head ? '' : '<button type="button" data-art-upload hidden>上传并插入</button>'}</div>
+  </fieldset>
+  <fieldset data-art-source><legend data-content-title><span data-phone-source></span>${layerButtons('art')}</legend>
+    <div data-phone-current><img alt="图片预览" hidden><strong data-phone-layer-name></strong><small data-source-pixels hidden></small></div>
+    <p data-phone-empty class="subtle"><span data-add-note>点底部「添加」，选择图片、形状或线条。</span></p>
     <div class="art-layer-list" data-art-layer-list aria-label="装饰图层，从上到下"></div>
     <div data-art-existing hidden>
       <label class="field"><span data-art-label="name"></span><input type="text" maxlength="80" data-art-value="name"></label>
@@ -30,38 +36,35 @@ function artworkMarkup(head) {
       ${head ? '<div data-art-existing-shape hidden>'+select('shape','形状',shapes)+'</div>' : ''}
       <div data-art-scope hidden>${select('scope','应用于','<option value="both">AI 和用户</option><option value="ai">仅 AI</option><option value="user">仅用户</option>')}</div>
       <div class="art-layer-actions">
-        <button type="button" data-art-copy>复制图层</button><button type="button" data-art-delete>删除图层</button>
         ${head ? '' : '<button type="button" data-art-move="top">置顶</button><button type="button" data-art-move="up">上移</button><button type="button" data-art-move="down">下移</button><button type="button" data-art-move="bottom">置底</button>'}
       </div>
     </div>
   </fieldset>
   <div data-art-details hidden>
     <div data-art-image-sections hidden>
-      <fieldset><legend>裁剪与铺满</legend>
+      <fieldset><legend><span data-crop-prefix>裁剪与</span>铺满</legend>
         <button type="button" data-art-crop>裁剪</button>
         ${select('cover','铺满区域（可能裁边）',onOff)}
         <div data-art-focal hidden>${number('focalX','框内画面左右移动','%')}${number('focalY','框内画面上下移动','%')}</div>
       </fieldset>
       <fieldset data-art-image-size><legend>调整尺寸</legend>
-        ${select('lockRatio','锁定比例（保持宽高比）',onOff)}
-        <p class="subtle">锁定时，改宽或改高都会带动另一边。要分别调整宽和高，请关闭锁定。</p>
+        <button type="button" data-fit-frame hidden title="图片按头像大小居中，保留原图比例。透明留白可再手调。">按头像大小居中</button>
+        ${select('lockRatio','锁定宽高比',onOff)}
         ${dimensions('image')}
       </fieldset>
     </div>
-    <fieldset data-art-shape-size hidden><legend>图形尺寸</legend>${dimensions('shape',head)}</fieldset>
+    <fieldset data-art-shape-size hidden><legend>形状尺寸</legend>${dimensions('shape',head)}</fieldset>
     <fieldset><legend>位置</legend>
       <div data-art-offset>
-      ${select('offsetUnit','距离单位（两行共用）','<option value="px">像素</option><option value="percent">按区域大小的百分比</option>')}
-      <div class="art-axis">
-        ${select('side','横向','<option value="left">左边</option><option value="right">右边</option>')}
-        ${number('x','距右边')}
+        <div class="anchor-row">
+          ${select('snap','贴到头像','<option value="" disabled>自定义位置</option>'+anchors.map(([x,y,name])=>`<option value="${x}/${y}">${name}</option>`).join(''))}
+          ${select('anchor','定位点',anchors.map(([x,y,name])=>`<option value="${x}/${y}">${name}</option>`).join(''))}
+          ${select('offsetUnit','偏移单位','<option value="px">像素 (px)</option><option value="percent">百分比 (%)</option>')}
+        </div>
+        <div class="art-axis">${number('x','水平偏移')}${number('y','垂直偏移')}</div>
+        <p class="subtle" data-art-distance-note>向右、向下为正，向左、向上为负。</p>
       </div>
-      <div class="art-axis">
-        ${select('vertical','纵向','<option value="top">上边</option><option value="bottom">下边</option>')}
-        ${number('y','距下边')}
-      </div>
-      <p class="subtle" data-art-distance-note></p>
-      </div>
+      ${head ? '' : '<label class="field" data-art-extend-group hidden><span>延伸到正文</span><input type="checkbox" role="switch" data-art-value="extendToBody"></label>'}
       ${number('rotation','旋转角度','°')}
     </fieldset>
     <fieldset><legend>外观</legend>
@@ -85,6 +88,20 @@ const round = number=>Math.round(number*10000)/10000;
 const scale = (axis,unit)=>unit === 'percent' ? axis/100 : 1;
 
 export function editArtLayer(layer,key,value,region,{area,head}={}) {
+  if(key==='extendToBody')return {...layer,extendToBody:value};
+  if (key === 'fitFrame' && layer.kind==='image') {
+    const pixel=value==='pixels';
+    if(pixel)requireImageRegion(region);
+    const unit=pixel?'px':'percent';
+    return {...layer,side:'center',vertical:'center',x:0,y:0,cover:false,width:pixel?region.width:100,widthUnit:unit,
+      imageSizing:{...layer.imageSizing,mode:'manual',fit:'contain',height:pixel?region.height:100,heightUnit:unit,
+        lockRatio:false,driver:'width',focalX:50,focalY:50}};
+  }
+  if (key === 'snap') {
+    const [side,vertical]=anchors.find(([x,y])=>x+'/'+y===value);
+    return {...layer,side,vertical,x:0,y:0};
+  }
+  if (key === 'anchor') return reanchor(layer,value,region);
   if (key === 'cover') return {...layer,cover:value === 'on'};
   if (key === 'shape' && isOrnamentDivider(value)) {
     const height = layer.heightUnit === 'percent' ? region?.height ? layer.height*region.height/100 : 16 : layer.height;
@@ -127,6 +144,47 @@ export function createSendArtEditor(document,shadow,actions,{head=false}={}) {
   let directUpload = false;
   let selection = '', dragged = '', attachedList = false;
 
+  // Native activation handles taps, label clicks and keyboard. A horizontal
+  // swipe sets an absolute state, including a swipe towards the current end.
+  if(!head){
+    const toggle=find('[data-art-value=extendToBody]');
+    let start,swiped=false;
+    const finish=()=>{
+      start=null;
+      toggle.removeAttribute('data-sliding');
+      toggle.style.removeProperty('--thumb-x');
+    };
+    toggle.addEventListener('pointerdown',e=>{
+      if(!e.isPrimary||e.button!==0)return;
+      swiped=false;
+      start={x:e.clientX,id:e.pointerId,layer:selection};
+      toggle.setPointerCapture(e.pointerId);
+    });
+    toggle.addEventListener('pointermove',e=>{
+      if(start?.id!==e.pointerId)return;
+      const dx=e.clientX-start.x;
+      if(!swiped&&Math.abs(dx)<6)return;
+      swiped=true;
+      toggle.dataset.sliding='';
+      toggle.style.setProperty('--thumb-x',Math.min(24,Math.max(0,(toggle.checked?24:0)+dx))+'px');
+    });
+    toggle.addEventListener('pointerup',e=>{
+      if(start?.id!==e.pointerId)return;
+      const dx=e.clientX-start.x;
+      const change=swiped&&selection===start.layer&&Math.abs(dx)>=6&&toggle.checked!==(dx>0);
+      finish();
+      if(change){
+        toggle.checked=dx>0;
+        toggle.dispatchEvent(new document.defaultView.Event('change',{bubbles:true}));
+      }
+    });
+    toggle.addEventListener('lostpointercapture',finish);
+    toggle.addEventListener('click',e=>{
+      if(swiped&&e.detail>0)e.preventDefault();
+      swiped=false;
+    });
+  }
+
   function insertMode() {
     const insertingShape = kind.value === 'shape';
     find('[data-art-insert-shape]').hidden = !insertingShape;
@@ -137,6 +195,15 @@ export function createSendArtEditor(document,shadow,actions,{head=false}={}) {
   function notify(message='') { status.textContent = message; }
   kind.addEventListener('change',insertMode);
   add.addEventListener('click',()=>kind.value === 'shape' ? actions.addShape(shape.value) : actions.chooseImage(null,add));
+  const flip=document.createElement('button');
+  flip.type='button';
+  flip.dataset.flipHorizontal='';
+  flip.textContent='水平翻转';
+  find('[data-art-value=rotation]').closest('label').append(flip);
+  flip.onclick=event=>{
+    event.preventDefault();
+    notify(actions.edit(selection,'flipX',flip.getAttribute('aria-pressed')!=='true',false));
+  };
   upload?.addEventListener('click',()=>actions.uploadImage(upload));
   find('[data-art-replace]').addEventListener('click',event=>actions.chooseImage(selection,event.currentTarget));
   find('[data-art-copy]').addEventListener('click',()=>actions.copy(selection));
@@ -165,25 +232,67 @@ export function createSendArtEditor(document,shadow,actions,{head=false}={}) {
         notify('请输入有效的数值。');
         return;
       }
-      const message = actions.edit(selection,key,numeric ? Number(control.value) : control.value,transient);
-      if (message) actions.cancelPreview();
+      const message = actions.edit(selection,key,numeric ? Number(control.value) : control.type==='checkbox'?control.checked:control.value,transient);
+      if (message) {
+        actions.cancelPreview();
+        if(key==='anchor')control.value=control.dataset.current;
+      }
       control.toggleAttribute('aria-invalid',!!message);
       notify(message);
     }
-    if (control.tagName !== 'SELECT') control.addEventListener('input',()=>edit(true));
+    if (control.tagName !== 'SELECT' && control.type!=='checkbox') control.addEventListener('input',()=>edit(true));
     control.addEventListener('change',()=>edit(false));
   }
   return {
     notify,
+    insert(kind,value,trigger) {
+      if (add.disabled) return notify('已达到当前区域的图层上限。');
+      if (kind==='shape'||kind==='line') actions.addShape(kind==='line'?'line':value);
+      else if (kind==='upload' && directUpload) actions.uploadImage(trigger);
+      else if (kind==='image') actions.chooseImage(null,trigger);
+    },
+    layerAction(id,action) {
+      if (id !== selection) return false;
+      if (action === 'top' || action === 'bottom') actions.move(id,action);
+      if (action === 'copy') actions.copy(id);
+      if (action === 'delete') actions.remove(id);
+      return !status.textContent;
+    },
     focusLayer(id) { [...list.children].find(node=>node.dataset.artLayer===id)?.focus({preventScroll:true}); },
     present(art,id,editable,region,{area,attachedOrder,fixedPixels=false,uploadAndInsert=false}={}) {
+      const legend = find('[data-art-insert] legend');
+      const insertTitle = attachedOrder ? '跟随头像的其他装饰' : '添加装饰';
+      if (legend.textContent !== insertTitle) legend.textContent = insertTitle;
+      find('[data-art-value=snap]').closest('label').hidden = !attachedOrder;
+      find('[data-art-value=anchor]').closest('label').hidden = !!attachedOrder;
       directUpload = uploadAndInsert;
       insertMode();
       const layers = art?.layers ?? [];
       selection = id;
       const layer = layers.find(item=>item.id === id);
+      const caption = find('[data-phone-source]');
+      const title = !layer ? '还没有装饰' : layer.kind === 'image' ? '当前图片' : '当前形状';
+      if (caption.textContent !== title) caption.textContent = title;
+      const name = find('[data-phone-layer-name]');
+      const asset = layer?.kind === 'image' ? art.images?.[layer.asset] : null;
+      const filename = asset?.name ?? layer?.name ?? '';
+      const displayName=layer?.name && layer.name!==filename ? layer.name+' · '+filename : filename;
+      name.title = displayName;
+      if (name.textContent !== displayName) name.textContent = displayName;
+      const thumb = find('[data-phone-current] img');
+      const pixels=find('[data-source-pixels]');
+      if(!thumb.onload)thumb.onload=()=>{
+        pixels.hidden=thumb.hidden||!thumb.naturalWidth;
+        pixels.textContent=thumb.naturalWidth+' × '+thumb.naturalHeight+' px';
+      };
+      if(!asset||asset.image!==thumb.getAttribute('src'))pixels.hidden=true;
+      if (asset?.image && thumb.getAttribute('src') !== asset.image) thumb.src = asset.image;
+      if (!asset) thumb.removeAttribute('src');
+      thumb.hidden = !asset;
+      find('[data-phone-empty]').hidden = !!layer;
+      find('[data-art-source]').hidden = !!attachedOrder && !layer;
       const nodes = [...list.children];
-      const order = attachedOrder ? [...attachedOrder].reverse().map(id=>id === AVATAR_IN_ORDER ? {id,name:'头像'} : layers.find(item=>item.id === id)) : [...layers].reverse();
+      const order = attachedOrder ? [...attachedOrder].reverse().map(id=>id === AVATAR_IN_ORDER ? {id,name:'头像 · 上方的装饰在前，下方的在后'} : layers.find(item=>item.id === id)) : [...layers].reverse();
       if (attachedList !== !!attachedOrder || nodes.length !== order.length || nodes.some((node,index)=>
         node.dataset.artLayer !== order[index].id || (node.tagName !== 'BUTTON') !== (!!attachedOrder && order[index].id === AVATAR_IN_ORDER))) {
         attachedList = !!attachedOrder;
@@ -212,35 +321,38 @@ export function createSendArtEditor(document,shadow,actions,{head=false}={}) {
         }
         if (button.textContent !== order[index].name) button.textContent = order[index].name;
       });
+      if (attachedOrder && !layers.length) { if (!list.hidden) list.hidden = true; }
+      else if (list.hidden) list.hidden = false;
       const full = layers.length >= ART_LIMIT;
       add.disabled = kind.disabled = shape.disabled = !editable || full;
+      flip.disabled=!editable;
+      flip.setAttribute('aria-pressed',String(!!layer?.flipX));
       if (upload) upload.disabled = add.disabled;
-      find('[data-art-existing]').hidden = find('[data-art-details]').hidden = !layer;
+      find('[data-layer-buttons]').hidden = find('[data-art-existing]').hidden = find('[data-art-details]').hidden = !layer;
       if (!layer) return;
       const image = layer.kind === 'image';
+      if(!head)find('[data-art-extend-group]').hidden=!(area==='avatar'&&!attachedOrder&&image);
       const divider = !image && isOrnamentDivider(layer.shape);
       find('[data-art-scope]').hidden = !area;
-      find('[data-art-distance-note]').textContent = area === 'footer'
-        ? '横向按楼尾宽度计算，纵向按装饰文字排版的高度计算（基准至少 96 px）。负数往外移。'
-        : area === 'card' ? '横向和纵向百分比分别按本条消息卡片内边框的宽度和高度计算。负数往外移。'
-          : area === 'reasoning' ? '百分比按展开内容框的实际内容宽高计算。负数向外移，超出内容范围的部分会被裁切。'
-          : attachedOrder ? '从头像的边缘量起。负数往所选的边外移。'
-          : '百分比按区域的宽和高计算。负数会把装饰往所选边外侧移。';
       find('[data-art-label=name]').textContent = image ? '图片名称' : '图形名称';
-      find('[data-art-label=x]').textContent = layer.side === 'left' ? '距左边' : '距右边';
-      find('[data-art-label=y]').textContent = layer.vertical === 'top' ? '距上边' : '距下边';
       for (const key of ['x','y']) find('[data-art-unit="'+key+'"]').textContent = unitCss(layer.offsetUnit);
       find('[data-art-replace]').hidden = find('[data-art-image-sections]').hidden = !image;
       if (head) find('[data-art-existing-shape]').hidden = image;
+      const cover = find('[data-art-value=cover]').parentElement.firstChild;
+      cover.nodeValue = attachedOrder ? '铺满头像框（可能裁边）' : '铺满区域（可能裁边）';
       find('[data-art-focal]').hidden = !layer.cover;
       find('[data-art-image-size]').hidden = !!layer.cover;
+      const fitFrame=find('[data-fit-frame]');
+      fitFrame.hidden=!attachedOrder||!image||layer.cover;
+      fitFrame.disabled=!editable||fixedPixels&&!region;
+      fitFrame.onclick=()=>notify(actions.edit(selection,'fitFrame',fixedPixels?'pixels':'percent',false));
       find('[data-art-offset]').hidden = !!layer.cover;
       find('[data-art-shape-size]').hidden = find('[data-art-fill]').hidden = image;
       find('[data-art-gradient]').hidden = !divider && layer.fillMode !== 'gradient';
       find('[data-art-value=fillMode]').closest('label').hidden = divider;
       find('[data-art-value=gradientAngle]').closest('label').hidden = divider;
-      find('[data-art-label=color]').textContent = divider ? '线条颜色' : '颜色';
-      find('[data-art-label=color2]').textContent = divider ? '图案颜色' : '渐变第二色';
+      find('[data-art-label=color]').textContent = divider ? '线条颜色' : layer.fillMode==='gradient' ? '起始色' : '颜色';
+      find('[data-art-label=color2]').textContent = divider ? '图案颜色' : '结束色';
       if (head) {
         find('[data-art-dimensions=shape] [data-art-value=heightUnit]').hidden = divider;
         find('[data-art-dimensions=shape] [data-art-px-height]').hidden = !divider;
@@ -256,7 +368,19 @@ export function createSendArtEditor(document,shadow,actions,{head=false}={}) {
         const button = find(selector);
         if (button) button.disabled = !editable || disabled;
       }
-      const state = {...layer,...layer.imageSizing,cover:layer.cover ? 'on':'off',lockRatio:layer.imageSizing?.lockRatio ? 'on':'off'};
+      const state = {...layer,anchor:layer.side+'/'+layer.vertical,...layer.imageSizing,cover:layer.cover ? 'on':'off',lockRatio:layer.imageSizing?.lockRatio ? 'on':'off'};
+      if (attachedOrder) {
+        const snap = find('[data-art-value=snap]');
+        const adjusted = !!(layer.x || layer.y);
+        const option = snap.options[0];
+        option.hidden = !adjusted;
+        if (adjusted) {
+          const current = [...snap.options].find(o=>o.value===state.anchor);
+          const label = current.text+'（已微调）';
+          if (option.text !== label) option.text = label;
+        }
+        state.snap = adjusted ? '' : state.anchor;
+      }
       if (image && region && layer.imageSizing.lockRatio) {
         const size = imageDimensions(layer,region);
         state.width = round(size.width/scale(region.width,layer.widthUnit));
@@ -271,7 +395,9 @@ export function createSendArtEditor(document,shadow,actions,{head=false}={}) {
           control.max = attachedPixels ? 20000 : 500;
           control.min = attachedPixels && (image || key === 'width') ? .01 : 1;
         }
-        if (shadow.activeElement !== control && state[key] !== undefined) control.value = state[key];
+        if(key==='anchor')control.dataset.current=state.anchor;
+        if(key==='extendToBody'){control.checked=!!layer.extendToBody;continue;}
+        if ((key==='anchor'||key==='snap'||shadow.activeElement !== control) && state[key] !== undefined) control.value = state[key];
       }
     },
     reset() {

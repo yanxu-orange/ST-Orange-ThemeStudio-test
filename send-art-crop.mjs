@@ -1,113 +1,151 @@
-import {cropOutputSize,cropRect,prepareCropSource} from './crop-source.mjs';
+import {cropOutputSize,prepareCropSource} from './crop-source.mjs';
 import {imageBytes} from './send-icon-assets.mjs';
+import {whole,frameAt,fitRatio,resizeFrame} from './crop-geometry.mjs';
 
-export const artCropMarkup = `<dialog class="discard-dialog art-crop" aria-labelledby="art-crop-title">
-  <h2 id="art-crop-title">裁剪图片</h2>
-  <canvas aria-label="裁剪预览"></canvas>
-  <label class="field">裁剪比例<select data-art-crop-ratio>
-    <option value="original">原比例</option><option value="1">方形 1:1</option>
-    <option value="0.75">竖幅 3:4</option><option value="1.3333333333333333">横幅 4:3</option>
-    <option value="1.7777777777777777">横幅 16:9</option>
-  </select></label>
-  <label class="field">放大取景<input type="number" data-art-crop-zoom min="1" max="4" step="0.05"></label>
-  <label class="field">横向取景<input type="number" data-art-crop-x min="0" max="100"></label>
-  <label class="field">纵向取景<input type="number" data-art-crop-y min="0" max="100"></label>
-  <p role="status"></p>
-  <div class="bar-actions"><button type="button" data-art-crop-cancel>取消</button>
-    <button type="button" data-art-crop-original>保持原图</button><button type="button" data-art-crop-confirm>使用裁剪图</button></div>
+export const artCropMarkup=`<dialog class="art-crop" aria-label="裁剪图片">
+<div class="crop-board"><img alt="" draggable="false"><div class="crop-guide"></div>
+<output></output></div>
+<div class="crop-actions"><button data-art-crop-cancel>取消</button>
+<select aria-label="裁剪比例" data-art-crop-ratio><option value="free">自由比例</option><option value="original">原比例</option>
+<option>1:1</option><option>4:5</option><option>3:4</option><option>16:9</option></select>
+<button data-art-crop-original>重置</button><button data-art-crop-confirm>确认</button></div>
 </dialog>`;
-
-export function createArtCrop(document,shadow) {
-  const view = document.defaultView;
-  const dialog = shadow.querySelector('.art-crop');
-  const find = selector=>dialog.querySelector(selector);
-  const controls = ['ratio','zoom','x','y'].map(key=>find('[data-art-crop-'+key+']'));
-  const preview = find('canvas');
-  const status = find('[role=status]');
-  const confirm = find('[data-art-crop-confirm]');
-  let active = null;
-
-  function rectangle(image) {
-    if (controls.slice(1).some(control=>!control.value || !control.validity.valid)) throw Error('请填写有效的取景数值。');
-    const [ratio,zoom,x,y] = controls.map(control=>control.value);
-    return cropRect(image.naturalWidth,image.naturalHeight,ratio === 'original' ? image.naturalWidth/image.naturalHeight : +ratio,+zoom,+x,+y);
+export const cropStyles=`
+dialog.art-crop[open]{position:fixed;inset:auto;margin:0;display:grid;grid-template-rows:minmax(0,1fr) 48px;box-sizing:border-box;border:0;padding:0;max-width:none;max-height:none;background:#203044;color:white;overflow:hidden}
+.art-crop::backdrop{background:#19243a40}
+.crop-board{position:relative;overflow:hidden;touch-action:none;user-select:none;cursor:grab;background:repeating-conic-gradient(#e2e7ef 0 25%,white 0 50%) 0/20px 20px}
+.crop-board:active{cursor:grabbing}
+.crop-board img,.crop-guide{position:absolute;pointer-events:none;max-width:none;max-height:none}
+.crop-guide{box-shadow:0 0 0 200vmax #0f1a30aa,inset 0 0 0 1px white}
+.crop-guide:before,.crop-guide:after{content:"";position:absolute;inset:0 33.333%;border-inline:1px solid #ffffffb3;filter:drop-shadow(0 0 1px #142340)}
+.crop-guide:after{inset:33.333% 0;border-inline:none;border-block:1px solid #ffffffb3}
+.crop-guide i{position:absolute;pointer-events:auto;transform:translate(-50%,-50%);width:32px;height:32px;z-index:2}
+.crop-guide i:before{content:"";position:absolute;inset:8px;border:solid white;border-width:var(--handle);filter:drop-shadow(0 1px 2px #112343)}
+.crop-board output{position:absolute;top:5px;left:50%;transform:translateX(-50%);pointer-events:none;white-space:nowrap;font:13px system-ui;color:white;background:#162639cf;border-radius:6px;padding:3px 9px}
+.art-crop .crop-actions{display:flex;background:white;align-items:center;justify-content:center;gap:6px;padding:2px}
+.art-crop .crop-actions :is(select,button){width:auto;min-width:0;height:42px;padding:0 11px;margin:0;font:14px system-ui;color:#294768;background:white;border:1px solid #d5e0ed;border-radius:7px}
+.art-crop .crop-actions button:last-child{background:#416892;color:white}
+`;
+export function createArtCrop(document,shadow){
+  const dialog=shadow.querySelector('dialog.art-crop'),view=document.defaultView;
+  const get=s=>dialog.querySelector(s);
+  const board=get('.crop-board'),guide=get('.crop-guide'),img=get('img'),ratio=get('select');
+  let active,w,h,r,scale,left,top,drag;
+  const points=new Map();
+  for(const key of ['nw','n','ne','e','se','s','sw','w']){
+    const el=document.createElement('i');
+    el.dataset.handle=key;
+    const pos=(a,b)=>key.includes(a)?0:key.includes(b)?100:50;
+    el.style.cssText='left:'+pos('w','e')+'%;top:'+pos('n','s')+'%;cursor:'+key+'-resize;--handle:'+
+      [...'nesw'].map(c=>key.includes(c)?'3px':'0').join(' ');
+    guide.append(el);
   }
-  function draw(canvas,image,rect,width,height) {
-    canvas.width = width;
-    canvas.height = height;
-    canvas.getContext('2d').drawImage(image,rect.x,rect.y,rect.width,rect.height,0,0,width,height);
+  function box(el,x,y,width,height){
+    Object.assign(el.style,{left:x+'px',top:y+'px',width:width+'px',height:height+'px'});
   }
-  function refresh() {
-    try {
-      const image = active.image;
-      const rect = rectangle(image);
-      const scale = Math.min(1,730/Math.max(rect.width,rect.height));
-      draw(preview,image,rect,Math.max(1,Math.round(rect.width*scale)),Math.max(1,Math.round(rect.height*scale)));
-      status.textContent = '';
-      confirm.disabled = false;
-    } catch (error) {
-      status.textContent = error.message;
-      confirm.disabled = true;
-    }
+  function draw(){
+    box(img,left-r.x*scale,top-r.y*scale,w*scale,h*scale);
+    box(guide,left,top,r.width*scale,r.height*scale);
+    get('output').textContent=Math.max(1,Math.round(r.width))+' × '+Math.max(1,Math.round(r.height))+' px';
   }
-  function close(result = null) {
-    if (!active) return;
-    const current = active;
-    active = null;
-    if (dialog.open) dialog.close();
-    if (current.url) view.URL.revokeObjectURL(current.url);
-    preview.width = preview.height = 1;
-    current.done?.(result);
+  function center(){
+    scale=Math.min((board.clientWidth-48)/r.width,(board.clientHeight-68)/r.height);
+    left=(board.clientWidth-r.width*scale)/2;top=(board.clientHeight-r.height*scale)/2+8;
+    draw();
   }
-  for (const control of controls) control.addEventListener('input',refresh);
-  for (const button of [find('[data-art-crop-cancel]'),find('[data-art-crop-original]')]) button.addEventListener('click',()=>close());
-  dialog.addEventListener('cancel',event=>{event.preventDefault();close();});
-  dialog.addEventListener('keydown',event=>{
-    if (event.key !== 'Escape' || event.isComposing) return;
-    event.stopPropagation();
-    event.preventDefault();
-    close();
-  });
-  confirm.addEventListener('click',()=>{
-    if (!active) return;
-    const image = active.image;
-    try {
-      const rect = rectangle(image);
-      const {width,height} = cropOutputSize(rect);
-      if (width === image.naturalWidth && height === image.naturalHeight && Math.round(rect.x) === 0 && Math.round(rect.y) === 0) { close(); return; }
-      const canvas = document.createElement('canvas');
-      draw(canvas,image,rect,width,height);
-      const result = canvas.toDataURL('image/png');
-      canvas.width = canvas.height = 1;
-      if (!imageBytes(result)) throw Error('裁剪图片超出单张 16 MiB 上限，可以缩小取景。');
-      close({image:result,ratio:width/height});
-    } catch (error) { status.textContent = error.message; }
-  });
-  return {
-    async open(source) {
-      close();
-      const current = {};
-      active = current;
-      try {
-        const prepared = await prepareCropSource(source);
-        if (active !== current) return null;
-        if (prepared.animated) throw Error('动画图片会保留播放，暂不支持裁剪。');
-        current.url = view.URL.createObjectURL(prepared.blob);
-        current.image = new view.Image();
-        current.image.src = current.url;
-        await current.image.decode();
-        if (active !== current) return null;
-        ['original',1,50,50].forEach((value,index)=>{controls[index].value=value;});
-        refresh();
-        dialog.showModal();
-        controls[0].focus();
-        return await new Promise(resolve=>{current.done=resolve;});
-      } catch(error) {
-        if (active !== current) return null;
-        close();
-        throw error;
-      }
-    },
-    close,
+  function layout(){
+    if(!dialog.open)return;
+    const stage=shadow.querySelector('.preview-stage')?.getBoundingClientRect();
+    const dock=shadow.querySelector('[data-art-bar]')?.getBoundingClientRect();
+    const use=stage&&stage.width>=300&&stage.height>=230;
+    const y=use?Math.max(0,stage.top):0;
+    box(dialog,use?stage.left:0,y,use?stage.width:view.innerWidth,
+      use?Math.min(view.innerHeight,Math.max(stage.bottom+48,dock?.bottom||0))-y:view.innerHeight);
+    center();
+  }
+  function aspect(){
+    if(ratio.value==='free')return 0;
+    if(ratio.value==='original')return w/h;
+    const [a,b]=ratio.value.split(':');return a/b;
+  }
+  ratio.onchange=()=>{if(aspect()){r=fitRatio(r,w,h,aspect());center()}};
+  function zoom(factor,x,y){
+    const f=Math.max(r.width/w,r.height/h,Math.min(factor,r.width/Math.min(1,w),r.height/Math.min(1,h)));
+    const width=r.width/f,height=r.height/f;
+    x=Math.max(left,Math.min(left+r.width*scale,x));
+    y=Math.max(top,Math.min(top+r.height*scale,y));
+    r=frameAt(w,h,width,height,r.x+(x-left)/scale*(1-1/f)+width/2,r.y+(y-top)/scale*(1-1/f)+height/2);
+    scale*=f;draw();
+  }
+  board.onwheel=e=>{e.preventDefault();const b=board.getBoundingClientRect();
+    zoom(Math.exp(Math.max(-.3,Math.min(.3,-e.deltaY*.002))),e.clientX-b.left,e.clientY-b.top)};
+  const distance=()=>{const [a,b]=points.values();return Math.max(1,Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY))};
+  board.onpointerdown=e=>{
+    if(e.button!==0||points.size>=2)return;
+    board.setPointerCapture(e.pointerId);points.set(e.pointerId,e);
+    drag={key:e.target.dataset.handle,x:e.clientX,y:e.clientY,r,left,top,dist:points.size===2?distance():0};
   };
+  board.onpointermove=e=>{
+    if(!points.has(e.pointerId)||!drag)return;
+    points.set(e.pointerId,e);
+    if(points.size===2){
+      const [a,b]=points.values(),d=distance(),bounds=board.getBoundingClientRect();
+      zoom(d/drag.dist,(a.clientX+b.clientX)/2-bounds.left,(a.clientY+b.clientY)/2-bounds.top);drag.dist=d;return;
+    }
+    const dx=(e.clientX-drag.x)/scale,dy=(e.clientY-drag.y)/scale,old=drag.r;
+    if(drag.key){
+      // Bound the moving edges in preview space as well as in source pixels.
+      const x0=Math.max(0,old.x+(14-drag.left)/scale);
+      const y0=Math.max(0,old.y+(14-drag.top)/scale);
+      const x1=Math.min(w,old.x+(board.clientWidth-14-drag.left)/scale);
+      const y1=Math.min(h,old.y+(board.clientHeight-14-drag.top)/scale);
+      r=resizeFrame({...old,x:old.x-x0,y:old.y-y0},x1-x0,y1-y0,drag.key,dx,dy,aspect(),42/scale);
+      r.x+=x0;r.y+=y0;
+      left=drag.left+(r.x-old.x)*scale;top=drag.top+(r.y-old.y)*scale;
+    }else r=frameAt(w,h,old.width,old.height,old.x+old.width/2-dx,old.y+old.height/2-dy);
+    draw();
+  };
+  board.onlostpointercapture=board.onpointercancel=board.onpointerup=e=>{
+    if(!points.delete(e.pointerId))return;
+    const [p]=points.values();drag=p?{x:p.clientX,y:p.clientY,r,left,top}:null;
+  };
+  function close(value=null){
+    if(!active)return;
+    const prev=active;active=null;points.clear();drag=null;
+    view.removeEventListener('resize',layout);
+    dialog.close();img.removeAttribute('src');
+    if(prev.url)view.URL.revokeObjectURL(prev.url);
+    prev.done?.(value);
+  }
+  dialog.oncancel=e=>{e.preventDefault();close()};
+  get('[data-art-crop-cancel]').onclick=()=>close();
+  get('[data-art-crop-original]').onclick=()=>{r=whole(w,h);ratio.value='free';center()};
+  get('[data-art-crop-confirm]').onclick=()=>{
+    if(!active)return;
+    try{
+      if(r.width>=w-1e-7&&r.height>=h-1e-7){
+        close(active.saved?{image:active.source,ratio:w/h}:null);return;
+      }
+      const {width,height}=cropOutputSize(r),canvas=document.createElement('canvas');
+      canvas.width=width;canvas.height=height;
+      canvas.getContext('2d').drawImage(img,r.x,r.y,r.width,r.height,0,0,width,height);
+      const image=canvas.toDataURL('image/png');canvas.width=canvas.height=1;
+      if(!imageBytes(image))throw Error('超过 16 MiB，请缩小取景');
+      close({image,ratio:width/height,crop:{source:active.source,x:r.x/w,y:r.y/h,width:r.width/w,height:r.height/h}});
+    }catch(error){get('output').textContent=error.message}
+  };
+  return {close,async open(source,saved){
+    close();const current=active={source,saved};
+    try{
+      const prepared=await prepareCropSource(source);
+      if(active!==current)return null;
+      if(prepared.animated)throw Error('动画图片会保留播放，暂不支持裁剪。');
+      img.src=current.url=view.URL.createObjectURL(prepared.blob);
+      await img.decode();if(active!==current)return null;
+      w=img.naturalWidth;h=img.naturalHeight;
+      r=saved?{x:saved.x*w,y:saved.y*h,width:saved.width*w,height:saved.height*h}:whole(w,h);
+      ratio.value='free';dialog.showModal();layout();view.addEventListener('resize',layout);
+      return await new Promise(resolve=>{current.done=resolve});
+    }catch(error){if(active!==current)return null;close();throw error}
+  }};
 }

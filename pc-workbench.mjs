@@ -1,4 +1,37 @@
+import {copyName,copyArtwork} from './layer-copy.mjs';
+import {openHostedStudio,addTextStudio,captionFontRefs} from './theme-text-studio.mjs';
+import {createArtDock,artStyles} from './art-tools.mjs';
+import {createCaptionDock,captionStyles,textStyle} from './caption-tools.mjs';
+import {sizesCss} from './layout-sizes.mjs';
+import {artworkKind} from './send-icon-assets.mjs';
+import {brushable,brushImage,createImageBrush,installLayerBrush} from './image-brush.mjs';
+import {pickSharedText,sharedTextParts,sharedTextHeight,sharedAvatarTextStart} from './shared-text-materials.mjs';
+import {createArtImages} from './art-images.mjs';
+import {workbenchWidths,mountWorkbenchPanels,panelSwitchStyles} from './workbench-width.mjs';
+import {installEditorShortcuts} from './editor-shortcuts.mjs';
+import {bodySideCanvasTargets,bodySideApplyCanvasDelta} from './body-side-canvas-target.mjs';
+import {bodySideMarkup,createBodySideEditor} from './body-side-ornament.mjs';
+import {avatarBackdropMarkup,backdropMoveLayout,createAvatarBackdropEditor} from './avatar-backdrop.mjs';
+import {mobileOrientation,orientationDirectoryCopy,orientationBodyPreview,orientationBodyProperties} from './mobile-orientation.mjs';
+import {installGroupResets} from './group-reset.mjs';
+import {createMusicEditor,musicMarkup} from './theme-music.mjs';
+import {actionStyles,bindWorkName,sections} from './workshop-actions.mjs';
+import {drawerModes,drawerHints} from './drawer-layouts.mjs';
+import {chatMixer} from './chat-mixer.mjs';
+import {chatPlans} from './chat-plans.mjs';
+import {typographyChanges} from './typography-layouts.mjs';
+import {pickerStyle,installLayoutPicker} from './preset-layout-picker.mjs';
+import {mobileView} from './mobile-view.mjs';
+import {normalizeIconAppearance,iconAppearanceMarkup,createIconAppearance} from './icon-appearance.mjs';
+import {previewPan} from './preview-pan.mjs';
+import {createRecentStyleEditor,normalizeRecentStyle,recentStyleMarkup} from './recent-chat.mjs';
+import {installDesktopDirectory,directoryStyles} from './desktop-directory.mjs';
+import {desktopFinish,bindDesktopPalette} from './desktop-properties.mjs';
+import {butterflyDesktopStyles} from './desktop-butterfly.mjs';
+import {desktopPropertyStyles,setupLayerHeading,setupPropertyHints} from './desktop-properties.mjs';
+import {installDesktopLayout,desktopStyles,prepareDirectory,revealDirectory} from './desktop-layout.mjs';
 import {createThemeQuick} from './theme-quick.mjs';
+import {createPopupFitting} from './popup-fitting.mjs';
 import {createOperationAppearanceEditor,normalizeOperationAppearance,operationAppearanceMarkup,operationAppearanceStyles} from './operation-appearance.mjs';
 import {installLauncherDrag} from './island-drag.mjs';
 import {createSharedFieldsEditor,sharedFieldsMarkup} from './shared-fields-editor.mjs';
@@ -12,7 +45,7 @@ import {createSharedPanelEditor,sharedPanelMarkup} from './shared-panel-editor.m
 import {normalizeSharedPanel} from './shared-panel.mjs';
 import {createSharedTextEditor,sharedTextMarkup} from './shared-text-editor.mjs';
 import {normalizeSharedText} from './shared-text.mjs';
-import {normalizePageAppearance} from './page-appearance.mjs';
+import {normalizePageAppearance,pageAppearanceValue,pageSharedAppearanceKey} from './page-appearance.mjs';
 import {createPageAppearanceEditor,homeHeadDirectory,pageAppearanceDirectory,pageAppearanceMarkup,pageObjects} from './page-appearance-editor.mjs';
 import {createPageSurfacesEditor,createSettingsPanelsEditor,settingsPanelsMarkup} from './page-surfaces-editor.mjs';
 import {editPageSurface,replacePageImage,replaceSettingsPanelImage} from './page-surfaces.mjs';
@@ -26,7 +59,7 @@ import {createWorldEntriesEditor,worldEntriesMarkup} from './world-entries-edito
 import {createWorldEntryDetailsEditor,worldEntryDetailsMarkup,worldEntryDetailGroups} from './world-entry-details-editor.mjs';
 import {editWorldEntries,replaceWorldEntryImage} from './world-entries.mjs';
 import {createPresetContentEditor,presetContentMarkup} from './preset-content-editor.mjs';
-import {normalizePresetContent} from './preset-content.mjs';
+import {normalizePresetContent,presetPinLabels} from './preset-content.mjs';
 import {normalizePageToolbars} from './page-toolbar-layout.mjs';
 import {TOPBAR_ICONS,replaceTopIcon,topIconObjectId} from './topbar-icons.mjs';
 import {createTopbarAppearanceEditor,topbarAppearanceMarkup,topbarAppearanceObject} from './topbar-appearance-editor.mjs';
@@ -36,7 +69,7 @@ import {HOME_OBJECTS,normalizeHomeNative} from './home-native.mjs';
 import {createHomeNativeEditor,homeNativeMarkup} from './home-native-editor.mjs';
 import {createTavernPreview} from './tavern-preview.mjs';
 import {TAVERN_PAGES,pageObjectId} from './tavern-page-roots.mjs';
-import {createTavernPaint} from './tavern-paint.mjs';
+import {BODY,createTavernPaint} from './tavern-paint.mjs';
 import {editReasoningStyle,replaceReasoningImage} from './reasoning-style.mjs';
 import {createReasoningStyleEditor,reasoningEditorMarkup} from './reasoning-style-editor.mjs';
 import {editReasoningAction,REASONING_ACTIONS,replaceReasoningActionIcon,resetReasoningAction} from './reasoning-actions.mjs';
@@ -51,41 +84,55 @@ import {editMessageButton,MESSAGE_BUTTONS,messageButtonRole,replaceMessageButton
 import {createMessageButtonsEditor,messageButtonsMarkup} from './message-buttons-editor.mjs';
 import {editNativeStats,STAT_ITEMS,statObjectId,statRole} from './native-stats.mjs';
 import {createNativeStatsEditor,nativeStatsMarkup} from './native-stats-editor.mjs';
-import {collectFontRefs,isExternalFontId,workFontId} from './font-library.mjs';
+import {groupFontChoices} from './shared-fonts.mjs';
+import {isExternalFontId,workFontId} from './font-library.mjs';
+import {createSampleDraft} from './sample-draft.mjs';
+export {createSampleDraft} from './sample-draft.mjs';
 import {createWorkStorage} from './work-storage.mjs';
 import {composerEditorMarkup, createComposerEditor} from './composer-editor.mjs';
 import {sendFrameMarkup, createSendFrameEditor} from './send-frame-editor.mjs';
 import {assetPanelMarkup, createAssetPanel} from './asset-panel.mjs';
 import {avatarMaskReferences,normalizeAvatarMaskAssets,prepareAvatarMask,verifyAvatarMaskAssets} from './avatar-mask.mjs';
+import {readImagePixels,validImageUrl} from './image-sources.mjs';
+import {resolveAvatarLayers,reconcileAvatarLayerStack,moveAvatarLayer,withAvatarLayerStack} from './avatar-layer-order.mjs';
 import {avatarDecorReferences,normalizeAvatarDecor,normalizeAvatarDecorAssets,updateAvatarDecor} from './avatar-decor.mjs';
-import {AVATAR_IN_ORDER,attachedForRole,moveAttached,preserveAttachedEdit,updateAttached} from './avatar-attached.mjs';
+import {AVATAR_IN_ORDER,attachedForRole,moveAttached,normalizeAttached,preserveAttachedEdit,updateAttached} from './avatar-attached.mjs';
 import {METADATA_TARGETS,designedMetadata,metadataItem,normalizeMetadata} from './chat-metadata.mjs';
 import {metadataGeometry} from './chat-metadata-paint.mjs';
 import {createMetadataEditor,metadataEditorMarkup} from './chat-metadata-editor.mjs';
-import {BUILTIN_ICONS,SEND_BUTTONS,ensureWorkImageBudget,imageBytes,replaceSendIcon,verifyWorkImages} from './send-icon-assets.mjs';
+import {BUILTIN_ICONS,SEND_BUTTONS,ensureWorkImageBudget,imageBytes,replaceSendIcon,verifyWorkImages,sameWorkImage,workImageEntry} from './send-icon-assets.mjs';
 import {createGlassEditor,localMaterialMarkup,sharedGlassMarkup} from './glass-editor.mjs';
 import {resolveSendMaterial} from './glass-material.mjs';
 import {ART_LIMIT,createShapeLayer,moveArtLayer,putArtImage,reshapeArt} from './send-art-model.mjs';
 import {createSendArtEditor,editArtLayer,pageHeadArtMarkup,sendArtMarkup} from './send-art-editor.mjs';
+import {openGraphicStudio} from './graphic-open.mjs';
+import {mountMaterialDock,dockDragAsset,prepareDockAsset} from './material-dock.mjs';
+import {createMaterialExportRegistry} from './material-export-registry.mjs';
 import {createWorkLibrary,workLibraryConfirm,workLibraryMarkup,workLibraryStyles} from './work-library.mjs';
-import {createBuiltinWorks} from './builtin-works.mjs';
+import {practiceKey,chooseChapter,chapterWork} from './maiden-chapters.mjs';
+import {bookCourse} from './maiden-lesson.mjs';
+import {guideStyle} from './maiden-guide.mjs';
 import {createPcTutorial,pcTutorialCoursesMarkup,pcTutorialMarkup,pcTutorialStyle} from './pc-tutorial.mjs';
+import {mountTutorialVideo,tutorialVideoStyle} from './tutorial-video.mjs';
 import {createThemeExportDialog,themeExportMarkup,themeExportStyles} from './theme-export-dialog.mjs';
-import {canvasAlignmentRegion,canvasPositionMarkup,canvasPositionOverlay,canvasPositionStyles,createCanvasPosition} from './canvas-position.mjs';
+import {canvasAlignmentRegion,canvasPositionMarkup,canvasPositionOverlay,canvasPositionStyles,createCanvasPosition,storedCanvasPosition} from './canvas-position.mjs';
 import {birdWorkbenchStyles} from './workbench-bird.mjs';
 import {createMobileWorkbench,mobileHeaderMarkup,mobileWorkbenchMarkup,mobileWorkbenchStyles} from './workbench-mobile.mjs';
+import {layoutSettings} from './layout-search.mjs';
 import {attachDirectorySearch,birdMark,createWorkbenchEnvironment,workbenchSettingsMarkup} from './workbench-environment.mjs';
-import {createLayerPanel,editLayerGroup,homeLayerChoice,layerGroupFor,layerMoveTargets,layerPanelMarkup,layerRows,moveLayerToGroup} from './workbench-layers.mjs';
-import {artCropMarkup,createArtCrop} from './send-art-crop.mjs';
-import {dataUrlToBlob,inspectImageBlob} from './image-processing.mjs';
+import {layerGroups,decorationGroup,createLayerPanel,editLayerGroup,homeLayerChoice,layerGroupFor,layerMoveTargets,layerPanelMarkup,layerRows,moveLayerToGroup} from './workbench-layers.mjs';
+import {cropStyles,artCropMarkup,createArtCrop} from './send-art-crop.mjs';
+import {blobToDataUrl,dataUrlToBlob,inspectImageBlob} from './image-processing.mjs';
 import {uniqueId} from './unique-id.mjs';
 import {cardLayoutMarkup,chatLayoutMarkup,createChatLayoutEditor} from './chat-layout-editor.mjs';
+import {PC_PANEL_MIN_VIEWPORT,PC_PANEL_SIDES,pcPanelLane} from './pc-panel-layout.mjs';
 import {CHAT_CARD,normalizeCardLayout,normalizeChatWidth} from './chat-layout.mjs';
 import {AVATAR_DECOR_CARDS,avatarDropOffsets,avatarRegion,pointInAvatarRegion} from './avatar-decor-paint.mjs';
 import {normalizeCardAppearance} from './card-appearance.mjs';
-import {normalizeWallpaperWeather,weatherDensityLabel,WEATHER_CONTROLS,WEATHER_KINDS} from './wallpaper-weather.mjs';
+import {normalizeWallpaperWeather,weatherDensityLabel,WEATHER_CONTROLS,QUICK_WEATHER_KINDS,DEFAULT_PETAL_COLORS} from './wallpaper-weather.mjs';
 import {CHAT_SOLID_DEFAULT,CHAT_WALLPAPER_TARGET,chatWallpaperOpening,replaceChatWallpaper} from './chat-wallpaper.mjs';
 import {AVATAR_DESIGN_WIDTH,AVATAR_MEASUREMENT,CHAT_AVATAR,normalizeAvatarArea,normalizeAvatarPhoto,normalizeAvatarScale,startAvatarScale} from './chat-avatar.mjs';
+import {gridWithAvatar} from './layout-grid-seed.mjs';
 import {avatarEditorMarkup,createAvatarEditors} from './chat-avatar-editor.mjs';
 import {createCardAppearanceEditor} from './card-appearance-editor.mjs';
 import {bodyTextMarkup,createBodyTextEditor} from './body-text-editor.mjs';
@@ -93,7 +140,7 @@ import {BODY_ART_SLOTS,replaceBodyPanelArt} from './body-panel-art.mjs';
 import {normalizeBodyPanel,normalizeBodyText} from './body-text.mjs';
 import {createFooterText,normalizeFooterText} from './footer-text.mjs';
 import {avatarTextMarkup,createFooterTextEditor,footerTextMarkup} from './footer-text-editor.mjs';
-import {DEFAULT_WORK_NAME, EMPTY_WORK_STATE, MAX_WORK_BYTES, SEND_TOOL_SIZES, editColor, normalizeComposer, normalizeInputCopy, normalizeSendFrame, normalizeSendTools, normalizeWork, readWorkFile, workFilename, writeWorkFile} from './work-model.mjs';
+import {newWork,DEFAULT_WORK_NAME, EMPTY_WORK_STATE, MAX_WORK_BYTES, SEND_TOOL_SIZES, editColor, normalizeComposer, normalizeInputCopy, normalizeSendFrame, normalizeSendTools, normalizeWork, readWorkFile, workFilename, writeWorkFile} from './work-model.mjs';
 
 const MIN_DESKTOP = 980;
 const MAX_DESKTOP_PREVIEW = 710;
@@ -105,7 +152,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 .launcher{position:fixed;left:14px;bottom:14px;z-index:10025;display:flex;gap:6px;align-items:center;flex-wrap:wrap;max-width:min(460px,calc(100vw - 28px))}
 .launcher button{color:#2f335b;background:#f1effa}.launcher [role=status]:not(:empty){padding:5px 8px;border-radius:6px;background:#fff}
 .launcher [data-float-butterfly]{display:none}
-.launcher[data-mobile-launcher]{visibility:var(--hj-extension-float-visibility,visible);left:auto;right:max(10px,env(safe-area-inset-right,0px));top:calc(var(--hj-mobile-edge,100dvh) - max(68px,calc(env(safe-area-inset-bottom,0px) + 58px)));display:block}
+.launcher[data-mobile-launcher]{left:auto;right:max(10px,env(safe-area-inset-right,0px));top:calc(var(--hj-mobile-edge,100dvh) - max(68px,calc(env(safe-area-inset-bottom,0px) + 58px)));display:block}
 .launcher[data-mobile-launcher] :is([data-open-work-library],[data-stop],[data-float-desktop-label]){display:none}
 .launcher[data-mobile-launcher][data-floating-placed]{transform:none}
 .launcher[data-mobile-launcher]{--launcher-safe-left:env(safe-area-inset-left,0px);--launcher-safe-right:env(safe-area-inset-right,0px);--launcher-safe-top:env(safe-area-inset-top,0px);--launcher-safe-bottom:env(safe-area-inset-bottom,0px)}
@@ -141,16 +188,32 @@ nav button[aria-current]{border-left:3px solid #6367a4;background:#edeafb;color:
 .preview-bar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px}
 .preview h2{margin:0;font-size:16px}
 .switches,.segment{display:flex;flex-wrap:wrap;gap:5px}.segment{flex-wrap:nowrap;gap:0;border:1px solid #e3e4ef;border-radius:7px;background:#fff;padding:2px}.segment>button{padding:4px 7px;border:0;white-space:nowrap}.segment>button[aria-pressed=true]{background:#edeafb;font-weight:650}
-.field [data-head-layout-mode]{appearance:none;position:relative;flex:none;width:36px;height:20px;margin:0;border:1px solid #9d9fba;border-radius:20px;background:#e3e4ef;cursor:pointer}
-.field [data-head-layout-mode]::before{content:"";position:absolute;inset:2px auto 2px 2px;aspect-ratio:1;border-radius:50%;background:#fff}
-.field [data-head-layout-mode]:checked{border-color:#6367a4;background:#6367a4}.field [data-head-layout-mode]:checked::before{inset-inline-start:auto;inset-inline-end:2px}
-.field [data-head-layout-mode]:focus-visible{outline:2px solid #6367a4;outline-offset:2px}.field [data-head-layout-mode]:disabled{opacity:.6;cursor:default}
+[data-open-ink]{width:100%;font-size:13px;color:var(--tone);background:var(--soft)}
+[data-ink-sample]{margin:0 10px;padding:8px 12px;border:1px solid var(--rule,#ccd6e4);border-radius:8px}
+[data-ink-options] .ink-families{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:0 10px}
+.workbench .inspector .ink-families button{margin:0;display:flex;align-items:center;justify-content:center;gap:5px;min-height:34px;padding:3px;font-size:13px}
+.ink-families i{width:11px;height:11px;border-radius:50%}
+.ink-families button[aria-pressed=true]{background:#e8edff;color:#283c76;border-color:#6579aa}
+[data-ink-manual]:not([hidden]),[data-ink-options]:not([hidden]){display:grid;gap:7px}
+.field input[role="switch"]{appearance:none;position:relative;flex:none;width:36px;height:20px;margin:0;border:1px solid #9d9fba;border-radius:20px;background:#e3e4ef;cursor:pointer}
+.field input[role="switch"]::before{content:"";position:absolute;inset:2px auto 2px 2px;aspect-ratio:1;border-radius:50%;background:#fff}
+.field input[role="switch"]:checked{border-color:#6367a4;background:#6367a4}.field input[role="switch"]:checked::before{inset-inline-start:auto;inset-inline-end:2px}
+.field input[role="switch"]:focus-visible{outline:2px solid #6367a4;outline-offset:2px}.field input[role="switch"]:disabled{opacity:.6;cursor:default}
 .preview-slot{width:min(var(--desktop-preview-width,710px),100%);min-height:0;justify-self:center}.preview-slot[data-width=phone]{width:min(390px,100%)}
 .section{border:1px solid #e3e4ef;border-radius:6px;overflow:hidden}.section h3{margin:0 0 5px;padding:8px 10px;background:#f1effa;font-size:14px}.field{padding:8px 10px;display:grid;grid-template-columns:minmax(0,1fr) 36px minmax(88px,.8fr);align-items:center;gap:6px}
 .copy-fields .field,.field[data-copy-enabled-row]{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 .copy-fields textarea{min-height:58px;resize:vertical;width:100%;min-width:0}
 .field select,.field textarea{padding:4px;border:1px solid #e3e4ef;border-radius:5px;background:#fff}.copy-fields input[type=number]{text-align:start}
-.copy-size{display:flex;align-items:center;gap:6px}.inspector [data-scope-message]{margin:0 0 10px}
+button[data-page-shared-entry]:not([hidden]){display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:8px;align-items:center;inline-size:100%;min-block-size:50px;margin:2px 0 0;padding:8px;box-sizing:border-box;text-align:start;background:#f0eaf7;border:1px solid #dfd3ec;border-radius:8px;color:#49366e;line-height:1.3}
+button[data-page-shared-entry]:hover:not(:disabled){background:#ebe2f5;border-color:#cbb8e0}
+button[data-page-shared-entry]:focus-visible,[data-shared-return]:focus-visible{outline:2px solid #6c538d;outline-offset:2px}
+.shared-scope-icon,.shared-scope-action{display:grid;place-items:center;background:#e7ddf2;border-radius:5px}
+.shared-scope-icon{width:25px;height:25px}.shared-scope-icon svg{width:16px;height:16px}
+.shared-scope-copy{display:grid;min-width:0;gap:3px;overflow-wrap:anywhere}
+.shared-scope-copy strong{font-size:14px;font-weight:650}.shared-scope-copy>span{font-size:12px;color:#655973}
+.shared-scope-action{padding:4px 6px;white-space:nowrap;font-size:12px;font-weight:650}
+button[data-shared-return]:not([hidden]){margin:0 0 10px;color:#49366e;font-size:13px;text-align:start}
+.inspector [data-scope-message]{margin:0 0 10px}
 .copy-fields .copy-color{display:grid;grid-template-columns:36px minmax(0,1fr);gap:5px}.copy-fields p{margin:4px 10px 8px}
 .input-properties{margin:0 0 9px}.composer-fields fieldset{padding:3px 0 6px;border:0;margin:0;min-width:0}
 .composer-fields fieldset+fieldset{border-top:1px solid #e3e4ef}
@@ -162,9 +225,30 @@ nav button[aria-current]{border-left:3px solid #6367a4;background:#edeafb;color:
 .send-tool-fields .field{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.send-tool-fields p{margin:4px 10px 8px}
 .composer-fields .field[data-send-frame-layout-row]{grid-template-columns:72px minmax(0,1fr)}
 .composer-fields select{min-width:0}
+.workbench .inspector label:is([data-art-extend-group],[data-ink-toggle]) input[role="switch"]{
+  justify-self:end;padding:0;width:42px;height:18px;min-height:18px;border-radius:12px;
+  touch-action:pan-y;transition:background-color .16s,border-color .16s
+}
+.workbench .inspector label:is([data-art-extend-group],[data-ink-toggle]) input[role="switch"]::before{
+  inset:1px auto auto 1px;width:14px;height:14px;box-shadow:0 1px 3px #16254c40;
+  transform:translateX(var(--thumb-x,0px));transition:transform .16s ease-out
+}
+.workbench .inspector label:is([data-art-extend-group],[data-ink-toggle]) input[role="switch"]:checked{--thumb-x:24px}
+.workbench .inspector label:is([data-art-extend-group],[data-ink-toggle]) input[role="switch"][data-sliding]::before{transition:none}
+@media(prefers-reduced-motion:reduce){
+  .workbench .inspector label:is([data-art-extend-group],[data-ink-toggle]) input[role="switch"]::before{transition:none}
+}
 .field input{width:100%;min-width:0;height:34px;padding:4px;border:1px solid #e3e4ef;border-radius:5px;background:white}.field input[aria-invalid=true]{border-color:#9c5265}
 .section button{margin:4px 10px 10px}.section [role=status]{margin:3px 10px 10px}
 .bar-actions :is([data-library],[data-workbench-layers])[aria-pressed=true]{background:#edeafb;font-weight:650}
+[data-image-pick-actions]:not([hidden]){display:grid;gap:8px;margin:0 0 10px}
+[data-direct-image]{justify-self:start;min-height:40px}
+[data-linked-image]:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 8px;align-items:end}
+[data-linked-image] label.field{display:grid;gap:4px;min-width:0;margin:0;padding:0;grid-template-columns:minmax(0,1fr)}
+[data-linked-image] [data-linked-image-url]{width:100%;min-width:0;box-sizing:border-box;font-size:16px}
+[data-linked-image] [data-keep-link]:not([hidden]){display:flex;grid-row:2;grid-column:1/-1;align-items:center;gap:7px;font-size:13px;min-height:32px}
+[data-linked-image] [data-keep-link] input{width:18px!important;height:18px!important;min-width:18px!important;min-height:18px!important;margin:0!important;padding:0!important}
+[data-linked-image] button{min-height:40px}
 .material-head{display:flex;align-items:start;justify-content:space-between;gap:8px;margin-bottom:8px}
 .material-fullscreen{box-sizing:border-box;position:fixed;inset:0;inline-size:100%;block-size:100dvh;max-inline-size:none;max-block-size:none;margin:0 auto;border:0;background:#f7f7fc;color:#2f335b;padding:max(14px,env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-right,0px)) max(14px,env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px));overflow:auto;overscroll-behavior:contain}
 .material-fullscreen::backdrop{background:#f7f7fc}
@@ -173,30 +257,64 @@ nav button[aria-current]{border-left:3px solid #6367a4;background:#edeafb;color:
 .material-fullscreen .material-head button{min-height:44px}
 .material-fullscreen .asset-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .material-head h2{margin-bottom:4px}.material-head .crumb:empty{display:none}
+.asset-grid:not(:has(>*)){display:block;color:#686584;font-size:13px}
 .asset-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:10px 0}
 .material-item{display:grid;justify-items:center;align-content:start;gap:5px;min-width:0;padding:8px 4px;border:1px solid #e3e4ef;border-radius:6px;font-size:12px;text-align:center;overflow-wrap:anywhere}
 .material-item img{width:36px;height:36px;max-width:100%;object-fit:contain}
 .material-item[draggable=true]{cursor:grab}
 [data-avatar-material-drop]{position:fixed;z-index:10022;pointer-events:none;border:1px dashed #7767bb;background:#cfc6f53d}
 button.material-item:hover{background:#f1effa;border-color:#aaa7d3}
-.material-tabs+.material-tabs,.material-tabs+.material-tools:not([hidden]){margin-top:8px}
+.material-filters+.material-tools:not([hidden]){margin-top:8px}
 label.material-item{cursor:pointer}
 label.material-item[data-material-checked]{background:#edeafb;border-color:#6367a4}
 .material-item input[type=checkbox]{justify-self:start;margin:0;accent-color:#6367a4}
+[data-material-upload]:not([hidden]){display:flex;gap:6px;flex-wrap:wrap}
+[data-material-upload]>button{flex:1 1 auto}
 .material-item button{padding:2px 4px;font-size:11px}
 [data-font-records]{display:grid;gap:8px;margin:8px 0}
 [data-font-record]{border:1px solid #e3e4ef;border-radius:6px;padding:8px;overflow-wrap:anywhere}
 [data-font-record] .bar-actions{margin-top:6px}
 .font-catalog-sample{font-size:20px;margin:8px 0}
 [data-font-face]{margin:8px 0}
+[data-image-brush],[data-brush-hint]{grid-column:1/-1;min-width:0}
+[data-image-brush][aria-pressed=true]{background:var(--tone,#315897);color:white}
+[data-brush-hint]{display:block;padding:4px 10px}
+@media(min-width:980px){[data-image-brush]{width:calc(100% - 20px);margin:0 10px 8px}}
 [data-font-range] input{max-width:6em}
 [data-material-remove]{border:1px solid #e3e4ef;border-radius:6px;padding:6px}
 .layer-panel-heading,.workbench-layer-row>div{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
 .layer-panel-heading{justify-content:space-between;margin-bottom:12px}
 .layer-panel-heading h2{margin:0}
+[data-layer-context-menu]{position:fixed;inset:auto;margin:0;z-index:10030;display:grid;max-width:min(330px,calc(100vw - 8px));max-height:calc(100vh - 8px);overflow:auto;gap:4px;padding:5px;border:1px solid #dedfed;border-radius:8px;background:var(--paper,#fff);box-shadow:0 8px 26px #20264b30;color:var(--ink,#202640)}
+[data-layer-context-menu]>div{display:flex;gap:4px;flex-wrap:wrap}
+[data-layer-context-menu] [data-layer-context-hits]{display:grid;gap:2px;padding-bottom:4px;border-bottom:1px solid #dedfed}
+[data-layer-context-menu] [data-layer-context-hits]>div{padding:4px 7px;font-size:12px;color:#585e7a}
+[data-layer-context-menu] button{text-align:left;min-height:31px;white-space:normal}
+[data-layer-context-menu] button[aria-pressed=true]{background:#edeafb;color:#363d78}
+[data-layer-context-menu] button.danger{color:#8a3745}
 [data-layer-rows] h3{font-size:14px;background:#f1effa;padding:6px 8px;border-radius:5px}
 .workbench-layer-row{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;padding:6px 0;border-bottom:1px solid #e3e4ef}
+.layer-bundle,[data-layer-tools]{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.layer-bundle{padding:8px 0;border-bottom:1px solid #dedfed}
+.layer-shift{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.layer-shift label{min-width:0}
+.layer-shift input{box-sizing:border-box}
+.layer-bundle strong{flex:1;min-width:0;overflow-wrap:anywhere}
+.layer-bundle button{width:30px;min-height:32px;padding:0;display:grid;place-items:center;color:var(--blue);background:none;border:0}
+:is([data-layer-naming],[data-bundle-shift]){max-width:min(100%,440px);padding:16px;border:1px solid #dedfed;border-radius:12px;margin:auto}
+:is([data-layer-naming],[data-bundle-shift]) input{margin-top:10px}
+.workbench-layer-row.layer-boundary{display:flex;align-items:center;gap:8px;min-height:40px;color:#686883;font-size:12px;border:none}
+.layer-boundary::before,.layer-boundary::after{content:"";flex:1;border-top:1px dashed currentColor;opacity:.65}
 .workbench-layer-row>button{text-align:left;min-width:0;overflow-wrap:anywhere}
+.workbench .workbench-layer-row>button[data-layer-control$="|select"]:has(.layer-name){
+  display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:0;white-space:nowrap;
+  & small{grid-column:1/-1}
+  & .layer-name{grid-column:2;display:flex;align-items:baseline;overflow:hidden}
+  & .layer-name>span:first-child{overflow:hidden;text-overflow:ellipsis}
+  & .layer-name>span:not(:first-child){font-size:.93em;flex:none}
+  & .layer-copies{font-variant-east-asian:proportional-width;white-space:normal;max-width:calc(100% - 5em)}
+  & .layer-copies>span{display:inline-block;white-space:nowrap}
+}
 .workbench-layer-row>small{color:#6f728b}
 [data-layer-move-form]{background:#f1effa;border-radius:6px;padding:8px;margin:8px 0}
 [data-layer-move-form] .subtle{margin:6px 0}
@@ -216,7 +334,17 @@ label.material-item[data-material-checked]{background:#edeafb;border-color:#6367
 .art-dimensions{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:end;gap:4px;margin:8px 10px}
 .art-dimensions label{display:grid;gap:3px}.art-dimensions label>span{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px;align-items:center}
 .art-dimensions input,.art-dimensions select,.art-fixed-unit{min-width:0;padding:4px;border:1px solid #e3e4ef;border-radius:5px;background:#fff}
+.art-dimensions input,.art-dimensions select{min-height:32px}
+.workbench .inspector:not([data-quick]) [data-properties] :is(.composer-value,.art-dimensions label>span):has(>input[type=number]):has(>span:not([hidden],:empty,.nudge-pair)):not(:has(>select:not([hidden]))){
+  display:grid;grid-template-columns:minmax(0,1fr);align-items:center;min-width:0;gap:0;
+  & > input[type=number]{grid-area:1/1;min-width:0;width:100%;padding-inline:7px 27px;appearance:textfield}
+  & > input::-webkit-inner-spin-button{appearance:none}
+  & > span:not(.nudge-pair){grid-area:1/1;justify-self:end;margin-right:7px;padding:0;pointer-events:none;border:0;background:none;color:#666b87;font-size:12px;line-height:1}
+}
 .art-dimensions input{width:100%}.art-dimensions select{max-width:46px;padding-inline:1px}
+.anchor-row{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:8px;padding:6px 10px}
+.workbench:not([data-workbench-mobile]) [data-attachment-group]:has([data-attachment-add]){display:none}
+.inspector .send-art-fields .anchor-row label.field{grid-template-columns:minmax(0,1fr);padding:0}
 .art-axis{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:8px 10px}
 .send-art-fields .art-axis .field{padding:0;display:grid;grid-template-columns:1fr;gap:3px}
 .art-avatar-marker{padding:5px 8px;border-block:1px solid #e3e4ef;color:#6367a4;font-weight:650;text-align:center}
@@ -225,67 +353,10 @@ label.material-item[data-material-checked]{background:#edeafb;border-color:#6367
 .card-width-choices label{display:flex;align-items:center;gap:4px}
 .card-border-edges{display:flex;gap:5px 11px;flex-wrap:wrap;padding:5px 10px}
 .card-border-edges label{display:flex;align-items:center;gap:3px}
-.composer-fields [data-body-color-slot] [data-color-field]{grid-template-columns:minmax(0,1fr) 36px minmax(88px,.8fr)}
+.composer-fields .field[data-color-source-row]{grid-template-columns:minmax(0,1fr) minmax(150px,1.55fr)}
 [data-footer-text-manage] textarea{min-width:0;width:100%;resize:vertical}
 `;
 
-export function createSampleDraft(initial = {}, fontOption) {
-  const values = {...initial};
-  let previous, transient, revision = 0;
-  return {
-    get canUndo() { return previous !== undefined; },
-    get revision() { return revision; },
-    get(id) { return values[id] ?? null; },
-    current(id) { return transient?.id === id ? transient.value : values[id] ?? null; },
-    snapshot({includePreview=true}={}) {
-      const snapshot = {...values};
-      if (includePreview && transient) {
-        if (transient.value === null) delete snapshot[transient.id];
-        else snapshot[transient.id] = transient.value;
-      }
-      return snapshot;
-    },
-    preview(id,value) { transient = {id,value}; },
-    cancelPreview(id) { if (transient?.id === id) transient = null; },
-    commit(id,value) { this.commitChanges({[id]:value}); },
-    commitChanges(changes) {
-      if (fontOption) {
-        const used = collectFontRefs({...values,...changes});
-        const old = changes.fontRefs ?? values.fontRefs ?? {};
-        const next = Object.fromEntries([...used].map(id=>{
-          const record = old[id] ?? fontOption(id);
-          if (!record) throw Error('找不到选用的外链字体。');
-          return [id,record];
-        }));
-        changes = {...changes,fontRefs:Object.keys(next).length ? next : null};
-      }
-      transient = null;
-      const before = {};
-      for (const [id,value] of Object.entries(changes)) {
-        const old = values[id] ?? null;
-        if (value === old || value && old && typeof value === 'object' && typeof old === 'object' &&
-            JSON.stringify(value) === JSON.stringify(old)) continue;
-        before[id] = old;
-        if (value === null) delete values[id];
-        else values[id] = value;
-      }
-      if (Object.keys(before).length) {
-        previous = before;
-        revision++;
-      }
-    },
-    undo() {
-      if (previous === undefined) return;
-      for (const [id,value] of Object.entries(previous)) {
-        if (value === null) delete values[id];
-        else values[id] = value;
-      }
-      previous = undefined;
-      transient = null;
-      revision++;
-    },
-  };
-}
 
 function sameWorkValue(left,right) {
   if (left === right) return true;
@@ -307,31 +378,36 @@ function plainHex(color) {
 const objects = {
   ...pageObjects,
   ...Object.fromEntries(Object.entries(HOME_OBJECTS).map(([id,{name}])=>[id,{
-    name,section:'首页 / 酒馆标志、版本与按钮',field:id === 'gear' ? '图标颜色' : '',
+    name,section:id === 'homeRecentTitle' ? '首页 / 最近聊天' : '首页 / 酒馆标志、版本与按钮',field:id === 'gear' ? '图标颜色' : '',
     homeNative:true,storesColor:id === 'gear',absent:'该对象当前未显示，可继续编辑。可在酒馆首页查看效果。',
   }])),
   ...Object.fromEntries(Object.entries(TOPBAR_ICONS).map(([page,name])=>[topIconObjectId(page),
     {name,field:'',section:'酒馆顶栏 / 图标',topIconPage:page,absent:'酒馆顶栏当前没有显示这个图标。'}])),
   [topbarAppearanceObject]:{name:'顶栏样式',field:'',section:'酒馆顶栏',absent:'酒馆顶栏当前未显示。'},
-  homeRecentMaterial:{name:'玻璃效果',field:'',section:'首页 / 最近聊天',absent:'当前没有可见的最近聊天卡片，可继续编辑。'},
+  music:{name:'音乐播放器',section:'组件 / 音乐播放器',field:''},
+  homeRecentMaterial:{name:'最近聊天卡片',field:'',section:'首页 / 最近聊天',absent:'当前没有可见的最近聊天卡片，可继续编辑。'},
   sharedFields: {name:'输入框与下拉框', section:'共用外观 / 页面默认样式', field:''},
   sharedButtons: {name:'按钮样式', section:'共用外观 / 页面默认样式', field:''},
   sharedDeleteButtons: {name:'删除按钮样式', section:'共用外观 / 页面默认样式', field:''},
-  sharedTitles: {name:'各页面标题', section:'共用外观 / 页面默认样式', field:'', absent:'打开酒馆页面可预览原生标题。'},
+  sharedTitles: {name:'各页面标题', section:'共用外观 / 页面默认样式', field:'', absent:'在预览顶栏打开任一页面，即可查看标题效果。'},
   extensionManager:{name:'管理扩展弹窗',section:'页面 · 扩展',field:''},
   regexEditor:{name:'正则编辑弹窗',section:'页面 · 扩展',field:''},
+  commonPopup:{name:'弹窗',section:'共用外观',field:''},
   operationNotices:{name:'操作通知',section:'共用外观',field:''},
   sharedPanel: {name:'共用背景板', section:'共用外观 / 页面默认样式', field:''},
   sharedText: {name:'字体与文字颜色', section:'共用外观 / 页面默认样式', field:''},
   sharedGlass: {name:'玻璃效果', section:'共用外观 / 页面默认样式', field:'共用玻璃'},
+
   chatWidth: {name:'聊天与输入区宽度', section:'聊天', field:''},
   chatWallpaper: {name:'聊天背景', section:'聊天', field:'', absent:'当前没有可显示的聊天区，可继续编辑。'},
   avatarArea: {name:'头像区高度与整体缩放', section:'聊天 / 头像区', field:'', absent:'打开一段聊天，可预览头像区。'},
   avatarPhoto: {name:'头像尺寸与位置', section:'聊天 / 头像区 / 头像', field:'', absent:'打开一段聊天，可预览头像。'},
-  avatarFraming: {name:'取景与效果', section:'聊天 / 头像区 / 头像', field:'', absent:'打开一段聊天，可预览头像。'},
+  avatarFraming: {name:'取景/特效/形状', section:'聊天 / 头像区 / 头像', field:'', absent:'打开一段聊天，可预览头像。'},
+bodySideOrnament:{name:'正文侧边装饰',section:'聊天 / 正文',field:'',absent:''},
+  avatarBackdrop: {name:'头像区背景', section:'聊天 / 头像区', field:'', absent:''},
   avatarText: {name:'装饰文字', section:'聊天 / 头像区', field:'', absent:'当前没有可预览的头像区装饰文字。'},
   avatarArt: {name:'图片与形状', section:'聊天 / 头像区', field:'', absent:'当前没有可预览的头像区装饰。'},
-  avatarAttached: {name:'随头像移动的装饰', section:'聊天 / 头像区 / 头像', field:'', absent:'当前没有可预览的随头像装饰。'},
+  avatarAttached: {name:'头像框与挂饰', section:'聊天 / 头像区 / 头像', field:'', absent:'当前没有可预览的随头像装饰。'},
   metadataScope: {name:'适用对象', section:'聊天 / 头像区 / 名字与时间', field:''},
   metadataName: {name:'名字', section:'聊天 / 头像区 / 名字与时间', field:'', absent:'当前没有可预览的名字。'},
   metadataTime: {name:'时间', section:'聊天 / 头像区 / 名字与时间', field:'', absent:'当前没有可预览的时间。'},
@@ -366,62 +442,282 @@ const objects = {
 const artAreas = {sendArt:undefined,footerArt:'footer',cardArt:'card',avatarArt:'avatar',avatarAttached:'avatar',reasoningArt:'reasoning'};
 const inAvatar = section=>section === 'avatarArt' || section === 'avatarAttached';
 const artSections = Object.keys(artAreas);
-const imageSections = ['bodyPanel','sendIcons','sendArt','footerArt','cardArt','pageSurfaces','pageHeadContent','worldEntries','topIcons','chatWallpaper','avatarMaskAssets','avatarDecorAssets','reasoningStyle','reasoningActions','reasoningArt','swipeButtons','messageButtons'];
+const imageSections = ['bodySideOrnament','avatarBackdrop','bodyPanel','sendIcons','sendArt','footerArt','cardArt','pageSurfaces','pageHeadContent','worldEntries','presetContent','topIcons','chatWallpaper','avatarMaskAssets','avatarDecorAssets','reasoningStyle','reasoningActions','reasoningArt','swipeButtons','messageButtons'];
 const isIconObject = id=>!!objects[id]?.topIconPage || Object.hasOwn(SEND_BUTTONS,id);
 const inputProperties = ['composer','input'];
 const toolFields = {size:'按钮大小',gap:'按钮间距',iconSize:'图标大小'};
 
-export function installPcWorkbench(document) {
+export function installPcWorkbench(document,{mobilePreview,siteImages,sharedAssetsPath,webSite}={}) {
   if (document.getElementById('huijing-v2-workbench')) return;
   const view = document.defaultView;
   const host = document.createElement('div');
   host.id = 'huijing-v2-workbench';
   const shadow = host.attachShadow({mode:'open'});
-  shadow.innerHTML = `<style>${styles}${birdWorkbenchStyles}${mobileWorkbenchStyles}${canvasPositionStyles}${workLibraryStyles}
-${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style>
+  // The website contains a preview. Only the tavern host can apply a theme.
+  const inTavern = !webSite;
+  const desktopTheme = webSite ? `<button type="button" data-pc-theme data-hj-pc-tool="theme" popovertarget="pc-theme-choices" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor" stroke="none"/></svg>主题</button>
+  <div id="pc-theme-choices" data-hj-palette-menu popover role="group" aria-label="工坊界面主题"></div>` : '';
+  const fileControl = `<div class="workbench-file-control" data-pc-file-control>
+            <button type="button" data-pc-file-button ${webSite?'data-hj-pc-tool="file"':''} aria-expanded="false" aria-controls="pc-workbench-files">工程</button>
+            <div class="workbench-file-panel hj-project-menu" id="pc-workbench-files" data-pc-file-panel role="group" aria-label="工程" popover="manual" hidden>
+              <div class="desk-file-heading">${sections.works}</div>
+              <button type="button" data-new-work>新建作品</button>
+              <button type="button" data-save-copy>另存为新作品</button>
+              <button type="button" data-layout-launch aria-haspopup="dialog">布局库</button>
+              <div class="desk-file-heading">${sections.files}</div>
+              <button type="button" data-import>导入工程</button>
+              <button type="button" data-export title="可导回绘境继续编辑" aria-description="可导回绘境继续编辑">下载工程</button>
+              <button type="button" data-export-theme ${webSite?'data-hj-pc-tool="export"':''} title="可从酒馆的主题设置导入" aria-description="可从酒馆的主题设置导入">导出酒馆主题</button>
+            </div>
+          </div>`;
+  shadow.innerHTML = `${webSite ? '<link rel="stylesheet" href="/site-navigation.css">' : ''}<style>${styles}${birdWorkbenchStyles}${mobileWorkbenchStyles}${canvasPositionStyles}${workLibraryStyles}
+${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}
+@media(min-width:1151px) and (max-width:1370px){
+ .workbench[data-studio-tools]:not([data-workbench-mobile]) .bar[data-hj-web-toolbar]{grid-template-columns:auto minmax(0,1fr) auto!important;grid-template-areas:"brand tools tools" "secondary secondary write"!important;row-gap:4px}
+}
+.workbench [data-studios-dialog] form{gap:8px}
+.workbench [data-studios-dialog] button{width:100%}
+.workbench[data-studio-tools] .preview-status{flex-wrap:wrap} [data-shared-material-manager]{display:inline-block;margin:4px 0 8px;font-size:13px;color:#485d91}
+.workbench[data-studio-tools] .preview-zoom{display:flex;align-items:center;flex-wrap:wrap;gap:4px;margin-inline-start:auto}
+.workbench[data-studio-tools] :is([data-preview-snap],[data-preview-pan])[aria-pressed=true]{background:#edeafb;border-color:#ddd9f0;color:#45467e}
+.workbench[data-studio-tools] .preview-zoom button{min-height:26px;padding:2px 8px;font-size:12px}
+.workbench[data-studio-tools] .preview-stage{grid-template-columns:minmax(0,1fr)}
+.workbench[data-studio-tools] .preview-slot{width:var(--web-preview-width,min(var(--desktop-preview-width,710px),100%))}
+.workbench[data-studio-tools] .preview-slot[data-width=phone]{width:var(--web-preview-width,min(390px,100%))}
+
+.workbench[data-studio-tools][data-workbench-mobile] .preview-status{display:none}
+.workbench[data-studio-tools][data-workbench-mobile] .preview-status>span{display:none}
+/* The native preview sits above the workbench stacking context. */
+.mobile-recovery-notice:not(:empty){
+ position:fixed;top:calc(94px + env(safe-area-inset-top,0px));z-index:10022;
+ left:50%;transform:translateX(-50%);pointer-events:none;max-width:calc(100% - 24px);
+ width:max-content;padding:7px 13px;border-radius:12px;background:#303754;color:white;
+ font-size:13px;line-height:1.5;text-align:center;
+}
+.workbench[data-studio-tools][data-workbench-mobile]{text-shadow:none}
+.workbench[data-studio-tools][data-workbench-mobile] :is(.inspector,.directory) :is(button,select,input){text-shadow:none}
+.workbench[data-studio-tools] .work-name [data-name-display]{display:block;text-align:start;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-block:3px}
+@media(min-width:980px){
+ .workbench[data-studio-tools]:not([data-workbench-mobile]){text-shadow:none}
+ .workbench[data-studio-tools]:not([data-workbench-mobile]) :is(.bar,.inspector) :is(button,input,select){text-shadow:none}
+ .workbench[data-studio-tools]:not([data-workbench-mobile]) .bar{grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"brand tools write" "secondary secondary secondary";column-gap:10px;row-gap:4px;padding:8px 16px;align-items:center}
+ .workbench[data-studio-tools] .preview-bar[data-butterfly-row]{display:grid;grid-template-columns:minmax(0,1fr) minmax(70px,190px) minmax(0,1fr);align-items:center;gap:6px;padding:8px 16px;min-height:58px}
+ .workbench[data-studio-tools] .preview-bar[data-butterfly-row]>h2{display:none}
+ .workbench[data-studio-tools] .preview-bar[data-butterfly-row]>.switches{display:contents}
+ .workbench[data-studio-tools] .preview-bar[data-butterfly-row] [aria-label="交互模式"]{grid-column:1;grid-row:1;justify-self:start}
+ .workbench[data-studio-tools] .preview-bar[data-butterfly-row] [aria-label="预览宽度"]{grid-column:3;grid-row:1;justify-self:end}
+ .workbench[data-studio-tools] .preview-bar .workbench-document{grid-column:2;grid-row:1;width:100%;max-width:190px;justify-self:center;padding:0;text-align:center}
+ .workbench:not([data-workbench-mobile]) .work-notice [data-work-notice][data-brief]{
+  position:fixed;inset:12px auto auto 50%;transform:translateX(-50%);z-index:10;pointer-events:none;
+  width:max-content;max-width:min(420px,80vw);white-space:normal;overflow-wrap:anywhere;
+  border-radius:10px;padding:7px 13px;background:var(--wb-ink,#32354d);color:var(--wb-surface,#fff);line-height:1.5;
+ }
+ .workbench:not([data-workbench-mobile]) .work-notice [data-work-notice][data-brief]::before{content:none}
+ .workbench[data-studio-tools] .preview-bar .work-notice{margin:0;font-size:11px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+ .workbench[data-studio-tools] .preview-bar .work-notice:has([data-recovery-note]) [data-work-save-state],
+ .workbench[data-studio-tools] .preview-bar .work-notice [data-recovery-note]::before{display:none}
+ .workbench[data-studio-tools] .preview-bar .work-name button:focus-visible{outline-offset:-2px}
+ .workbench[data-studio-tools] .preview-bar .work-name{display:grid;grid-template-columns:minmax(0,1fr)}
+ .workbench[data-studio-tools] .preview-bar .work-name>span{display:none}
+ .workbench[data-studio-tools] .preview-bar .work-name :is(input,button){text-align:center;width:100%}
+ .workbench[data-studio-tools] .preview-bar .work-name button:not(:hover){border-color:transparent;background:none}
+ .workbench[data-studio-tools] .bar .workbench-bar-secondary{justify-content:flex-end;border:0;padding:0}
+ .workbench[data-studio-tools] .bar .workbench-bar-write>:is([data-apply],[data-export-theme]:last-child){background:#6367a4;color:white;border-color:#6367a4}
+ .workbench[data-studio-tools] .bar .workbench-bar-write>:is([data-apply],[data-export-theme]:last-child):hover:not(:disabled){background:#51558d}
+ .workbench[data-studio-tools] .bar .workbench-bar-write{flex-wrap:wrap;justify-content:flex-end}
+ .workbench[data-studio-tools] .bar .workbench-bar-write>button{font-size:12px;padding:4px 8px;min-height:30px}
+ .workbench[data-studio-tools] .bar .workbench-library-tools>button{font-size:12px;padding:4px 8px;min-height:30px}
+ .workbench[data-studio-tools] .bar .workbench-bar-write .workbench-file-control[hidden]{display:none}
+ .workbench[data-studio-tools] .preview-status:has([data-pc-shared-history]:not([hidden])) .preview-zoom{margin-inline-start:0}
+ [data-pc-shared-library]:not([hidden]){display:flex;justify-content:flex-end;width:min(356px,36.5vw);margin-inline:50% 0;translate:-50% 0;padding-inline-end:4px;box-sizing:border-box}
+ [data-pc-shared-library]>button{padding:3px 7px;min-height:27px;font-size:12px}
+ [data-pc-shared-history]:not([hidden]){display:flex;flex:none;gap:4px;align-items:center}
+ .workbench[data-studio-tools] .preview-status{flex-wrap:nowrap;gap:8px;padding-inline:8px}
+ .workbench[data-studio-tools] .preview-status>[data-preview-mode-help]{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1}
+ .workbench[data-studio-tools] .preview-status>.preview-zoom{flex:none;flex-wrap:nowrap}
+ [data-pc-shared-history] button{font-size:12px;padding:2px 7px;min-height:26px;white-space:nowrap}
+ [data-pc-shared-history] [data-undo]::before{content:"↶";margin-right:4px}
+ [data-pc-shared-history] [data-redo]::before{content:"↷";margin-right:4px}
+ .workbench[data-studio-tools][data-pc-layer-dock] .bar [data-workbench-layers]{font-size:13px;padding:5px 9px;border-color:transparent}
+ .workbench[data-studio-tools][data-pc-layer-dock] .inspector:has(>[data-properties]:not([hidden])){display:flex;flex-direction:column;overflow:hidden;padding:0}
+ .workbench[data-studio-tools][data-pc-layer-dock] .inspector>[data-properties]:not([hidden]){flex:1 1 0;min-height:0;overflow:auto;padding:12px 16px;overscroll-behavior:contain}
+ .workbench[data-studio-tools] .inspector:has(>[data-layer-panel][data-docked]:not([hidden])){display:flex;flex-direction:column;overflow:hidden;padding:0}
+ .workbench[data-studio-tools] [data-layer-panel][data-docked]{flex:0 1 auto;min-height:0;max-height:min(43%,310px);overflow:auto;overscroll-behavior:contain;padding:12px 16px;border-bottom:1px solid #e3e4ef}
+ .workbench[data-studio-tools] [data-layer-panel][data-docked] [data-layer-close]{display:none}
+ .workbench[data-studio-tools] [data-layer-panel][data-docked] .layer-panel-heading{margin-bottom:5px}
+ .workbench[data-studio-tools] [data-layer-panel][data-docked] label.field:has(>select){grid-template-columns:auto minmax(0,1fr);font-size:13px}
+ .workbench[data-studio-tools] [data-layer-panel][data-docked] select{min-width:0;width:100%;min-height:32px;padding:4px 6px}
+ .workbench[data-studio-tools] [data-layer-panel][data-docked] .workbench-layer-row>button{font-size:13px}
+ .workbench[data-pc-layer-dock] [data-properties]::before{content:"属性";display:block;margin-bottom:5px;font-size:13px;font-weight:650;color:#565a77}
+ .workbench[data-studio-tools] [data-layer-panel][data-docked] [data-layer-help]{margin:3px 0 6px}
+ .workbench[data-studio-tools] [data-layer-panel][data-docked] [role=status]:empty{display:none}
+ .workbench[data-studio-tools] [data-layer-panel][data-docked] .workbench-layer-row[data-current-layer]>button[data-layer-control$="|select"]{background:#f1ecfa}
+ .workbench [data-layer-panel] .workbench-layer-row[data-multi-current]>button[data-layer-control$="|select"]{background:#f1ecfa;box-shadow:inset 2px 0 #7767bb}
+ .workbench[data-studio-tools] .inspector:has(>[data-layer-panel][data-docked]:not([hidden])) > :is([data-properties],[data-no-selection]){flex:1 1 0;min-height:0;overflow:auto;padding:12px 16px;overscroll-behavior:contain}
+}
+[data-image-brush] svg{margin-right:5px}
+.workbench[data-workbench-mobile] .inspector .layer-panel-heading [data-layer-brush]:not([hidden]){
+  order:0;display:grid;place-items:center;width:42px;min-height:42px;flex:none;padding:0;margin:0;color:inherit
+}
+[data-layer-brush][aria-pressed=true]{outline:2px solid currentColor;outline-offset:-3px}
+[data-brush-source] [data-layer-control$="|select"]{outline:2px solid currentColor;outline-offset:-2px}
+[data-layer-brush-info]{padding:4px 0;font-size:13px}
+.workbench .inspector [data-caption-actions]{
+ display:flex;align-items:stretch;gap:6px;grid-column:1/-1;min-width:0
+}
+.workbench .inspector [data-properties] .composer-fields fieldset [data-caption-actions]>button{
+ flex:1 0 auto;width:auto;min-width:0;margin:0;padding:5px 3px;line-height:1.4;font:inherit;font-size:13px;font-weight:500;white-space:nowrap
+}
+.workbench[data-workbench-mobile] .inspector [data-caption-actions]>button{min-height:40px}
+.workbench[data-pc-layer-dock] [data-properties] fieldset:has(> [data-caption-actions]) [data-caption-input]{padding:0 8px;box-sizing:border-box}
+.workbench[data-pc-layer-dock] [data-properties] fieldset:has(> [data-caption-actions]) [data-caption-input] textarea{
+ border:1px solid var(--rule,#dce0ec);border-radius:7px;padding:6px 8px;background:var(--wb-surface,#fff);color:inherit;font:inherit;line-height:1.5
+}
+.workbench[data-pc-layer-dock] [data-properties] [data-caption-actions]{margin:6px 8px 9px}
+@container properties (max-width:259px){
+ .workbench .inspector [data-properties] [data-caption-actions]{gap:4px;margin-inline:4px}
+ .workbench .inspector [data-properties] .composer-fields fieldset [data-caption-actions]>button{font-size:12px;padding-inline:2px}
+}
+.workbench .inspector [data-caption-input]{grid-column:1/-1;min-width:0}
+.workbench .inspector [data-caption-input] textarea{width:100%;box-sizing:border-box;line-height:1.5;max-height:38dvh;overflow:auto;resize:vertical}
+.workbench .inspector [data-content-title]{display:flex;align-items:center;gap:4px;justify-content:space-between;width:100%;box-sizing:border-box}
+.workbench .inspector [data-layer-buttons]:not([hidden]){display:inline-flex;flex:none;gap:4px;margin-left:auto}
+.workbench .inspector [data-content-title] [data-layer-buttons] button{
+  display:grid;place-items:center;width:32px;height:32px;min-width:0;margin:0;padding:0;border:0;border-radius:7px;color:inherit;background:transparent
+}
+.workbench[data-workbench-mobile] .inspector :is([data-head-word-selection],[data-caption-input]){
+ grid-column:1/-1;min-width:0;width:100%;box-sizing:border-box
+}
+.workbench[data-workbench-mobile] .inspector [data-caption-input]{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;clear:both}
+.workbench[data-workbench-mobile] .inspector [data-caption-input] [data-content-title]{grid-area:1/1}
+.workbench[data-workbench-mobile] .inspector [data-caption-input] textarea{
+ grid-area:2/1;display:block;min-width:0;field-sizing:content;height:var(--caption-height,auto);min-height:44px;max-height:calc(3lh + 22px);
+ padding:10px 8px;border:1px solid var(--line,#cdd3df);border-radius:6px;resize:none;overflow-y:auto
+}
+.workbench[data-workbench-mobile] .inspector [data-content-title] [data-layer-buttons] button{width:44px;height:44px}
+.workbench .inspector [data-content-title] [data-layer-buttons] button:is(:hover,:focus-visible,:active){background:var(--wash,#e9effb)}
+.workbench .inspector [data-content-title] [data-layer-buttons] button:last-child:is(:hover,:focus-visible,:active){color:#ac3549;background:#ffeef1}
+${cropStyles}${captionStyles}${artStyles}${sizesCss}${desktopStyles}${desktopPropertyStyles}${pickerStyle}${butterflyDesktopStyles}${directoryStyles}${desktopFinish}${actionStyles}${panelSwitchStyles}
+.workbench .columns[data-workbench-layout=two]{grid-template:"switch switch" auto "preview pane" minmax(0,1fr) / minmax(0,1fr) var(--adaptive-side-width)}
+.workbench .columns[data-workbench-layout=two]>.preview{grid-area:preview;min-width:0}
+.workbench .columns[data-workbench-layout=two]>:is(.directory,.inspector){grid-area:pane;min-width:0;border-inline:1px solid #e3e4ef;border-inline-end:0}
+.workbench .columns[data-workbench-layout=two][data-workbench-pane=directory]>.inspector,
+.workbench .columns[data-workbench-layout=two][data-workbench-pane=properties]>.directory{display:none}
+.workbench:has(.columns[data-workbench-layout=two]) .bar{
+ grid-template-columns:minmax(185px,auto) minmax(0,1fr) auto;grid-template-areas:"brand tools write" "secondary secondary secondary";
+ min-height:0;gap:4px 10px;padding:6px 12px
+}
+.workbench:has(.columns[data-workbench-layout=two]) .bar :is(.workbench-bar-secondary,.workbench-tools,.workbench-bar-write){flex-wrap:wrap;min-width:0}
+.workbench:has(.columns[data-workbench-layout=two]) .bar .workbench-bar-secondary{border:0;padding:0}
+.workbench .columns[data-workbench-layout=two] .preview-bar{display:flex;flex-direction:column;align-items:stretch;gap:4px;padding:5px 8px}
+.workbench .columns[data-workbench-layout=two] .preview-bar>h2{display:none}
+.workbench .columns[data-workbench-layout=two] .preview-bar .workbench-document{display:flex;align-items:center;gap:6px;padding:0;max-width:100%;flex:0 1 auto}
+.workbench .columns[data-workbench-layout=two] .preview-bar .work-notice{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* The two sections share only the desktop website's left column. */
+.workbench .directory[data-material-dock-directory]{
+ display:flex;flex-direction:column;overflow:hidden;min-height:0;
+ --dock-edge:var(--hair,#dbe6f6);--dock-bg:var(--wb-surface,white);
+ --dock-tint:var(--wb-selected,#eff5ff);--dock-ink:var(--ink,#243f69);
+}
+.directory [data-library-switch]{display:none}
+.directory[data-material-dock-directory]{
+ &>.directory-heading{flex:none;padding:10px 12px}
+ &>.directory-heading h2,& [data-theme-material-dock] h3{display:flex;align-items:center;justify-content:space-between;font-size:15px;margin:0;color:var(--dock-ink)}
+ & [data-theme-material-dock] h3 [data-dock-studio]{width:auto;flex:none;white-space:nowrap;text-align:center;margin:0 6px 0 auto;padding:2px 8px;min-height:26px;border:1px solid var(--dock-edge);border-radius:6px;background:var(--dock-tint);color:var(--dock-ink);font-size:12px}
+ &>.directory-heading{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:7px}
+ &>.directory-heading>h2{display:none}
+ &>.directory-heading [data-mix-launch]{grid-row:1;grid-column:auto;margin:0;min-width:0;padding:6px 3px;text-align:center;font-size:13px;min-height:34px}
+ &>.directory-heading [data-mix-launch]{grid-column:1/-1}
+ &>.directory-heading :is(input,[data-directory-search-status]){grid-column:1/-1;margin:0}
+ & [data-library-switch]{grid-column:1/-1;grid-row:2;display:grid;grid-template-columns:1fr 1fr;background:var(--dock-tint);padding:3px;border-radius:9px;border:1px solid var(--dock-edge)}
+ & [data-library-switch] button{margin:0;padding:6px 3px;min-width:0;min-height:32px;text-align:center;border:0;background:transparent;color:var(--dock-ink);font-size:13px}
+ & [data-library-switch] button[aria-pressed=true]{background:var(--dock-bg);font-weight:700;box-shadow:0 1px 4px #23366422}
+ &>.tree{flex:1;min-height:0;overflow:auto}
+ &[data-left-panel=assets] :is([data-directory-search],[data-directory-search-status]),&[data-left-panel=assets]>.tree,&[data-left-panel=directory]>[data-theme-material-dock]{display:none}
+ &>[data-theme-material-dock]{flex:1;min-height:0;display:flex;flex-direction:column;padding:8px 10px 0;background:var(--dock-bg);color:var(--dock-ink);container-type:inline-size}
+ & [data-theme-material-dock] h3{margin:0 2px 7px;flex:none;font-size:0}
+ & [data-theme-material-dock] h3 [data-dock-studio]{margin:0;width:100%;min-height:30px}
+ & .material-dock{display:flex;flex:1;flex-direction:column;min-height:0;gap:6px;overflow:auto;padding-bottom:8px;--dock-line:var(--dock-edge)}
+ & .material-dock>*{flex:none}
+ & .material-dock :is(button,input,select){margin:0;font-size:12px;border-radius:6px;min-height:30px}
+ & .material-dock button{text-align:center}
+ & .material-dock :is(input,select){padding-inline:5px}
+ & .material-dock .dock-organization select{min-width:0;flex:1}
+ & .material-dock .dock-bar select{max-width:42%}
+ & .material-dock :is([data-upload],[data-dock-favorites],form button){min-width:42px;padding-inline:5px}
+ & .material-dock .dock-tabs{display:grid;position:relative;isolation:isolate;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;padding:3px;background:var(--dock-tint);border-radius:8px}
+ & .dock-tabs::before{content:"";position:absolute;inset:3px auto 3px 3px;width:calc((100% - 6px)/3);border-radius:6px;background:var(--dock-bg);box-shadow:0 1px 4px #31589726;z-index:-1}
+ & .dock-tabs:has([data-source=personal][aria-checked=true])::before{transform:translateX(100%)}
+ & .dock-tabs:has([data-source=workbench][aria-checked=true])::before{transform:translateX(200%)}
+ & .material-dock .dock-tabs button{padding:0;min-height:28px;background:transparent;border:0;color:var(--wb-muted,#466389)}
+ & .material-dock .dock-tabs button[aria-checked=true]{color:var(--blue,#315897);font-weight:650}
+ & .material-dock .dock-tabs button:focus-visible{outline-offset:-2px}
+ & .material-dock .dock-instruction{color:var(--wb-muted,#516582)}
+ & .material-dock .dock-list{flex:1 0 98px;max-height:none;grid-template-columns:repeat(auto-fill,minmax(min(78px,100%),1fr));grid-auto-rows:max-content;gap:6px;scrollbar-width:thin}
+ & .material-dock .dock-item{grid-template-rows:60px 15px;padding:5px;background:var(--wb-nav,#f8faff);line-height:1.35}
+ & .material-dock .dock-item:is(:hover,[data-selected]){border-color:var(--blue,#315897);background:var(--dock-tint)}
+ & .material-dock .dock-item:focus-visible{outline-offset:-2px}
+ & .material-dock .dock-item img{min-width:0;min-height:0}
+ & .material-dock .dock-item span{font-size:11px}
+ & .dock-status{color:inherit}
+}
+@container (max-width:190px){
+ .directory[data-material-dock-directory] .material-dock .dock-tabs button{font-size:11px}
+ .directory[data-material-dock-directory] .material-dock .dock-bar select{max-width:42%;padding-inline:1px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .directory[data-material-dock-directory] .dock-tabs::before{transition:transform .16s ease-out}
+}
+.workbench .columns[data-workbench-layout=two] .preview-bar :is(.segment,.preview-guide-button,[data-preview-tone]){align-self:center}
+.workbench .columns[data-workbench-layout=two] .preview-bar .segment button{min-height:33px}
+.workbench .columns[data-workbench-layout=two] .inspector [data-layer-group]{width:100%;min-width:0}
+.workbench .columns[data-workbench-layout=two] .inspector [data-layer-panel] label.field:has(>[data-layer-group]){grid-template-columns:auto minmax(0,1fr)}
+.workbench .columns[data-workbench-layout=two] .preview-bar .switches{display:flex;flex-wrap:wrap;justify-content:flex-start;align-items:center;gap:4px}
+.workbench .columns[data-workbench-layout=two] .preview-bar .switches>*{flex:0 1 auto;min-height:0}
+.workbench .columns[data-workbench-layout=two] .preview-bar .preview-context{display:flex;align-items:center;flex-wrap:wrap;gap:4px}
+
+@media(pointer:coarse){
+ .workbench .columns[data-workbench-layout]:not([data-workbench-layout=one]) :is(.directory,.inspector,.preview-bar) :is(button,select,input:not([type=checkbox],[type=range],[type=file])){min-height:40px;touch-action:manipulation}
+}</style>
     <div class="launcher"><button type="button" data-open aria-label="打开绘境 2.0"><span data-float-desktop-label>打开绘境 2.0</span><span data-float-butterfly aria-hidden="true" style="--hj-float-icon:url('${new URL('./materials/workbench/workshop-butterfly.svg',import.meta.url).href}')"></span></button><div id="huijing-float-quick" data-float-menu role="group" aria-label="绘境快捷操作" hidden><button type="button" data-float-open>打开工作台</button><button type="button" data-float-toggle></button><button type="button" data-float-quick hidden>主题快调</button></div><button type="button" data-open-work-library>作品库</button><button type="button" data-stop hidden>停用绘境美化</button><span data-closed-status role="status"></span></div>
-    <section class="workbench" data-workbench-skin="bird" aria-label="绘境 2.0 工作台" hidden>
-      <header class="bar">
+    <section class="workbench" data-workbench-skin="bird" data-desktop-skin="butterfly" data-studio-tools aria-label="绘境 2.0 工作台" hidden>
+      <header class="bar" ${webSite?'data-hj-web-toolbar':''}>
         <div class="brand"><strong>绘境 · 美化工坊</strong><img src="${birdMark}" alt=""></div>
         <div class="workbench-document">
-          <label class="work-name"><span>作品名称</span><input type="text" maxlength="80" data-work-name></label>
+          <label class="work-name"><span>作品名称</span><button type="button" data-name-display aria-label="重命名作品" title="点击重命名作品"></button><input type="text" maxlength="80" aria-label="作品名称" data-work-name hidden></label>
           <p class="work-notice" data-work-status role="status"><span data-work-save-state></span><span data-work-notice></span></p>
         </div>
         <div class="bar-actions">
         <div class="workbench-tools" role="group" aria-label="工作台工具">
           <div class="workbench-library-tools" role="group" aria-label="作品与素材">
+            ${webSite?'<button type="button" data-open-studio="text">文字工作台</button><button type="button" data-open-studio="graphic">图像工作台</button><button type="button" data-open-studio="component">组件工作台</button>':''}
             <button type="button" data-work-library-button aria-pressed="false">作品库</button>
-            <button type="button" data-library aria-pressed="false">素材库</button>
+            ${inTavern?'<button type="button" data-library aria-pressed="false">素材库</button>':''}
           </div>
           <button type="button" data-workbench-layers aria-pressed="false">图层</button>
         </div>
         <div class="workbench-bar-secondary" role="group" aria-label="更多工作台操作">
-          <div class="workbench-file-control" data-pc-file-control>
-            <button type="button" data-pc-file-button aria-expanded="false" aria-controls="pc-workbench-files">导入与导出</button>
-            <div class="workbench-file-panel" id="pc-workbench-files" data-pc-file-panel role="group" aria-label="导入与导出" popover="manual" hidden>
-              <button type="button" data-import><span class="workbench-file-icon" aria-hidden="true">⇥</span>导入工程</button>
-              <button type="button" data-export title="可导回绘境继续编辑" aria-description="可导回绘境继续编辑"><span class="workbench-file-icon" aria-hidden="true">⇤</span>导出可编辑工程</button>
-              <button type="button" data-export-theme title="可从酒馆的主题设置导入" aria-description="可从酒馆的主题设置导入"><span class="workbench-file-icon" aria-hidden="true">↗</span>导出酒馆主题</button>
-            </div>
-          </div>
           <input type="file" accept=".json,application/json" data-file hidden>
-          ${pcTutorialCoursesMarkup}
+          ${inTavern?pcTutorialCoursesMarkup(false):''}
           <button type="button" data-workbench-settings-button aria-pressed="false">工作台设置</button>
-          <button type="button" data-close>退出工作台</button>
+          ${webSite?`${pcTutorialCoursesMarkup(true)}<button type="button" data-library data-hj-pc-tool="library" aria-pressed="false">管理素材</button>`:''}
+          ${desktopTheme}
+          ${inTavern ? '<button type="button" data-close>退出工作台</button>' : ''}
         </div>
-        <div class="workbench-bar-write" role="group" aria-label="保存与应用">
-          <button type="button" data-save>保存</button>
-          <button type="button" data-apply>应用到酒馆</button>
+        <div class="workbench-bar-write" role="group" aria-label="作品操作">
+          ${fileControl}
+          <button type="button" data-save ${webSite?'data-hj-pc-tool="save"':''}>保存</button>
+          ${inTavern ? '<button type="button" data-apply>应用到酒馆</button>' : ''}
         </div>
       </div></header>
-      ${mobileHeaderMarkup(birdMark)}
+      ${mobileHeaderMarkup(birdMark,!!webSite)}
       <div data-pc-tour-slot hidden></div>
       <div class="columns">
         <nav class="directory" aria-label="编辑目录">
-          <header class="directory-heading"><h2>编辑目录</h2><input type="search" data-directory-search aria-label="查找设置" placeholder="查找设置"><p role="status" data-directory-search-status></p></header>
+          <header class="directory-heading"><h2>编辑目录</h2><input type="search" data-directory-search aria-label="查找设置" placeholder="查找设置"><div data-layout-pair><button type="button" data-message-launch>消息布局</button><button type="button" data-mix-launch>其他布局</button></div><p role="status" data-directory-search-status></p></header>
           <div class="tree"><details open><summary>共用外观</summary><div class="subtree">
             <details open><summary>页面默认样式</summary><div class="subtree">
-              <button type="button" data-object="sharedText">字体与文字颜色</button>
+              <button type="button" data-object="sharedText" data-directory-keywords="自动配色 自动文字配色 正文颜色 自动字色 参考色 文字色系">字体与文字颜色</button>
               <button type="button" data-object="sharedPanel">共用背景板</button>
               <button type="button" data-object="sharedTitles">各页面标题</button>
               <button type="button" data-object="sharedButtons">按钮样式</button>
@@ -429,6 +725,7 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
               <div class="directory-fields-row"><button type="button" data-object="sharedFields">输入框与下拉框</button>${sharedFieldsHelpButton('directory')}</div>
               <button type="button" data-object="sharedGlass">玻璃效果</button>
             </div></details>
+            <button type="button" data-object="commonPopup">弹窗</button>
             <button type="button" data-object="operationNotices">操作通知</button>
           </div></details>
           <details open><summary>酒馆顶栏</summary><div class="subtree">
@@ -437,19 +734,23 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
               ${Object.entries(TOPBAR_ICONS).map(([page,name])=>`<button type="button" data-object="${topIconObjectId(page)}">${name}</button>`).join('')}
             </div></details>
           </div></details>
+          <details open><summary>组件</summary><div class="subtree">
+            <button type="button" data-object="music" data-directory-keywords="首页 播放器 音乐 歌单 音源 悬浮">音乐播放器</button>
+          </div></details>
           <details open><summary>首页</summary><div class="subtree">
             <details open><summary>酒馆标志、版本与按钮</summary><div class="subtree">
               ${homeHeadDirectory(true)}
-              ${Object.entries(HOME_OBJECTS).map(([id,{name}])=>`<button type="button" data-object="${id}"${id === 'gear' ? ' data-gear-choice' : ''}>${name}</button>`).join('')}
+              ${Object.entries(HOME_OBJECTS).filter(([id])=>id !== 'homeRecentTitle').map(([id,{name}])=>`<button type="button" data-object="${id}"${id === 'gear' ? ' data-gear-choice' : ''}>${name}</button>`).join('')}
             </div></details>
             <details open><summary>新增一块顶部装饰区域</summary><div class="subtree">${homeHeadDirectory()}<button type="button" data-object="${homeLayerChoice}">图层</button></div></details>
             <details open><summary>最近聊天</summary><div class="subtree">
-              <button type="button" data-object="homeRecentMaterial">玻璃效果</button>
+              <button type="button" data-object="homeRecentTitle">最近聊天标题</button>
+              <button type="button" data-object="homeRecentMaterial" data-directory-keywords="布局 双列 排列 玻璃效果 材质 底色 边框 文字颜色">最近聊天卡片</button>
             </div></details>
           </div></details>
           <details open><summary>聊天</summary><div class="subtree">
             <button type="button" data-object="chatWallpaper">聊天背景</button>
-            <button type="button" data-object="chatWidth">聊天与输入区宽度</button>
+            <button type="button" data-object="chatWidth" data-directory-keywords="PC 适配 预设与角色面板 左右分栏">聊天与输入区宽度</button>
             <details open><summary>整条消息</summary><div class="subtree">
               <button type="button" data-object="cardLayout">卡片样式</button>
               <button type="button" data-object="cardArt">自定义装饰</button>
@@ -458,8 +759,8 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
               <button type="button" data-object="avatarArea">头像区高度与整体缩放</button>
               <details open><summary>头像</summary><div class="subtree">
                 <button type="button" data-object="avatarPhoto">头像尺寸与位置</button>
-                <button type="button" data-object="avatarFraming">取景与效果</button>
-                <button type="button" data-object="avatarAttached">随头像移动的装饰</button>
+                <button type="button" data-object="avatarFraming">取景/特效/形状</button>
+                <button type="button" data-object="avatarAttached">头像框与挂饰</button>
               </div></details>
               <details open><summary>名字与时间</summary><div class="subtree">
                 <button type="button" data-object="metadataScope">适用对象</button>
@@ -468,10 +769,12 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
                 <button type="button" data-object="metadataLayout">文字排列</button>
               </div></details>
               <button type="button" data-object="avatarText">装饰文字</button>
+              <button type="button" data-object="avatarBackdrop">头像区背景</button>
               <button type="button" data-object="avatarArt">图片与形状</button>
             </div></details>
             <details open><summary>正文</summary><div class="subtree">
               <button type="button" data-object="body" data-directory-keywords="对白颜色 引号">文字与排版</button>
+<button type="button" data-object="bodySideOrnament" data-directory-keywords="正文 左侧 右侧 重复 星芒">正文侧边装饰</button>
             </div></details>
             <details open><summary>思维链</summary><div class="subtree">
               <button type="button" data-object="reasoning">标题栏</button>
@@ -509,11 +812,14 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
               <button type="button" data-object="sendArt">自定义装饰</button>
             </div></details>
           </div></details>
+
           ${pageAppearanceDirectory}</div>
+          ${webSite && siteImages ? '<section data-theme-material-dock hidden><h3>素材库<button type="button" data-dock-studio>图像工作台</button></h3></section>' : ''}
         </nav>
         <section class="preview" aria-label="酒馆预览">
           <header class="preview-bar"><h2>酒馆预览</h2><div class="switches">
-            <button type="button" data-undo disabled>撤销</button>
+            <button type="button" data-undo title="撤销" disabled>撤销</button>
+            <button type="button" data-redo title="重做" disabled>重做</button>
             <div class="segment" role="group" aria-label="预览宽度">
               <button type="button" data-width="desktop" aria-pressed="true">桌面</button><button type="button" data-width="phone" aria-pressed="false">模拟手机宽度</button>
             </div>
@@ -522,18 +828,19 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
             </div>
           </div></header>
           <div class="preview-stage"><div class="preview-slot" data-width="desktop"></div></div>
-          <footer class="preview-status"><span data-preview-mode-help></span><output data-preview-width aria-label="实际预览宽度"></output></footer>
+          <footer class="preview-status"><div data-pc-shared-history role="group" aria-label="画布编辑记录" hidden></div><span data-preview-mode-help></span><output data-preview-width aria-label="实际预览宽度"></output><div class="preview-zoom" role="group" aria-label="画布辅助"><button type="button" data-preview-pan aria-pressed="false" title="放大后按住空格拖动预览，或点这里持续拖动">拖动</button><button type="button" data-preview-snap aria-pressed="true" title="拖动时吸附边缘与中线">磁吸</button><button type="button" data-preview-smaller aria-label="缩小画面">−</button><button type="button" data-preview-percent aria-label="恢复 100% 缩放">100%</button><button type="button" data-preview-larger aria-label="放大画面">＋</button><button type="button" data-preview-fit>适合窗口</button></div></footer>
         </section>
         ${mobileWorkbenchMarkup}
         <aside class="inspector" aria-label="属性">
           ${assetPanelMarkup}
           ${layerPanelMarkup}
-          ${workLibraryMarkup}
+          ${workLibraryMarkup.replace("从空白开始","新建作品")}
           ${workbenchSettingsMarkup}
           <div data-no-selection><h2>属性</h2><p class="subtle">在预览或目录里选择要编辑的对象。</p><button type="button" data-home-work-library>打开作品库</button></div>
           <div data-properties hidden>
             <p class="crumb" data-property-crumb></p><div class="property-title"><h2 data-property-heading tabindex="-1"></h2>${sharedFieldsHelpButton('property')}</div>
             <p class="subtle" data-scope-message hidden></p>
+            <button type="button" data-shared-return hidden></button>
             <div class="segment input-properties" role="group" aria-label="输入框属性" data-input-properties hidden>
               <button type="button" data-input-property="composer" aria-pressed="false">样式与高度</button>
               <button type="button" data-input-property="input" aria-pressed="false">自定义文案</button>
@@ -554,7 +861,7 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
                     <input type="color" aria-label="选择文案文字颜色" data-copy-picker>
                     <input type="text" maxlength="7" placeholder="沿用酒馆提示文字颜色" aria-label="文案文字颜色 HEX" data-copy-color spellcheck="false">
                   </div></div>
-                  <label class="field">字号<span class="copy-size"><input type="number" min="8" max="60" step="1" placeholder="沿用酒馆提示字号" data-copy-size> px</span></label>
+                  <label class="field">字号<span class="composer-value"><input type="number" min="8" max="60" step="1" placeholder="沿用酒馆提示字号" data-copy-size> px</span></label>
                 </div>
               </div>
               ${composerEditorMarkup}
@@ -584,6 +891,7 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
               ${presetContentMarkup}
               ${settingsPanelsMarkup}
               ${topbarAppearanceMarkup}
+              ${musicMarkup}
               ${homeNativeMarkup}
               ${avatarEditorMarkup}
               ${reasoningEditorMarkup()}
@@ -603,26 +911,42 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
                 </div>
                 <p role="status" data-wallpaper-status hidden></p>
                 <label class="field">壁纸特效<select data-wallpaper-weather>
-                  ${Object.entries(WEATHER_KINDS).map(([id,label])=>'<option value="'+id+'">'+label+'</option>').join('')}
+                  ${Object.entries(QUICK_WEATHER_KINDS).map(([id,label])=>'<option value="'+id+'">'+label+'</option>').join('')}
                 </select></label>
                 <label class="field" data-wallpaper-density-row hidden><span>密度</span><input type="range" aria-label="密度" min="20" max="100" step="10" data-wallpaper-density><output></output></label>
                 <label class="field" data-wallpaper-speed-row hidden>速度<input type="range" aria-label="壁纸特效速度" min="40" max="160" step="10" data-wallpaper-speed><output></output></label>
+                <div class="field" data-wallpaper-petal-colors hidden><span>花瓣颜色</span><span style="display:flex;gap:8px;align-items:center"><input type="color" aria-label="花瓣颜色一" data-wallpaper-petal="0"><input type="color" aria-label="花瓣颜色二" data-wallpaper-petal="1"></span></div>
               </div>
-              <div class="composer-fields" data-home-recent-glass hidden>${localMaterialMarkup('recent','材质','',{
-                sourceLabel:'玻璃样式来源',nativePlaceholder:true,showLegend:false,
-              })}</div>
+              <div class="composer-fields" data-home-recent-glass hidden>${recentStyleMarkup}<fieldset><legend>特殊效果</legend>${localMaterialMarkup('recent','材质','',{
+                sourceLabel:'玻璃样式来源',showLegend:false,
+              })}</fieldset></div>
               <div class="composer-fields" data-page-toolbar hidden>
                 <label class="field"><span data-page-toolbar-label></span><select data-page-toolbar-mode>
-                  <option value="">酒馆默认排版</option><option value="compact">工坊排版</option>
+
                 </select></label>
                 <p class="subtle" data-page-toolbar-description></p>
+                <div data-character-layout hidden>
+                  <label class="field">顶部顺序<select data-character-mode="characterTop"><option value="">收藏在前</option><option value="art">装饰在前</option></select></label>
+                  <p class="subtle" data-character-note></p>
+                  <label class="field">角色详情<select data-character-mode="characterDetail"><option value="">酒馆原样</option><option value="side">左图右操作</option><option value="cover">上图下操作</option></select></label>
+                  <div data-character-demo hidden><button type="button" data-character-view="toolbar">看列表</button> <button type="button" data-character-view="multiline">看详情</button></div>
+                </div>
               </div>
               ${sendArtMarkup}
+              <div class="composer-fields" data-pc-panel-settings hidden>
+                <label class="field">PC 面板布局<select data-pc-panel-layout>
+                  <option value="side-gutters">左右分栏</option>
+                  <option value="overlay">覆盖聊天</option>
+                </select></label>
+                <p class="subtle">左右分栏时，预设在左，角色在右。窗口窄于 900 px 时沿用酒馆布局。</p>
+              </div>
               ${chatLayoutMarkup}
               ${cardLayoutMarkup}
               ${bodyTextMarkup}
               ${footerTextMarkup}
               ${avatarTextMarkup}
+           ${avatarBackdropMarkup}
+${bodySideMarkup}
               ${metadataEditorMarkup}
               <div class="send-tool-fields" data-send-tool-fields hidden>
                 ${Object.entries(toolFields).map(([key,label])=>`<label class="field">${label}<span class="composer-value">
@@ -630,7 +954,8 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
                 </span></label>`).join('')}
                 <p class="subtle">间距只改变同侧并排显示的这组按钮。</p>
               </div>
-              <div data-send-icon-fields hidden>
+              <div class="composer-fields" data-send-icon-fields hidden>
+                ${iconAppearanceMarkup}<fieldset><legend>替换素材</legend>
                 <label class="field"><span data-icon-mode-label>显示方式</span><select data-send-icon-mode>
                   <option value="default">酒馆默认</option><option value="replace">更换图标或图片</option>
                 </select></label>
@@ -640,21 +965,21 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
                     <button type="button" data-send-icon-choose>选择素材</button>
                     <button type="button" data-top-icon-upload hidden>上传图片</button>
                   </div>
-                </div>
+                </div></fieldset>
               </div>
-              <div data-standard-color-reset><button type="button" data-inherit>沿用酒馆颜色</button></div><p role="status" data-property-status></p>
+              <p role="status" data-property-status></p>
             </section>
           </div>
         </aside>
       </div>
     </section>
-    <dialog class="discard-dialog" aria-labelledby="discard-title"><form method="dialog">
+    <dialog class="discard-dialog hj-work-dialog" aria-labelledby="discard-title"><form method="dialog">
       <h2 id="discard-title">尚有修改未保存</h2><p data-discard-description></p>
-      <div class="bar-actions"><button value="stay" autofocus>继续编辑</button><button value="discard" data-discard-label>放弃修改并退出</button></div>
+      <div class="bar-actions"><button value="stay" autofocus>继续编辑</button><button value="discard" data-discard-label>放弃修改并继续</button><button value="keep" data-keep-draft>保留草稿并继续</button></div>
     </form></dialog>
     <dialog class="discard-dialog" data-save-work-dialog aria-labelledby="save-work-title"><form method="dialog">
       <h2 id="save-work-title">保存到作品库</h2>
-      <label class="field">作品名称<input type="text" data-save-work-name maxlength="80" required autofocus></label>
+      <label>作品名称<input type="text" data-save-work-name maxlength="80" required autofocus></label>
       <div class="bar-actions"><button type="button" data-save-work-cancel>取消</button><button type="submit" value="save">保存</button></div>
     </form></dialog>
     <dialog class="discard-dialog" data-avatar-scale-confirm aria-labelledby="avatar-scale-confirm-title" aria-describedby="avatar-scale-confirm-detail"><form method="dialog">
@@ -662,7 +987,7 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
       <p id="avatar-scale-confirm-detail">关闭后会恢复开启前的头像区设置，撤回缩放期间对头像区的修改。</p>
       <div class="bar-actions"><button value="stay" autofocus>继续编辑</button><button value="restore">关闭并恢复</button></div>
     </form></dialog><div data-avatar-material-drop aria-hidden="true" hidden></div>${artCropMarkup}${canvasPositionOverlay}${workLibraryConfirm}${themeExportMarkup}${sharedFieldsHelpMarkup}`;
-  shadow.querySelector('style').textContent += pcTutorialStyle;
+  shadow.querySelector('style').textContent += pcTutorialStyle+guideStyle+(webSite?tutorialVideoStyle:'');
   const tutorialMarkup = document.createElement('template');
   tutorialMarkup.innerHTML = pcTutorialMarkup;
   shadow.append(tutorialMarkup.content);
@@ -671,10 +996,17 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
   const launcher = find('[data-open]');
   const stop = find('[data-stop]');
   const workbench = find('.workbench');
+  const tutorialVideo=webSite?mountTutorialVideo(shadow,workbench):null;
+  let mixPreview;
+  bindDesktopPalette(workbench,!!webSite);
+  const sharedReturn=find('[data-shared-return]');
+  prepareDirectory(find('.tree'));
+  webSite?.connectPreview?.(find('.preview-bar'),mobilePreview);
   const pcFileControl = find('[data-pc-file-control]');
   const pcFileButton = find('[data-pc-file-button]');
   const pcFilePanel = find('[data-pc-file-panel]');
   const workName = find('[data-work-name]');
+  const nameDisplay = find('[data-name-display]');
   const tutorialEntry = find('[data-start-pc-tutorial]');
   const tutorialCourseControl = find('[data-pc-tutorial-entry]');
   const mobileCourseToggle = find('[data-mobile-tutorial-toggle]');
@@ -685,8 +1017,24 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
   const tutorialSearch = find('[data-directory-search]');
   const fileField = find('[data-file]');
   const notice = find('[data-work-notice]');
+  const mobileRecoveryNotice=document.createElement('div');
+  mobileRecoveryNotice.className='mobile-recovery-notice';
+  mobileRecoveryNotice.setAttribute('role','status');
+  shadow.append(mobileRecoveryNotice);
+  let noticeTimer;
+  function showNotice(text,brief=false,recovery=false){
+    view.clearTimeout(noticeTimer);
+    const mobileRecovery=recovery&&workbench.hasAttribute('data-workbench-mobile');
+    mobileRecoveryNotice.toggleAttribute('data-recovery-note',mobileRecovery);
+    mobileRecoveryNotice.textContent=mobileRecovery?text:'';
+    notice.toggleAttribute('data-recovery-note',recovery&&!mobileRecovery);
+    notice.toggleAttribute('data-brief',brief&&!!text);
+    notice.textContent=mobileRecovery?'':text;
+    if(brief&&text)noticeTimer=view.setTimeout(()=>showNotice(''),2400);
+  }
   const saveState = find('[data-work-save-state]');
-  const themeExport = createThemeExportDialog(document,shadow,{download:downloadJson});
+  const materialExportRegistry = createMaterialExportRegistry({indexedDB:view.indexedDB ?? null});
+  const themeExport = createThemeExportDialog(document,shadow,{download:downloadJson,materialExportRegistry});
   const closedNotice = find('[data-closed-status]');
   let closedNoticeTimeout;
   function reportClosed(text,dismiss=false) {
@@ -698,17 +1046,46 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
   }
   const dialog = find('.discard-dialog');
   const saveDialog = find('[data-save-work-dialog]');
-  const saveName = find('[data-save-work-name]');
-  find('[data-save-work-cancel]').addEventListener('click',()=>saveDialog.close('cancel'));
+  const nameForSave=bindWorkName(saveDialog);
   const avatarScaleConfirm = find('[data-avatar-scale-confirm]');
   const avatarScaleToggle = find('[data-avatar-scale-toggle]');
   avatarScaleConfirm.addEventListener('keydown',event=>{if (event.key === 'Escape' && !event.isComposing) event.stopPropagation();});
   const slot = find('.preview-slot');
   const previewStage = find('.preview-stage');
+  const captions=createCaptionDock(previewStage,showNotice);
+  // Older mobile browsers size textarea by rows, including after switching layers.
+  let fitMobileCaption;
+  if(!CSS.supports('field-sizing','content')){
+    fitMobileCaption=()=>{
+      for(const field of shadow.querySelectorAll('[data-workbench-mobile] [data-caption-input] textarea')){
+        if(!field.clientWidth)continue;
+        field.style.setProperty('--caption-height','0px');
+        field.style.setProperty('--caption-height',(field.scrollHeight+2)+'px');
+      }
+    };
+    for(const field of shadow.querySelectorAll('[data-caption-input] textarea')){
+      field.addEventListener('input',fitMobileCaption);
+      let width;
+      new ResizeObserver(([entry])=>{
+        if(width===entry.contentRect.width)return;
+        width=entry.contentRect.width;
+        fitMobileCaption();
+      }).observe(field.parentElement);
+    }
+  }
   const choices = [...shadow.querySelectorAll('[data-object]')];
-  const undo = find('[data-undo]');
+  const undo = find('[data-undo]'), redo = find('[data-redo]');
   const saveButton = find('[data-save]');
-  const inherit = find('[data-inherit]');
+  const bodyColorMode = find('[data-body-color-mode]');
+  const openInk = find('[data-open-ink]');
+  openInk.onclick=()=>selectObject('sharedText',null,{fromSharedEntry:'body'});
+  const bodyColorSlot = find('[data-body-color-slot]');
+  const bodyColorPair = document.createElement('span');
+  bodyColorPair.className='composer-color';
+  const colorSource = {
+    body:{mode:bodyColorMode,slot:bodyColorSlot},
+    gear:{mode:find('[data-gear-color-mode]'),slot:find('[data-gear-color-slot]')},
+  };
   const colorField = find('[data-color-field]');
   const hex = find('[data-color-field] input[type=text]');
   const copy = find('[data-placeholder-copy]');
@@ -725,7 +1102,25 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
   const uploadIcon = find('[data-top-icon-upload]');
   const iconMode = find('[data-send-icon-mode]');
   const sendTools = [...shadow.querySelectorAll('[data-send-tool-value]')];
-  const responsive = view.matchMedia(`(min-width: ${MIN_DESKTOP}px)`);
+  const widths = workbenchWidths(view);
+  const responsive = webSite ? widths.panels : view.matchMedia(`(min-width: ${MIN_DESKTOP}px)`);
+  const adaptivePane = webSite && mountWorkbenchPanels({
+    widths, workspace:find('.columns'), bar:find('.columns'),
+    panels:{directory:find('.directory'),properties:find('.inspector')},
+    names:{directory:'编辑目录',properties:'图层与属性'},
+  });
+  installDesktopLayout(workbench,responsive);
+  // Give literal units the same structure as live units once, across viewport changes.
+  for(const input of workbench.querySelectorAll('[data-properties] .composer-value > input[type=number]')){
+    for(const node of [...input.parentElement.childNodes]){
+      if(node.nodeType!==3 || !node.textContent.trim())continue;
+      const unit=document.createElement('span');
+      node.replaceWith(unit);
+      unit.append(node);
+    }
+  }
+  setupPropertyHints(workbench,responsive);
+  const syncLayerHeading=setupLayerHeading(workbench,responsive);
   const workStorage = createWorkStorage(view.indexedDB);
   const fontInputs = [...shadow.querySelectorAll([
     '[data-composer-value="font"]','[data-shared-text-value="font"]','[data-body-text-value="font"]',
@@ -737,11 +1132,12 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
   let fontFeedbackQueued = false;
   function refreshFontChoices() {
     const revision = ++fontsRequest;
-    void assetPanel.fontRecords().then(records=>{
+    const apply=records=>{
       if (revision !== fontsRequest) return;
       fontChoices = Object.fromEntries(records.map(({revision,name,faces})=>[workFontId(revision),{name,faces}]));
       syncProperties();
-    }).catch(()=>{});
+    };
+    void assetPanel.fontRecords(apply).then(apply).catch(()=>{});
   }
   function syncFontChoices() {
     const refs = draft.get('fontRefs');
@@ -751,35 +1147,36 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
     fontChoiceKey = next;
     for (const input of fontInputs) {
       const selected = input.value;
-      input.querySelector('[data-work-external-fonts]')?.remove();
-      if (!Object.keys(options).length) continue;
-      const group = document.createElement('optgroup');
-      group.label = '外链字体';group.dataset.workExternalFonts = '';
+      input.querySelectorAll('[data-work-external-fonts]').forEach(option=>option.remove());
       for (const [id,{name}] of Object.entries(options)) {
         const option = document.createElement('option');
         option.value = id;option.textContent = name+(Object.hasOwn(fontChoices,id) ? '' : '（作品内）');
-        group.append(option);
+        option.dataset.workExternalFonts='';
+        input.append(option);
       }
-      input.append(group);input.value = selected;
+      input.value = selected;
+      groupFontChoices(input);
     }
   }
   function syncFontFeedback() {
     fontFeedbackQueued = false;
     if (!mounted) return;
     for (const input of fontInputs) {
-      let note = input.parentElement.nextElementSibling;
+      const field = input.closest('label') ?? input.parentElement;
+      let note = field.nextElementSibling;
       const state = isExternalFontId(input.value) ? paint.fontStatus(input.value) : 'idle';
       const message = state === 'loading' ? '外链字体加载中…' : state === 'error' ? '外链字体无法加载，沿用可用字体。' : '';
       if (!note?.hasAttribute('data-external-font-status')) {
         if (!message) continue;
         note = document.createElement('p');
         note.className = 'subtle';note.dataset.externalFontStatus = '';
-        note.setAttribute('role','status');input.parentElement.after(note);
+        note.setAttribute('role','status');field.after(note);
       }
       note.hidden = !message;
       if (note.textContent !== message) note.textContent = message;
     }
   }
+  const popupFitting=createPopupFitting(find('[data-operation-editor=commonPopup]'),slot);
   const operationAppearance = createOperationAppearanceEditor(shadow,{
     update(id,next) {
       if (!mounted || !isEdit || busy || workLibrary.preview || selection !== id) return '';
@@ -794,7 +1191,7 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
       }
     },
   });
-  const paint = createTavernPaint(document,()=>{ if (mounted) syncProperties(); });
+  const paint = createTavernPaint(document,()=>{ if (mounted) syncProperties(); },inTavern);
   let statsRole = 'ai';
   const statsItem = ()=>selection === 'statsScope' ? 'scope' : objects[selection]?.stat;
   const selectedStatsRole = ()=>statRole(draft.get('nativeStats'),statsRole === 'user');
@@ -840,7 +1237,7 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
       if (!isEdit || busy || selection !== 'messageButtons' || selectedMessageRole() !== role || value?.roles?.[role]?.[id]?.mode !== 'material') return;
       const existing = value?.buttons?.[role+'-'+id];
       assetPanel.open({section:'messageButtons',messageAction:id,role},control,existing?.kind === 'image' ? 'images' : 'icons',
-        {label:'编辑与更多 / '+MESSAGE_BUTTONS[id]});
+        {directImage:true,externalImage:true,label:'编辑与更多 / '+MESSAGE_BUTTONS[id]});
     },
     remove(role,id) {
       if (!isEdit || busy || selection !== 'messageButtons' || selectedMessageRole() !== role) return;
@@ -857,11 +1254,29 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
       return '';
     } catch (error) { return error.message; }
   });
+  function positionLatestSwipe(id){
+      // The latest bubble alone has paging controls. Wait for both the
+      // narrow iframe and the phone sheet to finish laying out before scrolling.
+      view.requestAnimationFrame(()=>view.requestAnimationFrame(()=>{
+        if(!opened||!mounted||!isEdit||selection!==id)return;
+        const chat=(mobilePreview?.document()??document).querySelector('#chat[data-hj-page="chat"]');
+        if(!chat)return;
+        chat.scrollTop=chat.scrollHeight;
+        const name={swipeLeft:'.swipe_left',swipeRight:'.swipe_right',swipeCounter:'.swipes-counter',swipeGroup:'[data-huijing-v2-swipe-group]'};
+        const control=chat.querySelector('.last_mes '+name[id]);
+        if(control?.getClientRects().length){
+          const bounds=chat.getBoundingClientRect(),box=control.getBoundingClientRect();
+          if(box.top<bounds.top)chat.scrollTop+=(box.top-bounds.top-16)/(bounds.height/chat.offsetHeight||1);
+        }
+        syncProperties();
+      }));
+  }
   const swipeGroupEditor = createSwipeGroupEditor(shadow,(key,value)=>{
     if (!isEdit || busy || selection !== 'swipeGroup') return '';
     try {
       draft.commit('swipeGroup',editSwipeGroup(draft.get('swipeGroup'),key,value));
       renderWork();
+      if(webSite?.sampleScene && (key==='region'||key==='arrangement'))positionLatestSwipe('swipeGroup');
       syncProperties();
       return '';
     } catch (error) { return error.message; }
@@ -885,7 +1300,7 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
       if (isEdit && !busy && objects[selection]?.swipeSide === side && draft.get('swipeButtons')?.style?.[side]?.mode === 'material') {
         const existing = draft.get('swipeButtons')?.buttons?.[side];
         assetPanel.open({section:selection,swipeSide:side},control,existing?.kind === 'image' ? 'images' : 'icons',
-          {label:'回复翻页 / '+SWIPE_BUTTONS[side]});
+          {directImage:true,externalImage:true,label:'回复翻页 / '+SWIPE_BUTTONS[side]});
       }
     },
     remove(side) {
@@ -895,6 +1310,7 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
       }
     },
   });
+  let reasoningBackgroundPicked=false;
   const reasoningSection = ()=>selection === 'reasoning' ? 'title' : selection === 'reasoningBody' ? 'body' : '';
   function commitReasoning(next,resetLegacy=false) {
     validateImageBudget('reasoningStyle',next);
@@ -914,7 +1330,7 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
     },
     pick(control) {
       if (!isEdit || busy || selection !== 'reasoning' || draft.get('reasoningStyle')?.title?.background?.mode !== 'image') return;
-      assetPanel.open({section:selection,reasoningImage:true},control,'images',{imagesOnly:true,label:'思维链 / 标题背景'});
+      assetPanel.open({section:selection,reasoningImage:true,practiceImage:tutorialReturn?.guide?.practiceImage},control,'images',{imagesOnly:true,directImage:true,externalImage:true,label:'思维链 / 标题背景'});
     },
     remove() {
       if (!isEdit || busy || selection !== 'reasoning') return;
@@ -935,7 +1351,7 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
       if (!isEdit || busy || selection !== 'reasoningActions' || !reasoningActionsEditor.replacing(id)) return;
       const existing = draft.get('reasoningActions')?.buttons[id];
       assetPanel.open({section:selection,reasoningAction:id},control,existing?.kind === 'image' ? 'images' : 'icons',
-        {label:'思维链 / '+REASONING_ACTIONS[id].name});
+        {directImage:true,externalImage:true,label:'思维链 / '+REASONING_ACTIONS[id].name});
     },
     replace(id,asset) {
       if (!isEdit || busy || selection !== 'reasoningActions') return;
@@ -962,20 +1378,32 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
     const next = oldLayers.some(item=>item.id === layer.id)
       ? oldLayers.map(item=>item.id === layer.id ? layer : item) : [...oldLayers,layer];
     const attached = updateAttached(previous?.attached,next,scaled);
-    commitAvatarDecor(normalizeAvatarDecor({...previous,attached},scaled),false,included);
+    commitAvatarDecor(normalizeAvatarDecor(reconcileAvatarLayerStack(previous,{...previous,attached}),scaled),false,included);
     renderWork();
     syncProperties();
   }
   floralFrameVisible.addEventListener('change',()=>{
     const frame = floralFrame();
-    if (selection !== 'avatarFraming' || !isEdit || busy || !frame) return;
+    if (selection !== 'avatarAttached' || !isEdit || busy || !frame) return;
     saveFloralFrame(avatarDraftValue('avatarDecor'),{...frame,visible:floralFrameVisible.value === 'on'});
   });
   floralFrameChoose.addEventListener('click',()=>{
-    if (selection !== 'avatarFraming' || !isEdit || busy || (!floralFrame() && !tutorialReturn?.phoneReading)) return;
-    assetPanel.open({section:selection,floralFrame:true,...readingTutorialImage('frame','花窗相框')},floralFrameChoose,'images',
-      {imagesOnly:true,label:floralFrame() ? '更换相框图片' : '添加花窗相框'});
+    if (selection !== 'avatarAttached' || !isEdit || busy || !floralFrame()) return;
+    assetPanel.open({section:selection,floralFrame:true},floralFrameChoose,'images',
+      {imagesOnly:true,directImage:true,externalImage:true,label:floralFrame() ? '更换相框图片' : '添加花窗相框'});
   });
+  const attachmentControls = ['frame-upload','frame-library','attachment-add'].map(key=>find('[data-'+key+']'));
+  for (const control of attachmentControls) control.onclick=()=>{
+    if (selection !== 'avatarAttached' || !isEdit || busy) return;
+    const other = control.hasAttribute('data-attachment-add');
+    const target = {section:selection,layer:null,avatarFrame:!other};
+    if (control.hasAttribute('data-frame-upload')) {
+      assetPanel.openDirectUpload(target,control,'自定义头像框');
+      return;
+    }
+    assetPanel.open(target,control,'images',{imagesOnly:true,allowShapes:other,directImage:true,
+      externalImage:true,label:other?'跟随头像的其他装饰':'自定义头像框'});
+  };
   let avatarRole = 'ai';
   let metadataRole = 'ai';
   function avatarDraftValue(id,previewValue=false) {
@@ -1062,7 +1490,7 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
       syncProperties();
     },
     changeRole(role) {
-      if (!['avatarPhoto','avatarFraming'].includes(selection) || !isEdit || busy) return;
+      if (!['avatarPhoto','avatarFraming','avatarAttached'].includes(selection) || !isEdit || busy) return;
       assetPanel.closeTarget('avatarFraming');
       cancelAvatarPreview('avatarPhoto');
       avatarRole = role;
@@ -1075,15 +1503,34 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
       const role = current?.mode === 'separate' ? avatarRole : 'common';
       if (current?.[role]?.framing?.mask?.kind !== 'custom') return;
       const target = {section:'avatarFraming',maskRole:role};
-      assetPanel.openUpload(target,control,'头像 / 自定义遮罩',async(file,{valid})=>{
-        const image = await prepareAvatarMask(file,valid);
-        return image && {image};
-      });
+      assetPanel.open(target,control,'images',{imagesOnly:true,directImage:true,externalImage:true,label:'头像 / 自定义遮罩'});
     },
     update: applyAvatarEdit,
+    resetGroup(id,keys) {
+      if (!avatarEditActive(id,keys) || !isEdit || busy) return '';
+      const target = id === 'avatarFraming' ? 'avatarPhoto' : id;
+      const settings = {mode:'common',...avatarDraftValue(target)};
+      const role = settings.mode === 'separate' ? avatarRole : 'common';
+      const photo = {...settings[role]};
+      const values = id === 'avatarArea' ? settings : id === 'avatarFraming' ? {...photo.framing} : photo;
+      if (keys.includes('mask')) assetPanel.closeTarget('avatarFraming');
+      for (const key of keys) {
+        if (key === 'mode') settings.mode = 'common';
+        else delete values[key];
+      }
+      if (id === 'avatarFraming') photo.framing = values;
+      if (id !== 'avatarArea') settings[role] = photo;
+      return saveAvatarSettings(id,target,settings,draft.get('avatarScale'));
+    },
   });
+  function avatarEditActive(id,keys) {
+    if (id === 'avatarFraming' && keys.every(key=>key === 'frame' || key === 'frameColor')) {
+      return selection === 'avatarAttached';
+    }
+    return selection === id;
+  }
   function applyAvatarEdit(id,key,value,tracking,attachment) {
-      if (selection !== id || !isEdit || busy) return '';
+      if (!avatarEditActive(id,[key]) || !isEdit || busy) return '';
       const target = id === 'avatarFraming' ? 'avatarPhoto' : id;
       const scale = draft.get('avatarScale');
       const settings = {mode:'common',...avatarDraftValue(target)};
@@ -1119,6 +1566,9 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
         else photo[key] = value;
         settings[role] = photo;
       }
+      return saveAvatarSettings(id,target,settings,scale,tracking,attachment);
+  }
+  function saveAvatarSettings(id,target,settings,scale,tracking=false,attachment) {
       try {
         const parsed = id === 'avatarArea' ? normalizeAvatarArea(settings) : normalizeAvatarPhoto(settings,!!scale);
         let next = parsed.mode === 'common' && Object.keys(parsed).length === 1 ? null : parsed;
@@ -1131,6 +1581,7 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
         }
         if (tracking) draft.preview(section,next);
         else if (section === 'avatarPhoto' || section === 'avatarScale') commitAvatar(section,next,attachment);
+        else if(draft.get('messageGrid'))draft.commitChanges({avatarArea:next,messageGrid:gridWithAvatar({messageGrid:draft.get('messageGrid'),avatarArea:next})});
         else draft.commit(section,next);
         renderWork();
         syncProperties();
@@ -1152,7 +1603,9 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
     const assets = refs.size ? normalizeAvatarMaskAssets({images},refs) : null;
     const decor = retainedAvatarDecorAssets(draft.get('avatarDecor'),section === 'avatarScale' ? next : draft.get('avatarScale'));
     validateImageBudget('avatarMaskAssets',assets,'avatarDecorAssets',decor);
-    draft.commitChanges({[section]:next,avatarMaskAssets:assets,avatarDecorAssets:decor});
+    const patch={[section]:next,avatarMaskAssets:assets,avatarDecorAssets:decor};
+    if(section==='avatarPhoto'&&draft.get('messageGrid'))patch.messageGrid=gridWithAvatar({messageGrid:draft.get('messageGrid'),avatarPhoto:next});
+    draft.commitChanges(patch);
   }
 
   function retainedAvatarDecorAssets(decor,scale,included={}) {
@@ -1161,7 +1614,7 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
     for (const id of Object.keys(images)) if (!refs.has(id)) delete images[id];
     return refs.size ? normalizeAvatarDecorAssets({images},refs) : null;
   }
-  function commitAvatarDecor(next,tracking,included) {
+  function commitAvatarDecor(next,tracking,included,fontRefs) {
     const scale = draft.get('avatarScale');
     const working = scale && {...scale.working};
     if (scale) {
@@ -1173,7 +1626,7 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
     if (tracking) { draft.preview(section,value); return; }
     const assets = retainedAvatarDecorAssets(scale ? draft.get('avatarDecor') : next,scale ? value : null,included);
     validateImageBudget('avatarDecorAssets',assets);
-    draft.commitChanges({[section]:value,avatarDecorAssets:assets});
+    draft.commitChanges({[section]:value,avatarDecorAssets:assets,...fontRefs&&{fontRefs}});
   }
   function nativeMetadataStyle(key,role) {
     const actual = Array.from(document.querySelectorAll(METADATA_TARGETS[key])).find(node=>
@@ -1259,7 +1712,14 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
     draft.commit('chatWallpaper',next.mode==='native'&&!next.asset&&!next.color&&!next.weather?null:next);
     renderWork();syncProperties();
   }
+  const petalColors=[0,1].map(i=>find('[data-wallpaper-petal=\"'+i+'\"]'));
   weatherKind.addEventListener('change',()=>commitWallpaperWeather({kind:weatherKind.value}));
+  for(const [i,input] of petalColors.entries())input.addEventListener('change',()=>{
+    const current=draft.get('chatWallpaper')?.weather;
+    if(current?.kind!=='petals')return;
+    const colors=[...(current.colors??DEFAULT_PETAL_COLORS)];colors[i]=input.value;
+    commitWallpaperWeather({...current,colors});
+  });
   for(const [key,input] of Object.entries(weatherFields)){
     input.addEventListener('input',()=>{input.nextElementSibling.textContent=input.value+'%';});
     input.addEventListener('change',()=>{
@@ -1285,12 +1745,16 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
   });
   wallpaperChoose.addEventListener('click',()=>{
     if (!isEdit || busy || selection !== 'chatWallpaper' || draft.get('chatWallpaper')?.mode !== 'image') return;
-    assetPanel.open({section:selection,wallpaper:true},wallpaperChoose,'images',{imagesOnly:true,label:'聊天背景 / 方案壁纸'});
+    assetPanel.open({section:selection,wallpaper:true},wallpaperChoose,'images',{imagesOnly:true,directImage:true,externalImage:true,label:'聊天背景 / 方案壁纸'});
+  });
+  const presentMusic=createMusicEditor(shadow,value=>{
+    if(!isEdit||busy||(selection!=='music'&&pageObjects[selection]?.group!=='headMusic')||workLibrary.preview)return;
+    draft.commit('music',value);renderWork();syncProperties();
   });
   const homeNativeEditor = createHomeNativeEditor(shadow,{
     readColor(id,key) {
       const selector = HOME_OBJECTS[id].selector;
-      const node = document.querySelector(id === 'homeVersion' ? selector : selector+' > i');
+      const node = document.querySelector(id === 'homeVersion' || id === 'homeRecentTitle' ? selector : selector+' > i');
       const color = node && plainHex(view.getComputedStyle(node,key === 'initialColor' ? '::first-letter' : null).color);
       return color || undefined;
     },
@@ -1346,13 +1810,15 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
   });
   let works = {...EMPTY_WORK_STATE};
   let opened = false, mounted = false, draft, isEdit = true, selection = '', busy = true;
+  let sharedReturnTarget;
   let tutorialReturn;
-  let avatarMoveGroup;
+  let avatarMoveGroup, layerSelection;
   let editingBaseline = null, baselineSaved = false, dirtyCache;
   let recoveryTimer, recoveryWrite = Promise.resolve(), recoveredDraft, pendingRecovery;
   let inputSelection = 'input';
-  let pendingIcon = '';
+  let pendingIcon = '', pendingColor = '';
   const selectedArtwork = Object.fromEntries(artSections.map(section=>[section,'']));
+  let clippedSharedAvatar='';
   const selectedText = {footerText:'',avatarText:''};
   const textEditors = Object.fromEntries(Object.keys(selectedText).map(section=>[section,makeTextEditor(section)]));
   const footerTextEditor = textEditors.footerText;
@@ -1365,13 +1831,14 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
       renderWork();
       syncProperties();
     }
-    function commitText(next,id,tracking=false) {
+    function commitText(next,id,tracking=false,fontRefs) {
       const previous = selectedText[section];
-      if (avatar) commitAvatarDecor(updateAvatarDecor(avatarDraftValue('avatarDecor'),'text',next,!!draft.get('avatarScale')),tracking);
+      if (avatar) commitAvatarDecor(updateAvatarDecor(avatarDraftValue('avatarDecor'),'text',next,!!draft.get('avatarScale')),tracking,undefined,fontRefs);
       else {
         const parsed = normalizeFooterText(next);
         const value = parsed.length ? parsed : null;
         if (tracking) draft.preview(section,value);
+        else if(fontRefs) draft.commitChanges({[section]:value,fontRefs});
         else draft.commit(section,value);
       }
       selectedText[section] = id;
@@ -1383,8 +1850,9 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
       try { callback();editor.reset(); }
       catch(error) { cancel();editor.notify(error.message); }
     }
-    const editor = createFooterTextEditor(document,shadow,{
+    const controls = {
     select(id) {
+      if(captions.paint(section,id))return;
       if (selectedText[section] !== id) editor.reset();
       selectedText[section] = id;
       presentEditor();
@@ -1392,6 +1860,14 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
     add() {
       action(()=>{
         const item = createFooterText();
+        if(webSite&&avatar&&!tutorialReturn){
+          const scene=(mobilePreview?.active()?mobilePreview.document():null)??document;
+          const origin=sharedAvatarTextStart(scene,AVATAR_DECOR_CARDS,avatarRegion,[{content:'文字示例',style:{}}],draft.get('avatarScale')?.width);
+          item.x=origin.x;item.y=origin.y;
+        }
+        if(avatar&&!items().length&&tutorialReturn?.guide?.practiceText){
+          Object.assign(item,tutorialReturn.guide.practiceText,{id:item.id});
+        }
         commitText([...items(),item],item.id);
         editor.focusContent();
       });
@@ -1403,6 +1879,7 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
         if (!item) return;
         const copy = {...item,id:uniqueId()};
         commitText([...current,copy],copy.id);
+        showNotice('已复制并选中文案。',true);
         editor.focusContent();
       });
     },
@@ -1431,11 +1908,75 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
       return '';
     },
     cancel,
-    },{avatar});
+    };
+    const editor = createFooterTextEditor(document,shadow,controls,{avatar});
+    editor.style=(patch,id,source)=>action(()=>{
+      const target=id??selectedText[section];
+      if(!items().some(item=>item.id===target))return;
+      commitText(items().map(item=>item.id!==target?item:source?textStyle(item,source):{...item,...patch}),target);
+    });
+    editor.layerAction=(id,action)=>controls[action==='delete'?'remove':action]?.(id);
+    if(webSite){
+      const panel=shadow.querySelector(avatar?'[data-avatar-text-fields]':'[data-footer-text-fields]');
+      const original=panel.querySelector('[data-footer-text-add]');
+      const choose=document.createElement('button');choose.type='button';choose.textContent='从素材库添加';choose.dataset.sharedTextPick='';
+      original.after(choose);
+      addTextStudio(choose,()=>items().find(t=>t.id===selectedText[section]),()=>draft.get('fontRefs'),captureTextTarget);
+      choose.onclick=()=>{const active=captureTextTarget();return pickSharedText(document,choose,asset=>{
+        if(!active())return '原编辑位置已变更，请重新选择。';
+        if(!isEdit||busy||selection!==section)return '请回到正在编辑的装饰文字。';
+        const parts=sharedTextParts(asset);let shift=0;
+        if(!parts.length)return '这件素材还没有显示文字。请回文字工作台填写并保存。';
+        const offset=avatar?sharedAvatarTextStart((mobilePreview?.active()?mobilePreview.document():null)??document,AVATAR_DECOR_CARDS,avatarRegion,parts,draft.get('avatarScale')?.width):null;
+        const bundle=parts.length>1?{id:uniqueId(),name:asset.name}:null;
+        const imported=parts.map(({content,style,gapBefore=0})=>{
+          shift+=gapBefore;
+          const item={...createFooterText(),...style,content,...(bundle?{bundle}:{})};
+          if(!avatar&&gapBefore)item.gapBefore=gapBefore;
+          if(offset){item.x=offset.x;item.y=offset.y+shift;if(offset.width){item.widthMode='custom';item.width=offset.width;}}
+          shift+=Math.round(sharedTextHeight(content,style));
+          return item;
+        });
+        if(!imported.some(item=>item.content.trim()))return '这件素材还没有显示文字。请回文字工作台填写并保存。';
+        if(offset)clippedSharedAvatar='';
+        commitText([...items(),...imported],imported[0].id,false,captionFontRefs(asset,draft.get('fontRefs'),message=>document.defaultView.confirm(message)));
+        if(offset){
+          syncSharedAvatarPlacementNotice();
+          const anchor=imported[0].id;
+          requestAnimationFrame(()=>requestAnimationFrame(()=>{
+            if(selection!=='avatarText'||selectedText.avatarText!==anchor)return;
+            const scene=(mobilePreview?.active()?mobilePreview.document():null)??document;
+            const activeIds=new Set(imported.map(x=>x.id));
+            const nodes=[...scene.querySelectorAll('[data-huijing-v2-avatar-text-id]')].filter(node=>activeIds.has(node.dataset.huijingV2AvatarTextId));
+            let measured=false,truncated=false;
+            for(const node of nodes){
+              const t=node.getBoundingClientRect(),root=node.parentElement,a=root.getBoundingClientRect(),zoom=root.currentCSSZoom||1;
+              if(!a.width||!t.width)continue;
+              measured=true;
+              const right=root.dataset.avatarNotchX===undefined?a.right:a.left+Number(root.dataset.avatarNotchX)*zoom;
+              const bottom=root.dataset.avatarNotchY===undefined?a.bottom:a.top+Number(root.dataset.avatarNotchY)*zoom;
+              if(t.top<a.top-1||t.left<a.left-1||t.right>a.right+1||t.bottom>a.bottom+1||(t.right>right+1&&t.bottom>bottom+1)){
+                truncated=true;break;
+              }
+            }
+            if(measured)clippedSharedAvatar=truncated?anchor:'';
+            syncSharedAvatarPlacementNotice();
+          }));
+        }
+
+
+        return '';
+      },draft.get('fontRefs'));};
+    }
     return editor;
   }
-  const chatLayoutEditor = createChatLayoutEditor(shadow,{
-    update(key,value,tracking) {
+  const pcPanelLayout = find('[data-pc-panel-layout]');
+  pcPanelLayout.addEventListener('change',()=>{
+    if (!isEdit || busy || workLibrary.preview || selection !== 'chatWidth') return;
+    draft.commit('pcPanelLayout',pcPanelLayout.value === PC_PANEL_SIDES ? null : 'overlay');
+    renderWork();presentEditor();
+  });
+  function updateChatLayout(key,value,tracking){
       const id = key.startsWith('chat') ? 'chatWidth' : 'cardLayout';
       try {
         const settings = {...draft.get(id)};
@@ -1457,7 +1998,9 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
         return error.message;
       }
       return '';
-    },
+  }
+  const chatLayoutEditor = createChatLayoutEditor(shadow,{
+    update:updateChatLayout,
     cancel(key) {
       draft.cancelPreview(key.startsWith('chat') ? 'chatWidth' : 'cardLayout');
       renderWork();
@@ -1491,9 +2034,15 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
     cancel:cancelCardAppearance,
   });
   const bodyTextEditor = createBodyTextEditor(shadow,{
+    readDialogueColor() {
+      const body = preview.targetFor('body') ?? document.querySelector(BODY);
+      const quote = body?.querySelector('q');
+      const color = quote && plainHex(view.getComputedStyle(quote).color);
+      return color || plainHex(view.getComputedStyle(document.body).getPropertyValue('--SmartThemeQuoteColor').trim()) || undefined;
+    },
     pickPanelArt(slot,control) {
       if (isEdit && !busy && selection === 'body' && draft.get('bodyPanel')?.enabled)
-        assetPanel.open({section:selection,bodyArtSlot:slot,...(slot === 'corner' ? tutorialReturn?.phoneReading ? readingTutorialImage('body-book','正文右下书花') : readingTutorialImage('body-leaves','正文角叶') : {})},control,'images',{imagesOnly:true,label:'正文底纹 / '+BODY_ART_SLOTS[slot]});
+        assetPanel.open({section:selection,bodyArtSlot:slot,practiceImage:slot==="corner"?tutorialReturn?.guide?.practiceImage:undefined},control,'images',{imagesOnly:true,directImage:true,externalImage:true,label:'正文底纹 / '+BODY_ART_SLOTS[slot]});
     },
     removePanelArt(slot) {
       if (isEdit && !busy && selection === 'body' && draft.get('bodyPanel')?.enabled)
@@ -1544,6 +2093,20 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
     renderWork();
     syncProperties();
   }
+    const bodySideEditor = createBodySideEditor(shadow,{
+    pick:(slot,trigger)=>assetPanel.open({section:'bodySideOrnament',sidePicker:slot},trigger,'images',{imagesOnly:true,directImage:true,externalImage:true,label:'正文侧边装饰'}),
+    current:()=>draft.get('bodySideOrnament'),
+    activeKey:()=>draft,
+    enabled:()=>selection==='bodySideOrnament'&&isEdit&&!busy&&!workLibrary.preview,
+    commit(next){validateImageBudget('bodySideOrnament',next);draft.commit('bodySideOrnament',next);renderWork();syncProperties();},
+  });
+const avatarBackdropEditor = createAvatarBackdropEditor(shadow,{
+    pick:trigger=>assetPanel.open({section:'avatarBackdrop',backdropPicker:true},trigger,'images',{imagesOnly:true,directImage:true,externalImage:true,label:'头像区背景'}),
+    current:()=>draft.get('avatarBackdrop'),
+    activeKey:()=>draft,
+    enabled:()=>selection==='avatarBackdrop'&&isEdit&&!busy&&!workLibrary.preview,
+    commit(next){validateImageBudget('avatarBackdrop',next);draft.commit('avatarBackdrop',next);renderWork();syncProperties();},
+  });
   function cancelBodyText() {
     draft.cancelPreview('bodyText');
     renderWork();
@@ -1585,9 +2148,12 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
     return {layers,images:Object.fromEntries(layers.filter(layer=>layer.kind === 'image').map(layer=>[layer.asset,images[layer.asset]]))};
   }
   const listArtwork = (section,current,change)=>reshapeArt(current,change,current?.images,artOptions(section));
+  let avatarPhoneTarget;
   const artGeometry = section=>{
     if (section === 'sendArt') return paint.art.geometry();
     const layer = artValue(section)?.layers.find(item=>item.id === selectedArtwork[section]);
+    if (section === 'avatarArt' && mobilePreview?.active())
+      return mobilePreview.avatarGeometry(layer,avatarPhoneTarget);
     if (section === 'avatarAttached') {
       const target = preview.targetFor(section);
       return paint.avatarAttached.geometry(layer,target,attachedRole(layer)) ?? (layer?.scope === 'both' && paint.avatarAttached.geometry(layer,target));
@@ -1642,6 +2208,21 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
       return '';
     };
   }
+  const showIconAppearance=createIconAppearance(shadow,(key,value,tracking)=>{
+    if(!isIconObject(selection)||!isEdit||busy||workLibrary.preview)return '';
+    const next={...draft.get('iconAppearance')?.[selection]};
+    if(value===undefined)delete next[key];else next[key]=value;
+
+    return editSharedAppearance('iconAppearance',normalizeIconAppearance)(selection,next,tracking);
+  },()=>{
+    if(!objects[selection]?.topIconPage||!isEdit||busy||workLibrary.preview)return;
+    editSharedAppearance('iconAppearance',normalizeIconAppearance)(selection,undefined,false);
+  });
+  const recentStyleEditor=createRecentStyleEditor(shadow,editSharedAppearance('homeRecentStyle',normalizeRecentStyle),()=>{
+    if(!isEdit||busy||workLibrary.preview)return;
+    draft.commit('homeRecentStyle',null);
+    renderWork();syncProperties();
+  });
   const sharedPanelEditor = createSharedPanelEditor(shadow,editSharedAppearance('sharedPanel',normalizeSharedPanel));
   const sharedTitlesEditor = createSharedTitlesEditor(shadow,editSharedAppearance('sharedTitles',normalizeSharedTitles));
   const sharedFieldsEditor = createSharedFieldsEditor(shadow,editSharedAppearance('sharedFields',normalizeSharedFields));
@@ -1655,6 +2236,12 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
     syncProperties();
   }
   const pageAppearanceEditor = createPageAppearanceEditor(shadow,{
+    openShared(id) {
+      const item=pageObjects[selection];
+      if (busy || !isEdit || !item || pageSharedAppearanceKey(item.group)!==id ||
+          draft.current('pageAppearance')?.[item.page]?.[item.group]?.mode==='custom') return;
+      selectObject(id,null,{fromSharedEntry:selection});
+    },
     updateFieldShadow(shadow) {
       const item = pageObjects[selection];
       if (item?.page !== 'settings' || item.group !== 'fields' || !isEdit || busy) return;
@@ -1724,7 +2311,7 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
     chooseImage(control) {
       const item = pageObjects[selection];
       if (item?.group !== 'panel' || !isEdit || busy || draft.get('pageSurfaces')?.pages[item.page]?.image?.mode !== 'image') return;
-      assetPanel.open({section:selection,page:item.page},control,'images',{imagesOnly:true,label:item.section+' / 页面背景'});
+      assetPanel.open({section:selection,page:item.page},control,'images',{imagesOnly:true,directImage:true,externalImage:true,label:item.section+' / 页面背景'});
     },
   });
   const settingsPanelsEditor = createSettingsPanelsEditor(shadow,{
@@ -1767,7 +2354,7 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
     chooseImage(control) {
       if (!pageObjects[selection]?.settingsPanels || !isEdit || busy ||
           draft.get('pageSurfaces')?.pages.settings?.section?.image?.mode !== 'image') return;
-      assetPanel.open({section:selection,page:'settings',settingsPanel:true},control,'images',{imagesOnly:true,label:'设置面板背景图'});
+      assetPanel.open({section:selection,page:'settings',settingsPanel:true},control,'images',{imagesOnly:true,directImage:true,externalImage:true,label:'设置面板背景图'});
     },
   });
   const worldEntriesEditor = createWorldEntriesEditor(shadow,{
@@ -1809,7 +2396,7 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
     chooseImage(control) {
       if (pageObjects[selection]?.group !== 'worldEntry' || !isEdit || busy ||
           draft.get('worldEntries')?.card?.image?.mode !== 'image') return;
-      assetPanel.open({section:selection,worldEntry:true},control,'images',{imagesOnly:true,label:'世界书条目卡片背景图'});
+      assetPanel.open({section:selection,worldEntry:true},control,'images',{imagesOnly:true,directImage:true,externalImage:true,label:'世界书条目卡片背景图'});
     },
   });
   const worldEntryDetailsEditor = createWorldEntryDetailsEditor(shadow,(group,key,value,tracking)=>{
@@ -1829,12 +2416,96 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
       return error.message;
     }
   });
+  find('[data-layout-launch]').addEventListener('click',()=>closePcFileMenu(true));
+  function pickLayoutImage(trigger,accept) {
+    if (!opened || !mounted || busy || !isEdit || workLibrary.preview) return;
+    const current=draft;
+    assetPanel.open({layoutImage:(asset)=>draft===current&&accept(asset)},trigger,'images',
+      {imagesOnly:true,fullscreen:true,directImage:true,externalImage:true,label:'页面顶部 / 主图'});
+  }
+  installLayoutPicker(workbench,{
+    quickZoom(step){
+      mobileZoom=step?Math.max(.25,Math.min(3,Math.round(mobileZoom*10+step)/10)):1;
+      if(!step)pan.reset();
+      updateLayout();return mobileZoom;
+    },
+    pickImage:pickLayoutImage,
+    readHead:()=>draft.get('pageHeadContent'),
+    currentPage:()=>pageObjects[selection]?.page,
+    read:()=>draft.get('presetContent'),
+    readExtra:page=>page==='settings'?(draft.get('pageHeaderAppearance')?.settings?.modifyLayout?'compact':''):draft.get('pageToolbars')?.[page]??'',
+    readTypography:()=>draft.get('sharedText'),
+    readWork:()=>draft.snapshot({includePreview:false}),
+    applyChat(kind,plan){
+      if(!isEdit||busy||workLibrary.preview||tutorialReturn)return;
+      const section=chatPlans[kind];
+      const patch=section.changes(name=>draft.get(name),plan);
+      const overrides={...draft.snapshot({includePreview:false}),...patch};
+      for(const key of Object.keys(patch))if(patch[key]===null)delete overrides[key];
+      normalizeWork({name:DEFAULT_WORK_NAME,overrides});
+      draft.commitChanges(patch);
+      if(kind!=='bar')find('[data-demo-page="chat"][aria-pressed="false"]')?.click();
+      renderWork();
+      openDirectorySetting(section.target);
+      syncProperties();
+    },
+    applyTypography(plan){
+      if(!isEdit||busy||workLibrary.preview||tutorialReturn)return;
+      draft.commitChanges(typographyChanges(name=>draft.get(name),plan));
+      renderWork();
+      openDirectorySetting('sharedText');
+      syncProperties();
+    },
+    readText:page=>pageAppearanceValue({sharedText:draft.get('sharedText'),pageAppearance:draft.get('pageAppearance')},page,'text')??{},
+    apply(page,head,preset,key,extra){
+      if(!isEdit||busy||workLibrary.preview||tutorialReturn)return;
+      const changes={};
+      if(head){
+        validateImageBudget('pageHeadContent',head.value);
+        changes.pageHeadContent=head.value;
+      }
+      if(extra!==undefined&&page!=='settings'){
+        const modes={...draft.get('pageToolbars')};
+        if(extra)modes[page]=extra;else delete modes[page];
+        changes.pageToolbars=Object.keys(modes).length?normalizePageToolbars(modes):null;
+      }
+      if(page==='settings'&&extra!==undefined){
+        const current=draft.get('pageHeaderAppearance');
+        const modifyLayout=!!extra;
+        const headers=normalizePageHeaderAppearance({...current,[page]:{...current?.[page],modifyLayout}});
+        changes.pageHeaderAppearance=Object.keys(headers).length?headers:null;
+      }
+      if(key){
+        const next={...preset};
+        changes.presetContent=Object.keys(next).length?next:null;
+      }
+      draft.commitChanges(changes);
+      renderWork();
+      const group=key?(key==='entry'?'presetEntry':key):head?.group??(extra===undefined?'text':page==='settings'?'titleLayout':'toolbar');
+      openDirectorySetting(pageObjectId(page,group));
+      const example=find('[data-bai-example-toggle]');
+      if(key==='baiGroup' && example && !document.querySelector('[data-bai-example=group]'))example.click();
+      syncProperties();
+    }
+  });
+  webSite?.installBaiExample?.(find('[data-bai-preview]'),responsive,mobilePreview);
   const presetContentEditor = createPresetContentEditor(shadow,{
+    choosePin(control,state) {
+      if(pageObjects[selection]?.group !== 'presetPin' || !isEdit || busy || !Object.hasOwn(presetPinLabels,state))return;
+      assetPanel.open({section:selection,presetPin:state},control,'icons',{directImage:true,externalImage:true,label:presetPinLabels[state]});
+    },
     update(group,key,value,tracking) {
       const item = pageObjects[selection];
-      if (item?.group !== (group === 'entry' ? 'presetEntry' : 'presetSlider') || !isEdit || busy) return '';
+      if (item?.group !== ({entry:'presetEntry',slider:'presetSlider',images:'presetPin',switchStyle:'presetSwitch'}[group]??group) || !isEdit || busy) return '';
       const next = {...draft.get('presetContent')};
       if (group === 'slider') next.slider = value;
+      else if(group==='switchStyle' && key==='shape' && !value)delete next.switchStyle;
+      else if(['range','check','baiGroup','baiLibrary','switchStyle','images'].includes(group)){
+        const style={...next[group]};
+        if(value===undefined)delete style[key];else style[key]=value;
+        if(key==='reset')delete next[group];else next[group]=style;
+      }
+      else if(key==='source'&&!value)delete next.entry;
       else {
         const entry = {...next.entry};
         if (key === 'source') entry.source = value;
@@ -1866,23 +2537,29 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
       if (!choice) return;
       for (let parent = choice.parentElement; parent; parent = parent.parentElement)
         if (parent.tagName === 'DETAILS') parent.open = true;
-      choice.focus({preventScroll:true});
-      choice.click();
-      choice.focus({preventScroll:true});
+      openDirectorySetting(id);
+      directoryIndex.target(choice).focus({preventScroll:true});
     },
   });
   const toolbarMode = find('[data-page-toolbar-mode]');
-  toolbarMode.addEventListener('change',()=>{
-    const item = pageObjects[selection];
-    if (!item?.toolbar || !isEdit || busy) return;
-    const next = {...draft.get('pageToolbars')};
-    if (toolbarMode.value) next[item.page] = toolbarMode.value;
-    else delete next[item.page];
-    const modes = normalizePageToolbars(next);
-    draft.commit('pageToolbars',Object.keys(modes).length ? modes : null);
+  function showCharacterExample(group){
+    if(!webSite)return;
+    document.dispatchEvent(new view.CustomEvent('huijing-characters-example',{detail:group}));
+    mobilePreview?.openPage('characters',group);
+  }
+  for(const button of workbench.querySelectorAll('[data-character-view]'))
+    button.onclick=()=>showCharacterExample(button.dataset.characterView);
+  for(const field of [toolbarMode,...workbench.querySelectorAll('[data-character-mode]')])field.onchange=()=>{
+    const item=pageObjects[selection];
+    if(!item?.toolbar||!isEdit||busy||workLibrary.preview)return;
+    const key=field.dataset.characterMode??item.page;
+    const next={...draft.get('pageToolbars')};
+    if(field.value)next[key]=field.value;else delete next[key];
+    draft.commit('pageToolbars',Object.keys(next).length?normalizePageToolbars(next):null);
+    if(item.page==='characters')showCharacterExample(key==='characterDetail'?'multiline':'toolbar');
     renderWork();
     syncProperties();
-  });
+  };
   function cancelTopbarPreview() {
     draft.cancelPreview('topbarAppearance');
     draft.cancelPreview('topbarIsland');
@@ -1976,16 +2653,15 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
       return error.message;
     }
   });
-  const headContentEditor = createPageHeadContentEditor(shadow,{
-    update(group,key,value,tracking) {
-      const item = pageObjects[selection];
+  function updateHeadContent(item,group,key,value,tracking){
       const section = {homePlacement:'placement',newTitle:'title',mainImage:'image',headHeight:'geometry',headSpacing:'geometry'}[item?.group];
       if (!item?.headContent || !isEdit || busy || group !== section && !(section==='title' && group==='titleDisplay')) return '';
       const before = draft.get('pageHeadContent');
       try {
         if (group==='titleDisplay') {
-          if (!['native','both','new'].includes(value)) return '';
-          commitHeadContent(editPageHeadContent(before,item.page,group,value));
+          if (!['native','both','new','image'].includes(value)) return '';
+          const content=editPageHeadContent(before,item.page,group,value);
+          commitHeadContent(content);
           return '';
         }
         const previous = before?.pages[item.page]?.[group];
@@ -2006,11 +2682,13 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
         syncProperties();
         return error.message;
       }
-    },
+  }
+  const headContentEditor = createPageHeadContentEditor(shadow,{
+    update:(...args)=>updateHeadContent(pageObjects[selection],...args),
     choose(control) {
       const item = pageObjects[selection];
       if (item?.group !== 'mainImage' || !isEdit || busy) return;
-      assetPanel.open({section:selection,head:item.page},control,'images',{imagesOnly:true,label:item.section+' / 顶部主图'});
+      assetPanel.open({section:selection,head:item.page},control,'images',{imagesOnly:true,directImage:true,externalImage:true,label:item.section+' / 顶部主图'});
     },
   });
   const artCrop = createArtCrop(document,shadow);
@@ -2028,6 +2706,7 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
     return width ? {width,height,ratio:width/height} : undefined;
   }
   function selectHeadLayer(id) {
+    if(captions.paint(selection,id))return;
     headSelections.set(selection,id);
     syncProperties();
   }
@@ -2036,13 +2715,13 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
     renderWork();
     syncProperties();
   }
-  function changeHeadLayers(transform,tracking=false) {
+  function changeHeadLayers(transform,tracking=false,fontRefs) {
     const item = pageObjects[selection];
     if (!isHeadLayerGroup(item?.group) || !isEdit || busy) return '';
     const content = headContent();
     try {
       const next = transform(headLayers(content,item.page));
-      if (next) commitHeadContent(editPageHeadContent(content,item.page,'layers',next),tracking);
+      if (next) commitHeadContent(editPageHeadContent(content,item.page,'layers',next),tracking,fontRefs);
       return '';
     } catch(error) {
       cancelHeadPreview();
@@ -2060,9 +2739,10 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
     const item = pageObjects[selection];
     const source = headLayers(headContent(),item.page).find(layer=>layer.id === id);
     if (!source) return '';
-    const duplicate = {...source,id:uniqueId()};
-    if (!isHeadWord(source)) duplicate.name = source.name.slice(0,77)+' 副本';
-    return addHeadLayer(duplicate,focus);
+    const duplicate = isHeadWord(source)?{...source,id:uniqueId()}:copyArtwork(source,headLayers(headContent(),item.page),uniqueId(),false);
+    const result=addHeadLayer(duplicate,focus);
+    if(!result)showNotice('已复制并选中'+(duplicate.name?'「'+duplicate.name+'」':'文案')+'。',true);
+    return result;
   }
   function removeHeadLayer(id,focus) {
     const result = changeHeadLayers(layers=>layers.filter(layer=>layer.id !== id));
@@ -2082,15 +2762,40 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
       }),tracking);
     },
   });
-  function addArtworkShape(shape) {
+  if(webSite){
+    const existing=shadow.querySelector('[data-head-word-add]');
+    const choose=document.createElement('button');choose.type='button';choose.textContent='从素材库添加';choose.dataset.sharedTextPick='';
+    existing.after(choose);
+    addTextStudio(choose,()=>headLayers(headContent(),pageObjects[selection]?.page).find(t=>t.id===headSelections.get(selection)),()=>draft.get('fontRefs'),captureTextTarget);
+    choose.onclick=()=>{const active=captureTextTarget();return pickSharedText(document,choose,asset=>{
+        if(!active())return '原编辑位置已变更，请重新选择。';
+      if(!isEdit||busy||pageObjects[selection]?.group!=='headWords')return '请回到正在编辑的页头文字。';
+      let shift=0;
+      const parts=sharedTextParts(asset),bundle=parts.length>1?{id:uniqueId(),name:asset.name}:null;
+      const imported=parts.map(({content,style:{slant,...style},gapBefore=0})=>{
+        shift+=gapBefore;
+        const layer={...createPageHeadWord(),...style,...(slant?{slant}:{}),text:content,y:shift,...(bundle?{bundle}:{})};
+        shift+=Math.round(sharedTextHeight(content,style));
+        return layer;
+      });
+      if(!imported.some(item=>item.text.trim()))return '这件素材还没有显示文字。请回文字工作台填写并保存。';
+      const refs=captionFontRefs(asset,draft.get('fontRefs'),message=>document.defaultView.confirm(message));
+      const message=changeHeadLayers(layers=>[...layers,...imported],false,refs);
+      if(message)return message;
+      selectHeadLayer(imported[0].id);
+
+      return '';
+    },draft.get('fontRefs'));};
+  }
+  function addArtworkShape(shape,defaults={}) {
     if (pageObjects[selection]?.group === 'headArt') {
-      const layer = {...createShapeLayer(shape),side:'left',vertical:'top',x:0,y:0};
+      const layer = {...createShapeLayer(shape),...defaults,side:'left',vertical:'top',x:0,y:0};
       headArtwork.notify(addHeadLayer(layer,headArtwork.focusLayer));
       return;
     }
     if (!isArt(selection)) return;
     artAction(()=>{
-      const layer = createShapeLayer(shape);
+      const layer = {...createShapeLayer(shape),...defaults};
       if (artAreas[selection]) Object.assign(layer,{scope:'both',side:'left',vertical:'top',x:0,y:0});
       commitArt(listArtwork(selection,artValue(selection),layers=>[...layers,layer]),layer.id);
       artEditor.focusLayer(layer.id);
@@ -2104,6 +2809,22 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
         return layers.length < ART_LIMIT;
       }).map(id=>({id,label:objects[id].section+' / '+objects[id].name}));
   }
+  async function artImageRatio(asset) {
+    if (validImageUrl(asset.image) && Number.isFinite(asset.ratio) && asset.ratio > 0) return asset.ratio;
+    const {width,height} = await inspectImageBlob(dataUrlToBlob(asset.image));
+    return width/height;
+  }
+  async function openArtCrop(asset,active,saved) {
+    if(saved)return artCrop.open(saved.source,saved);
+    if (!validImageUrl(asset.image)) return artCrop.open(asset.image);
+    let source;
+    try {
+      const file=await readImagePixels(asset.image,view,active);
+      if (!file || !active()) return null;
+      source=await blobToDataUrl(file);
+    } catch {throw Error('无法从图床读取可裁剪的像素，可直接上传同一张图。');}
+    return active() ? artCrop.open(source) : null;
+  }
   const headArtwork = createSendArtEditor(document,shadow,{
     select:selectHeadLayer,
     addShape:addArtworkShape,
@@ -2111,7 +2832,7 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
       const item = pageObjects[selection];
       if (item?.group !== 'headArt' || !isEdit || busy) return;
       assetPanel.open({section:selection,headArt:item.page,layer:id},control,'images',
-        {imagesOnly:true,allowShapes:!id,label:id ? '更换页头装饰图片' : '添加页头装饰'});
+        {imagesOnly:true,allowShapes:!id,directImage:true,externalImage:true,label:id ? '更换页头装饰图片' : '添加页头装饰'});
     },
     copy(id) { headArtwork.notify(copyHeadLayer(id,headArtwork.focusLayer)); },
     remove(id) {
@@ -2136,9 +2857,9 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
       const active = ()=>opened && mounted && isEdit && !busy && draft === current && selection === section && headSelections.get(section) === id;
       headArtwork.notify();
       try {
-        const result = await artCrop.open(asset.image);
+        const result = await openArtCrop(asset,active,layer.crop);
         if (!result || !active() || headContent() !== before) return;
-        const {content} = putPageHeadArtImage(before,page,{name:asset.name,image:result.image},result.ratio,id);
+        const {content} = putPageHeadArtImage(before,page,{name:asset.name,image:result.image,crop:result.crop},result.ratio,id);
         commitHeadContent(content);
       } catch(error) {
         if (active()) headArtwork.notify(error.message);
@@ -2147,16 +2868,50 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
       }
     },
   },{head:true});
+  const brushButton=document.createElement('button');
+  brushButton.type='button';brushButton.dataset.imageBrush='';
+  const artDock=createArtDock(previewStage,brushButton);
+  const brushHint=document.createElement('small');
+  brushHint.dataset.brushHint='';
+  find('[data-send-art-fields] [data-art-replace]').after(brushButton,brushHint);
+  function brushSource(){
+    if(!isEdit||busy||tutorialReturn||mixPreview||!opened||workLibrary.preview||!isArt(selection)||layerSelection?.keys.length>1)return;
+    return readBrushLayer(selection,selectedArtwork[selection]);
+  }
+  function readBrushLayer(section,id){
+    if(!isArt(section)||!id)return;
+    const layer=artValue(section)?.layers.find(item=>item.id===id);
+    if(!brushable(layer))return;
+    const attached=section==='avatarAttached'?avatarDraftValue('avatarDecor')?.attached:null;
+    return {work:draft,section,revision:artRevision(section),
+      layer:attached?attachedForRole(attached,layer,attachedRole(layer)):layer};
+  }
+  function applyImageStyle(source,id,repeat,groups,section=selection){
+    const current=artValue(section);
+    const nextLayer=brushImage(source,current.layers.find(layer=>layer.id===id),groups);
+    const next=listArtwork(section,current,layers=>layers.map(item=>item.id===id?nextLayer:item));
+    const keys=[...(groups.includes('size')?['width','height']:[]),...(groups.includes('position')?['x','y']:[])];
+    commitArt(next,repeat?source.id:id,false,{section,override:{id,keys}});
+    presentEditor();
+  }
+  const brush=createImageBrush(brushButton,{read:brushSource,previewDocument:()=>mobilePreview?.document(),notify:showNotice,apply:applyImageStyle});
   const artEditor = createSendArtEditor(document,shadow,{
-    select(id) { selectedArtwork[selection] = id; presentEditor(); },
+    select(id) { if(brush.paint(selection,id))return;selectedArtwork[selection] = id; presentEditor(); },
     addShape:addArtworkShape,
     chooseImage(id,control) {
-      const example = selection === 'avatarArt' ? readingTutorialImage('banner','仰脸小猫横幅') :
-        selection === 'avatarAttached' ? readingTutorialImage('frame','花窗相框') : {};
-      assetPanel.open({section:selection,layer:id,...example},control,'images',{imagesOnly:true,allowShapes:!id,label:id ? '更换装饰图片' : '添加装饰'});
+      if(id&&tutorialReturn?.guide?.practiceImage){
+        showNotice('请新增图片，保留已经添加的装饰。');return;
+      }
+      const example = {practiceImage:tutorialReturn?.guide?.practiceImage};
+      assetPanel.open({section:selection,layer:id,...example},control,'images',{imagesOnly:true,allowShapes:!id,directImage:true,externalImage:true,label:id ? '更换装饰图片' : '添加装饰'});
     },
     uploadImage(control) {
-      if (selection !== 'avatarArt' || !isEdit || busy) return;
+      if (!isEdit || busy) return;
+      if(selection==='avatarAttached'){
+        assetPanel.openDirectUpload({section:selection,layer:null},control,'头像框与挂饰');
+        return;
+      }
+      if(selection!=='avatarArt')return;
       assetPanel.openUpload({section:'avatarArt',layer:null},control,'头像区 / 上传并插入');
     },
     copy(id) {
@@ -2164,10 +2919,11 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
         const current = artValue(selection);
         const layer = current?.layers.find(item=>item.id === id);
         if (!layer) return;
-        const duplicate = {...layer,id:uniqueId(),name:layer.name.slice(0,77)+' 副本'};
+        const duplicate = copyArtwork(layer,current.layers,uniqueId(),selection==='avatarAttached');
         const copied = selection === 'avatarAttached' ? {oldId:id,newId:duplicate.id} : undefined;
         commitArt(listArtwork(selection,current,layers=>[...layers,duplicate]),duplicate.id,false,{copied});
         artEditor.focusLayer(duplicate.id);
+        showNotice('已复制并选中「'+duplicate.name+'」。',true);
       });
     },
     remove(id) {
@@ -2186,10 +2942,22 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
       artAction(()=>{
         const current = artValue(selection);
         if (selection === 'avatarAttached') {
-          const scene = avatarDraftValue('avatarDecor')?.attached;
+          const decor = avatarDraftValue('avatarDecor');
+          const scene = decor?.attached;
           if (!scene) return;
           const editableOrder = scene.order.filter(key=>!scene.layers.some(layer=>layer.id === key && isFloralFrame(layer)));
           const moved = moveAttached(editableOrder,id,direction,target);
+          if(decor.stack){
+            const from=editableOrder.indexOf(id),to=moved.indexOf(id);
+            if(from!==to){
+              const beside=moved[to+(to>from?-1:1)];
+              const targetKey=beside===AVATAR_IN_ORDER?beside:'attached:'+beside;
+              const order=moveAvatarLayer(decor,'attached:'+id,targetKey,to>from?'after':'before');
+              commitAvatarDecor(withAvatarLayerStack(decor,order),false);
+              renderWork();syncProperties();
+            }
+            artEditor.focusLayer(id);return;
+          }
           const order = scene.order.map(key=>editableOrder.includes(key) ? moved.shift() : key);
           commitArt(current,id,false,{order});
         } else commitArt(listArtwork(selection,current,layers=>moveArtLayer(layers,id,direction)),id);
@@ -2207,7 +2975,7 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
         const edited = editArtLayer(displayed,key,value,artGeometry(selection),artOptions(selection));
         const change = attached ? preserveAttachedEdit(layer,displayed,edited) : {layer:edited,changed:[]};
         const next = listArtwork(selection,current,layers=>layers.map(item=>item.id === id ? change.layer : item));
-        commitArt(next,id,tracking,{override:{id,keys:change.changed}});
+        commitArt(next,id,tracking,{override:{id,keys:change.changed},lightAvatar:selection==='avatarArt'&&(key==='extendToBody'||layer.extendToBody===true)});
       } catch(error) { return error.message; }
       return '';
     },
@@ -2224,10 +2992,11 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
       const asset = art.images[layer.asset];
       artEditor.notify();
       try {
-        const result = await artCrop.open(asset.image);
+        const result = await openArtCrop(asset,()=>opened && mounted && isEdit && !busy && current===draft &&
+          selection===section && selectedArtwork[section]===id && artRevision(section)===revision,layer.crop);
         if (!result || !opened || !mounted || !isEdit || busy || current !== draft || selection !== section ||
             selectedArtwork[section] !== id || artRevision(section) !== revision) return;
-        const replaced = putArtImage(art,{name:asset.name,image:result.image},result.ratio,id,uniqueId,artOptions(section));
+        const replaced = putArtImage(art,{name:asset.name,image:result.image,crop:result.crop},result.ratio,id,uniqueId,artOptions(section));
         commitArt(replaced.art,id);
       } catch(error) { if (current === draft && selection === section && selectedArtwork[section] === id) artEditor.notify(error.message); }
       finally {
@@ -2242,12 +3011,28 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
       (!target || target.section === 'avatarArt' && !target.layer && selection === 'avatarArt') &&
       (avatarDraftValue('avatarDecor')?.art?.length ?? 0) < ART_LIMIT && !!document.querySelector(AVATAR_DECOR_CARDS);
   }
+  function phoneAvatarCard(card) {
+    return !!card && card.ownerDocument !== document && mobilePreview?.document() === card.ownerDocument;
+  }
   function avatarMaterialTarget(event) {
     const real = event.target.closest?.(AVATAR_DECOR_CARDS);
     if (!real || real.matches('.selected') || !real.getClientRects().length) return null;
-    const box = slot.getBoundingClientRect(), {clientX,clientY} = event;
+    const phone = phoneAvatarCard(real);
+    if (real.ownerDocument !== document && !phone || mobilePreview?.active() && !phone) return null;
+    const shift = phone ? mobilePreview.frameRect() : {left:0,top:0};
+    const box = slot.getBoundingClientRect();
+    const ratio=phone ? mobilePreview.scale?.() || 1 : 1;
+    const clientX=event.clientX*ratio+shift.left, clientY=event.clientY*ratio+shift.top;
+    const regionFor = ()=>{
+      const area=avatarRegion(real,real.ownerDocument.defaultView);
+      if (!area) return null;
+      const unit=ratio*(area.zoom||1);
+      return {...area,x:area.x*ratio+shift.left,y:area.y*ratio+shift.top,width:area.width*unit,height:area.height*unit,unit,
+        notch:area.notch && {x:area.notch.x*unit,y:area.notch.y*unit}};
+
+    };
     if (clientX < box.left || clientX >= box.right || clientY < box.top || clientY >= box.bottom) return null;
-    const region = avatarRegion(real,view);
+    const region = regionFor();
     if (!region) return null;
     const point = {x:clientX-region.x,y:clientY-region.y};
     if (!pointInAvatarRegion(point,region)) return null;
@@ -2255,14 +3040,14 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
     const from = selection;
     const stillMatches = ()=>{
       if (draft !== current || artRevision('avatarArt') !== revision || current.get('avatarScale') !== scale ||
-          selection !== from || !real.isConnected || real.matches('.selected')) return false;
+          selection !== from || !real.isConnected || real.matches('.selected') || phone && !phoneAvatarCard(real)) return false;
       const frame = slot.getBoundingClientRect();
       if (['x','y','width','height'].some(key=>Math.abs(frame[key]-box[key]) >= .5) ||
           clientX < frame.left || clientX >= frame.right || clientY < frame.top || clientY >= frame.bottom) return false;
-      const latest = avatarRegion(real,view);
+      const latest = regionFor();
       return latest && ['x','y','width','height'].every(key=>Math.abs(latest[key]-region[key]) < .5) && pointInAvatarRegion(point,latest);
     };
-    return {card:real,region,box,offsets:avatarDropOffsets(point,region,scale?.width),stillMatches};
+    return {card:real,region,box,offsets:avatarDropOffsets(point,region,scale?.width || region.width/region.unit),stillMatches};
   }
   function showAvatarMaterialTarget(target) {
     avatarDropGuide.hidden = !target;
@@ -2284,9 +3069,9 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
       layer = {...createShapeLayer(asset.id),scope:'both',...drop.offsets};
       result = listArtwork('avatarArt',current,layers=>[...layers,layer]);
     } else if (asset.kind==='image') {
-      const info = await inspectImageBlob(dataUrlToBlob(asset.image));
+      const ratio = await artImageRatio(asset);
       if (!active()) return false;
-      const added = putArtImage(current,asset,info.width/info.height,undefined,uniqueId,artOptions('avatarArt'));
+      const added = putArtImage(current,asset,ratio,undefined,uniqueId,artOptions('avatarArt'));
       layer = {...added.layer,...drop.offsets};
       result = listArtwork('avatarArt',added.art,layers=>layers.map(item=>item.id===layer.id ? layer : item));
     } else return false;
@@ -2295,22 +3080,186 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
     selectedArtwork.avatarArt = layer.id;
     renderWork();
     return {afterClose() {
-      selectObject('avatarArt',paint.avatarDecor.layer(layer.id,drop.card));
+      if (phoneAvatarCard(drop.card)) {
+        avatarPhoneTarget=drop.card;
+        selectObject('avatarArt',mobilePreview.avatarLayer(layer.id,drop.card));
+      } else selectObject('avatarArt',paint.avatarDecor.layer(layer.id,drop.card));
       artEditor.focusLayer(layer.id);
     }};
   }
+  const materialDockSlot = find('[data-theme-material-dock]');
+  function syncMaterialDock() {
+    if(!materialDockSlot)return;
+    materialDockSlot.hidden = !responsive.matches;
+    materialDockSlot.parentElement.toggleAttribute('data-material-dock-directory',!materialDockSlot.hidden);
+  }
+  function dockEditable() {
+    return opened && mounted && isEdit && !busy && !workLibrary.preview && !tutorialReturn;
+  }
+  function dockDestination(section) {
+    return shapeDestinations().some(item=>item.id===section);
+  }
+  function dockOnSelected(asset) {
+    if(!dockEditable() || !dockDestination(selection))return false;
+    return insertDockPicture(selection,asset);
+  }
+  async function insertDockPicture(section,asset,hit) {
+    const current=draft, head=pageObjects[section]?.group==='headArt' ? pageObjects[section].page : undefined;
+    const revision=head ? headContent() : artRevision(section);
+    const active=()=>dockEditable() && draft===current && dockDestination(section) &&
+      (head ? headContent()===revision : artRevision(section)===revision) && (hit ? hit.node.isConnected : selection===section);
+    if(!active())return false;
+    const picture={...asset,kind:'image',...(asset.srcAssetId && {imageAssetId:asset.srcAssetId})};
+    const ratio=await artImageRatio(picture);
+    if(!active())return false;
+    if(hit)selectObject(section,undefined,{focusHeading:false});
+    const offsets = hit ? {side:'left',vertical:'top',x:hit.x,y:hit.y} : undefined;
+    if(head) {
+      const {content,layer}=putPageHeadArtImage(revision,head,picture,ratio);
+      const next=offsets ? editPageHeadContent(content,head,'layers',headLayers(content,head).map(value=>value.id===layer.id?{...value,...offsets}:value)) : content;
+      commitHeadContent(next);
+      selectHeadLayer(layer.id);
+    } else {
+      const options=artOptions(section);
+      if(options.attached)options.avatarBox=artGeometry(section)||undefined;
+      const {art,layer}=putArtImage(artValue(section),picture,ratio,undefined,uniqueId,options);
+      const next=offsets ? listArtwork(section,art,layers=>layers.map(value=>value.id===layer.id?{...value,...offsets}:value)) : art;
+      commitArt(next,layer.id);
+    }
+    return true;
+  }
+  function dockCanvasHit(event) {
+    if(!dockEditable() || !responsive.matches || !dockDragAsset(event))return;
+    const x=event.clientX,y=event.clientY, target=event.target;
+    const viewport=slot.getBoundingClientRect();
+    if(x<viewport.left||x>=viewport.right||y<viewport.top||y>=viewport.bottom)return;
+    const containsPoint=node=>{
+      if(!node?.getClientRects().length || node.checkVisibility?.({visibilityProperty:true})===false)return false;
+      const box=node.getBoundingClientRect();
+      return x>=box.left&&x<box.right&&y>=box.top&&y<box.bottom;
+    };
+    const hitWithin=(owner,selector)=>[...owner.querySelectorAll(selector)].reverse().find(containsPoint);
+    const panel='[data-huijing-v2-page-head]';
+    const head=target.closest?.(panel) || hitWithin(target,panel);
+    let section=head&&'page:'+head.dataset.huijingV2PageHead+':headArt';
+    let node=head?.querySelector('[data-huijing-v2-page-head-surface]') || head;
+    if(!section){
+      const chat=target.closest?.('#chat');
+      const card=target.closest?.(CHAT_CARD) || (chat&&hitWithin(chat,CHAT_CARD));
+      const avatar=card&&avatarMaterialTarget({target:card,clientX:x,clientY:y});
+      if(avatar && dockDestination('avatarArt')) {
+        return {section:'avatarArt',node:avatar.card,region:avatar.region,x:avatar.offsets.x,y:avatar.offsets.y};
+      }
+      const scopes=[
+        ['.mes_reasoning_details','reasoningArt',card],
+        ['[data-huijing-v2-footer-text],.mes_footer','footerArt',card],
+        ['#send_form','sendArt',target],
+      ];
+      for(const [selector,id,owner] of scopes){
+        node=target.closest?.(selector) || owner&&hitWithin(owner,selector);
+        if(containsPoint(node)){section=id;break;}
+      }
+      if(!section && card){section='cardArt';node=card;}
+    }
+    if(!node||!section||!dockDestination(section))return;
+    const rect=node.getBoundingClientRect();
+    if(x<rect.left||x>=rect.right||y<rect.top||y>=rect.bottom)return;
+    return {section,node,x:Math.round((x-rect.left)/(node.offsetWidth&&rect.width/node.offsetWidth||1)),y:Math.round((y-rect.top)/(node.offsetHeight&&rect.height/node.offsetHeight||1))};
+  }
+  function showDockHit(hit) {
+    if(!hit){showAvatarMaterialTarget(null);return;}
+    const rect=hit.region || hit.node.getBoundingClientRect();
+    avatarDropGuide.hidden=false;
+    Object.assign(avatarDropGuide.style,{left:rect.x+'px',top:rect.y+'px',width:rect.width+'px',height:rect.height+'px',clipPath:'none'});
+  }
+  if(materialDockSlot) {
+    const nav=materialDockSlot.parentElement;
+    // Keep the two scroll containers mounted so searches and selections survive.
+    const tabs=document.createElement('div');
+    tabs.dataset.librarySwitch='';
+    tabs.setAttribute('role','group');tabs.setAttribute('aria-label','左栏内容');
+    nav.querySelector('.directory-heading').append(tabs);
+    function showSections(next){
+      nav.dataset.leftPanel=next;
+      for(const tab of tabs.children)tab.setAttribute('aria-pressed',String(tab.dataset.leftTab===next));
+    }
+    for(const [key,title] of [['directory','编辑目录'],['assets','素材库']]){
+      const tab=document.createElement('button');
+      tab.type='button';tab.dataset.leftTab=key;tab.textContent=title;
+      tab.onclick=()=>showSections(key);
+      tabs.append(tab);
+    }
+    showSections('directory');
+    const dock=mountMaterialDock(materialDockSlot,{view,siteImages,desktopPicker:true,instruction:'选中装饰区后点图，或拖到预览。',
+      chooseHint:'先在目录打开要加图的区域，例如「头像区」的「图片与形状」。',
+      canChoose:()=>dockEditable() && dockDestination(selection),
+      captureDestination(){
+        const work=draft,section=selection;
+        return ()=>work===draft&&section===selection;
+      },
+      onChoose:dockOnSelected,onDrag:active=>{if(!active)showDockHit(null);}});
+    const studioButton=materialDockSlot.querySelector('[data-dock-studio]');
+    studioButton.addEventListener('click',async()=>{
+      try{
+        const saved=await openGraphicStudio(document);
+        if(!saved||!materialDockSlot.isConnected)return;
+        showSections('assets');
+        if((await siteImages?.listGraphicScopes?.())?.get(saved)==='status'){
+          showNotice('已保存到状态栏工坊。');return;
+        }
+        await dock.revealGraphic(saved);
+      }catch(error){showNotice(error.message);}
+    });
+    responsive.addEventListener('change',syncMaterialDock);
+    syncMaterialDock();
+    document.addEventListener('dragover',event=>{
+      if(!dockDragAsset(event))return;
+      const hit=dockCanvasHit(event);
+      showDockHit(hit);
+      const bounds=slot.getBoundingClientRect();
+      if(event.clientX>=bounds.left&&event.clientX<bounds.right&&event.clientY>=bounds.top&&event.clientY<bounds.bottom){
+        event.preventDefault();
+        event.dataTransfer.dropEffect='copy';
+      }
+    },true);
+    document.addEventListener('drop',async event=>{
+      const asset=dockDragAsset(event);
+      if(!asset)return;
+      const hit=dockCanvasHit(event);
+      showDockHit(null);
+      if(!hit)return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      const current=draft;
+      try {
+        const prepared=await prepareDockAsset(asset,{view,valid:()=>draft===current});
+        if(prepared&&draft===current)await insertDockPicture(hit.section,prepared,hit);
+      } catch(error) {showNotice(error.message);}
+    },true);
+  }
   const assetPanel = createAssetPanel(document,shadow,{
+    siteImages,sharedAssetsPath,openSharedLibrary:webSite?.openSharedLibrary,
     canBatch:()=>responsive.matches && workbench.dataset.workbenchSkin === 'bird',
     canPlaceShape:()=>isEdit && !busy,
     shapeDestinations,
     preferredShapeDestination:()=>selection,
     canDrop:canDropAvatarMaterial,
     dropTarget:avatarMaterialTarget,
+    dragDocuments:()=>[mobilePreview?.document()].filter(Boolean),
     showDrop:showAvatarMaterialTarget,
     onFontsChanged:refreshFontChoices,
     async choose(target,asset,valid) {
+      if (target?.layoutImage) {
+        if (asset.kind!=='image' || !valid()) return false;
+        const {name,image,ratio}=asset;
+        return target.layoutImage({name,image,...validImageUrl(image)&&ratio&&{ratio}});
+      }
       if (target?.avatarDrop) return placeAvatarMaterial(target.avatarDrop,asset,valid);
       const section = target?.section;
+      if(target?.backdropPicker||target?.sidePicker){
+        if(asset.kind!=='image'||selection!==section||!valid())return false;
+        return target.backdropPicker?avatarBackdropEditor.apply(asset,valid):bodySideEditor.apply(target.sidePicker,asset,valid);
+      }
       if (asset.kind === 'shape') {
         const destination = target.shapeSection || section;
         const current = draft;
@@ -2328,7 +3277,7 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
         const active = ()=>opened && mounted && isEdit && !busy && selection === section && draft === current &&
           current.get('messageButtons') === before && selectedMessageRole() === role && before?.roles?.[role]?.[id]?.mode === 'material';
         if (!active()) return false;
-        if (asset.kind === 'image') await verifyWorkImages({images:{candidate:asset}});
+        if (asset.kind === 'image') await verifyWorkImages({images:{candidate:asset}},{external:true});
         if (!valid() || !active()) return false;
         commitMessageButtons(replaceMessageButton(before,role,id,asset));
         return true;
@@ -2338,7 +3287,7 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
         const active = ()=>opened && mounted && isEdit && !busy && selection === section && draft === current &&
           current.get('swipeButtons') === before && objects[selection]?.swipeSide === side && before?.style?.[side]?.mode === 'material';
         if (!active()) return false;
-        if (asset.kind === 'image') await verifyWorkImages({images:{candidate:asset}});
+        if (asset.kind === 'image') await verifyWorkImages({images:{candidate:asset}},{external:true});
         if (!valid() || !active()) return false;
         commitSwipeButtons(replaceSwipeButton(before,side,asset));
         return true;
@@ -2348,7 +3297,7 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
         const active = ()=>opened && mounted && isEdit && !busy && selection === section && draft === current &&
           current.get('reasoningActions') === before && reasoningActionsEditor.replacing(id);
         if (!active()) return false;
-        if (asset.kind === 'image') await verifyWorkImages({images:{candidate:asset}});
+        if (asset.kind === 'image') await verifyWorkImages({images:{candidate:asset}},{external:true});
         if (!valid() || !active()) return false;
         commitReasoningActions(replaceReasoningActionIcon(before,id,asset),id);
         return true;
@@ -2358,7 +3307,7 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
         const active = ()=>opened && mounted && isEdit && !busy && selection === 'body' && draft === current &&
           current.get('bodyPanel') === before && before?.enabled;
         if (!active() || asset.kind !== 'image') return false;
-        await verifyWorkImages({images:{candidate:asset}});
+        await verifyWorkImages({images:{candidate:asset}},{external:true});
         if (!valid() || !active()) return false;
         commitBodyPanelArt(replaceBodyPanelArt(before.artwork,target.bodyArtSlot,asset));
         return true;
@@ -2368,9 +3317,10 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
         const active = ()=>opened && mounted && isEdit && !busy && selection === section && draft === current &&
           current.get('reasoningStyle') === before && before?.title?.background?.mode === 'image';
         if (!active() || asset.kind !== 'image') return false;
-        await verifyWorkImages({images:{candidate:asset}});
+        await verifyWorkImages({images:{candidate:asset}},{external:true});
         if (!valid() || !active()) return false;
-        commitReasoning(replaceReasoningImage(before,asset));
+        const prepare=target.practiceImage?.id===asset.id && tutorialReturn?.guide?.prepareReasoning;
+        commitReasoning(replaceReasoningImage(prepare ? prepare(before) : before,asset));
         return true;
       }
       if (target?.maskRole) {
@@ -2380,7 +3330,10 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
           draft.get('avatarScale') === scale && avatarDraftValue('avatarPhoto') === before &&
           (before?.mode !== 'separate' || avatarRole === targetRole);
         if (!active() || asset.kind !== 'image' || target.maskRole !== targetRole || before?.[targetRole]?.framing?.mask?.kind !== 'custom') return false;
-        const image = await prepareAvatarMask(dataUrlToBlob(asset.image),()=>valid() && active());
+        let file;
+        try {file=await readImagePixels(asset.image,view,()=>valid()&&active());}
+        catch {throw Error('无法读取此链接的遮罩像素。可直接上传同一张图再制作。');}
+        const image=file && await prepareAvatarMask(file,()=>valid() && active());
         if (!image || !valid() || !active()) return false;
         const id = Object.entries(draft.get('avatarMaskAssets')?.images ?? {}).find(([,entry])=>entry.image === image)?.[0] ?? uniqueId();
         const error = applyAvatarEdit(section,'maskAsset',id,false,{[id]:{name:asset.name,image}});
@@ -2391,7 +3344,7 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
         const active = ()=>opened && mounted && isEdit && !busy && selection === section && draft.get('chatWallpaper')?.mode === 'image';
         if (!active() || asset.kind !== 'image') return false;
         const current = draft, before = current.get('chatWallpaper');
-        await verifyWorkImages({images:{candidate:asset}});
+        await verifyWorkImages({images:{candidate:asset}},{external:true});
         if (!valid() || !active() || draft !== current || current.get('chatWallpaper') !== before) return false;
         const next = replaceChatWallpaper(before,asset);
         validateImageBudget('chatWallpaper',next);
@@ -2405,9 +3358,23 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
           (pendingIcon === section || !!draft.get('topIcons')?.buttons[target.topIcon]);
         if (!active()) return false;
         const current = draft, before = current.get('topIcons');
-        if (asset.kind === 'image') await verifyWorkImages({images:{candidate:asset}});
+        if (asset.kind === 'image') await verifyWorkImages({images:{candidate:asset}},{external:true});
         if (!valid() || !active() || draft !== current || current.get('topIcons') !== before) return false;
         commitTopIcon(target.topIcon,asset);
+        return true;
+      }
+      if(target?.presetPin){
+        const state=target.presetPin, current=draft, before=current.get('presetContent');
+        const active=()=>opened&&mounted&&isEdit&&!busy&&selection===section&&draft===current&&
+          current.get('presetContent')===before&&pageObjects[selection]?.group==='presetPin';
+        if (asset.kind!=='image'||!Object.hasOwn(presetPinLabels,state)||!active())return false;
+        await verifyWorkImages({images:{candidate:asset}},{external:true});
+        if (!valid()||!active())return false;
+        const next=normalizePresetContent({...before,images:{...before?.images,[state]:workImageEntry(asset)}});
+        validateImageBudget('presetContent',next);
+        draft.commit('presetContent',next);
+        renderWork();
+        syncProperties();
         return true;
       }
       if (target?.worldEntry) {
@@ -2415,7 +3382,7 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
         if (!active() || asset.kind !== 'image') return false;
         const current = draft, before = current.get('worldEntries');
         if (before?.card?.image?.mode !== 'image') return false;
-        await verifyWorkImages({images:{candidate:asset}});
+        await verifyWorkImages({images:{candidate:asset}},{external:true});
         if (!valid() || !active() || draft !== current || current.get('worldEntries') !== before) return false;
         commitWorldEntries(replaceWorldEntryImage(before,asset));
         return true;
@@ -2424,10 +3391,10 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
         const isActive = ()=>opened && mounted && isEdit && !busy && selection === section && (!target.layer || headSelections.get(section) === target.layer);
         if (!isActive() || asset.kind !== 'image') return false;
         const current = draft, before = headContent();
-        await verifyWorkImages({images:{candidate:asset}});
-        const info = await inspectImageBlob(dataUrlToBlob(asset.image));
+        await verifyWorkImages({images:{candidate:asset}},{external:true});
+        const ratio = await artImageRatio(asset);
         if (!valid() || !isActive() || draft !== current || headContent() !== before) return false;
-        const {content,layer} = putPageHeadArtImage(before,target.headArt,asset,info.width/info.height,target.layer);
+        const {content,layer} = putPageHeadArtImage(before,target.headArt,asset,ratio,target.layer);
         commitHeadContent(content);
         selectHeadLayer(layer.id);
         return true;
@@ -2436,7 +3403,7 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
         if (!opened || !mounted || !isEdit || busy || selection !== section || asset.kind !== 'image') return false;
         const current = draft;
         const previous = current.get('pageHeadContent');
-        await verifyWorkImages({images:{candidate:asset}});
+        await verifyWorkImages({images:{candidate:asset}},{external:true});
         if (!valid() || !opened || !mounted || !isEdit || busy || selection !== section || draft !== current ||
             previous !== current.get('pageHeadContent')) return false;
         commitHeadContent(replacePageHeadImage(previous,target.head,asset));
@@ -2449,7 +3416,7 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
         const entry = previous?.pages[target.page];
         const image = target.settingsPanel ? entry?.section?.image : entry?.image;
         if (image?.mode !== 'image') return false;
-        await verifyWorkImages({images:{candidate:asset}});
+        await verifyWorkImages({images:{candidate:asset}},{external:true});
         if (!valid() || !opened || !mounted || !isEdit || busy || selection !== section || draft !== current ||
             previous !== current.get('pageSurfaces')) return false;
         commitPageSurfaces(target.settingsPanel ? replaceSettingsPanelImage(previous,asset) : replacePageImage(previous,target.page,asset));
@@ -2457,35 +3424,61 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
       }
       if (target?.floralFrame) {
         const current = draft, previous = avatarDraftValue('avatarDecor'), frame = floralFrame();
-        const active = ()=>opened && mounted && isEdit && !busy && draft === current && selection === 'avatarFraming' &&
-          avatarDraftValue('avatarDecor') === previous && (frame || tutorialReturn?.phoneReading);
+        const active = ()=>opened && mounted && isEdit && !busy && draft === current && selection === 'avatarAttached' &&
+          avatarDraftValue('avatarDecor') === previous && frame;
         if (!active() || asset.kind !== 'image') return false;
-        const info = await inspectImageBlob(dataUrlToBlob(asset.image));
+        const ratio = await artImageRatio(asset);
         if (!valid() || !active()) return false;
         const images = draft.get('avatarDecorAssets')?.images ?? {};
-        const imageId = Object.keys(images).find(id=>images[id].image === asset.image) ?? uniqueId();
+        const imageId = Object.keys(images).find(id=>sameWorkImage(images[id],asset)) ?? uniqueId();
         const layer = frame ? {...frame,asset:imageId,visible:true} : {
           id:'mobile-floral-avatar-frame',name:'花窗相框',scope:'both',kind:'image',asset:imageId,
           side:'left',vertical:'top',x:0,y:0,width:100,widthUnit:'percent',rotation:0,offsetUnit:'px',opacity:100,cover:false,
-          imageSizing:{mode:'manual',fit:'fill',height:100,heightUnit:'percent',ratio:info.width/info.height,
+          imageSizing:{mode:'manual',fit:'fill',height:100,heightUnit:'percent',ratio,
             lockRatio:false,driver:'width',focalX:50,focalY:50},
         };
-        if (frame?.imageSizing.lockRatio) layer.imageSizing = {...frame.imageSizing,ratio:info.width/info.height};
-        saveFloralFrame(previous,layer,{[imageId]:images[imageId] ?? {name:asset.name,image:asset.image}});
+        if (frame?.imageSizing.lockRatio) layer.imageSizing = {...frame.imageSizing,ratio};
+        saveFloralFrame(previous,layer,{[imageId]:images[imageId] ?? workImageEntry(asset)});
         return true;
       }
       if (isArt(section)) {
         if (!opened || !mounted || !isEdit || busy || selection !== section || asset.kind !== 'image') return false;
         const current = draft;
         const before = artValue(section), revision = artRevision(section);
-        const info = await inspectImageBlob(dataUrlToBlob(asset.image));
+        const ratio = await artImageRatio(asset);
         if (!valid() || selection !== section || draft !== current || artRevision(section) !== revision ||
             target.layer && selectedArtwork[section] !== target.layer) return false;
-        const {art,layer} = putArtImage(before,asset,info.width/info.height,target.layer,uniqueId,artOptions(section));
-        commitArt(art,layer.id);
+        const insert=target.practiceImage && !target.layer && tutorialReturn?.guide?.insertPractice;
+        if(insert)return insert(asset,()=>valid()&&draft===current&&selection===section);
+        const options=artOptions(section);
+        if(options.attached && !target.layer)options.avatarBox=artGeometry(section) || undefined;
+        const {art,layer} = putArtImage(before,asset,ratio,target.layer,uniqueId,options);
+        if (options.attached && target.avatarFrame && !target.layer) {
+          // Start centered like “按头像大小居中”, but let a single width or height
+          // edit resize both axes. A non-square source fits inside the photo.
+          const box = options.avatarBox;
+          const units = draft.get('avatarScale') && box ? 'pixels' : 'percent';
+          const centered = editArtLayer(layer,'fitFrame',units,box,options);
+          centered.imageSizing.lockRatio = true;
+          centered.imageSizing.driver = box && box.width > box.height*ratio ? 'height' : 'width';
+          commitArt(listArtwork(section,art,layers=>layers.map(item=>item.id===layer.id?centered:item)),layer.id);
+        } else commitArt(art,layer.id);
+        if(target.layer && section==='avatarAttached' && ['ai','user'].includes(layer.scope)){
+          view.requestAnimationFrame(()=>view.requestAnimationFrame(()=>{
+            if(!opened||!mounted||!isEdit||selection!==section||selectedArtwork[section]!==layer.id)return;
+            const chat=(mobilePreview?.document()??document).querySelector('#chat[data-hj-page="chat"]');
+            if(!chat)return;
+            const bounds=chat.getBoundingClientRect();
+            const photos=[...chat.querySelectorAll('.mes[is_user="'+(layer.scope==='user')+'"] .mesAvatarWrapper > .avatar')]
+              .filter(photo=>photo.getClientRects().length).map(photo=>photo.getBoundingClientRect());
+            if(!photos.length||photos.some(photo=>photo.top>=bounds.top&&photo.bottom<=bounds.bottom))return;
+            const nearest=photos.sort((a,b)=>Math.abs(a.top-bounds.top)-Math.abs(b.top-bounds.top))[0];
+            chat.scrollTop+=(nearest.top-bounds.top-24)/(bounds.height/chat.offsetHeight||1);
+          }));
+        }
         return true;
       }
-      if (!opened || !mounted || !isEdit || busy || selection !== target) return false;
+      if (!opened || !mounted || !isEdit || busy || selection !== (target?.sendPractice?section:target)) return false;
       commitSendIcon(asset);
       return true;
     },
@@ -2503,10 +3496,61 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
     onClose() {
       libraryButton.setAttribute('aria-pressed','false');
       presentEditor();
+      if(mobile.active && mobile.section==='inspector' && (isArt(selection)||pageObjects[selection]?.group==='headArt'))
+        mobile.show('inspector',false,{resetScroll:true});
     },
   });
 
   const getLayerValue = section=>draft.get(section);
+  // A sample row belongs to the tour alone. The draft and its history stay untouched.
+  function currentLayerRows(group){
+    if(tutorialReturn?.layerExample?.group===group)return tutorialReturn.layerExample.rows;
+    return layerRows(group,getLayerValue,avatarDraftValue('avatarDecor'),avatarDraftValue('metadata'),{showAvatarStack:group==='avatarDecor'});
+  }
+  function selectedLayerEntries() {
+    const group=layerSelection?.group??layerGroupFor(selection,objects[selection]?.section,'');
+    if(!group)return {group,entries:[]};
+    const keys=layerSelection?.keys;
+    const id=canvasLayerId(selection);
+    return {group,entries:currentLayerRows(group).flatMap(part=>part.rows)
+      .filter(entry=>keys ? keys.includes(entry.key) : entry.object===selection&&(!entry.id||entry.id===id))};
+  }
+  function selectDecoration(entry,event,visibleNode) {
+    if(captions.paint(entry.object,entry.id)||brush.paint(entry.object,entry.id))return;
+    const id=entry.object;
+    const group=layerGroupFor(id,objects[id]?.section,'');
+    const ctrlKey=event?.ctrlKey||event?.metaKey,shiftKey=event?.shiftKey;
+    if(!entry.id||!group||tutorialReturn||!ctrlKey&&!shiftKey){
+      layerSelection=undefined;
+    } else {
+      const rows=currentLayerRows(group).flatMap(part=>part.rows).filter(row=>row.id&&!row.pivot);
+      const valid=rows.map(row=>row.key);
+      const active=selectedLayerEntries();
+      const old=active.group===group ? active.entries.map(row=>row.key) : [];
+      const anchor=layerSelection?.group===group&&valid.includes(layerSelection.anchor)?layerSelection.anchor:old[0]??entry.key;
+      let keys, nextAnchor=anchor;
+      if(shiftKey){
+        const i=valid.indexOf(anchor),j=valid.indexOf(entry.key);
+        keys=valid.slice(Math.min(i,j),Math.max(i,j)+1);
+        if(ctrlKey)keys=[...new Set([...old,...keys])];
+      }else{
+        keys=old.includes(entry.key)?old.filter(key=>key!==entry.key):[...old,entry.key];
+        if(keys.includes(entry.key))nextAnchor=entry.key;
+      }
+      layerSelection=keys.length ? {group,keys,anchor:nextAnchor} : undefined;
+      if (!keys.includes(entry.key)){
+        entry=rows.find(row=>row.key===keys.at(-1));
+        visibleNode=undefined;
+      }
+    }
+    if(!entry){selectObject('');return;}
+    if(entry.id){
+      if (isArt(entry.object)) selectedArtwork[entry.object] = entry.id;
+      if (Object.hasOwn(selectedText,entry.object)) selectedText[entry.object] = entry.id;
+      if (isHeadLayerGroup(pageObjects[entry.object]?.group)) headSelections.set(entry.object,entry.id);
+    }
+    selectObject(entry.object,visibleNode,{keepLayers:!!layerSelection});
+  }
   function layerMoveBudget() {
     let used;
     return (extra,limit)=>{
@@ -2515,11 +3559,63 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
       return used+extra <= limit;
     };
   }
+  const layerPanel=find('[data-layer-panel]');
+  const dockOnPc=()=>responsive.matches && !tutorialReturn;
+  let dockSelection,manualGroup,collapsed=false,hadDecorations=false;
+  function hasDecorations(key){
+    if(!key)return false;
+    return currentLayerRows(key)
+      .some(part=>part.rows.some(entry=>!entry.pivot));
+  }
+  function browseLayers(key){
+    if(!dockOnPc())return;
+    dockSelection=selection;
+    manualGroup=key;
+    hadDecorations=hasDecorations(decorationGroup(selection));
+    collapsed=false;
+  }
+  const layerBrush=installLayerBrush(layerPanel,brush,{
+    read:entry=>readBrushLayer(entry.object,entry.id),
+    apply:applyImageStyle,notify:showNotice
+  });
   const layers = createLayerPanel(document,shadow,{
-    editing:()=>isEdit && !busy,
-    rows:group=>layerRows(group,getLayerValue,avatarDraftValue('avatarDecor'),avatarDraftValue('metadata')).map(part=>({...part,
-      rows:part.rows.map(entry=>group === 'avatarAttached' && entry.id === floralFrame()?.id
-        ? {...entry,object:'avatarFraming',kind:'头像框'} : entry)})),
+    layerBrush,
+    editing:()=>isEdit && !busy && !workLibrary.preview,
+    selected:entry=>isSelectedDockLayer(entry),
+    selectedIds:key=>layerSelection?.group===key?layerSelection.keys:[],
+    setChecked(group,entries,clicked) {
+      if(!entries.length){
+        if(layerSelection?.checked)layerSelection=undefined;
+        positionTools.refresh();return;
+      }
+      const entry=clicked??entries.find(row=>row.object===selection&&row.id===canvasLayerId(selection))??entries.at(-1);
+      layerSelection={group,keys:entries.map(row=>row.key),anchor:entry.key,checked:true};
+      if(isArt(entry.object))selectedArtwork[entry.object]=entry.id;
+      if(Object.hasOwn(selectedText,entry.object))selectedText[entry.object]=entry.id;
+      if(isHeadLayerGroup(pageObjects[entry.object]?.group))headSelections.set(entry.object,entry.id);
+      selectObject(entry.object,undefined,{keepLayers:true,keepLayerPanel:true,focusHeading:false});
+      positionTools.refresh();
+    },
+    contextAllowed:()=>!(layerSelection?.keys.length>1),
+    canManageArt:entry=>isArt(entry.object)||pageObjects[entry.object]?.group==='headArt',
+    canManageText:entry=>!entry.linked&&(Object.hasOwn(textEditors,entry.object)||pageObjects[entry.object]?.group==='headWords'),
+    manageText(entry,action){
+      this.select(entry);
+      if(Object.hasOwn(textEditors,entry.object))textEditors[entry.object].layerAction(entry.id,action);
+      else if(action==='copy')headWords.notify(copyHeadLayer(entry.id,headWords.focus));
+      else if(action==='delete')removeHeadLayer(entry.id,headWords.focus);
+    },
+    manageArt(entry,action){
+      if((!mobile.active && !dockOnPc()) || !isEdit || busy || workLibrary.preview)return;
+      this.select(entry);
+      const editor=isArt(entry.object)?artEditor:headArtwork;
+      if (editor.layerAction(entry.id,action) && mobile.active && hasDecorations(mobileDecorationGroup()))
+        openLayers(mobileDecorationGroup(),find('[data-mobile-panel=layers]'));
+    },
+    browse:browseLayers,
+    rows:group=>currentLayerRows(group).map(part=>({...part,
+      rows:part.rows.map(entry=>entry.object === 'avatarAttached' && entry.id && entry.id === floralFrame()?.id
+        ? {...entry,object:'avatarAttached',kind:'头像框'} : entry)})),
     targets:(group,entry)=>layerMoveTargets(group,entry,getLayerValue,layerMoveBudget()),
     move(group,entry,target) {
       const changes = moveLayerToGroup(group,entry,target,getLayerValue,{hasImageSpace:layerMoveBudget()});
@@ -2527,11 +3623,24 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
       for (const key of Object.keys(changes)) if (overrides[key] === null) delete overrides[key];
       const parsed = normalizeWork({name:DEFAULT_WORK_NAME,overrides});
       draft.commitChanges(Object.fromEntries(Object.keys(changes).map(key=>[key,parsed.overrides[key] ?? null])));
+      browseLayers(target);
       renderWork();
       presentEditor();
     },
-    change(group,entry,action) {
-      const change = editLayerGroup(group,entry,action,getLayerValue,avatarDraftValue('avatarDecor'));
+    change(group,entry,action,range) {
+      // Fold adjacent swaps into one undo entry, just like a multi-layer edit.
+      const neighbors=action==='up' ? range?.slice(0,-1).reverse() : range?.slice(1);
+      const entries=neighbors?.map(neighbor=>({...entry,[action==='up'?'above':'below']:neighbor.key}));
+      this.update(group,entries??[entry],action);
+    },
+    update(group,entries,action){
+      let change;
+      const read=key=>change?.key===key?change.value:getLayerValue(key);
+      for(const row of entries){
+        const avatar=change?.key==='avatarDecor'?change.value:avatarDraftValue('avatarDecor');
+        change=editLayerGroup(group,row,action,read,avatar);
+        if(!change)return;
+      }
       if (!change) return;
       const {key,value} = change;
       if (key === 'avatarDecor') commitAvatarDecor(normalizeAvatarDecor(value,!!draft.get('avatarScale')));
@@ -2544,35 +3653,82 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
       renderWork();
       presentEditor();
     },
-    select(entry) {
-      const id = entry.object;
-      if (entry.id) {
-        if (isArt(id)) selectedArtwork[id] = entry.id;
-        if (Object.hasOwn(selectedText,id)) selectedText[id] = entry.id;
-        if (isHeadLayerGroup(pageObjects[id]?.group)) headSelections.set(id,entry.id);
+    select(entry,event) {
+      if(entry.key==='reasoning-background-image'){
+        selectObject('reasoning',undefined,{reasoningBackdropSelected:true});
+        if(webSite)find('[data-demo-page="chat"][aria-pressed="false"]')?.click();
+        return;
       }
-      selectObject(id);
-      if (pageObjects[id]) void preview.openPage(pageObjects[id].page);
-      find('[data-property-heading]').focus({preventScroll:true});
+      const id=entry.object;
+      if(id==='bodySideOrnament')selectedSideRail=entry.id;
+      selectDecoration(entry,event);
+      if (['avatarBackdrop','bodySideOrnament'].includes(id) && webSite) find('[data-demo-page="chat"]')?.click();
+      if (pageObjects[id]) {
+        void preview.openPage(pageObjects[id].page);
+        mobilePreview?.openPage(pageObjects[id].page);
+      }
     },
     moveTogether:beginAvatarMoveTogether,
     close(restore) { closeLayers(restore);presentEditor(); },
   });
+  function isSelectedDockLayer(entry){
+    if ((!mobile.active&&!dockOnPc())||entry.object!==selection)return false;
+    if(entry.object==='bodySideOrnament')return selectedSideRail===entry.id;
+    if(entry.key==='reasoning-background-image')return reasoningBackgroundPicked;
+    if (!entry.id)return true;
+    return Object.hasOwn(selectedText,selection) ? selectedText[selection]===entry.id :
+      isHeadLayerGroup(pageObjects[selection]?.group) ? headSelections.get(selection)===entry.id :
+      selectedArtwork[selection]===entry.id;
+  }
+  function syncPcLayerDock(alternate) {
+    const docked=dockOnPc();
+    workbench.toggleAttribute('data-pc-layer-dock',docked);
+    if(!docked){
+      if(layerPanel.hasAttribute('data-docked')){
+        layerPanel.removeAttribute('data-docked');layers.close();
+        dockSelection=manualGroup=undefined;collapsed=false;
+        layersButton.setAttribute('aria-pressed','false');
+      }
+      return;
+    }
+    layerPanel.setAttribute('data-docked','');
+    if(dockSelection!==selection || alternate){
+      dockSelection=selection;manualGroup=undefined;collapsed=hadDecorations=false;
+    }
+    const key=selection==='reasoning'&&reasoningBackgroundAsset()?'reasoningArt':decorationGroup(selection);
+    const populated=hasDecorations(key);
+    // A new decoration takes priority over an unrelated group opened manually.
+    if(populated!==hadDecorations){
+      if(populated || manualGroup===key)manualGroup=undefined;
+      collapsed=false;
+    }
+    hadDecorations=populated;
+    const show=!alternate && !collapsed && (manualGroup || populated);
+    if(!show){
+      if(layers.active)layers.close();
+    }else if(!layers.active)layers.open(manualGroup||key,layersButton,{focus:false});
+    else layers.setGroup(manualGroup||key);
+    layersButton.setAttribute('aria-pressed',String(!!show));
+    layersButton.title=show?'收起图层':'打开图层管理';
+  }
   function closeLayers(restore=false) {
+    if(dockOnPc())return;
     const active = layers.active;
     layers.close(restore);
     layersButton.setAttribute('aria-pressed','false');
     if (active && mobile.section === 'layers') mobile.show('inspector');
   }
   function openLayers(group,control) {
+    if (responsive.matches) adaptivePane?.show?.('properties');
     if (busy) return;
     workLibrary.close();
     positionTools.close();
     environment.close();
     assetPanel.close();
     artCrop.close();
-    mobile.show('layers');
+    if(!dockOnPc())mobile.show('layers');
     layers.open(group,control);
+    browseLayers(group);
     layersButton.setAttribute('aria-pressed','true');
     presentEditor();
   }
@@ -2593,11 +3749,37 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
     fieldHelpTrigger=null;
   });
   fieldHelp.addEventListener('keydown',event=>{if (event.key === 'Escape' && !event.isComposing) event.stopPropagation();});
+  function directArtwork(id,node,event) {
+    if(brush.active)return false;
+    if (!opened || !mounted || !isEdit || busy || mobile.active || mixPreview || workLibrary.active ||
+        pan.active || positionTools.dragging || layerSelection?.keys.length>1 || avatarMoveGroup) return false;
+    const phone=node.ownerDocument!==document;
+    if (phone!==!!mobilePreview?.active()) return false;
+    const key=node.dataset.huijingArtLayer;
+    const layer=artValue(id)?.layers.find(item=>item.id===key);
+    if (!layer || layer.cover || layer.visible===false) return false;
+    if (phone) avatarPhoneTarget=node.closest(CHAT_CARD);
+    selectObject(id,node,{focusHeading:false});
+    // Selecting a layer can open the tool row and resize the preview. Establish
+    // that frame before capturing the pointer, not during the first movement.
+    updateLayout();
+    return positionTools.beginDirect(event,phone?mobilePreview.scale():1,key);
+  }
   const preview = createTavernPreview(document,{
     avatarRole:()=>avatarDraftValue('avatarPhoto')?.mode === 'separate' ? avatarRole : null,
-    onSelect: (id,node) => {
+    onSelect: (id,node,event) => {
+      // The preview lives outside the inert columns during mobile orientation.
+      if(mixPreview||tutorialReturn?.orientation)return;
+      if(event?.type==='pointerdown')return directArtwork(id,node,event);
+      if(event?.ctrlKey||event?.metaKey||event?.shiftKey){
+        const group=layerGroupFor(id,objects[id]?.section,'');
+        const layerId=node?.dataset.huijingArtLayer??node?.dataset.huijingV2AvatarTextId??node?.dataset.huijingV2FooterTextId??node?.dataset.huijingV2PageHeadWord;
+        const entry=group&&currentLayerRows(group).flatMap(part=>part.rows).find(row=>row.object===id&&row.id===layerId);
+        if(entry)selectDecoration(entry,event,node);
+        return;
+      }
       const selectedId = id === 'input' ? inputSelection : id;
-      const isOperation = ['extensionManager','regexEditor','operationNotices'].includes(selectedId);
+      const isOperation = ['extensionManager','regexEditor','operationNotices','commonPopup'].includes(selectedId);
       if (isOperation) {
         const entry = choices.find(choice=>choice.dataset.object === selectedId);
         for (let group=entry?.parentElement; group; group=group.parentElement)
@@ -2623,6 +3805,68 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
     metadataRole:()=>avatarDraftValue('metadata')?.mode === 'separate' ? metadataRole : null,
     metadataCaptionAt:event=>paint.metadata.pickCaption(event),
   });
+  const contextPixels=createArtImages(document);
+  document.addEventListener('contextmenu',event=>{
+    if(!webSite||!dockOnPc()||!opened||!mounted||!isEdit||busy||workLibrary.preview||event.pointerType==='touch'||event.sourceCapabilities?.firesTouchEvents||
+       !layers.contextEnabled||pan.active||positionTools.dragging||mixPreview||mobilePreview?.active())return;
+    const box=slot.getBoundingClientRect(),x=event.clientX,y=event.clientY;
+    if(x<box.left||x>box.right||y<box.top||y>box.bottom)return;
+    const overlay=event.composedPath().find(node=>node.matches?.('[data-canvas-handle]'));
+    let native=event.target;
+    if(overlay){
+      const previous=overlay.style.pointerEvents;
+      try{overlay.style.pointerEvents='none';native=document.elementFromPoint(x,y);}
+      finally{overlay.style.pointerEvents=previous;}
+    }
+    if(!native?.closest||native.closest('input,textarea,select,[contenteditable=true],a,button,summary,video,audio,iframe,[role=button]'))return;
+    const sample={target:native,clientX:x,clientY:y,isTrusted:event.isTrusted};
+    const scopes=[
+      ['[data-huijing-v2-card-art] > img','cardArt'],
+      ['[data-huijing-v2-avatar-decor] > img','avatarArt'],
+      ['[data-huijing-v2-avatar-plane] > img','avatarAttached'],
+      ['[data-huijing-v2-reasoning-art] > img','reasoningArt'],
+      ['[data-huijing-v2-footer-art] > img','footerArt'],
+      ['[data-huijing-v2-input-art] > img','sendArt'],
+      ['[data-huijing-v2-avatar-decor] > [data-huijing-v2-avatar-text-id]','avatarText','huijingV2AvatarTextId'],
+      ['[data-huijing-v2-footer-text-flow] > [data-huijing-v2-footer-text-id]','footerText','huijingV2FooterTextId'],
+      ['[data-huijing-v2-page-head-decor] > img','headArt'],
+      ['[data-huijing-v2-page-head-word]','headWords','huijingV2PageHeadWord'],
+    ];
+    const lists=new Map(), matches=new Map(), stash=[];
+    const objects=new Map();
+    for(const [selector,kind,key='huijingArtLayer'] of scopes)
+      for(const node of document.querySelectorAll(selector)){
+        const rect=node.getBoundingClientRect();
+        if(x<rect.left||x>=rect.right||y<rect.top||y>=rect.bottom||!node.checkVisibility({opacityProperty:true,visibilityProperty:true}))continue;
+        const head=node.closest('[data-huijing-v2-page-head]')?.dataset.huijingV2PageHead;
+        const object=head&&['headArt','headWords'].includes(kind)?'page:'+head+':'+kind:kind;
+        const group=decorationGroup(object),id=node.dataset[key];
+        if(!group||!id)continue;
+        if(!lists.has(group))lists.set(group,currentLayerRows(group).flatMap(part=>part.rows));
+        const entry=lists.get(group).find(row=>row.object===object&&row.id===id&&row.shown&&!row.linked);
+        if(!entry)continue;
+        if(key==='huijingArtLayer'){
+          if(!objects.has(object))objects.set(object,isArt(object)?artValue(object)?.layers:draft.get('pageHeadContent')?.pages[head]?.layers);
+          const data=objects.get(object)?.find(layer=>layer.id===id);
+          if(!data||!contextPixels.paintedAt(node,data,sample))continue;
+        }else if(!node.textContent.trim())continue;
+        stash.push([node,node.style.getPropertyValue('pointer-events'),node.style.getPropertyPriority('pointer-events')]);
+        matches.set(node,entry);
+      }
+    // Let the browser sort recognized hits by painted stacking and enforce clipping
+    // across different decoration regions, not simply sibling order.
+    let entries;
+    try{
+      for(const [node] of stash)node.style.setProperty('pointer-events','auto','important');
+      entries=[...new Set(document.elementsFromPoint(x,y).map(node=>matches.get(node)).filter(Boolean))];
+    }finally{
+      for(const [node,value,priority] of stash)node.style.setProperty('pointer-events',value,priority);
+    }
+    if(!entries.length)return;
+    const group=decorationGroup(entries[0].object);
+    if(!layers.active||layerPanel.querySelector('[data-layer-group]').value!==group)openLayers(group,layersButton);
+    layers.openContext(event,entries);
+  },true);
   function presentFieldEffect(message='') {
     fieldEffectView.textContent=fieldEffectPending || fieldEffectPage ? '取消查看' : '查看效果';
     fieldEffectStatus.textContent=message;
@@ -2652,7 +3896,6 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
       if (!usesSharedFields(id) || !document.querySelector(TAVERN_PAGES[id].root) || !document.querySelector(TAVERN_PAGES[id].opener)) continue;
       const wasOpen=tutorialPageOpen(id);
       if (!wasOpen) {
-        if (tutorialReturn?.basic) tutorialReturn.fieldEffectPage=id;
         await preview.openPage(id);
       }
       if (!stillActive()) return;
@@ -2671,13 +3914,65 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
     clearFieldEffect(`${skipped}暂未找到可标出的共用控件。仍可修改颜色。`);
     fieldEffectMissing=true;
   });
-  const resizeObserver = new view.ResizeObserver(updateLayout);
+  let mobileZoom=1;
+  const pan=previewPan(shadow,()=>{positionTools.close();updateLayout()},()=>opened&&mounted&&!busy&&responsive.matches&&!positionTools.dragging,{
+    active:()=>mobile.active&&isEdit&&!tutorialReturn&&!busy&&!workLibrary.preview,
+    zoom:value=>{mobileZoom=value}
+  });
+  const zoomByView={};
+  let lastView;
+  function sideView(values){
+    // Quick Layout and Experience show the same project layout in desktop preview.
+    return values?.pcPanelLayout!=='overlay' && !values?.topbarIsland?.enabled &&
+      !mobile.active && slot.dataset.width==='desktop' && view.innerWidth>=PC_PANEL_MIN_VIEWPORT;
+  }
+  let displayedZoom=1, logicalPreviewWidth=0, desktopLane;
+  function desktopFootprint(values) {
+    if (!sideView(values)) return;
+    const lane=pcPanelLane(view.innerWidth,values.chatWidth);
+    const side=(view.innerWidth-lane)/2;
+    // Retain the selected flank when collapsed so its toggle stays under the pointer.
+    const quickPage=mixPreview&&find('.mix[data-desk]')?.dataset.quickPage;
+    const left=quickPage==='presets'||document.querySelector('#left-nav-panel.openDrawer') ? side : 0;
+    const right=quickPage==='characters'||document.querySelector('#right-nav-panel.openDrawer') ? side : 0;
+    return {width:lane+left+right,lane,left,side};
+  }
+  function syncPreviewZoom() {
+
+    const css=view.getComputedStyle(previewStage);
+    const available=previewStage.clientWidth-parseFloat(css.paddingLeft)-parseFloat(css.paddingRight);
+    if (available<=0) return;
+    const cap=Number.parseFloat(slot.style.getPropertyValue('--desktop-preview-width')) || 710;
+    const key=mobile.active?'touch':slot.dataset.width;
+    if(lastView!==key){pan.reset();mobileZoom=1;lastView=key}
+    desktopLane=desktopFootprint(previewValues());
+    logicalPreviewWidth=desktopLane?.width ?? (mobile.active ? available : slot.dataset.width==='phone' ? 390 : Math.min(available,cap));
+    const max=4, fit=Math.min(max,available/logicalPreviewWidth);
+    const zoomChoice=tutorialReturn?.book ? tutorialReturn.zoom : zoomByView[slot.dataset.width];
+    const autoZoom=slot.dataset.width==='phone'?Math.min(1,fit):fit;
+    displayedZoom=mobile.active ? mobileZoom : Math.min(max,(tutorialReturn&&!tutorialReturn.book) || mixPreview ? Math.min(1,fit) : zoomChoice==='fit'?fit:zoomChoice??autoZoom);
+    const width=Math.min(available,logicalPreviewWidth*displayedZoom)+'px';
+    if(slot.style.getPropertyValue('--web-preview-width')!==width)slot.style.setProperty('--web-preview-width',width);
+    find('[data-preview-percent]').textContent=Math.round(displayedZoom*100)+'%';
+    find('[data-preview-smaller]').disabled=displayedZoom<=.25;
+    find('[data-preview-larger]').disabled=max-displayedZoom<.005;
+  }
+  let layoutRequest;
+  const resizeObserver = new view.ResizeObserver(()=>{
+    layoutRequest??=view.requestAnimationFrame(()=>{layoutRequest=undefined;updateLayout()});
+  });
   let wallpaperTarget;
   const wallpaperObserver = new view.ResizeObserver(syncWallpaperOpening);
   function syncWallpaperOpening() {
     if (!mounted || !wallpaperTarget) return;
     const showBackground = workbench.hasAttribute('data-workbench-show-tavern-background');
-    const opening = chatWallpaperOpening(workbench.getBoundingClientRect(),(showBackground ? previewStage : wallpaperTarget).getBoundingClientRect());
+    // The native chat grows and moves with zoom. Its background must stay inside the frame.
+    const frame=slot.getBoundingClientRect();
+    const target=showBackground ? frame : wallpaperTarget.getBoundingClientRect();
+    const opening=chatWallpaperOpening(workbench.getBoundingClientRect(),{
+      left:Math.max(frame.left,target.left),right:Math.min(frame.right,target.right),
+      top:Math.max(frame.top,target.top),bottom:Math.min(frame.bottom,target.bottom),
+    });
     if (opening && workbench.style.getPropertyValue('--huijing-v2-chat-opening') !== opening)
       workbench.style.setProperty('--huijing-v2-chat-opening',opening);
     workbench.toggleAttribute('data-chat-opening',!!opening);
@@ -2689,23 +3984,85 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
     workbench.style.removeProperty('--huijing-v2-chat-opening');
   }
   let positionFrame = '';
+  function previewBounds(bounds,values) {
+    if (!bounds) return bounds;
+    const zoom=(!tutorialReturn||tutorialReturn.book) && (mobile.active || !mobilePreview || slot.dataset.width!=='phone') ? displayedZoom : 1;
+    const next={...pan.rect(bounds,logicalPreviewWidth*displayedZoom),zoom};
+    if(mobile.active&&isEdit&&!workLibrary.preview&&!tutorialReturn)next.regions=phoneView.mask();
+    if(!mobile.active)next.viewport??=bounds;
+    if(desktopLane)next.desktopLane=desktopLane;
+    return next;
+  }
+  function previewValues() { return mixPreview ?? workLibrary.preview?.work.overrides ?? draft.snapshot(); }
+  function layoutPhonePreview(bounds) {
+    mobilePreview?.layout(bounds && slot.dataset.width==='phone' ? pan.rect(bounds,logicalPreviewWidth*displayedZoom) : bounds,!!bounds && opened && mounted && !mobile.active && slot.dataset.width === 'phone' && !tutorialReturn,displayedZoom);
+  }
+  webSite?.sampleScene?.onLayout?.(updateLayout);
   function updateLayout() {
     if (!mounted) return;
+    syncPreviewZoom();
     const {left,top,width,height} = slot.getBoundingClientRect();
+    popupFitting.layout();
     const frame = [left,top,width,height].join('/');
     if (positionTools.dragging && frame !== positionFrame) positionTools.close();
     positionFrame = frame;
     positionTools.refresh();
     const readout = find('[data-preview-width]'), label = width > 0 ? Math.round(width)+' px' : '';
     if (readout.textContent !== label) readout.textContent = label;
-    preview.layout({left,top,width,height});
+    preview.layout(previewBounds({left,top,width,height},previewValues()));
+    phoneView.layout({left,top,width,height},mobile.active&&opened&&isEdit&&!busy&&!workLibrary.preview&&(!tutorialReturn||tutorialReturn.tools),mobileZoom,selection);
+    layoutPhonePreview({left,top,width,height});
     const pageGlassChanged = paint.layout(width,{left,top,width,height});
     syncWallpaperOpening();
     if (isArt(selection) || selection === topbarAppearanceObject ||
         pageGlassChanged && (pageObjects[selection]?.group === 'glass' || selection === 'homeRecentMaterial')) syncProperties();
   }
+  function resetMetadataGroup(keys,resetPaths){
+    const settings=avatarDraftValue('metadata');
+    if(!settings)return;
+    if(selection==='metadataScope')return settings.mode==='separate'?()=>finalizeMetadata({...settings,mode:'common'}):undefined;
+    const role=settings.mode==='separate'?metadataRole:'common';
+    const key={metadataName:'name',metadataTime:'time',metadataLayout:'layout'}[selection];
+    const next=resetPaths(settings[role]?.[key],keys);
+    if(next)return ()=>finalizeMetadata({...settings,[role]:{...settings[role],[key]:next}});
+  }
+  function commitGroupReset(key,value,extra={}){
+    // Validate the assembled work before writing a single undo record.
+    const changes={...extra,[key]:value};
+    const overrides={...draft.snapshot({includePreview:false}),...changes};
+    for(const id of Object.keys(changes))if(overrides[id]==null)delete overrides[id];
+    const checked=normalizeWork({name:DEFAULT_WORK_NAME,overrides}).overrides;
+    draft.commitChanges(Object.fromEntries(Object.keys(changes).map(id=>[id,checked[id]??null])));
+    pendingColor=null;
+    renderWork();
+    syncProperties();
+  }
+  const refreshGroupResets=installGroupResets(find('[data-properties]'),()=>{
+    if(!mounted||!isEdit||busy||workLibrary.preview||mixPreview||!selection)return;
+    return {selection,item:objects[selection],get:key=>draft.get(key),commit:commitGroupReset,
+      metadata:resetMetadataGroup,messageRole:selectedMessageRole(),statsRole:selectedStatsRole(),
+      topbar:topbarAppearanceObject,reasoning:reasoningSection()};
+  },error=>showNotice('未能重置，已保留原设置。'+error.message));
   function syncProperties() {
+    syncLayerHeading();
+    if(brush.active)brush.sync(brushSource());
     if (!mounted) return;
+    const guidance=materialDockSlot?.querySelector('.dock-instruction');
+    if(guidance){
+      const area={avatarAttached:'跟随头像',avatarArt:'头像区',cardArt:'消息卡片',footerArt:'消息底部',reasoningArt:'思考区',sendArt:'输入区'}[selection]
+        ?? (pageObjects[selection]?.group==='headArt'?'页面顶部':'');
+      const instruction=dockEditable()&&area&&dockDestination(selection)?'点图添加到「'+area+'」':'选中装饰区后点图，或拖到预览。';
+      if(guidance.textContent!==instruction)guidance.textContent=instruction;
+    }
+    avatarBackdropEditor.present(selection==='avatarBackdrop');bodySideEditor.present(selection==='bodySideOrnament');
+    refreshGroupResets();
+    if(mobile.active){
+      const key=mobileDecorationGroup();
+      const available=isEdit&&!workLibrary.preview&&hasDecorations(key);
+      if(layers.active&&!available&&!hasDecorations(find('[data-layer-group]').value))closeLayers();
+      find('[data-mobile-panel=layers]').hidden=!layers.active&&!available;
+    }
+    if(workbench.dataset.guideObject!==selection)workbench.dataset.guideObject=selection;
     syncWorkStatus();
     if (fieldEffectPage && !usesSharedFields(fieldEffectPage))
       clearFieldEffect(`「${TAVERN_PAGES[fieldEffectPage].name}」页已独立设置，可以重新查看共用效果。`);
@@ -2713,18 +4070,31 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
     fieldEffectBox.hidden=selection !== 'sharedFields' || !responsive.matches;
     fieldEffectView.disabled=busy || !!workLibrary.preview;
     assetPanel.syncDrag();
-    undo.disabled = busy || !!workLibrary.preview || !isEdit || !draft.canUndo;
+    const historyLocked = busy || !!workLibrary.preview || !isEdit;
+    find('[data-layout-launch]').disabled=historyLocked||(!!tutorialReturn&&!tutorialReturn.guide?.layout)||assetPanel.active||workLibrary.active||environment.active;
+    for(const b of workbench.querySelectorAll("[data-mix-launch],[data-message-launch]"))b.disabled=find("[data-layout-launch]").disabled;
+    undo.disabled = !!mixPreview || historyLocked || !draft.canUndo;
+    redo.disabled = !!mixPreview || historyLocked || !draft.canRedo;
+
     positionTools.refresh();
+    if(dockOnPc())syncPcLayerDock(assetPanel.active || environment.active || workLibrary.active);
     layers.present();
     syncFontChoices();
     if (!fontFeedbackQueued) {
       fontFeedbackQueued = true;
       queueMicrotask(syncFontFeedback);
     }
+    popupFitting.present(opened && isEdit && selection==='commonPopup' && !mixPreview && !workLibrary.active && !assetPanel.active && !environment.active && !tutorialReturn,draft.current('commonPopup'));
     const item = objects[selection];
+    const dockText=webSite&&!historyLocked&&!assetPanel.active&&!workLibrary.active&&!environment.active&&!mixPreview&&!tutorialReturn&&
+      (Object.hasOwn(textEditors,selection)||item?.group==='headWords');
+    captions.leave(dockText?selection:null);
+    const dockArt=webSite&&!historyLocked&&!assetPanel.active&&!workLibrary.active&&!environment.active&&!mixPreview&&!tutorialReturn&&
+      (isArt(selection)||item?.group==='headArt');
+    if(!dockArt)artDock.hide();
     if (!item) return;
     const editing = isEdit;
-    const available = ['extensionManager','regexEditor','operationNotices'].includes(selection) || selection === 'sharedFields' || selection === 'sharedButtons' || selection === 'sharedDeleteButtons' || selection === 'sharedPanel' || selection === 'sharedText' || selection === 'sharedGlass' || selection === 'chatWidth' || selection === 'metadataScope' || selection === 'metadataLayout' && !!paint.metadata.geometry(metadataRole,'header') || preview.available(selection);
+    const available = ['extensionManager','regexEditor','operationNotices','commonPopup'].includes(selection) || selection === 'sharedFields' || selection === 'sharedButtons' || selection === 'sharedDeleteButtons' || selection === 'sharedPanel' || selection === 'sharedText' || selection === 'sharedGlass' || selection==='chatWidth' || selection === 'metadataScope' || selection === 'metadataLayout' && !!paint.metadata.geometry(metadataRole,'header') || preview.available(selection);
     operationAppearance.present(selection,draft.current(selection),editing && !busy && !workLibrary.preview);
     const chosen = isArt(selection) ? artValue(selection,true) : selection === 'avatarText' ? avatarDraftValue('avatarDecor',true)?.text : draft.current(selection);
     reasoningEditor.present(reasoningSection(),draft.current('reasoningStyle'),editing && !busy,paint.reasoningImageStatus(),draft.current('reasoning'));
@@ -2734,7 +4104,22 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
     swipeCounterEditor.present(selection === 'swipeCounter',draft.current('swipeCounter'),editing && !busy);
     messageButtonsEditor.present(selection === 'messageButtons',draft.current('messageButtons'),selectedMessageRole(),editing && !busy,paint.messageButtonIconStatus);
     statsEditor.present(statsItem(),draft.current('nativeStats'),selectedStatsRole(),editing && !busy);
-    if (selection === 'body') bodyTextEditor.present(draft.current('bodyText'),draft.current('bodyPanel'),editing && !busy);
+    if (selection === 'body') bodyTextEditor.present(draft.current('bodyText'),draft.current('bodyPanel'),editing && !busy && !workLibrary.preview);
+    const colorControl = colorSource[selection];
+    if (colorControl) {
+      const custom = !!chosen || pendingColor === selection;
+      colorControl.mode.value = custom ? 'custom' : 'follow';
+      colorControl.mode.disabled = !editing || busy || !!workLibrary.preview;
+      colorControl.slot.hidden = !custom;
+      if(selection==='body'){
+        const enabled=!!draft.current('sharedText')?.autoInk;
+        bodyColorMode.options[0].textContent=enabled?'跟随自动配色':'跟随当前酒馆主题';
+        const dialogueFollows=enabled && !chosen && !draft.current('bodyText')?.inheritInlineInk;
+        find('[data-body-dialogue-mode]').options[0].textContent=dialogueFollows?'跟随自动配色':'跟随当前酒馆主题';
+        openInk.textContent='共用外观 · 自动文字配色'+(enabled?'已开启':'已关闭')+'  ›';
+        openInk.disabled=colorControl.mode.disabled;
+      }
+    }
     const current = item.storesColor ? chosen ?? plainHex(paint.readColor(selection,preview.targetFor(selection))) : '';
     hex.disabled = picker.disabled = !editing;
     if (selection === 'input') {
@@ -2747,25 +4132,31 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
       copyEnabled.disabled = copyPicker.disabled = !editing;
       copyPicker.value = chosen?.color || plainHex(paint.readInputColor()) || '#000000';
     }
-    inherit.disabled = !editing || draft.get(selection) === null;
-    if (shadow.activeElement !== hex) hex.value = current;
+    if (shadow.activeElement !== hex) hex.value = pendingColor === selection && !chosen ? '' : current;
     if (editColor(current)) picker.value = current;
     const scope = find('[data-scope-message]');
-    const message = !available ? item.absent : selection === 'body' ? '适用于这个作品的所有消息正文。'
+    // Swipe controls can be briefly detached while moving between the native
+    // host and the footer. A transient measurement must not move form rows.
+    const sampleSwipe=webSite?.sampleScene && ['swipeLeft','swipeRight','swipeCounter','swipeGroup'].includes(selection);
+    const singleReply=sampleSwipe&&webSite.sampleScene.singleReply;
+    const missing=sampleSwipe?selection==='swipeCounter'&&draft.current('swipeCounter')?.latest==='hide':!available;
+    const message = singleReply&&selection==='swipeLeft'?'单条回复只有下一页。可到「消息布局」切换到多页，预览上一页按钮。':missing ? (isArt(selection) && chosen?.layers?.length
+      ? '预览中看不到所选装饰。请检查图层是否显示，以及装饰的位置。' : item.absent) : selection === 'body' ? '适用于这个作品的所有消息正文。'
       : selection === 'input' ? '输入框为空时显示，断线或出现特殊状态时，沿用酒馆自己的提示文案。' : '';
-    scope.hidden = !message;
+    scope.hidden = !message || (mobile.active && isArt(selection) && !chosen?.layers?.length);
     if (scope.textContent !== message) scope.textContent = message;
-    if (['avatarArea','avatarPhoto','avatarFraming'].includes(selection)) {
-      const frame = selection === 'avatarFraming' ? floralFrame() : null;
-      floralFrameControls.hidden = !frame && !(selection === 'avatarFraming' && tutorialReturn?.phoneReading);
+    if (['avatarArea','avatarPhoto','avatarFraming','avatarAttached'].includes(selection)) {
+      const frame = selection === 'avatarAttached' ? floralFrame() : null;
+      for (const button of attachmentControls) button.disabled = !editing || busy || (chosen?.layers?.length ?? 0) >= ART_LIMIT;
+      floralFrameControls.hidden = !frame;
       find('[data-avatar-floral-visibility]').hidden = !frame;
       floralFrameVisible.value = frame?.visible === false ? 'off' : 'on';
       floralFrameVisible.disabled = floralFrameChoose.disabled = !editing || busy;
       floralFrameChoose.textContent = frame ? '更换相框图片' : '添加花窗相框';
-      avatarEditors.present(selection,avatarDraftValue(selection === 'avatarFraming' ? 'avatarPhoto' : selection,true),avatarRole,editing && !busy,
-        draft.current('avatarScale'),selection === 'avatarArea' ? avatarScaleReference() : 0,draft.get('avatarMaskAssets')?.images);
+      avatarEditors.present(selection,avatarDraftValue(['avatarFraming','avatarAttached'].includes(selection) ? 'avatarPhoto' : selection,true),avatarRole,editing && !busy,
+        draft.current('avatarScale'),selection === 'avatarArea' ? avatarScaleReference() : 0,draft.get('avatarMaskAssets')?.images,draft.current('messageGrid'));
       status.textContent = '';
-      return;
+      if (selection !== 'avatarAttached') return;
     }
     if (['metadataScope','metadataName','metadataTime','metadataLayout'].includes(selection)) {
       metadataEditor.present(selection,avatarDraftValue('metadata',true),metadataRole,editing && !busy,!!draft.get('avatarScale'),avatarDraftValue('avatarDecor',true)?.text);
@@ -2790,6 +4181,11 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
       const densityLabel=weatherDensityLabel(currentWeather.kind);
       weatherFields.density.previousElementSibling.textContent=densityLabel;
       weatherFields.density.setAttribute('aria-label',densityLabel);
+      find('[data-wallpaper-petal-colors]').hidden=currentWeather.kind!=='petals';
+      for(const [i,input] of petalColors.entries()){
+        input.value=currentWeather.colors?.[i]??DEFAULT_PETAL_COLORS[i];
+        input.disabled=weatherKind.disabled;
+      }
       find('[data-wallpaper-color-row]').hidden = chosen?.mode !== 'solid';
       wallpaperColor.value = chosen?.color ?? CHAT_SOLID_DEFAULT;
       find('[data-wallpaper-choice]').hidden = !showAsset;
@@ -2801,6 +4197,10 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
       status.textContent = '';
       return;
     }
+    if(item.group==='headMusic'){
+      presentMusic(draft.current('music'),editing&&!busy&&!workLibrary.preview,item.page);
+      status.textContent='';return;
+    }
     if (item.homeNative) {
       homeNativeEditor.present(selection,draft.current('homeNative')?.[selection],editing && !busy);
       if (!item.storesColor) {
@@ -2810,12 +4210,22 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
     }
     if (item.page) {
       if (item.toolbar) {
+        const character=item.page==='characters';
+        if(toolbarMode.dataset.page!==item.page){
+          toolbarMode.dataset.page=item.page;
+          toolbarMode.innerHTML='<option value="">酒馆原样</option>'+Object.entries(drawerModes[item.page]).map(([mode,label])=>'<option value="'+mode+'">'+label+'</option>').join('');
+        }
+        find('[data-character-layout]').hidden=!character;
+        find('[data-character-demo]').hidden=!webSite;
+        find('[data-character-note]').textContent=draft.current('pageHeadContent')?.pages?.characters?'角色名、统计和收藏入口都会保留。':'可在角色页的顶部装饰区添加图片或文字。没有装饰时不留空位。';
+        for(const field of workbench.querySelectorAll('[data-character-mode]')){
+          field.value=draft.current('pageToolbars')?.[field.dataset.characterMode]??'';
+          field.disabled=!editing||busy;
+        }
         toolbarMode.value = draft.current('pageToolbars')?.[item.page] ?? '';
         toolbarMode.disabled = !editing || busy;
-        find('[data-page-toolbar-label]').textContent = item.name;
-        find('[data-page-toolbar-description]').textContent = item.page === 'characters'
-          ? '角色页较窄时，操作按钮、排序与搜索、收藏与标签按区排列。'
-          : '扩展页较窄时，更新通知单独一行，管理和安装按钮等宽排列。';
+        find('[data-page-toolbar-label]').textContent=character?'列表样式':'排列方式';
+        find('[data-page-toolbar-description]').textContent=drawerHints[item.page];
         status.textContent = '';
         return;
       }
@@ -2844,8 +4254,15 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
           const last = headSelections.get(selection);
           const id = layers.some(layer=>layer.id === last) ? last : layers.at(-1)?.id;
           headSelections.set(selection,id);
-          if (item.group === 'headWords') headWords.present(layers,id,editing && !busy);
-          else headArtwork.present({layers},id,editing && !busy,headLayerGeometry(item.page));
+          if (item.group === 'headWords') headWords.present(layers,id,editing && !busy,item.page,headLayers(content,item.page));
+          else headArtwork.present({layers,images:content?.images},id,editing && !busy,headLayerGeometry(item.page));
+          if(dockArt)artDock.show(find('[data-page-head-art-fields]'),layers.find(t=>t.id===id));
+          if(item.group==='headWords')fitMobileCaption?.();
+          if(dockText)captions.show(find('[data-page-head-words]'),selection,layers.find(t=>t.id===id),(patch,target=id,source)=>{
+            headSelections.set(selection,target);
+            const error=changeHeadLayers(all=>all.map(t=>t.id!==target?t:source?textStyle(t,source):{...t,...patch}));
+            if(error)showNotice(error,true);
+          });
         } else headContentEditor.present(item,content?.pages[item.page],content?.images,editing && !busy,
           paint.pageHeadGeometryState(item.page),paint.pageHeadPrimaryHidden(item.page));
         status.textContent = '';
@@ -2873,7 +4290,9 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
       status.textContent = '';
       return;
     }
+    if(selection==='music'){presentMusic(draft.current('music'),editing&&!busy&&!workLibrary.preview);status.textContent='';return;}
     if (selection === 'homeRecentMaterial') {
+      recentStyleEditor.present(draft.current('homeRecentStyle'),editing && !busy && !workLibrary.preview,usesPageGlass(chosen,draft.current('sharedGlass')));
       recentGlassEditor.present(draft.current('sharedGlass'),chosen,editing && !busy,false,paint.pageLiquidAllowed());
       status.textContent = '';
       return;
@@ -2896,7 +4315,7 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
       status.textContent = '';
       return;
     }
-    if (['extensionManager','regexEditor','operationNotices'].includes(selection)) {
+    if (['extensionManager','regexEditor','operationNotices','commonPopup'].includes(selection)) {
       status.textContent = '';
       return;
     }
@@ -2906,7 +4325,7 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
       return;
     }
     if (selection === 'sharedText') {
-      sharedTextEditor.present(chosen,editing && !busy);
+      sharedTextEditor.present(chosen,editing && !busy,false,previewValues());
       status.textContent = '';
       return;
     }
@@ -2927,20 +4346,29 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
       const attached = selection === 'avatarAttached' ? avatarDraftValue('avatarDecor',true)?.attached : null;
       const display = attached && chosen ? {...chosen,layers:chosen.layers.map(layer=>attachedForRole(attached,layer,attachedRole(layer)))} : chosen;
       if (selection === 'avatarAttached') Object.assign(options,{attachedOrder:attached?.order.filter(id=>id === AVATAR_IN_ORDER || chosen?.layers.some(layer=>layer.id === id)) ?? [AVATAR_IN_ORDER],fixedPixels:!!draft.get('avatarScale')});
-      if (selection === 'avatarArt') options.uploadAndInsert = true;
+      if (selection === 'avatarArt'||selection==='avatarAttached') options.uploadAndInsert = true;
+      brush.sync(brushSource());
       artEditor.present(display,selectedArtwork[selection],editing && !busy,artGeometry(selection),options);
-      status.textContent = artAreas[selection] && selectedArtwork[selection] && !available ? item.absent : '';
+      if(dockArt)artDock.show(find('[data-send-art-fields]'),display?.layers.find(t=>t.id===selectedArtwork[selection]));
+      status.textContent = '';
       return;
     }
     if (Object.hasOwn(textEditors,selection)) {
       syncTextSelection(chosen);
       textEditors[selection].present(chosen,selectedText[selection],editing && !busy);
+      fitMobileCaption?.();
+      if(dockText)captions.show(find(selection==='avatarText'?'[data-avatar-text-fields]':'[data-footer-text-fields]'),
+        selection,chosen?.find(t=>t.id===selectedText[selection]),textEditors[selection].style);
       status.textContent = '';
       return;
     }
     if (selection === 'sharedGlass') {
       status.textContent = '';
       return;
+    }
+    if (selection === 'chatWidth') {
+      pcPanelLayout.value = draft.current('pcPanelLayout') ?? PC_PANEL_SIDES;
+      pcPanelLayout.disabled = !editing || busy || !!workLibrary.preview;
     }
     if (selection === 'chatWidth' || selection === 'cardLayout') {
       chatLayoutEditor.present(draft.current('chatWidth'),draft.current('cardLayout'),editing && !busy);
@@ -2965,6 +4393,7 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
       const top = item.topIconPage;
       const icons = draft.get(top ? 'topIcons' : 'sendIcons');
       const chosenIcon = icons?.buttons[top ?? selection];
+      showIconAppearance(draft.current("iconAppearance")?.[selection],editing&&!busy&&!workLibrary.preview,artworkKind(chosenIcon)==="image",!!top);
       const asset = chosenIcon && (chosenIcon.kind === 'icon' ? BUILTIN_ICONS[chosenIcon.id] : icons.images[chosenIcon.id]);
       const replacing = !!chosenIcon || pendingIcon === selection;
       find('[data-send-icon-current]').textContent = asset ? '当前素材：'+asset.name : '选定素材前继续显示酒馆图标。';
@@ -2982,12 +4411,43 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
     }
     if (hex.hasAttribute('aria-invalid') && item.storesColor ||
         selection === 'input' && [copyColor,copySize].some(control=>control.hasAttribute('aria-invalid'))) return;
-    status.textContent = item.storesColor ? (chosen === null ? '沿用酒馆颜色' : '使用自定义颜色')
+    status.textContent = item.storesColor ? ''
       : chosen?.enabled ? '' : '沿用酒馆提示';
+  }
+  // Keep one set of controls and its drag state across editors and viewport changes.
+  const positionPanel = find('[data-canvas-position]');
+  const positionAnchor = document.createComment('canvas position');
+  positionPanel.before(positionAnchor);
+  const sharedAvatarNotice=document.createElement('p');
+  sharedAvatarNotice.className='subtle';
+  sharedAvatarNotice.dataset.sharedAvatarPlacementNote='';
+  sharedAvatarNotice.setAttribute('role','status');
+  sharedAvatarNotice.textContent='头像区较紧，文字可能未显示完整。可移动文字或调高头像区。';
+  sharedAvatarNotice.hidden=true;
+  positionPanel.querySelector('legend').after(sharedAvatarNotice);
+  function syncSharedAvatarPlacementNotice(){sharedAvatarNotice.hidden=selection!=='avatarText'||!clippedSharedAvatar||selectedText.avatarText!==clippedSharedAvatar;}
+  function placePositionPanel(item) {
+    syncSharedAvatarPlacementNotice();
+
+    const area = {avatarBackdrop:'头像区背景',avatarArt:'头像区',avatarText:'头像区',avatarAttached:'头像',cardArt:'消息卡片',
+      reasoningArt:'思考区',footerArt:'消息底部',footerText:'消息底部',sendArt:'输入区'}[selection] ?? (isHeadLayerGroup(item.group)?'装饰区':'');
+    const label=area?'素材位置 · '+area:'素材位置';
+    const legend=positionPanel.querySelector('legend');
+    if(legend.textContent!==label)legend.textContent=label;
+    let anchor = positionAnchor;
+    const artwork = item.group === 'headArt' ? '[data-page-head-art-fields]' :
+      isArt(selection) ? '[data-send-art-fields]' : null;
+    if (artwork) anchor = find(artwork+' [data-art-source]');
+    else {
+      const pane = item.group === 'headWords' ? '[data-page-head-words]' :
+        selection === 'avatarText' ? '[data-avatar-text-fields]' : selection==='footerText'?'[data-footer-text-fields]':null;
+      if (pane) anchor = find(pane+' .art-layer-list').closest('fieldset');
+    }
+    if (anchor.nextSibling !== positionPanel) anchor.after(positionPanel);
   }
   function presentEditor(node) {
     const help = find('[data-preview-mode-help]');
-    const modeDescription = workLibrary.preview ? '正在临时预览作品。' : isEdit ? '点选画面中的对象，或从目录选择。' : '可直接操作酒馆。';
+    const modeDescription = workLibrary.preview ? '正在临时预览作品。' : isEdit ? '点选对象编辑，放大后按住空格拖动预览。' : '可直接操作酒馆。';
     if (help.textContent !== modeDescription) help.textContent = modeDescription;
     workbench.querySelectorAll('button[data-mode]').forEach(button => button.setAttribute('aria-pressed',String((button.dataset.mode === 'edit') === isEdit)));
     for (const choice of choices) {
@@ -2995,29 +4455,45 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
       else choice.removeAttribute('aria-current');
     }
     const item = objects[selection];
-    const alternatePanel = assetPanel.active || layers.active || environment.active || workLibrary.active;
+    const auxiliary = assetPanel.active || environment.active || workLibrary.active;
+    syncPcLayerDock(auxiliary);
+    const alternatePanel = auxiliary || (layers.active&&!dockOnPc());
     find('[data-no-selection]').hidden = !!item || alternatePanel;
     find('[data-properties]').hidden = !item || alternatePanel;
+    const returnPage = pageObjects[sharedReturnTarget];
+    const fromBody=sharedReturnTarget==='body' && selection==='sharedText';
+    sharedReturn.hidden = !fromBody && (!returnPage || pageSharedAppearanceKey(returnPage.group)!==selection) || !isEdit || busy;
+    if (!sharedReturn.hidden) sharedReturn.textContent=fromBody?'返回正文排版':'返回'+TAVERN_PAGES[returnPage.page].name+'页 · '+returnPage.name;
+    if(!item)directoryIndex.render(null);
     const inputGroup = find('[data-input-properties]');
-    inputGroup.hidden = !inputProperties.includes(selection);
+    inputGroup.hidden = responsive.matches || !inputProperties.includes(selection);
     for (const button of inputGroup.querySelectorAll('button')) {
       button.setAttribute('aria-pressed',String(button.dataset.inputProperty === selection));
     }
     if (item) {
       find('[data-property-crumb]').textContent = item.section;
       find('[data-property-heading]').textContent = item.name;
+      directoryIndex.render(selection);
+      placePositionPanel(item);
       find('[data-field-heading]').textContent = item.field;
-      find('[data-field-heading]').hidden = !item.field || selection === 'body' || selection === 'gear';
+      find('[data-field-heading]').hidden = !item.field || selection === 'body' || selection === 'gear' ||
+        (responsive.matches && (selection === 'sendTools' || Object.hasOwn(SEND_BUTTONS,selection)));
       const bodyColor = selection === 'body';
-      const homeGear = selection === 'gear';
-      const colorSlot = find(bodyColor ? '[data-body-color-slot]' : homeGear ? '[data-home-gear-color]' : '[data-standard-color-slot]');
-      const resetSlot = bodyColor || homeGear ? colorSlot : find('[data-standard-color-reset]');
-      if (colorField.parentNode !== colorSlot) colorSlot.prepend(colorField);
-      if (inherit.parentNode !== resetSlot) resetSlot.append(inherit);
-      colorField.querySelector('span').textContent = bodyColor || homeGear ? item.field : '颜色';
+      const colorSlot = colorSource[selection]?.slot ?? find('[data-standard-color-slot]');
+      if (colorField.parentNode !== colorSlot) {
+        // Body and dialogue share the same swatch + HEX layout. Other editors
+        // keep their usual three separate cells and the same input listeners.
+        if (bodyColor) {
+          bodyColorPair.append(picker,hex);
+          colorField.append(bodyColorPair);
+        } else if (bodyColorPair.parentNode) bodyColorPair.replaceWith(picker,hex);
+        colorSlot.prepend(colorField);
+      }
+      colorField.querySelector('span').textContent = colorSource[selection] ? '色号' : '颜色';
       colorField.hidden = !item.storesColor;
+      find('[data-music-editor]').hidden=selection!=='music'&&item.group!=='headMusic';
       find('[data-home-native]').hidden = !item.homeNative;
-      if (!['avatarArea','avatarPhoto','avatarFraming'].includes(selection)) avatarEditors.hide();
+      if (!['avatarArea','avatarPhoto','avatarFraming','avatarAttached'].includes(selection)) avatarEditors.hide();
       find('[data-chat-wallpaper]').hidden = selection !== 'chatWallpaper';
       find('[data-home-recent-glass]').hidden = selection !== 'homeRecentMaterial';
       find('[data-copy-field]').hidden = selection !== 'input';
@@ -3037,12 +4513,13 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
       find('[data-world-entry-fields]').hidden = !item.worldEntry || !!worldEntryDetailGroups[item.group];
       find('[data-world-entry-details]').hidden = !worldEntryDetailGroups[item.group];
       find('[data-page-head-native]').hidden = !item.header;
-      find('[data-page-head-content]').hidden = !item.headContent || isHeadLayerGroup(item.group);
+      find('[data-page-head-content]').hidden = !item.headContent || item.group==='headMusic' || isHeadLayerGroup(item.group);
       find('[data-page-head-words]').hidden = item.group !== 'headWords';
       find('[data-page-head-art-fields]').hidden = item.group !== 'headArt';
       find('[data-shared-glass]').hidden = selection !== 'sharedGlass';
       find('[data-send-art-fields]').hidden = !isArt(selection);
       find('[data-chat-layout]').hidden = selection !== 'chatWidth';
+      find('[data-pc-panel-settings]').hidden = selection !== 'chatWidth' || !responsive.matches;
       find('[data-card-layout]').hidden = selection !== 'cardLayout';
       find('[data-body-text-fields]').hidden = selection !== 'body';
       find('[data-footer-text-fields]').hidden = selection !== 'footerText';
@@ -3052,39 +4529,54 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
       find('[data-metadata-layout]').hidden = selection !== 'metadataLayout';
       find('[data-send-tool-fields]').hidden = selection !== 'sendTools';
       find('[data-send-icon-fields]').hidden = !isIconObject(selection);
-      inherit.hidden = !item.storesColor;
       picker.setAttribute('aria-label','选择'+item.field);
       hex.setAttribute('aria-label',item.field+' HEX');
-      inherit.textContent = item.storesColor ? '沿用酒馆颜色' : '沿用酒馆提示';
     }
     if (isArt(selection)) syncArtSelection();
     if (Object.hasOwn(textEditors,selection)) syncTextSelection(selection === 'avatarText' ? avatarDraftValue('avatarDecor',true)?.text : draft.current('footerText'));
     syncLibraryProtection();
-    const focusMobile=mobile.active && isEdit && !workLibrary.preview && (
-      ['avatarArea','avatarPhoto','avatarFraming','avatarText','cardLayout','cardArt','body','metadataName','metadataTime','metadataLayout','messageButtons'].includes(selection) ||
-      inAvatar(selection));
-    preview.mobileLayout(mobile.active,focusMobile);
+    preview.mobileLayout(mobile.active);
+    if(mobile.active){
+      phoneView.sync(isEdit,insertTarget(),busy||!!workLibrary.preview);
+      if(!isEdit&&!workbench.hasAttribute('data-book-lesson')&&['add','view'].includes(mobile.section))mobile.show('directory');
+      updateLayout();
+    }
+    avatarJump.hidden=!['avatarPhoto','avatarFraming','avatarAttached','avatarArea'].includes(selection) || (mobile.active && selection==='avatarAttached');
+    avatarJump.textContent=selection==='avatarArea'?'返回头像尺寸与位置':'调整头像区高度与缩放 →';
     preview.present(isEdit && !workLibrary.preview,selection,node);
+    mobilePreview?.present(isEdit && !workLibrary.preview,selection);
     syncProperties();
   }
-  function selectObject(id,node,{focusHeading=true}={}) {
+  sharedReturn.onclick=()=>{
+    if (!sharedReturn.hidden && sharedReturnTarget) openDirectorySetting(sharedReturnTarget);
+  };
+  function selectObject(id,node,{focusHeading=true,fromSharedEntry,keepLayers=false,keepLayerPanel=false,reasoningBackdropSelected=false}={}) {
+    const wordId=node?.dataset.huijingV2AvatarTextId??node?.dataset.huijingV2FooterTextId??node?.dataset.huijingV2PageHeadWord;
+    if(wordId&&captions.paint(id,wordId))return;
+    if(brush.paint(id,node?.dataset.huijingArtLayer))return;
+    if(!keepLayers)layerSelection=undefined;
+    sharedReturnTarget=fromSharedEntry;
     const objectChanged = id !== selection;
+    reasoningBackgroundPicked=id==='reasoning'&&reasoningBackdropSelected;
+    if(dockOnPc()){manualGroup=undefined;collapsed=false;}
+    if(objectChanged && isIconObject(selection))draft.cancelPreview('iconAppearance');
     if (objectChanged && selection === 'sharedFields') clearFieldEffect();
     workLibrary.close();
     positionTools.close();
     environment.close();
-    closeLayers();
+    if(!keepLayerPanel)closeLayers();
     assetPanel.close();
     artCrop.close();
     const avatarChoice = ['avatarPhoto','avatarFraming','avatarAttached'].includes(id);
     const nextAvatarRole = avatarChoice && node ? node.closest('.mes')?.getAttribute('is_user') === 'true' ? 'user' : 'ai' : avatarRole;
-    if ((id !== selection || nextAvatarRole !== avatarRole) && ['avatarPhoto','avatarFraming'].includes(selection) &&
+    if ((id !== selection || nextAvatarRole !== avatarRole) && ['avatarPhoto','avatarFraming','avatarAttached'].includes(selection) &&
         avatarDraftValue('avatarPhoto',true) !== avatarDraftValue('avatarPhoto')) {
       cancelAvatarPreview('avatarPhoto');
       renderWork();
     }
     if (id !== selection) {
       pendingIcon = '';
+      pendingColor = '';
       if (['metadataName','metadataTime'].includes(selection) && avatarDraftValue('metadata',true) !== avatarDraftValue('metadata')) {
         cancelAvatarPreview('metadata');renderWork();
       }
@@ -3097,7 +4589,8 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
         draft.cancelPreview('homeNative');
         renderWork();
       }
-      if (selection === 'homeRecentMaterial' && draft.current(selection) !== draft.get(selection)) {
+      if (selection === 'homeRecentMaterial' && (draft.current(selection) !== draft.get(selection) || draft.current('homeRecentStyle')!==draft.get('homeRecentStyle'))) {
+        draft.cancelPreview('homeRecentStyle');
         draft.cancelPreview(selection);
         renderWork();
       }
@@ -3109,8 +4602,21 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
     }
     isEdit = true;
     selection = id;
-    tutorialReturn?.sharedExample?.reset();
-    mobile.show('inspector',false,{resetScroll:objectChanged});
+    if(id && responsive.matches)adaptivePane?.show?.('properties');
+    if(mobile.active&&!tutorialReturn&&!node){
+      const section=objects[id]?.section||'';
+      if(section.startsWith('聊天'))phoneView.scene('chat');
+      if(id==='music'||section.startsWith('首页')||id.startsWith('page:home:'))phoneView.scene('home');
+    }
+    if(responsive.matches && id && !tutorialReturn){
+      const entry=choices.find(item=>item.dataset.object===id);
+      if(entry?.hidden && tutorialSearch.value){
+        tutorialSearch.value='';
+        tutorialSearch.dispatchEvent(new view.Event('input',{bubbles:true}));
+      }
+      revealDirectory(directoryIndex.target(entry));
+    }
+    if(!keepLayerPanel)mobile.show('inspector',false,{resetScroll:objectChanged});
     if (avatarChoice) avatarRole = nextAvatarRole;
     if (id === 'messageButtons' && node) messageRole = node.closest('.mes')?.getAttribute('is_user') === 'true' ? 'user' : 'ai';
     if (objects[id]?.stat && node) statsRole = node.closest('.mes')?.getAttribute('is_user') === 'true' ? 'user' : 'ai';
@@ -3148,15 +4654,37 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
     avatarEditors.reset();
     metadataEditor.reset();
     recentGlassEditor.reset();
+    recentStyleEditor.reset();
     bodyTextEditor.reset();
     footerTextEditor.reset();
     textEditors.avatarText.reset();
     for (const field of sendTools) field.removeAttribute('aria-invalid');
     presentEditor(node);
+    if(objectChanged && dockOnPc()){
+      find('[data-properties]').scrollTop=0;
+      const current=layerPanel.querySelector('[data-current-layer]');
+      if(current && !layerPanel.hidden){
+        const row=current.getBoundingClientRect(),area=layerPanel.getBoundingClientRect();
+        if(row.top<area.top||row.bottom>area.bottom)layerPanel.scrollTop+=row.top-area.top-area.height/2+row.height/2;
+      }
+    }
+    if (id === 'reasoningActions' && node && dockOnPc()) {
+      const action=Object.keys(REASONING_ACTIONS).find(key=>node.classList.contains(REASONING_ACTIONS[key].className));
+      const section=action && find('[data-reasoning-action-section="'+action+'"]');
+      if(section){
+        const pane=find('[data-properties]');
+        pane.scrollTop+=section.getBoundingClientRect().top-pane.getBoundingClientRect().top-8;
+      }
+    }
+    if(webSite?.sampleScene && !node && ['swipeLeft','swipeRight','swipeCounter','swipeGroup'].includes(id)){
+      webSite.sampleScene.revealSwipe(id);
+      if(mobile.active)updateLayout();
+      positionLatestSwipe(id);
+    }
     if (objectChanged && mobile.active && (avatarChoice || id === 'avatarArea' || inAvatar(id))) {
       view.requestAnimationFrame(()=>{
         if (!opened || !mounted || !mobile.active || !isEdit || selection !== id) return;
-        const card=node?.closest(CHAT_CARD) || preview.targetFor('avatarPhoto')?.closest(CHAT_CARD);
+        const card=node?.closest(CHAT_CARD) || preview.targetFor(id)?.closest(CHAT_CARD) || preview.targetFor('avatarPhoto')?.closest(CHAT_CARD);
         const chat=card?.closest('#chat');
         if (!chat) return;
         // Reveal the start of the selected message, not the composer or the document.
@@ -3167,6 +4695,7 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
     if (focusHeading) find('[data-property-heading]').focus({preventScroll:true});
   }
   function commit(next) {
+    if (colorSource[selection]) pendingColor = '';
     draft.commit(selection,next);
     renderWork();
     syncProperties();
@@ -3191,15 +4720,14 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
     try { action(); artEditor.notify(); }
     catch(error) { artEditor.notify(error.message); }
   }
-  function commitArt(next,id,tracking=false,{order,copied,override}={}) {
-    const section = selection;
+  function commitArt(next,id,tracking=false,{order,copied,override,lightAvatar=false,section=selection}={}) {
     if (inAvatar(section)) {
       const current = avatarDraftValue('avatarDecor'), scaled = !!draft.get('avatarScale');
       const layers = next?.layers ?? [];
       let decor;
       if (section === 'avatarAttached') {
         const attached = updateAttached(current?.attached,[...layers,...current?.attached?.layers.filter(isFloralFrame) ?? []],scaled,order,copied,override);
-        decor = normalizeAvatarDecor({...current,attached},scaled);
+        decor = normalizeAvatarDecor(reconcileAvatarLayerStack(current,{...current,attached}),scaled);
         if (!decor.order.length && !decor.attached) decor = null;
       } else decor = updateAvatarDecor(current,'art',layers,scaled);
       commitAvatarDecor(decor,tracking,next?.images);
@@ -3209,7 +4737,7 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
       else draft.commit(section,next);
     }
     selectedArtwork[section] = id;
-    renderWork();
+    if(lightAvatar)renderOnlyAvatarArt();else renderWork();
     preview.present(isEdit,section);
   }
   function validateImageBudget(section,next,second,other) {
@@ -3225,10 +4753,10 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
     renderWork();
     syncProperties();
   }
-  function commitHeadContent(next,tracking=false) {
+  function commitHeadContent(next,tracking=false,fontRefs) {
     validateImageBudget('pageHeadContent',next);
     if (tracking) draft.preview('pageHeadContent',next);
-    else draft.commit('pageHeadContent',next);
+    else draft.commitChanges({pageHeadContent:next,...fontRefs&&{fontRefs}});
     renderWork();
     syncProperties();
   }
@@ -3247,10 +4775,40 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
   function syncTextSelection(items) {
     if (!items?.some(item=>item.id === selectedText[selection])) selectedText[selection] = items?.[0]?.id ?? '';
   }
+  const desktopDoc = find('.workbench-document');
+  const desktopDocAnchor = document.createComment('文件标题原位');
+  desktopDoc.before(desktopDocAnchor);
+  function syncSharedPcPositions() {
+
+    const pc=responsive.matches;
+    const history=find('[data-pc-shared-history]'), previewBar=find('.preview-bar');
+    const save=find('[data-save]'), themeExportButton=find('[data-export-theme]');
+
+    const desktopMode=find('[data-width="desktop"]'),phoneMode=find('[data-width="phone"]');
+    history.hidden=!pc;
+
+    previewBar.toggleAttribute('data-butterfly-row',pc);
+    if (!pc) {
+      desktopDocAnchor.after(desktopDoc);
+      desktopMode.textContent='桌面';
+      phoneMode.textContent=mobilePreview ? '手机预览' : '模拟手机宽度';
+      return;
+    }
+    const zoom=find('.preview-zoom');
+    if(undo.parentNode!==history){zoom.before(history);history.append(undo,redo);}
+    if(desktopDoc.parentNode!==previewBar)previewBar.prepend(desktopDoc);
+    if(themeExportButton.parentNode!==save.parentNode)save.after(themeExportButton);
+    desktopMode.textContent='PC';
+    phoneMode.textContent='移动';
+    phoneMode.title=mobilePreview?'手机预览':'模拟手机宽度';
+
+  }
   function syncViewport() {
     launcher.disabled = busy;
     workbench.hidden = !opened;
     mobile.sync(opened);
+    syncSharedPcPositions();
+    if(mobile.active&&workLibrary.active)mobile.show('library');
     workLibrary.syncLayout();
     if (tutorialReturn && tutorialReturn.phone === responsive.matches) finishTutorial();
     tutorialCourseControl.hidden = !responsive.matches;
@@ -3261,6 +4819,7 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
       closePcFileMenu();
     }
     if (responsive.matches && selection === 'sharedFields') fieldEffectBox.hidden=false;
+    if (mobile.active && layerPanel.hasAttribute('data-docked'))syncPcLayerDock(false);
     if (mobile.active && layers.active) mobile.show('layers');
     syncEnvironment();
     if (!opened) return;
@@ -3272,10 +4831,13 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
     renderWork();
     presentEditor();
     updateLayout();
-    (choices.find(button => button.dataset.object === selection) ?? choices[0]).focus({preventScroll:true});
+    directoryIndex.target(choices.find(button => button.dataset.object === selection) ?? choices[0]).focus({preventScroll:true});
   }
   function close() {
     if (!opened) return;
+    find('.layout-directory')?.close();
+
+    mixer.finish();
     clearFieldEffect();
     fieldHelp.close();
     closeTutorialCourses();
@@ -3290,6 +4852,8 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
     assetPanel.close();
     artCrop.close();
     preview.stop();
+    phoneView.hide();pan.reset();mobileZoom=1;
+    popupFitting.present(false);
     mounted = opened = false;
     stopWallpaperOpening();
     workbench.hidden = true;
@@ -3300,11 +4864,22 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
 
   function renderWork() {
     const previewing = opened && mounted;
+    if(previewing)syncPreviewZoom();
     const bounds = previewing ? slot.getBoundingClientRect() : undefined;
-    if (previewing || works.applied) quick.setWorkbenchActive(true);
-    paint.render(previewing ? workLibrary.preview?.work.overrides ?? draft.snapshot() : works.applied?.overrides,bounds?.width ?? 0,bounds);
+    if (previewing || works.applied) quick?.setWorkbenchActive(true);
+    const values = previewing ? previewValues() : works.applied?.overrides;
+    for(const button of workbench.querySelectorAll('[data-preview-tone]')){
+      const light=values?.baseTone==='light';
+      button.textContent=light?'深底':'浅底';
+      button.title='切换为'+(light?'深色':'浅色')+'作品，配色随主题导出';
+      button.setAttribute('aria-label',button.title);
+    }
+    if (previewing) preview.layout(previewBounds(bounds,values));
+    layoutPhonePreview(bounds);
+    mobilePreview?.render(values);
+    paint.render(values,bounds?.width ?? 0,bounds);
     paint.layout();
-    if (!previewing && !works.applied) quick.setWorkbenchActive(false);
+    if (!previewing && !works.applied) quick?.setWorkbenchActive(false);
     stop.hidden = !works.applied;
     syncEnvironment();
   }
@@ -3313,11 +4888,15 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
     return normalizeWork({name:effectiveWorkName(),overrides:draft.snapshot(options)});
   }
   function loadDraft(work) {
+    dockSelection=manualGroup=undefined;collapsed=hadDecorations=false;
     clearFieldEffect();
-    const snapshot = work ?? {name:DEFAULT_WORK_NAME,overrides:{}};
-    avatarMoveGroup = undefined;
+    sharedReturnTarget=undefined;
+    const snapshot = work ?? newWork();
+    avatarMoveGroup = layerSelection = undefined;
     draft = createSampleDraft(snapshot.overrides,id=>fontChoices[id]);
+    pendingColor = '';
     reasoningActionsEditor.clear();
+    brush.cancel();
     for (const section of artSections) selectedArtwork[section] = '';
     selectedText.footerText = selectedText.avatarText = '';
     metadataRole = 'ai';
@@ -3352,6 +4931,7 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
     avatarEditors.reset();
     metadataEditor.reset();
     recentGlassEditor.reset();
+    recentStyleEditor.reset();
     bodyTextEditor.reset();
     footerTextEditor.reset();
     textEditors.avatarText.reset();
@@ -3383,7 +4963,7 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
   }
   function autoRecover() {
     void persistRecovery().catch(error=>{
-      if (opened && !tutorialReturn) notice.textContent = '未能自动保留草稿。'+error.message;
+      if (opened && !tutorialReturn) showNotice('未能自动保留草稿。'+error.message);
     });
   }
   function queueRecovery(force=false) {
@@ -3403,14 +4983,20 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
     const task = recoveryWrite.catch(()=>{}).then(async ()=>{
       if (matchesRecovery(stamp,recoveredDraft) || tutorialReturn || !opened || draft !== stamp.draft) return;
       const latest=recoveryStamp(), overrides=recoverableOverrides();
-      const previous=recoveredDraft?.overrides ?? {};
+      // A fresh work has defaults in memory but no stored checkpoint yet.
+      const previous=works.resume ? recoveredDraft?.overrides ?? {} : {};
       const keys=new Set([...Object.keys(previous),...Object.keys(overrides)]);
       const changes=Object.fromEntries([...keys].filter(key=>previous[key] !== overrides[key])
         .map(key=>[key,overrides[key] ?? null]));
-      const changedName=latest.name === recoveredDraft?.name ? null : latest.name;
+      const changedName=works.resume && latest.name === recoveredDraft?.name ? null : latest.name;
       if (changedName || Object.keys(changes).length) {
-        await workStorage.writeRecovery(works.recoveryId ?? null,changedName,changes);
-        works={...works,resume:{name:latest.name,overrides}};
+        const resume={name:latest.name,overrides};
+        const result=await workStorage.writeRecovery(works.recoveryId ?? null,changedName,changes,{
+          updated:works.recoveryUpdated,branch:works.branch,work:resume,editing:works.editing,
+          baseline:editingBaseline,dirty:recoveryCandidate(),
+        });
+        if(result.branch&&!works.branch)showNotice('另一窗口有修改，草稿已分开保存',true,true);
+        works={...works,recoveryUpdated:result.updated,branch:result.branch,resume};
       }
       rememberRecovery(latest,overrides);
     });
@@ -3424,29 +5010,41 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
   function syncWorkStatus() {
     if (!draft || !editingBaseline) return;
     mobile.setTitle(effectiveWorkName());
+    if(nameDisplay && nameDisplay.textContent!==effectiveWorkName())nameDisplay.textContent=effectiveWorkName();
     const dirty = !tutorialReturn && hasUnsavedWork();
     const savedLabel = mobile.active ? '已保存' : '已保存「'+editingBaseline.name+'」。';
     const text = tutorialReturn ? '教程练习' : dirty ? '有未保存的修改' : baselineSaved ? savedLabel :
-      editingBaseline.name === DEFAULT_WORK_NAME && !Object.keys(editingBaseline.overrides).length ? '尚未保存作品' : mobile.active ? '草稿' : '暂无未保存的修改';
+      editingBaseline.name === DEFAULT_WORK_NAME && sameWorkValue(editingBaseline.overrides,newWork().overrides) ? '尚未保存作品' : mobile.active ? '草稿' : '暂无未保存的修改';
     if (saveState.textContent !== text) saveState.textContent = text;
     saveState.toggleAttribute('data-unsaved',dirty);
     saveState.toggleAttribute('data-tutorial-status',!!tutorialReturn);
     saveButton.toggleAttribute('data-mobile-dirty',dirty);
     if (!busy && !tutorialReturn) queueRecovery();
   }
-  function allowDiscard(importing,message) {
-    if (!hasUnsavedWork()) return Promise.resolve(true);
-    const resume = works.resume?.name || DEFAULT_WORK_NAME;
-    const applied = works.applied?.name;
-    find('[data-discard-description]').textContent = message ?? (importing
-      ? '导入将替换当前正在编辑的内容。已保存和已应用的作品都保留。'
-      : `下次打开会恢复「${resume}」。${applied ? '酒馆继续使用已应用的「'+applied+'」。' : '退出后酒馆沿用原主题。'}`);
-    find('[data-discard-label]').textContent = message ? '放弃修改并继续' : importing ? '放弃修改并导入' : '放弃修改并退出';
-    dialog.returnValue = 'stay';
-    return new Promise(resolve => {
-      dialog.addEventListener('close',() => resolve(dialog.returnValue === 'discard'),{once:true});
+  function recoveryCandidate() {
+    return hasUnsavedWork() || !baselineSaved &&
+      (effectiveWorkName() !== DEFAULT_WORK_NAME || !sameWorkValue(editingBaseline.overrides,newWork().overrides));
+  }
+  function chooseDraftTransition(destination) {
+    const id=works.recoveryId ?? null;
+    const transition=choice=>({id,choice});
+    if (!recoveryCandidate()) return Promise.resolve(transition('discard'));
+    if (dialog.open) return Promise.resolve(null);
+    find('[data-discard-description]').textContent='继续'+destination+'前，可把「'+effectiveWorkName()+
+      '」保留在作品库的「恢复草稿」。已保存的作品不受影响。';
+    dialog.returnValue='stay';
+    return new Promise(resolve=>{
+      dialog.addEventListener('close',()=>{
+        const choice=dialog.returnValue;
+        resolve(choice==='keep'||choice==='discard' ? transition(choice) : null);
+      },{once:true});
       dialog.showModal();
     });
+  }
+  async function prepareDraftTransition(transition) {
+    if (transition.choice==='keep') await persistRecovery();
+    else await drainRecovery();
+    transition.updated=works.recoveryUpdated;transition.branch=works.branch;
   }
   async function requestClose() {
     if (busy || dialog.open || saveDialog.open) return;
@@ -3458,56 +5056,47 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
     try {
       await persistRecovery();
       close();
-    } catch (error) { notice.textContent = '未能保留草稿。请重试。'+error.message; }
+    } catch (error) { showNotice('未能保留草稿。请重试。'+error.message); }
     finally { setBusy(false); }
   }
-  function askWorkName(initial,copy) {
-    find('#save-work-title').textContent = copy ? '另存为新作品' : '保存到作品库';
-    saveName.value = initial;
-    saveName.setCustomValidity('');
-    saveDialog.returnValue = 'cancel';
-    return new Promise(resolve=>{
-      saveDialog.addEventListener('close',()=>{
-        const name = saveDialog.returnValue === 'save' ? saveName.value.trim() : '';
-        resolve(name || null);
-      },{once:true});
-      saveDialog.showModal();
-      saveName.select();
-    });
-  }
-  saveName.addEventListener('input',()=>saveName.setCustomValidity(saveName.value.trim() ? '' : '请输入作品名称。'));
   async function saveToLibrary(copy=false) {
     if (busy || dialog.open || saveDialog.open || workLibrary.preview || tutorialReturn) return null;
     positionTools.close();
     assetPanel.close();
     if (!copy) workLibrary.close();
     const source = copy ? null : works.editing;
-    const name = source ? effectiveWorkName() : await askWorkName(effectiveWorkName(),copy);
+    const currentName=effectiveWorkName();
+    const name=await nameForSave({name:currentName,existing:!!source,copy,untitled:currentName===DEFAULT_WORK_NAME});
     if (!name || !opened || busy || tutorialReturn) return null;
     setBusy(true);
-    notice.textContent = '正在保存作品…';
+    showNotice('正在保存作品…');
     try {
       await drainRecovery();
       const work = {...workSnapshot({includePreview:false}),name};
-      const result = await workStorage.saveCurrent(work,source);
+      const result = await workStorage.saveCurrent(work,source,{id:works.recoveryId ?? null,updated:works.recoveryUpdated,branch:works.branch});
       works = result.state;
       editingBaseline = works.baseline;
       baselineSaved = true;
-      workName.value = name;
+      workName.value = result.entry.name;
       rememberRecovery();
-      notice.textContent = '已保存到作品库。';
+      if(result.conflict)showNotice('原作已更新或移除，已另存副本',true,true);
+      else showNotice(mobile.active?'已保存到作品库。':'',true);
       return result.entry;
     } catch (error) {
-      notice.textContent = '作品未保存，当前修改已保留。'+error.message;
+      showNotice('作品未保存，当前修改已保留。'+error.message);
       return null;
     } finally { setBusy(false); }
   }
   function setBusy(value) {
     busy = value;
     if (value) { positionTools.close();artCrop.close(); }
+    if(mobile.active){
+      phoneView.sync(isEdit,insertTarget(),busy||!!workLibrary.preview);
+      updateLayout();
+    }
     launcher.disabled = busy;
     stop.disabled = busy;
-    workbench.querySelector('.columns').inert = busy;
+    workbench.querySelector('.columns').inert = busy || !!tutorialReturn?.orientation;
     for (const control of shadow.querySelectorAll('[data-save],[data-apply],[data-import],[data-export],[data-export-theme],[data-library],[data-workbench-layers],[data-workbench-settings-button],[data-work-library-button],[data-open-work-library],[data-close]'))
       control.disabled = busy;
     syncLibraryProtection();
@@ -3519,14 +5108,13 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
     positionTools.close();
     assetPanel.close();
     const external = action === 'stop' || action === 'enable';
-    const message = external ? closedNotice : notice;
+    const report = external ? text=>reportClosed(text) : showNotice;
     let work, applied = false;
     try { if (!external) work = workSnapshot(); }
-    catch (error) { message.textContent = error.message; return; }
+    catch (error) { report(error.message); return; }
     setBusy(true);
     const pendingMessage = {apply:'正在应用到酒馆…',stop:'正在停用绘境美化…',enable:'正在启用上次美化…'}[action];
-    if (external) reportClosed(pendingMessage);
-    else message.textContent = pendingMessage;
+    report(pendingMessage);
     try {
       if (action === 'apply') await persistRecovery();
       works = await workStorage.write(action === 'apply' ? 'applyLibrary' : action,work);
@@ -3538,7 +5126,7 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
         renderWork();
         reportClosed(action === 'enable' ? '已启用「'+works.applied.name+'」。' : '已停用绘境美化。',true);
       }
-    } catch (error) { message.textContent = '操作失败，原状态已保留。'+error.message; }
+    } catch (error) { report('操作失败，原状态已保留。'+error.message); }
     finally {
       setBusy(false);
       if (applied && !launcher.disabled) environment.focusEntry();
@@ -3561,12 +5149,10 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
     try {
       const work = workSnapshot();
       downloadJson(workFilename(work.name),writeWorkFile(work));
-      notice.textContent = '已导出可编辑工程。';
-    } catch (error) { notice.textContent = '导出失败。'+error.message; }
+      showNotice('已导出可编辑工程。',true);
+    } catch (error) { showNotice('导出失败。'+error.message); }
   }
-  async function importWork() {
-    const file = fileField.files?.[0];
-    fileField.value = '';
+  async function importWork(file) {
     if (!file || busy || dialog.open || workLibrary.preview || tutorialReturn) return;
     positionTools.close();
     environment.close();
@@ -3580,41 +5166,77 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
       work = readWorkFile(await file.text());
       for (const section of imageSections) {
         if (section === 'avatarMaskAssets') await verifyAvatarMaskAssets(work.overrides[section]);
-        else await verifyWorkImages(section === 'bodyPanel' ? work.overrides.bodyPanel?.artwork : work.overrides[section]);
+        else await verifyWorkImages(section === 'bodyPanel' ? work.overrides.bodyPanel?.artwork : work.overrides[section],{external:true});
       }
     } catch (error) {
       work = null;
-      notice.textContent = '导入失败。'+error.message;
+      showNotice('导入失败。'+error.message);
     }
     finally { setBusy(false); }
-    if (!work || !opened || tutorialReturn || !await allowDiscard(true) || !opened || busy || tutorialReturn) return;
+    if (!work || !opened || tutorialReturn) return;
+    const transition=await chooseDraftTransition('导入作品');
+    if (!transition || !opened || busy || tutorialReturn) return;
     setBusy(true);
     try {
-      await drainRecovery();
-      works = await workStorage.write('start',work);
+      await prepareDraftTransition(transition);
+      works = await workStorage.write('start',work,transition);
       loadDraft(work);
       editingBaseline = works.baseline;
       baselineSaved = false;
       rememberRecovery();
       renderWork();
       presentEditor();
-      notice.textContent = '已导入「'+work.name+'」，可继续编辑。';
-    } catch (error) { notice.textContent = '导入失败。'+error.message; }
+      showNotice('已导入「'+work.name+'」，可继续编辑。',true);
+    } catch (error) { showNotice('导入失败。'+error.message); }
     finally { setBusy(false); }
   }
 
+  let settingsPanel,libraryPanel;
+  function captureMobilePanel(){
+    if(!mobile.active)return;
+    const section=mobile.section;
+    const pane=find(section==='directory'?'.directory':section==='view'||section==='add'?'.phone-options':'.inspector');
+    return {section,chapter:mobile.chapter,group:find('[data-layer-group]').value,pane,top:pane.scrollTop};
+  }
+  function restoreMobilePanel(previous){
+    if(previous.section==='layers') openLayers(previous.group,find('[data-mobile-panel=layers]'));
+    else mobile.show(previous.section);
+    if(previous.section==='directory'&&!workbench.hasAttribute('data-mobile-directory-search-open')) mobile.navigate(previous.chapter);
+    previous.pane.scrollTop=previous.top;
+  }
+  function closeWorkbenchSettings(restore) {
+    environment.close(restore);
+    const previous=restore && mobile.active && settingsPanel;
+    settingsPanel=undefined;
+    presentEditor();
+    if(previous)restoreMobilePanel(previous);
+  }
   const environment = createWorkbenchEnvironment(document,shadow,{
+    materialScopes:!!webSite,
     open:openWorkbench,
     stop:()=>write('stop'),
     onBackgroundChange:syncWallpaperOpening,
+    onScrollbarStyle:css=>mobilePreview?.setScrollbarStyle?.(css),
+    onSnapChange(snap) { find('[data-preview-snap]')?.setAttribute('aria-pressed',String(snap)); },
     settingsAnchor:control=>mobile.actionAnchor(control),
-    onClose(restore) { environment.close(restore);presentEditor(); },
+    onClose:closeWorkbenchSettings,
   });
-  attachDirectorySearch(find('.directory'));
-  const builtinWorks = createBuiltinWorks();
+  const directoryIndex=installDesktopDirectory(find('.tree'),responsive,find('[data-properties]'),directory=>
+    attachDirectorySearch(directory,layoutSettings,item=>{
+      if(item.mode)mixer.open(false,item);
+      else mixer.openGrid(item);
+    }),openDirectorySetting);
   const workLibrary = createWorkLibrary(document,shadow,{
-    storage:workStorage.library,
-    builtins:builtinWorks,
+    canApply:inTavern,storage:workStorage.library,materialLinks:!!webSite,
+    onClose(restore){
+      const previous=libraryPanel;
+      libraryPanel=undefined;
+      if(restore && mobile.active && previous)restoreMobilePanel(previous);
+      else if(mobile.section==='library')mobile.show('directory');
+    },
+    currentDraft:()=>opened && recoveryCandidate() ? {id:works.branch,name:effectiveWorkName(),updated:works.recoveryUpdated} : null,
+    removeDraft:workStorage.removeDraft,
+    useDraft:(entry,active)=>useLibraryWork('recover',{name:entry.name},entry,active),
     saveCopy:()=>saveToLibrary(true),
     canSaveCopy:()=>!!works.editing,
     onRemove(entry) {
@@ -3627,6 +5249,8 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
   const mobile = createMobileWorkbench(shadow,view,{
     desktop:responsive,
     nudgeDefault(input) {
+      const reasoningValue = input.dataset.reasoningValue;
+      if (reasoningValue === 'background.focalX' || reasoningValue === 'background.focalY') return 50;
       const titleValue=input.dataset.sharedTitleValue;
       const activePage=selection?.startsWith('page:') ? selection.split(':')[1] : null;
       const openedPage=activePage ?? Object.keys(TAVERN_PAGES).find(id=>document.querySelector(TAVERN_PAGES[id].root)?.classList.contains('openDrawer'));
@@ -3651,6 +5275,10 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
         return target ? Number.parseFloat(view.getComputedStyle(target).borderTopLeftRadius) || 0 : 0;
       }
       const key=input.dataset.avatarValue ?? input.dataset.bodyTextValue;
+      if (input.closest('[data-avatar-framing]')) {
+        if (key==='x'||key==='y') return 50;
+        if (key==='fadeStart') return 40;
+      }
       const card=preview.targetFor('avatarPhoto')?.closest(CHAT_CARD);
       const avatar=card?.querySelector('.mesAvatarWrapper .avatar');
       const box=avatar?.getBoundingClientRect();
@@ -3681,7 +5309,8 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
     onSelectPanel(panel,control) {
       if (busy || dialog.open) return false;
       if (panel === 'layers') {
-        if (!layers.active) openLayers(layerGroupFor(selection,objects[selection]?.section),control);
+        if(layers.active){closeLayers();presentEditor()}
+        else if(hasDecorations(mobileDecorationGroup())) openLayers(mobileDecorationGroup(),control);
         return false;
       }
       positionTools.close();
@@ -3693,14 +5322,78 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
       presentEditor();
     },
   });
-  const movableArt = ['sendArt','cardArt','footerArt','avatarArt','reasoningArt'];
+  const avatarJump=document.createElement('button');
+  avatarJump.type='button';
+  avatarJump.dataset.avatarJump='';
+  avatarJump.hidden=true;
+  find('.object-options').after(avatarJump);
+  avatarJump.onclick=()=>selectObject(selection==='avatarArea'?'avatarPhoto':'avatarArea');
+  function mobileDecorationGroup(){
+    // A page's ordinary fields and the reasoning toggle don't own its decorations.
+    if(selection?.startsWith('page:'))return decorationGroup(selection);
+    if(selection==='reasoning')return reasoningBackgroundAsset()?'reasoningArt':'';
+    if(selection==='reasoningActions')return '';
+    return layerGroupFor(selection,objects[selection]?.section,'');
+  }
+  function insertTarget(){
+    if(selection==='reasoning')return null;
+    const group=mobileDecorationGroup();
+    if(!group)return null;
+    let art=group,text;
+    if(group.startsWith('head:')){
+      const base='page:'+group.slice(5)+':';
+      art=base+'headArt';text=base+'headWords';
+    }else if(group==='avatarDecor'){
+      art=['avatarAttached','avatarFraming'].includes(selection)?'avatarAttached':'avatarArt';
+      if(art==='avatarArt')text='avatarText';
+    }else if(['footerText','footerArt'].includes(group)){
+      art='footerArt';text='footerText';
+    }
+    if(!objects[art])return null;
+    const music=group.startsWith('head:')?pageObjectId(group.slice(5),'headMusic'):null;
+    const existing=draft.get('music');
+    return {art,music,musicLabel:!existing?'音乐播放器':existing.place===group?'编辑播放器':'移动播放器',text:objects[text]?text:null,label:art==='avatarAttached'?'跟随头像的装饰':layerGroups[group].split(' / ')[0]+(group.startsWith('head:')?'顶部':'')};
+  }
+  const phoneView=mobileView(shadow,{
+    change(){updateLayout()},
+    scale(step){
+      if(!step)pan.reset();
+      mobileZoom=step?Math.max(1,Math.min(4,mobileZoom+.25*step)):1;
+      positionTools.close();updateLayout();
+    },
+    insert(kind,shape){
+      const target=insertTarget();
+      if(!target||busy||!isEdit||workLibrary.preview)return;
+      if(kind==='music'&&target.music){
+        selectObject(target.music);
+        if(!draft.get('music'))find('[data-song-add]').click();
+        return;
+      }
+      if(kind==='text'){
+        if(!target.text)return;
+        selectObject(target.text);
+        const add=[...shadow.querySelectorAll('[data-head-word-add],[data-footer-text-add]')].find(b=>b.getClientRects().length);
+        add?.click();
+        return;
+      }
+      selectObject(target.art);
+      const editor=target.art.startsWith('page:')?headArtwork:artEditor;
+      editor.insert(kind,shape,find('[data-mobile-panel=add]'));
+    }
+  });
+  let selectedSideRail;
+  const movableArt = ['sendArt','cardArt','footerArt','avatarArt','avatarAttached','reasoningArt'];
   function canvasLayerId(section) {
+    if(section==='bodySideOrnament')return selectedSideRail;
     if (isHeadLayerGroup(pageObjects[section]?.group)) return headSelections.get(section);
     return Object.hasOwn(selectedText,section) ? selectedText[section] : selectedArtwork[section];
   }
   function avatarGroupNode(surface,entry) {
     const field = entry.object === 'avatarText' ? 'huijingV2AvatarTextId' : 'huijingArtLayer';
-    return [...surface.children].find(node=>node.dataset[field] === entry.id);
+    const node=[...surface.children].find(node=>node.dataset[field] === entry.id);
+    if(node)return node;
+    const card=surface.closest('.mes[data-huijing-v2-avatar-stack]');
+    return card&&[...card.querySelectorAll(':scope>[data-huijing-v2-avatar-window]>[data-huijing-v2-avatar-decor]> *')].find(each=>each.dataset[field]===entry.id);
   }
   function avatarGroupVisibility(node,region,frame,notch) {
     if (!node || view.getComputedStyle(node).visibility !== 'visible') return 0;
@@ -3715,7 +5408,7 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
   function beginAvatarMoveTogether(entries) {
     if (new Set(entries.map(entry=>entry.scope ?? 'both')).size !== 1) return '请选择适用对象相同的图层。';
     const frame = slot.getBoundingClientRect();
-    const selector = AVATAR_DECOR_CARDS+' > [data-huijing-v2-avatar-decor]';
+    const selector = AVATAR_DECOR_CARDS+' > [data-huijing-v2-avatar-window] > [data-huijing-v2-avatar-decor]';
     let surface, best = 0;
     for (const candidate of [...document.querySelectorAll(selector)].reverse()) {
       const region = candidate.getBoundingClientRect();
@@ -3752,45 +5445,237 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
       top:Math.min(...boxes.map(box=>box.top)),bottom:Math.max(...boxes.map(box=>box.bottom))};
     const design = draft.get('avatarScale')?.width;
     return {target:{draft,section:selection,owner:avatarDecorSection(),group:avatarMoveGroup,current,members,box,region,frame,
-      visibleSurface:surface,node:members[0].node,alignRegion:region,units:{scale:design ? region.width/design : 1}}};
+      visibleSurface:surface,node:members[0].node,alignRegion:region,units:{scale:design ? region.width/design : (surface.currentCSSZoom || 1)}}};
   }
   const currentCanvasTarget = target=>target.draft === draft && target.section === selection && isEdit && !busy &&
-    (target.group ? target.group === avatarMoveGroup && target.members.every(member=>member.node.isConnected) :
+    (target.reasoningBackground ? reasoningBackgroundPicked&&reasoningBackgroundAsset()===target.asset&&target.node.isConnected :
+      target.multi ? target.group===layerSelection&&target.members.every(member=>member.node.isConnected) :
+      target.group ? target.group === avatarMoveGroup && target.members.every(member=>member.node.isConnected) :
       target.id === canvasLayerId(selection) && target.node.isConnected);
+  function backdropCanvasContext() {
+    const owner='avatarBackdrop', current=draft.get(owner);
+    if (!current) return null;
+    const layer=backdropMoveLayout(current);
+    const phone=mobilePreview?.active() && mobilePreview.document();
+    const source=phone || document, localView=source.defaultView;
+    const rectOf=phone ? element=>mobilePreview.rectFor(element) : element=>element.getBoundingClientRect();
+    const scale=phone ? mobilePreview.scale() || 1 : 1;
+    const frame=slot.getBoundingClientRect();
+    const cards=[...source.querySelectorAll(CHAT_CARD)].filter(card=>{
+      if (current.scope!=='both' && card.getAttribute('is_user')!==String(current.scope==='user')) return false;
+      if (card.matches('.selected') || !card.querySelector(':scope > .mes_block > .ch_name')) return false;
+      const spacer=card.querySelector(':scope > .for_checkbox:empty');
+      return spacer && localView.getComputedStyle(spacer,'::before').backgroundImage!=='none';
+    });
+    const preferred=!phone&&preview.targetFor('avatarArea')?.closest(CHAT_CARD);
+    if (cards.includes(preferred)) {cards.splice(cards.indexOf(preferred),1);cards.unshift(preferred);}
+    for (const card of cards) {
+      const node=card.querySelector(':scope > .for_checkbox:empty'), bounds=rectOf(card);
+      const css=localView.getComputedStyle(node,'::before');
+      const rect=selector=>{const child=card.querySelector(selector);return child&&rectOf(child);};
+      const heading=rect(':scope > .mes_block > .ch_name');
+      const portrait=rect(':scope > .mesAvatarWrapper > .avatar');
+      const body=rect(':scope > .mes_block > .mes_text');
+      const anchorEdge=current.reveal ? heading?.bottom :
+        Math.min(Math.max(heading?.bottom??bounds.top,portrait?.bottom??bounds.top),body?.top??bounds.bottom);
+      const zoom=(card.currentCSSZoom||1)*scale;
+      const computed=parseFloat(css.height)*zoom;
+      const height=Number.isFinite(computed)?computed:anchorEdge-bounds.top;
+      if (!Number.isFinite(height)||height<=0||bounds.width<=0)continue;
+      const region={left:bounds.left,right:bounds.right,top:bounds.top,bottom:bounds.top+height,width:bounds.width,height};
+      if (region.bottom<=frame.top||region.top>=frame.bottom||region.right<=frame.left||region.left>=frame.right)continue;
+      const direction=layer.mode==='cover'?-1:1;
+      const positionFor=(delta,snap,align)=>{
+        const bound=n=>Math.max(0,Math.min(100,Math.round(n)));
+        const withSnap=n=>snap?[0,50,100].find(point=>Math.abs(point-n)<=3)??n:n;
+        if(layer.translated){
+          const [horizontal,vertical]=align?.split('-')??[];
+          return {position:align ? {
+            x:{left:-1,centerX:0,right:1}[horizontal]*Math.round(region.width/zoom/2),
+            y:{top:-1,centerY:0,bottom:1}[vertical]*Math.round(region.height/zoom/2)
+          } : {x:Math.round(layer.x+delta.x/zoom),y:Math.round(layer.y+delta.y/zoom)},limited:{}};
+        }
+        if(align){
+          const [horizontal,vertical]=align.split('-');
+          return {position:{x:{left:0,centerX:50,right:100}[horizontal],y:{top:0,centerY:50,bottom:100}[vertical]},limited:{}};
+        }
+        return {position:{x:withSnap(bound(layer.x+direction*delta.x*100/region.width)),
+          y:withSnap(bound(layer.y+direction*delta.y*100/region.height))},limited:{}};
+      };
+      return {target:{draft,section:owner,id:canvasLayerId(owner),owner,layer,node,current,box:region,region,frame,
+        visibleSurface:card,getRect:element=>element===node?region:rectOf(element),alignRegion:region,units:{scale:zoom},positionFor}};
+    }
+    return null;
+  }
+  function reasoningBackgroundAsset(current=draft.get('reasoningStyle')){
+    const bg=current?.title?.background;
+    return bg?.mode==='image'&&current.images?.[bg.asset];
+  }
+  function reasoningCanvasContext(){
+    if(!reasoningBackgroundPicked)return null;
+    const owner='reasoningStyle',current=draft.get(owner),asset=reasoningBackgroundAsset(current);
+    const img=asset&&paint.reasoningImageDimensions();
+    if(!img)return null;
+    const src=mobilePreview?.active()&&mobilePreview.document()||document;
+    const getRect=src!==document?node=>mobilePreview.rectFor(node):node=>node.getBoundingClientRect();
+    const frame=slot.getBoundingClientRect();
+    const area=box=>Math.max(0,Math.min(box.right,frame.right)-Math.max(box.left,frame.left))*
+      Math.max(0,Math.min(box.bottom,frame.bottom)-Math.max(box.top,frame.top));
+    const seen=[...src.querySelectorAll('#chat .mes_reasoning_header')].map(node=>({node,box:getRect(node)}))
+      .filter(({node,box})=>area(box)>0&&src.defaultView.getComputedStyle(node,'::before').backgroundImage!=='none')
+      .sort((a,b)=>area(b.box)-area(a.box))[0];
+    if(!seen)return null;
+    const {node,box}=seen,background=current.title.background;
+    const css=src.defaultView.getComputedStyle(node,'::before');
+    const w=parseFloat(css.width),h=parseFloat(css.height);
+    const width=w>0&&node.offsetWidth?w*(box.width/node.offsetWidth):box.width;
+    const height=h>0&&node.offsetHeight?h*(box.height/node.offsetHeight):box.height;
+    const scale=(background.fit==='contain'?Math.min:Math.max)(width/img.width,height/img.height);
+    const excess={x:width-img.width*scale,y:height-img.height*scale};
+    const original={x:background.focalX??50,y:background.focalY??50};
+    const positionFor=delta=>{
+      const position={...original};
+      // Background position % multiplies the unused space (negative when cover clips).
+      for(const axis of ['x','y'])if(Math.abs(excess[axis])>.5&&delta[axis])
+        position[axis]=Math.max(0,Math.min(100,Math.round(original[axis]+100*delta[axis]/excess[axis])));
+      return {position,limited:{}};
+    };
+    return {target:{draft,section:'reasoning',owner,current,asset,node,box,region:box,frame,getRect,
+      visibleSurface:slot,alignRegion:box,units:{scale:1},reasoningBackground:original,positionFor}};
+  }
+  function sideRailCanvasContext(){
+    const owner='bodySideOrnament',side=selectedSideRail;
+    if(!side)return null;
+    const phone=mobilePreview?.active()&&mobilePreview.document(),source=phone||document;
+    const rectOf=phone?node=>mobilePreview.rectFor(node):node=>node.getBoundingClientRect();
+    const frame=slot.getBoundingClientRect(),models=()=>({...draft.snapshot(),
+      bodySideOrnament:draft.current(owner)});
+    const findRail=()=>bodySideCanvasTargets(source,models(),{getRect:rectOf,frame,side,includeClipped:true});
+    const [item]=findRail();
+    if(!item)return null;
+    const node=item.body,region=item.measure();
+    const positionFor=(delta,snap,alignKey)=>{
+      if(alignKey==='rail-default')return {position:{x:0,y:0},limited:{}};
+      const horizontal=alignKey?.split('-')[0];
+      const x=horizontal==='left'?region.left-item.box.left:
+        horizontal==='right'?region.right-item.box.right:
+        horizontal==='centerX'?(region.left+region.right-item.box.left-item.box.right)/2:delta.x;
+      const next=bodySideApplyCanvasDelta(item,x);
+      let outward=next?.offsets?.[side]??item.outward;
+      if(!alignKey&&snap&&Math.abs(outward*item.scale)<=6&&Math.abs(x)>=3)outward=0;
+      return {position:{x:outward,y:0},limited:{}};
+    };
+    return {target:{draft,section:owner,id:side,owner,node,box:item.box,region,frame,
+      visibleSurface:slot,getRect:element=>element===node?(findRail().find(rail=>rail.body===node)?.box??item.box):element.getBoundingClientRect(),
+      alignRegion:region,units:{scale:item.scale},positionFor,sideRail:item}};
+  }
+  function selectedLayerNode(section,id,artwork) {
+    const selectors={
+      avatarAttached:'[data-huijing-v2-avatar-plane] > [data-huijing-art-layer]',
+      avatarArt:'[data-huijing-v2-avatar-decor] > [data-huijing-art-layer]',
+      avatarText:'[data-huijing-v2-avatar-decor] > [data-huijing-v2-avatar-text-id]',
+      sendArt:'[data-huijing-v2-input-art] > [data-huijing-art-layer]',
+      cardArt:'[data-huijing-v2-card-art] > [data-huijing-art-layer]',
+      reasoningArt:'[data-huijing-v2-reasoning-art] > [data-huijing-art-layer]',
+      footerArt:'[data-huijing-v2-footer-art] > [data-huijing-art-layer]',
+      footerText:'[data-huijing-v2-footer-text-id]',
+    };
+    const phone=mobilePreview?.active() && (section==='cardArt'||section==='avatarAttached');
+    const source=phone?mobilePreview.document():document;
+    const preferred=phone?null:preview.targetFor(section);
+    const exact=node=>node&&(artwork?node.dataset.huijingArtLayer:node.dataset.huijingV2AvatarTextId??node.dataset.huijingV2FooterTextId)===id;
+    if(exact(preferred))return preferred;
+    const selector=selectors[section];
+    if(!selector)return null;
+    const activeCard=phone?avatarPhoneTarget:preview.targetFor(selection)?.closest(CHAT_CARD);
+    const frame=slot.getBoundingClientRect();
+    const nodes=[...source.querySelectorAll(selector)].filter(node=>{
+      if(!exact(node)||!node.getClientRects().length)return false;
+      const box=phone?mobilePreview.rectFor(node):node.getBoundingClientRect();
+      return box.bottom>frame.top&&box.top<frame.bottom&&box.right>frame.left&&box.left<frame.right;
+    });
+    return activeCard&&nodes.find(node=>node.closest(CHAT_CARD)===activeCard)||nodes[0];
+  }
+  function multiCanvasContext() {
+    const entries=selectedLayerEntries().entries;
+    if(entries.some(entry=>entry.object==='avatarAttached'))return {reason:'跟随头像的装饰请单独移动。'};
+    const targets=entries.map(entry=>singleCanvasContext(entry.object,entry.id)?.target);
+    if(targets.some(target=>!target))return {reason:'先让选中的图层在预览中显示，再一起移动。'};
+    if(new Set(targets.map(target=>target.owner)).size!==1)return {reason:'请在同一画面区域内选择要一起移动的图层。'};
+    const primary=targets.find(target=>target.section===selection&&target.id===canvasLayerId(selection))??targets[0];
+    const members=targets.map(target=>({...target,kind:target.units.kind}));
+    const {region,frame}=primary;
+    const box={left:Math.min(...targets.map(t=>t.box.left)),right:Math.max(...targets.map(t=>t.box.right)),
+      top:Math.min(...targets.map(t=>t.box.top)),bottom:Math.max(...targets.map(t=>t.box.bottom))};
+    const positionFor=delta=>{
+      const results=members.map(member=>storedCanvasPosition(member.layer,delta,member.region,member.units));
+      if(results.some(result=>!result))return null;
+      const limited={x:results.some(result=>result.limited.x),y:results.some(result=>result.limited.y)};
+      return {position:limited.x||limited.y?null:results.map((result,index)=>
+        members[index].avatarWord||members[index].footerWord ? {x:Math.round(result.position.x),y:Math.round(result.position.y)} : result.position),limited};
+    };
+    return {target:{...primary,section:selection,box,region,frame,members,multi:true,group:layerSelection,positionFor,
+      visibleSurface:slot,getRect:node=>node===primary.node?box:node.getBoundingClientRect(),alignRegion:primary.alignRegion}};
+  }
   function canvasContext() {
-    if (!opened || !mounted || busy || !isEdit || environment.active || workLibrary.active || assetPanel.active || layers.active) return null;
+    if (!opened || !mounted || busy || !isEdit || environment.active || workLibrary.active || assetPanel.active || (layers.active&&!dockOnPc()&&!layerSelection?.checked)) return null;
     if (avatarMoveGroup) return avatarGroupCanvasContext();
-    const section = selection, page = pageObjects[section];
-    const head = isHeadLayerGroup(page?.group), avatarWord = section === 'avatarText';
-    if (!head && !avatarWord && !movableArt.includes(section))
-      return section === 'avatarAttached' ? {reason:'随头像移动的装饰可在属性里调整位置。'} : null;
+    if (selection === 'avatarBackdrop') return backdropCanvasContext();
+    if (selection === 'reasoning') return reasoningCanvasContext();
+    if (selection === 'bodySideOrnament') return sideRailCanvasContext();
+    if(layerSelection?.keys.length>1)return multiCanvasContext();
+    return singleCanvasContext(selection,canvasLayerId(selection));
+  }
+  function singleCanvasContext(section,id){
+    const page = pageObjects[section];
+    const head = isHeadLayerGroup(page?.group), avatarWord = section === 'avatarText', footerWord=section==='footerText';
+    if (!head && !avatarWord && !footerWord && !movableArt.includes(section))
+      return null;
     const current = head ? draft.get('pageHeadContent') : avatarWord ? avatarDraftValue('avatarDecor') : artValue(section);
-    const collection = head ? current?.pages[page.page]?.layers : avatarWord ? current?.text : current?.layers;
-    const id = canvasLayerId(section);
+    const collection = head ? current?.pages[page.page]?.layers : avatarWord ? current?.text : footerWord?current:current?.layers;
     const layer = collection?.find(item=>item.id === id);
-    if (!layer || layer.visible === false || layer.opacity === 0)
-      return {reason:'选中画面中可见的图层后可调整位置。'};
+    const positionedLayer = (avatarWord||footerWord) && layer ? {...layer,x:layer.x ?? 0,y:layer.y ?? 0} : layer;
+    if (!layer) return null;
+    if (layer.visible === false || layer.opacity === 0)
+      return {reason:'先添加或选中一个可见图层，再调整位置。'};
     if (layer.cover) return {reason:'铺满区域的图片按区域边缘放置。'};
-    const artwork = !avatarWord && layer.kind !== 'text';
-    const node = head ? Array.from(document.querySelectorAll(PAGE_HEAD_HOSTS[page.page]+' [data-huijing-v2-page-head-decor] > *'))
+    const artwork = !avatarWord && !footerWord && layer.kind !== 'text';
+    const phoneAvatar = mobilePreview?.active() && section === 'avatarArt';
+    const node = phoneAvatar ? mobilePreview.avatarLayer(id,avatarPhoneTarget) :
+      head ? Array.from(document.querySelectorAll(PAGE_HEAD_HOSTS[page.page]+' [data-huijing-v2-page-head-decor] > *'))
       .find(node=>(artwork ? node.dataset.huijingArtLayer : node.dataset.huijingV2PageHeadWord) === id) :
-      preview.targetFor(section);
+      selectedLayerNode(section,id,artwork);
     if (avatarWord && node?.dataset.huijingV2AvatarTextId === id && !node.parentElement.matches('[data-huijing-v2-avatar-decor]'))
       return {reason:'这段装饰文字的位置随名字与时间排列。'};
-    if (!node?.getClientRects().length || view.getComputedStyle(node).visibility !== 'visible' ||
-        !head && (artwork ? node.dataset.huijingArtLayer !== id : node.dataset.huijingV2AvatarTextId !== id))
+    if (!node?.getClientRects().length || node.ownerDocument.defaultView.getComputedStyle(node).visibility !== 'visible' ||
+        !head && (artwork ? node.dataset.huijingArtLayer !== id : node.dataset[footerWord?'huijingV2FooterTextId':'huijingV2AvatarTextId'] !== id))
       return {reason:'打开这个区域并显示选中的图层后可调整。'};
-    const surface = node.parentElement, region = surface.getBoundingClientRect(), box = node.getBoundingClientRect(),
-      frame = slot.getBoundingClientRect();
-    const visibleSurface = section === 'footerArt' ? node.closest('[data-huijing-v2-footer-text]') ?? surface : surface;
+    const inPhone = node.ownerDocument!==document;
+    const getRect = inPhone ? node=>mobilePreview.rectFor(node) : node=>node.getBoundingClientRect();
+    const surface = node.parentElement, region = getRect(surface), box = getRect(node), frame = slot.getBoundingClientRect();
+    if(section==='avatarAttached'){
+      // A transformed portrait has a different coordinate system from the card.
+      const matrix=new view.DOMMatrix(node.ownerDocument.defaultView.getComputedStyle(surface).transform);
+      if(Math.abs(matrix.b)+Math.abs(matrix.c)>1e-5||matrix.a<=0||matrix.d<=0 ||
+         draft.get('avatarScale')?.width || Math.abs(matrix.a-1)+Math.abs(matrix.d-1)>1e-5)
+        return {reason:'头像旋转或缩放后，请用水平和垂直偏移调整头像框与挂饰。'};
+    }
+    const visibleSurface = section === 'avatarAttached' ? node.closest(CHAT_CARD) : section === 'footerArt' ? node.closest('[data-huijing-v2-footer-text]') ?? surface : surface;
+    const surfaceRect=element=>{
+      const base=getRect(element);
+      if(section!=='avatarArt'||layer.extendToBody!==true||element!==visibleSurface)return base;
+      const lower=phoneAvatar?mobilePreview.avatarSpillBounds(node):paint.avatarDecor.spillBounds(node);
+      return lower?new DOMRect(base.left,Math.min(base.top,lower.top),base.width,Math.max(base.bottom,lower.bottom)-Math.min(base.top,lower.top)):base;
+    };
     if (!(region.width > 0 && region.height > 0 && frame.height >= 44 && box.width > 0 && box.height > 0))
       return {reason:'当前没有可用的画布位置。'};
     const avatar = avatarWord || section === 'avatarArt';
-    const design = avatar && draft.get('avatarScale')?.width, scale = design ? region.width/design : 1;
+    const design = avatar && draft.get('avatarScale')?.width, zoom = inPhone ? mobilePreview.scale?.() || 1 : (surface.currentCSSZoom || 1);
+    const scale = design ? region.width/design : zoom;
     const notch = surface.hasAttribute('data-avatar-notch-x') ?
-      {x:Number(surface.dataset.avatarNotchX),y:Number(surface.dataset.avatarNotchY)} : null;
-    return {target:{draft,section,page:page?.page,head,avatarWord,id,layer,current,collection,node,box,region,frame,visibleSurface,
-      owner:head ? 'pageHeadContent' : avatar ? avatarDecorSection() : section,
+      {x:Number(surface.dataset.avatarNotchX)*zoom,y:Number(surface.dataset.avatarNotchY)*zoom} : null;
+    return {target:{draft,section,page:page?.page,head,avatarWord,id,layer:positionedLayer,current,collection,node,box,region,frame,visibleSurface,getRect:surfaceRect,
+      footerWord,owner:head ? 'pageHeadContent' : (avatar||section==='avatarAttached') ? avatarDecorSection() : section,
       units:{kind:artwork ? 'art' : 'words',scale,...!artwork && {limits:{x:[-100,100],y:head ? [-400,600] : [-400,400]}}},
       alignRegion:canvasAlignmentRegion(region,box,notch),
     }};
@@ -3799,13 +5684,97 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
     renderWork();
     syncProperties();
   }
+  function renderOnlyAvatarArt(){
+    const values=previewValues();
+    paint.renderAvatarArt(values);
+    mobilePreview?.renderAvatarArt(values);
+    syncProperties();
+  }
+  function renderSideCanvasPosition(){
+    const values=previewValues();
+    paint.renderSide(values);
+    mobilePreview?.renderSide(values);
+    syncProperties();
+  }
   const positionTools = createCanvasPosition(shadow,view,{
     current:canvasContext,
+    showArtwork:target=>!mobile.active && (inAvatar(target.section)||target.section==='cardArt'),
     sameTarget:currentCanvasTarget,
+    panActive:()=>pan.active,
+    clickThrough(target,x,y,event) {
+      const source=target.node.ownerDocument, targetView=source.defaultView;
+      if(source!==document){
+        const bounds=mobilePreview.frameRect(),scale=mobilePreview.scale()||1;
+        x=(x-bounds.left)/scale;y=(y-bounds.top)/scale;
+      }
+      const element=source.elementFromPoint(x,y);
+      if(!element||element===workbench||element===slot)return;
+      if(target.reasoningBackground&&target.node.contains(element)&&
+         !element.closest('button,a,input,textarea,[contenteditable],[data-huijing-art-layer]')){
+        const details=target.node.closest('details.mes_reasoning_details[data-has-content="true"]');
+        if(details&&!details.querySelector('.reasoning_edit_textarea')){details.open=!details.open;return;}
+      }
+      element.dispatchEvent(new targetView.MouseEvent('click',{bubbles:true,cancelable:true,composed:true,clientX:x,clientY:y,button:0,detail:1,view:targetView,ctrlKey:event?.ctrlKey,metaKey:event?.metaKey,shiftKey:event?.shiftKey}));
+    },
+    keyAllowed(event){
+      const focus=event.composedPath()[0];
+      return !focus?.closest?.('input,textarea,select,[contenteditable],[role="textbox"],[role="spinbutton"],[role="separator"],[role="slider"],[data-theme-material-dock] [role="radio"],[data-layer-control$="|sort"],dialog') &&
+        !shadow.querySelector('dialog[open]')&&!document.querySelector('dialog[open]');
+    },
     snap:()=>environment.snap,
     finishTogether() { avatarMoveGroup = undefined; },
     apply(target,offset,tracking) {
       if (!currentCanvasTarget(target)) return;
+      if(target.reasoningBackground){
+        const {owner,current,reasoningBackground:original}=target;
+        const background={...current.title.background};
+        if(offset.x!==original.x)background.focalX=offset.x;
+        if(offset.y!==original.y)background.focalY=offset.y;
+        if(offset.x===original.x&&offset.y===original.y)draft.cancelPreview(owner);
+        else{
+          const next={...current,title:{...current.title,background}};
+          if(tracking)draft.preview(owner,next);
+          else draft.commit(owner,next);
+        }
+        renderCanvasPosition();
+        return;
+      }
+      if(target.sideRail){
+        const {side,outward,current}=target.sideRail;
+        if(offset.x===outward)draft.cancelPreview(target.owner);
+        else{
+          const next={...current,offsets:{...current.offsets,[side]:offset.x}};
+          if(tracking)draft.preview(target.owner,next);
+          else draft.commit(target.owner,next);
+        }
+        renderSideCanvasPosition();
+        return;
+      }
+      if(target.multi){
+        const {members,owner,current}=target;
+        if(!members.some(({layer},i)=>layer.x!==offset[i].x||layer.y!==offset[i].y)){
+          draft.cancelPreview(owner);renderCanvasPosition();return;
+        }
+        const update=(layers,section)=>layers.map(layer=>{
+          const i=members.findIndex(member=>member.id===layer.id&&(!section||member.section===section));
+          return i<0?layer:{...layer,...offset[i]};
+        });
+        if(target.head){
+          commitHeadContent(editPageHeadContent(current,target.page,'layers',update(target.collection)),tracking);
+          return;
+        }
+        if(members.some(member=>member.avatarWord||member.section==='avatarArt')){
+          const decor=avatarDraftValue('avatarDecor');
+          const scaled=!!draft.get('avatarScale');
+          const next={...decor,art:update(decor.art,'avatarArt'),text:update(decor.text,'avatarText')};
+          commitAvatarDecor(normalizeAvatarDecor(next,scaled),tracking);
+        }else{
+          const value=target.footerWord?normalizeFooterText(update(target.collection)):{...current,layers:update(target.collection)};
+          if(tracking)draft.preview(owner,value);
+          else draft.commit(owner,value);
+        }
+        renderCanvasPosition();return;
+      }
       if (target.members) {
         const {current,members} = target;
         const next = {...current};
@@ -3820,19 +5789,35 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
         return;
       }
       const {owner,layer,current,collection,id} = target;
-      if (offset.x === layer.x && offset.y === layer.y) {
-        draft.cancelPreview(owner);
+      if(target.section === 'avatarBackdrop'){
+        if(offset.x===layer.x&&offset.y===layer.y)draft.cancelPreview(owner);
+        else {
+          const next={...current,layout:{...layer,...offset}};
+          if(tracking)draft.preview(owner,next);
+          else draft.commit(owner,next);
+        }
         renderCanvasPosition();
+        return;
+      }
+      // Avatar caption coordinates use whole percentages and whole design pixels.
+      if (target.avatarWord||target.footerWord) offset = {x: Math.round(offset.x), y: Math.round(offset.y)};
+      if (offset.x === layer.x && offset.y === layer.y && (!offset.side || (offset.side===layer.side && offset.vertical===layer.vertical))) {
+        draft.cancelPreview(owner);
+        if(target.section==='avatarArt'&&layer.extendToBody)renderOnlyAvatarArt();else renderCanvasPosition();
         return;
       }
       const next = collection.map(item=>item.id === id ? {...layer,...offset} : item);
       if (target.head) {
         if (!tracking) { commitHeadContent(editPageHeadContent(current,target.page,'layers',next));return; }
         draft.preview(owner,{...current,pages:{...current.pages,[target.page]:{...current.pages[target.page],layers:next}}});
+      } else if(target.footerWord){
+        const value=normalizeFooterText(next);
+        if(tracking)draft.preview(owner,value);
+        else draft.commit(owner,value);
       } else if (target.avatarWord) {
         commitAvatarDecor(updateAvatarDecor(current,'text',next,!!draft.get('avatarScale')),tracking);
-      } else if (!tracking || target.section === 'avatarArt') {
-        commitArt({...current,layers:next},id,tracking);
+      } else if (!tracking || inAvatar(target.section)) {
+        commitArt({...current,layers:next},id,tracking,{lightAvatar:target.section==='avatarArt'&&layer.extendToBody===true});
         syncProperties();
         return;
       } else draft.preview(owner,{...current,layers:next});
@@ -3841,7 +5826,7 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
     cancel(target) {
       if (target.draft !== draft) return;
       draft.cancelPreview(target.owner);
-      renderCanvasPosition();
+      if(target.sideRail)renderSideCanvasPosition();else if(target.section==='avatarArt'&&target.layer?.extendToBody)renderOnlyAvatarArt();else renderCanvasPosition();
     },
   });
   function syncEnvironment() {
@@ -3852,49 +5837,57 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
   function syncLibraryProtection() {
     const active = !!workLibrary.preview;
     mobile.setDisabled(busy,active);
-    for (const control of shadow.querySelectorAll('[data-save],[data-apply],[data-import],[data-export],[data-export-theme]'))
+    for (const control of shadow.querySelectorAll('[data-save],[data-apply],[data-import],[data-export],[data-export-theme],[data-new-work],[data-save-copy]'))
       control.disabled = busy || active || !!tutorialReturn;
     for (const control of shadow.querySelectorAll('[data-work-name],[data-mode]'))
       control.disabled = busy || active;
     for (const control of shadow.querySelectorAll('[data-work-library-button],[data-workbench-settings-button]'))
       control.disabled = busy || !!tutorialReturn;
-    find('[data-close]').disabled = busy;
-    tutorialEntry.disabled = mobileCourseToggle.disabled = mobileTutorialEntry.disabled = mobileReadingEntry.disabled = busy || active || !!tutorialReturn;
+    const copy=find('[data-save-copy]');
+    if(copy)copy.disabled=busy || active || !!tutorialReturn || !works.editing;
+    if(inTavern)find('[data-close]').disabled = busy;
+    find('[data-directory-tutorial]').disabled = tutorialEntry.disabled = mobileCourseToggle.disabled = mobileTutorialEntry.disabled = mobileReadingEntry.disabled = busy || active || !!tutorialReturn;
     pcFileButton.disabled = busy || active || !!tutorialReturn;
     if (pcFileButton.disabled) closePcFileMenu();
     find('[data-work-library-button]').setAttribute('aria-pressed',String(workLibrary.active));
   }
   function openWorkLibrary(control) {
-    if (busy || tutorialReturn) return;
+    if (responsive.matches) adaptivePane?.show?.('properties');
+    if (busy || tutorialReturn || workLibrary.active) return;
+    libraryPanel=environment.active?settingsPanel:captureMobilePanel();
     positionTools.close();
     assetPanel.close();
     closeLayers();
     environment.close();
     artCrop.close();
-    mobile.show('inspector');
+    mobile.show('library',false,{resetScroll:true});
     workLibrary.open(control);
   }
 
   async function useLibraryWork(action,work,source,active) {
     if (!opened || !mounted || busy || dialog.open || tutorialReturn) return false;
+    if(!inTavern && action==='apply')return false;
     const label = work?.name;
-    const description = label ? '继续编辑「'+label+'」会替换工作台里的当前草稿。库内作品继续保留。'
-      : '从空白开始会替换工作台里的当前草稿。库内作品继续保留。';
-    if ((action === 'edit' && !await allowDiscard(false,description)) || !active() || !opened || busy || tutorialReturn) return false;
+    const editing = action==='edit'||action==='recover';
+    const transition = editing ? await chooseDraftTransition(label ? '打开「'+label+'」' : '从空白开始') : undefined;
+    if (editing && !transition || !active() || !opened || busy || tutorialReturn) return false;
     setBusy(true);
     try {
-      if (action === 'apply') await persistRecovery();
-      else await drainRecovery();
-      works = source?.revision ? await workStorage.library.use(source,action === 'edit' ? 'resume' : 'apply') :
-        await workStorage.write(action === 'edit' ? 'start' : 'applyLibrary',work ?? {name:DEFAULT_WORK_NAME,overrides:{}});
-      if (action === 'edit') {
+      if (!editing) await persistRecovery();
+      else await prepareDraftTransition(transition);
+      works = action==='recover' ? await workStorage.restoreDraft(source.id,transition) :
+        source?.revision ? await workStorage.library.use(source,editing ? 'resume' : 'apply',transition) :
+        await workStorage.write(editing ? 'start' : 'applyLibrary',work ?? newWork(),transition);
+      if (editing) {
+        libraryPanel=undefined;
         loadDraft(works.resume);
         editingBaseline = works.baseline;
         baselineSaved = !!works.editing;
         rememberRecovery();
         isEdit = true;
         selection = '';
-        notice.textContent = label ? '正在编辑「'+label+'」。' : '';
+        showNotice(label ? (action==='recover'?'已恢复草稿「':'正在编辑「')+label+'」。'+
+          (works.restoredAsCopy?'原作品已有更新或已移除，保存时会另建一份。':'') : '',!works.restoredAsCopy);
       } else {
         close();
         reportClosed('已应用「'+work.name+'」。',true);
@@ -3917,16 +5910,17 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
     selection = '';
     isEdit = true;
     hex.removeAttribute('aria-invalid');
-    editingBaseline = works.baseline ?? works.resume ?? {name:DEFAULT_WORK_NAME,overrides:{}};
+    editingBaseline = works.baseline ?? works.resume ?? newWork();
     baselineSaved = !!works.editing;
     loadDraft(works.resume ?? editingBaseline);
     rememberRecovery();
     refreshFontChoices();
-    notice.textContent = responsive.matches && works.applied ? '酒馆当前应用「'+works.applied.name+'」。' : '';
+    showNotice(inTavern && responsive.matches && works.applied ? '酒馆当前应用「'+works.applied.name+'」。' : '');
     syncViewport();
   }
   const tutorial = createPcTutorial(document,find('[data-pc-tutorial]'),{
     tourSlot:find('[data-pc-tour-slot]'),
+    onOrientationLayout(){mobile.present();updateLayout();},
     hasChat:()=>preview.available('body'),
     isEditing:()=>isEdit,
     onChooseChat({mobile:mobileLesson}) {
@@ -3950,6 +5944,185 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
     },
     onExit:finishTutorial,
   });
+  let sceneRevision=0;
+  function focusMixPart(page,key){
+    if(!webSite)return;
+    const scene=mobilePreview?.document()??document;
+    if(page==='presets'&&['entry','baiGroup'].includes(key)&&!document.querySelector('[data-bai-example=group]'))find('[data-bai-example-toggle]')?.click();
+    if(key.startsWith('heading-')){
+      const root=scene.querySelector(TAVERN_PAGES[page]?.root??'#chat');
+      if(root)root.scrollTop=0;
+      if(page==='presets')root?.querySelector('.scrollableInner')?.scrollTo(0,0);
+    }
+    const target=key.startsWith('heading-')?'[data-huijing-v2-page-head="'+page+'"]':{worldTools:'#world_popup > .flex-container:has(> #world_editor_select)',worldCards:'#world_popup_entries_list .world_entry',entry:'[data-bai-example=group]',baiGroup:'[data-bai-example=group]'}[key];
+    if(target)scene.querySelector(target)?.scrollIntoView({block:['presets','worldbook'].includes(page)?'start':'center'});
+  }
+  // Bring the short line and the start of the long paragraph into view
+  // when a tall cover would otherwise fill the entire sample chat.
+  let releaseFooter;
+  function revealSample(part){
+    releaseFooter?.();
+    if(!webSite)return;
+    if(part==='footer'||part==='paging'||part==='input'){
+      const revision=sceneRevision;
+      view.requestAnimationFrame(()=>view.requestAnimationFrame(()=>{
+        if(revision!==sceneRevision||!mixPreview)return;
+        const chat=(mobilePreview?.document()??document).querySelector('#chat[data-hj-page="chat"]');
+        if(!chat)return;
+        // Native controls settle after the sample text and fonts. Follow their
+        // final height only until the reader starts navigating the preview.
+        const previous=chat.style.overflowAnchor;
+        chat.style.overflowAnchor='none';
+        const bottom=()=>{chat.scrollTop=chat.scrollHeight};
+        // Reparenting buttons can briefly shrink scrollHeight inside a single
+        // paint without changing the observed card's final bounding box.
+        let frame,remaining=6;
+        const settle=()=>{
+          bottom();
+          if(--remaining)frame=view.requestAnimationFrame(settle);
+        };
+        const observer=new view.ResizeObserver(bottom);
+        const stop=()=>{
+          observer.disconnect();
+          view.cancelAnimationFrame(frame);
+          chat.style.overflowAnchor=previous;
+          for(const event of events)chat.removeEventListener(event,stop);
+          releaseFooter=undefined;
+        };
+        const events=['wheel','touchstart','keydown','pointerdown'];
+        releaseFooter?.();
+        releaseFooter=stop;
+        for(const event of events)chat.addEventListener(event,stop,{passive:true});
+        observer.observe(chat);
+        for(const card of chat.querySelectorAll('.mes'))observer.observe(card);
+        settle();
+      }));
+      return;
+    }
+    if(part==='card'){
+      const revision=sceneRevision;
+      view.requestAnimationFrame(()=>view.requestAnimationFrame(()=>{
+        if(revision!==sceneRevision||!mixPreview)return;
+        const chat=(mobilePreview?.document()??document).querySelector('#chat');
+        const card=chat?.querySelector('.mes[is_user="false"]');
+        if(!card||!chat.offsetHeight)return;
+        const box=chat.getBoundingClientRect();
+        chat.scrollTop+=(card.getBoundingClientRect().top-box.top)/(box.height/chat.offsetHeight||1);
+      }));
+      return;
+    }
+    if(webSite.sampleScene?.index!==0)return;
+    const revision=sceneRevision;
+    view.requestAnimationFrame(()=>{
+      if(revision!==sceneRevision||!mixPreview)return;
+      const chat=(mobilePreview?.document()??document).querySelector('#chat[data-hj-page="chat"]');
+      const first=chat?.querySelector('.mes[is_user="false"] .mes_text p');
+      if(!first?.offsetWidth||!chat.offsetHeight)return;
+      const bounds=chat.getBoundingClientRect(),scale=bounds.height/chat.offsetHeight;
+      const top=(first.getBoundingClientRect().top-bounds.top)/scale;
+      const space=Math.min(138,chat.clientHeight*.56);
+      chat.scrollTop=Math.max(0,chat.scrollTop+top-chat.clientHeight+space);
+    });
+  }
+  function layoutScene(page,key){
+      releaseFooter?.();
+      const revision=++sceneRevision;
+      if(webSite)find('[data-demo-page="'+(page==='home'?'home':'chat')+'"]')?.click();
+      const drawer=Object.hasOwn(TAVERN_PAGES,page);
+      const group=key==='characterDetail'?'multiline':key==='worldCards'?'worldEntry':'toolbar';
+      if(drawer&&webSite){
+        document.dispatchEvent(new view.CustomEvent('huijing-'+(page==='worldbook'?'world':page)+'-example',{detail:group}));
+        mobilePreview?.openPage(page,group);
+      }
+      void (async()=>{
+        await preview.waitForPageNavigation();
+        if(revision!==sceneRevision)return;
+        if(inTavern)for(const id of tutorialPageIds){
+          if(revision!==sceneRevision)return;
+          if(id!==page&&tutorialPageOpen(id))await preview.closePage(id);
+        }
+        if(revision!==sceneRevision||!drawer)return;
+        await preview.openPage(page);
+        if(revision===sceneRevision)view.requestAnimationFrame(()=>{if(revision===sceneRevision)focusMixPart(page,key)});
+      })();
+    }
+  const mixer=chatMixer(workbench,{
+    quickZoom(step){
+      mobileZoom=step?Math.max(.25,Math.min(3,Math.round(mobileZoom*10+step)/10)):1;
+      if(!step)pan.reset();
+      updateLayout();return mobileZoom;
+    },
+    pickImage:pickLayoutImage,
+    revealSample,
+    focusHeading(page){
+      const revision=sceneRevision;
+      view.requestAnimationFrame(()=>{
+        if(revision===sceneRevision&&mixPreview)focusMixPart(page,'heading-'+page);
+      });
+    },
+    hasMessages:()=>!inTavern||[...document.querySelectorAll('#chat .mes[is_user]')].some(el=>el.getClientRects().length),
+    samples:webSite?.sampleScene,
+    jump:webSite && (role=>{
+      const scene=mobilePreview?.document()??document;
+      const chat=scene.querySelector('#chat');
+      const message=chat?.querySelector('.mes[is_user="'+(role==='user')+'"]');
+      if(!message)return;
+      const scale=chat.getBoundingClientRect().height/chat.offsetHeight || 1;
+      chat.scrollTop+=(message.getBoundingClientRect().top-chat.getBoundingClientRect().top)/scale;
+    }),
+    ready:()=>opened && mounted && !find('[data-layout-launch]').disabled,
+    scene:layoutScene,quickDoc:()=>mobilePreview?.document()??document,
+    capture:()=>({pages:new Set(tutorialPageIds.filter(tutorialPageOpen)),bai:!!document.querySelector('[data-bai-example=group]'),base:draft.snapshot({includePreview:false}),draft,revision:draft.revision,width:slot.dataset.width,
+      home:!!find('[data-demo-page="home"][aria-pressed="true"]')}),
+    current:s=>opened && s.draft===draft && s.revision===draft.revision && !busy,
+    enter(s){
+      positionTools.close();
+      mixPreview=s.base;
+      pan.reset();
+      mobileZoom=1;
+      if(s.home)find('[data-demo-page="chat"]').click();
+      preview.present(inTavern,'');
+      mobilePreview?.present(false,'');
+      syncProperties();
+    },
+    width(width){setTutorialWidth(width);updateLayout();renderWork()},
+    paint(values){validateImageBudget('pageHeadContent',values.pageHeadContent??null);mixPreview=values;renderWork()},
+    apply(patch){
+      if(!mixPreview&&patch.messageGrid){
+        const {messageGrid,...extra}=patch;
+        commitGroupReset('messageGrid',messageGrid,extra);
+        find('[data-demo-page="chat"][aria-pressed="false"]')?.click();
+      }else draft.commitChanges(patch);
+      showNotice('已应用布局，可一次撤销。',true);
+    },
+    exit(s){
+      mixPreview=undefined;mobileZoom=1;
+      setTutorialWidth(s.width);
+      releaseFooter?.();
+      ++sceneRevision;
+      if(webSite){
+        find('[data-demo-page="'+(s.home?'home':'chat')+'"]')?.click();
+        if(!s.bai&&document.querySelector('[data-bai-example=group]'))find('[data-bai-example-toggle]')?.click();
+      }
+      void restoreTutorialPages(s.pages);
+      presentEditor();updateLayout();renderWork();
+    }
+  });
+
+  for(const parent of [find('.preview-context'),find('[data-scenes] > div'),find('.mix header')].filter(Boolean)){
+    const button=document.createElement('button');
+    button.type='button';
+    button.dataset.previewTone='';
+    button.onclick=()=>{
+      const next=previewValues().baseTone==='light'?'dark':'light';
+      if(mixPreview)return mixer.tone(next);
+      if(!opened||busy||workLibrary.preview)return;
+      draft.commit('baseTone',next);
+      syncProperties();renderWork();
+    };
+    parent.append(button);
+  }
+
   function setTutorialWidth(width) {
     slot.dataset.width = width;
     for (const button of workbench.querySelectorAll('button[data-width]'))
@@ -3985,20 +6158,9 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
     tutorialSearch.value = query;
     tutorialSearch.dispatchEvent(new view.Event('input',{bubbles:true}));
   }
-  function tutorialDirectoryTarget(id) {
-    const button = choices.find(choice=>choice.dataset.object === id);
-    return {
-      target:()=>button,
-      reveal() {
-        if (button.hidden) setTutorialSearch('');
-        for (let branch = button.closest('details'); branch; branch = branch.parentElement.closest('details')) branch.open = true;
-      },
-    };
-  }
   function finishTutorial() {
     if (!tutorialReturn) return;
-    tutorial.stop();
-    tutorialReturn.sharedExample?.dispose();
+    if(tutorialReturn.book){tutorialReturn.guide?.stop();mixer.finish()}else tutorial.stop();
     const previous = tutorialReturn;
     tutorialReturn = null;
     positionTools.close();
@@ -4006,7 +6168,7 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
     closeLayers();
     assetPanel.close();
     artCrop.close();
-    loadDraft({name:previous.name,overrides:{}});
+    loadDraft({...newWork(),name:previous.name});
     draft = previous.draft;
     editingBaseline = previous.editingBaseline;
     baselineSaved = previous.baselineSaved;
@@ -4018,10 +6180,15 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
     setTutorialSearch(previous.search);
     for (const [element,wasOpen] of previous.details) if (element.isConnected) element.open = wasOpen;
     setTutorialWidth(previous.width);
-    notice.textContent = previous.notice;
+    showNotice(previous.notice);
     renderWork();
     presentEditor();
     if (previous.phone) mobile.show(previous.mobileSection);
+    if(previous.orientation||previous.book){
+      mobile.navigate(previous.chapter);
+      mobile.present();
+    }
+    if(previous.scene)find('[data-demo-page="'+previous.scene+'"][aria-pressed=false]')?.click();
     updateLayout();
     tutorialDirectory.scrollTop = previous.directoryScroll;
     if (previous.chat?.isConnected) previous.chat.scrollTop=previous.chatScrollTop;
@@ -4045,339 +6212,151 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
       if (!tutorialPageOpen(id)) await preview.openPage(id);
     }
   }
-  function readingTutorialImage(key,name) {
-    if (!(tutorialReturn?.basic || tutorialReturn?.phoneReading) || tutorial.exampleImage !== key) return {};
-    const file=key+'.png', folder=tutorialReturn.phoneReading ? 'floral-reference' : 'desktop-portrait';
-    const url=new URL('./materials/builtin-works/images/reading/'+folder+'/'+file,import.meta.url).href;
-    return {practiceImage:{kind:'image',id:'tutorial-reading-'+key,name,file,url,image:url}};
-  }
-  function tutorialDirectoryGroup(label) {
-    return [...find('.tree').children].map(branch=>branch.querySelector(':scope > summary'))
-      .find(summary=>summary?.textContent.trim() === label);
-  }
-  function tutorialMetadataOrigin(key) {
-    const id=key === 'name' ? 'metadataName' : 'metadataTime';
-    if (selection !== id || !isEdit) return null;
-    const settings=avatarDraftValue('metadata');
-    const area=metadataItem(settings,metadataRole,key)?.region ?? 'header';
-    if (area !== 'header') return null;
-    const card=preview.targetFor(id)?.closest(CHAT_CARD);
-    const frame=slot.getBoundingClientRect();
-    const geometry=card && metadataGeometry(card,view,'header');
-    if (!geometry || geometry.top < frame.top+8 || geometry.top > frame.bottom-24) return null;
-    const right=Math.min(frame.right-14,geometry.left+geometry.width);
-    const left=Math.max(frame.left+12,right-83);
-    return right-left >= 60 ? {top:geometry.top,left,width:right-left} : null;
-  }
-  function basicSharedExample() {
-    const practice=tutorialReturn;
-    const title=['#respective-presets-block .standoutHeader','#range_block_openai .standoutHeader'];
-    const targets={
-      sharedText:['#range_block_openai label:not(.menu_button)', '#respective-presets-block .standoutHeader strong span'],
-      sharedPanel:[],
-      sharedTitles:title,
-      sharedButtons:['#respective-presets-block [data-preset-manager-import]', '#import_oai_preset', '#respective-presets-block [data-preset-manager-export]', '#export_oai_preset'],
-    };
-    let section='', pending=false, openedHere=false, failed='', tint=null, run=0;
-    const root=()=>document.querySelector(TAVERN_PAGES.presets.root);
-    function dispose() {
-      tint?.remove(); tint=null;
-      section='';pending=false;failed='';run++;
+  function tutorialBodyExample(showAttributes){
+    find('[data-demo-page="chat"][aria-pressed="false"]')?.click();
+    if(showAttributes)selectObject('body',null,{focusHeading:false});
+    else {
+      const branch=find('.tree [data-object=body]')?.closest('.tree > details');
+      if(branch){if(mobile.active)mobile.navigate(branch);else branch.open=true}
     }
-    function close() {
-      const closePage=openedHere;
-      openedHere=false;
-      dispose();
-      if (closePage) void Promise.resolve(preview.waitForPageNavigation()).then(()=>{
-        if (tutorialReturn === practice && !section && tutorialPageOpen('presets')) return preview.closePage('presets');
-      });
-    }
-    async function toggle(id) {
-      if (section === id) {close();return;}
-      const token=++run;
-      section=id;pending=true;failed='';
-      openedHere=!tutorialPageOpen('presets');
-      if (openedHere) await preview.openPage('presets');
-      if (tutorialReturn !== practice || token !== run) return;
-      pending=false;
-      if (!tutorialPageOpen('presets')) {section='';failed='未能打开预设面板，可以重试。';return;}
-      if (id === 'sharedText' && !draft.get('sharedPanel')?.background) {
-        tint=document.createElement('style');
-        tint.textContent='#left-nav-panel#left-nav-panel{background-color:#fdfaf9!important}';
-        document.head.append(tint);
-      }
-    }
-    function nextTarget(id) {
-      const drawer=root();
-      if (!drawer?.classList.contains('openDrawer')) return null;
-      if (id === 'sharedPanel') return drawer;
-      for (const selector of targets[id]) {
-        const node=[...drawer.querySelectorAll(selector)].find(node=>{
-          const rect=node.getBoundingClientRect(), css=view.getComputedStyle(node);
-          const box=drawer.getBoundingClientRect();
-          return rect.width > 10 && rect.height > 10 && css.visibility === 'visible' && rect.bottom > box.top && rect.top < box.bottom;
-        });
-        if (node) return node;
-      }
-      return null;
-    }
-    return {close,dispose,reset:()=>{ if (section && selection !== section) close(); },for(id) {
-      if (section === id && !pending && !tutorialPageOpen('presets')) {openedHere=false;dispose();}
-      if (selection !== id || !isEdit) return null;
-      const active=section === id && !pending;
-      const target=active ? nextTarget(id) : null;
-      return {active,pending:section === id && pending,target,
-        status:failed || (active && !target ? '当前预设页没有可标出的示例控件。' : ''),
-        toggle:()=>void toggle(id)};
-    }};
   }
-  const tutorialFinishCopy = '点「完成引导」，回到原草稿。练习不会存进作品库。做自己的作品时，点顶部「保存」，第一次填写名称。下次从作品库点「继续编辑」。';
   function tutorialSteps() {
-    const guide = (title,copy,selector,arrowEdge) => ({title,copy,target:()=>find(selector),arrowEdge});
-    const directoryGroup = (label,title,copy)=>({title,copy,chapter:'编辑目录',arrowEdge:'right',target:()=>tutorialDirectoryGroup(label)});
+    const guide = (title,copy,selector,arrowEdge) => ({title,copy,target:()=>find(selector),arrowEdge,orientationDesktop:true});
     return [
-      guide('左侧 · 编辑目录','按区域找要改的地方，例如头像、正文和消息输入区。先用示例作品熟悉工作台，结束后回到原作品。','.directory-heading','right'),
-      {...guide('中间 · 酒馆预览','这里会实时显示修改后的样子。','.preview-slot','top'),outlineOnly:true},
-      {title:'右侧 · 属性',copy:'选中一个区域后，这里会显示它的设置，例如颜色、尺寸和位置。',arrowEdge:'left',
-        target:()=>find('[data-no-selection]').hidden ? find('.property-title') : find('[data-no-selection] h2'),
-        enter:()=>selectObject(preview.available('avatarPhoto') ? 'avatarPhoto' : '',undefined,{focusHeading:false})},
-      guide('桌面与模拟手机宽度','切换宽度，可以看同一套美化在桌面和窄屏下的排版。','[aria-label="预览宽度"]','bottom'),
-      guide('编辑与体验','编辑｜点预览里想改的地方，右侧会打开对应设置。\n体验｜可以照常操作酒馆。','[aria-label="交互模式"]','bottom'),
-      guide('作品库与素材库','作品库：从空白开始，或继续编辑已有作品。做自己的作品时，点顶部「保存」，第一次填写名称。\n素材库：查找做美化用的图片和图标等素材。','.workbench-library-tools','top'),
-      guide('撤销','撤回刚才的修改。','[data-undo]','bottom'),
-      directoryGroup('共用外观','共用外观','共用外观是给酒馆各个页面设置默认外观的地方。页面也可以单独设置。'),
-      directoryGroup('酒馆顶栏','酒馆顶栏','酒馆顶栏是预览上方的一排入口。这里可以改顶栏的背景、间距和每个图标。'),
-      directoryGroup('首页','首页','首页是打开聊天前的界面。这里可以改酒馆标志、首页装饰和最近聊天卡片。'),
-      directoryGroup('聊天','聊天','这里管理头像区、正文、思维链、消息底部和消息输入区。'),
-      directoryGroup('页面 · 预设','各个页面','预设、设置、世界书等页面，可以在各自的目录里改背景、标题和内容。'),
+      {...guide('左侧 · 编辑目录',orientationDirectoryCopy,'.directory','right'),area:true},
+      {...guide('中间 · 酒馆预览',orientationBodyPreview,'.preview-slot','top'),area:true,enter:()=>tutorialBodyExample(false)},
+      {...guide('右侧 · 属性',orientationBodyProperties,'.inspector','left'),area:true,enter:()=>tutorialBodyExample(true)},
+      guide('作品名称','点击预览上方的作品名，可以修改名称。','[data-name-display]','bottom'),
+      guide('PC 与移动','切换预览宽度，查看同一套美化在电脑和手机上的排版。','[aria-label="预览宽度"]','bottom'),
+      guide('编辑与体验','编辑｜在预览里点可编辑的对象，比如一枚图标，右侧会打开它的属性。要改整个区域、共用外观，或点不到想改的地方，就从左侧目录找。\n体验｜可以照常操作酒馆。','[aria-label="交互模式"]','bottom'),
+      guide('撤销与重做','撤销刚才的修改，点「重做」可以恢复。','[data-pc-shared-history]','top'),
+      guide('调整预览','放大后按住空格拖动画面，点「适合窗口」看全图。缩放不影响导出效果。','.preview-zoom','top'),
+      guide('保存','点击「保存」，作品会存入当前浏览器的作品库。','[data-save]','bottom'),
+      guide('作品库','在这里找到已保存的作品，继续编辑。','[data-work-library-button]','bottom'),
+      guide('工程','换设备时，先在「工程」里下载工程，再到新设备导入，继续编辑。','[data-pc-file-button]','bottom'),
+      guide('导出酒馆主题','将导出的主题导入酒馆，就能使用这套美化。'+(inTavern?'也可以直接点「应用到酒馆」。':''),'[data-export-theme]','bottom'),
+      guide(webSite?'管理素材':'素材库','查找图片、图标和字体。'+(webSite?.openSharedLibrary?'「图片」':'「图片」下的「我的」')+'里还有制作装饰图的图像工作台。','[data-library]','bottom'),
+      guide('图层','给头像区、消息底部等区域添加装饰后，可以在图层里选中、隐藏或显示它们。','[data-workbench-layers]','bottom'),
+      guide('快捷设计','「消息布局」排消息卡片。「其他布局」可以批量调整页头，也可以单独设计某一页。','.directory-heading [data-mix-launch]','right'),
     ];
   }
-  const plainBodySample=()=>{
-    const body=preview.targetFor('body');
-    const node=body?.matches('.mes_text') ? body : body?.querySelector('.mes_text');
-    return node ? {node,customInk:!!draft.current('body')} : null;
-  };
-  function basicTutorialSteps() {
-    const configure = (id,title,copy,target,{chapter='卡片与头像区',requiresChat=true,intro='',...options}={})=>{
-      const directory=tutorialDirectoryTarget(id);
-      const path=`${objects[id].section} / ${objects[id].name}`.replaceAll(' / ',' → ');
-      return {
-        title,chapter,requiresChat,followTarget:true,...options,
-        copy:()=>selection === id ? (typeof copy === 'function' ? copy() : copy) : `${intro}在左侧目录打开「${path}」。`,
-        target:()=>selection === id ? target() : directory.target(),
-        reveal:()=>{ if (selection !== id) directory.reveal(); },
-      };
-    };
-    const control = selector=>()=>find(selector);
-    const color = selector=>()=>find(selector).closest('.composer-color');
-    const section = selector=>()=>find(selector).closest('fieldset') ?? find(selector);
-    const withColor = (id,title,selector,copy,example,options={})=>configure(id,title,copy,color(selector),{
-      ...options,sampleColor:()=>selection === id ? example : '',
-    });
-    const sharedExample=tutorialReturn.sharedExample=basicSharedExample();
-    const sharedColor = (id,title,selector,copy,example)=>withColor(id,title,selector,
-      copy,example,{
-        chapter:'共用外观',requiresChat:false,effect:()=>sharedExample.for(id),leave:sharedExample.close,
-      });
-    const closeSharedPreview=()=>{
-      const current=tutorialReturn;
-      const page=current?.fieldEffectPage;
-      if (!page || current.pages.has(page)) return;
-      void Promise.resolve(preview.waitForPageNavigation()).then(()=>{
-        if (tutorialReturn === current && tutorialPageOpen(page)) return preview.closePage(page);
-      });
-    };
-    const exampleInLibrary = key=>{
-      const builtin=find('[data-material-source="builtin"]');
-      return builtin.getAttribute('aria-pressed') === 'true' ? find(`[data-material-id="tutorial-reading-${key}"]`) : builtin;
-    };
-    const avatarArtPanel='[data-send-art-fields]';
-    const bannerExists=()=>!!artValue('avatarArt')?.layers.length;
-    const bodyPanelOpen=()=>!!draft.get('bodyPanel')?.enabled;
-    const hasBodyColor=()=>!!draft.get('body');
-    const metadataPositioned=key=>metadataItem(avatarDraftValue('metadata'),metadataRole,key)?.y !== undefined;
-    const metadataStep=(key,title,copy,example)=>{
-      const id=key === 'name' ? 'metadataName' : 'metadataTime';
-      return configure(id,title,copy,()=>metadataPositioned(key) ? find('[data-metadata-item] [data-metadata-picker]').closest('.composer-color') :
-        find('[data-metadata-item] [data-metadata-value="flow"]').closest('fieldset'),{
-        chapter:'名字与时间',sampleColor:()=>selection === id ? example : '',origin:()=>tutorialMetadataOrigin(key),
-      });
-    };
-    const bottomChapter='消息底部与输入区';
-    const hasSendBackground=()=>!!draft.get('sendFrame')?.color;
-    const hasCustomSendBorder=()=>draft.get('sendFrame')?.borderColorMode === 'solid';
-    const imagePanelOptions=(sectionId,exampleImage)=>({exampleImage,leave:()=>assetPanel.closeTarget(sectionId)});
-    return [
-      {title:'《少女之书（二）》桌面版',chapter:'成品预览',
-        result:new URL('./materials/tutorial/reading-desktop-result.png',import.meta.url).href,
-        copy:'跟着示例，从空白做出一页聊天美化，练习头像、正文和输入区的布局与配色。这是一份练习稿，结束后回到原作品。'},
-      {title:'页面的默认外观',chapter:'共用外观',
-        copy:'「共用外观」先给多个页面设一套默认样式，需要时再单独改某一页。',
-        target:()=>tutorialDirectoryGroup('共用外观')},
-      sharedColor('sharedText','默认文字颜色','[data-shared-text-picker="color"]',
-        '把示例色值填进「默认文字颜色」旁的色值框，按 Tab 确认。后面的颜色都可以这样改。点「查看效果」，在预设面板里看文字颜色的变化。','#52393A'),
-      sharedColor('sharedPanel','共用背景板','[data-shared-panel-picker="background"]',
-        '填入示例色值，再点「查看效果」，看看预设面板的背景颜色。','#FDFAF9'),
-      sharedColor('sharedTitles','各页面标题','[data-shared-title-picker="background"]',
-        '在「文本框」里改「底色」，给页面标题背后的色块换色。','#F2E7E9'),
-      sharedColor('sharedButtons','按钮样式','[data-shared-button-picker="background"]',
-        '「底色」改的是设置面板里的按钮背景。','#FCF5F5'),
-      configure('sharedFields','输入框与下拉框',()=>fieldEffectPage ?
-        '填入示例「背景色」，看看刚才标出的控件怎么变。' : fieldEffectMissing ?
-        '填入示例「背景色」，给输入框和下拉框换底色。' :
-        '点右侧属性里的「查看效果」，先看这项设置会改到哪些输入框和下拉框。',
-      ()=>fieldEffectPage || fieldEffectMissing ? color('[data-shared-field-picker="background"]')() : fieldEffectView,{
-        chapter:'共用外观',requiresChat:false,sampleColor:()=>selection === 'sharedFields' ? '#FFFDFC' : '',
-        leave:()=>{ clearFieldEffect(); closeSharedPreview(); },
-      }),
-      withColor('cardLayout','消息卡片','[data-card-picker="baseColor"]',
-        '消息卡片包住头像和正文。这里把「底色」设成暖白，再在「边框」里把「圆角」设为 20 px。','#FDF9F5',{
-        intro:'消息卡片包住头像和正文。',
-      }),
-      configure('avatarArea','头像区高度','「头像区总高度」可设为 270 px，给下一步的横幅留出位置。',
-        control('[data-avatar-area] [data-avatar-value="common"]')),
-      configure('avatarArt','放入头像区横幅',()=>assetPanel.active ?
-        '在素材库的「内置」里，把「仰脸小猫横幅」拖到预览中的头像区。' : bannerExists() ?
-        '横幅已放入，位置跟着拖入的落点。先在「调整尺寸」关闭「锁定比例」，将宽度设为 100%、高度设为 190 px。再到「位置」，把横向选为「左边」、纵向选为「上边」，「距左边」和「距上边」都填 0，横幅就会贴齐左上角。' :
-        '点「从素材库选」，下一步把横幅拖到预览中的头像区。',
-      ()=>assetPanel.active ? exampleInLibrary('banner') : bannerExists() ? find(avatarArtPanel+' [data-art-image-size]') : find(avatarArtPanel+' [data-art-add]'),
-      imagePanelOptions('avatarArt','banner')),
-      configure('avatarPhoto','小圆头像',
-        '头像用「普通显示」。把「头像比例」设为「自由比例」后，「头像宽度」和「头像高度」都可以设为 88 px。圆角设为 44 px，开启「贴齐头像区底部」，头像就会留在横幅下方。',
-        section('[data-avatar-photo] [data-avatar-value="widthPx"]')),
-      metadataStep('name','名字位置与颜色',
-        '名字在头像区下方。「文字摆放」设为「叠在当前区域上」，预览里的虚线标着「上下移动」的 0。示例可填 192 px。「文字样式」中可用 24 px 的字号和深棕色，让名字在浅底上清楚可见。','#52393A'),
-      metadataStep('time','时间位置与颜色',
-        '时间在名字下方。「文字摆放」也用「叠在当前区域上」，示例可填 224 px。「文字样式」中可用 15 px 的字号和稍浅的棕粉色。','#87646B'),
-      configure('body','正文文字与排版',()=>hasBodyColor() ?
-        '看看预览里的「示例正文」是否变成深棕色。带引号的对白由「对白颜色」单独设置，斜体旁白可能保留酒馆原来的颜色。「字号」可设为 18 px，「行高」可设为 1.5。' : '把示例色值填进「文字颜色」，预览里以「示例正文：」开头的那一行会变成深棕色。带引号的对白可用「对白颜色」单独设置，斜体旁白可能保留酒馆原来的颜色。',
-      ()=>hasBodyColor() ? find('[data-body-text-value="lineHeight"]').closest('fieldset') : colorField,{
-        chapter:'正文',intro:'正文是消息的阅读区。',plainBodySample:()=>selection === 'body' ? plainBodySample() : null,sampleColor:()=>selection === 'body' && !hasBodyColor() ? '#52393A' : '',
-      }),
-      configure('body','正文背景卡片',()=>assetPanel.active ?
-        '在「内置」里点击「正文角叶」，就会放到正文背景卡片的右下角。' :
-        bodyPanelOpen() ? '「底色」可以设成浅暖白。在「正文底纹」的「右下角」选择图片，可以放进原作的角叶。' :
-        '开启「显示背景卡片」，给正文加一层底色。',
-      ()=>assetPanel.active ? exampleInLibrary('body-leaves') : bodyPanelOpen() ?
-        find('[data-body-panel-picker="color"]').closest('fieldset') : find('[data-body-panel-value="enabled"]'),{
-        chapter:'正文',...imagePanelOptions('body','body-leaves'),sampleColor:()=>selection === 'body' && bodyPanelOpen() && !assetPanel.active ? '#FFFCF9' : '',
-      }),
-      configure('messageButtons','消息底部的按钮',
-        '消息底部可以放「编辑」和「更多」。分别把这两个按钮的「所在区域」选为「消息底部」。',
-        section('[data-action-group="edit"] [name="region"]'),{chapter:bottomChapter,intro:'消息底部可以放操作按钮。'}),
-      configure('sendFrame','消息输入区外框',
-        '消息输入区在聊天画面最下方。「底色」为整条输入区铺底。「边框颜色」选「自定义颜色」后会出现「色号」，可用浅粉色和 1 px 的边框。',
-        ()=>!hasSendBackground() ? color('[data-send-frame-picker="color"]')() : hasCustomSendBorder() ?
-          color('[data-send-frame-picker="borderColor"]')() : find('[data-send-frame-value="borderColorMode"]'),{
-          chapter:bottomChapter,sampleColor:()=>selection === 'sendFrame' ? hasSendBackground() ? '#EAB8C3' : '#FDF9F5' : '',
-        }),
-      {title:'体验当前美化',chapter:'体验与完成',copy:'切到「体验」，可以边看现在的美化效果，边照常操作酒馆。',target:()=>find('[data-mode="experience"]')},
-      {title:'引导结束',chapter:'体验与完成',copy:tutorialFinishCopy},
-    ];
+  function mobileTutorialSteps() {
+    return mobileOrientation({find,mobile,phoneView,assets:assetPanel,inTavern,shared:!!webSite?.openSharedLibrary,
+      bodyExample:tutorialBodyExample,
+      showLayers(){
+        const group=mobileDecorationGroup();
+        const word={...createFooterText(),content:'装饰文字',kind:'text'};
+        const avatar={text:[word],order:['text:'+word.id]};
+        const sample=key=>key==='pageHeadContent' ? editPageHeadContent(null,'home','layers',[createPageHeadWord()]) : null;
+        tutorialReturn.layerExample={group,rows:layerRows(group,sample,avatar)};
+        openLayers(group,find('[data-mobile-panel=layers]'));
+      },
+      hideLayers(){
+        closeLayers();
+        delete tutorialReturn.layerExample;
+        presentEditor();
+      },
+      clearSelection(){selection='';presentEditor();},
+      select:id=>selectObject(id,null,{focusHeading:false}),layout:show=>{tutorialReturn.tools=show;updateLayout();}});
   }
-  function mobileTutorialSteps(reading=false) {
-    const directoryButton=find('[data-mobile-panel="directory"]');
-    const propertyButton=find('[data-mobile-panel="inspector"]');
-    const editButton=find('[data-mode="edit"]');
-    const experienceButton=find('[data-mode="experience"]');
-    const change = (id,title,path,copy,field,exampleImage)=>{
-      const directory=tutorialDirectoryTarget(id);
-      return {title,outlineOnly:true,requiresChat:true,exampleImage,
-        enter(){
-          mobile.show(selection === id ? 'inspector' : 'directory');
-          directory.reveal();
-        },
-        leave:()=>assetPanel.closeTarget(id),
-        reveal(){if (mobile.section === 'directory') directory.reveal();},
-        copy:()=>selection === id && mobile.section === 'inspector' && isEdit ? (typeof copy === 'function' ? copy() : copy) :
-          !isEdit ? '先点下方的「编辑」，再到目录找这项设置。' : '在「目录」点'+path+'。下半屏会切到属性。',
-        target:()=>!isEdit ? editButton : selection === id && mobile.section === 'inspector' ?
-          (typeof field === 'function' ? field() : find(field)) : mobile.section === 'directory' ? directory.target() :
-          selection === id ? propertyButton : directoryButton,
-      };
+  function launchBook(phone,key,resumed,unit) {
+    const select=id=>selectObject(id,null,{focusHeading:false});
+    const refresh=()=>{renderWork();presentEditor();syncProperties()};
+    const practice=tutorialReturn;
+    let scene=0;
+    const reveal=bottom=>{
+      const token=++scene;
+      view.requestAnimationFrame(()=>view.requestAnimationFrame(()=>{
+        if(practice!==tutorialReturn||token!==scene)return;
+        const chat=(mobilePreview?.document()??document).querySelector('#chat');
+        if(!chat)return;
+        if(bottom){chat.scrollTop=chat.scrollHeight;return}
+        const message=chat.querySelector('.mes[is_user="false"]:has(.mes_reasoning_details)')??chat.querySelector('.mes[is_user="false"]');
+        if(!message)return;
+        const box=chat.getBoundingClientRect();
+        chat.scrollTop+=(message.getBoundingClientRect().top-box.top)/(box.height/chat.offsetHeight||1);
+      }));
     };
-    const chatStep={title:'打开一段聊天',requiresChat:true,outlineOnly:true,
-      copy:'接下来用预览区里的消息练习。',target:()=>slot};
-    const experience={title:'看看读起来怎么样',requiresChat:true,outlineOnly:true,
-      copy:'点下方的「体验」，滑动看看正文。想继续调，再切回「编辑」。',target:()=>experienceButton};
-    const finish={title:'练习完成',copy:tutorialFinishCopy};
-    if (reading) {
-      const art='[data-send-art-fields] ';
-      const asset=key=>find('[data-material-source="builtin"]').getAttribute('aria-pressed') === 'true' ?
-        find('[data-material-id="tutorial-reading-'+key+'"]') : find('[data-material-source="builtin"]');
-      const hasFrame=()=>!!floralFrame();
-      const avatarDisplay=()=>find('[data-avatar-photo] [data-avatar-value="display"]');
-      const bodyBg=()=>!!draft.get('bodyPanel')?.enabled;
-      const hasBodyCorner=()=>bodyBg() && !!draft.get('bodyPanel').artwork?.slots?.corner;
-      return [
-        {title:'跟做《少女之书（一）》',copy:'从空白做一页手机聊天美化：给头像套上花窗，再调整名字、正文和输入区。这是一份练习稿，结束后回到原作品。'},
-        chatStep,
-        change('cardLayout','消息卡片底色','「聊天 / 整条消息 / 卡片样式」',
-          '把「底色」填成 #FCFBFA，头像和正文背后的整张消息卡片都会换色。再把「边框」里的「圆角」设为 10 px。','[data-card-look="baseColor"]'),
-        change('avatarArea','给花窗留出位置','「聊天 / 头像区 / 头像区高度与整体缩放」',
-          '把「头像区总高度」设为 221 px，给下一步的花窗相框留出空间。','[data-avatar-area] [data-avatar-value="common"]'),
-        change('avatarPhoto','让头像铺满顶部','「聊天 / 头像区 / 头像 / 头像尺寸与位置」',
-          ()=>avatarDisplay().value === 'fill' ?
-            '到预览区的消息顶部确认头像已铺满，再点「下一步」。没看到头像时，可在「体验」里滑到消息顶部。' :
-            '把「显示方式」选为「铺满卡片顶部」。',
-          avatarDisplay),
-        change('avatarFraming','套上花窗相框','「聊天 / 头像区 / 头像 / 取景与效果」',
-          ()=>assetPanel.active ? '在素材库的「内置」点「花窗相框」，不用拖。' : !hasFrame() ?
-            '在「头像框」里点「添加花窗相框」，再从素材库选图。' : '花窗相框已加到头像上，可以点「下一步」。',
-          ()=>assetPanel.active ? asset('frame') : find(hasFrame() ? '[data-avatar-floral-visible]' : '[data-avatar-floral-choose]'),'frame'),
-        change('metadataLayout','名字和时间排在头像下','「聊天 / 头像区 / 名字与时间 / 文字排列」',
-          '先把「排列方式」选为「名字与时间横排」，再到下方出现的「名字与时间位置」，选择「接在铺满头像下方」。',
-          ()=>find('[data-metadata-row-position]').hidden
-            ? find('[data-metadata-layout] [data-metadata-value="arrangement"]')
-            : find('[data-metadata-value="belowAvatar"]')),
-        {...change('body','正文用深棕色','「聊天 / 正文 / 文字与排版」',
-          '把「文字颜色」填成 #583B3D，预览区里以「示例正文：」开头的那一行会变成深棕色。再把「字号」设为 14、「行高」设为 1.7。',
-          ()=>find('[data-body-color-slot] input[type="text"]') ?? find('[data-body-text-value="size"]')),plainBodySample},
-        change('body','给正文加底色','「聊天 / 正文 / 文字与排版」',
-          ()=>bodyBg() ? '把「底色」填成 #FFFEFD，只给正文背后这块换色。改完再去加右下角装饰。' :
-            '先开启「显示背景卡片」。它只在正文背后加一层底板，不改整张消息卡片。',
-          ()=>find(bodyBg() ? '[data-body-panel-value="color"]' : '[data-body-panel-value="enabled"]')),
-        change('body','给正文加右下角装饰','「聊天 / 正文 / 文字与排版」',
-          ()=>assetPanel.active ? '在「内置」点「正文右下书花」，把它加到正文右下角。' : !bodyBg() ?
-            '先开启「显示背景卡片」，再在「正文底纹」的「右下角」点「选择图片」。' : hasBodyCorner() ?
-            '右下角装饰已添加，可以点「下一步」。' : '在「正文底纹」的「右下角」点「选择图片」。',
-          ()=>assetPanel.active ? asset('body-book') : hasBodyCorner() ? null :
-            find(bodyBg() ? '[data-body-art-pick="corner"]' : '[data-body-panel-value="enabled"]'),'body-book'),
-        change('sendFrame','给消息输入区收尾','「聊天 / 消息输入区 / 外框」',
-          '把「底色」填成 #FAF9F8，「圆角」设为 9 px。这里改的是底部输入框和按钮背后的整条底板，不是输入框本身。',
-          '[data-send-frame-value="color"]'),
-        experience,finish,
-      ];
-    }
-    return [
-      {title:'认识工作台',outlineOnly:true,copy:'上半屏看酒馆，下半屏用「目录」找设置，在「属性」里修改。点顶栏的小鸟打开素材库。这是一份练习稿，结束后回到原作品。',target:()=>find('[data-mobile-assets]')},
-      chatStep,
-      change('cardLayout','给消息卡片换底色','「聊天 / 整条消息 / 卡片样式」',
-        '在下方把「底色」填成 #FDF9F5，点输入框外确认。预览区的整张消息卡片会换成浅色。','[data-card-look="baseColor"]'),
-      change('body','把正文调大一点','「聊天 / 正文 / 文字与排版」',
-        '把「字号」设为 18，看看上半屏的消息正文怎么变。','[data-body-text-value="size"]'),
-      experience,finish,
-    ];
+    const chat=async()=>{
+      const token=++scene;
+      if(webSite)find('[data-demo-page="chat"]')?.click();
+      await preview.waitForPageNavigation();
+      for(const id of tutorialPageIds){
+        if(practice!==tutorialReturn||token!==scene)return;
+        if(tutorialPageOpen(id))await preview.closePage(id);
+      }
+      if(practice===tutorialReturn&&token===scene)reveal(false);
+    };
+    const page=id=>{scene++;openDirectorySetting(id)};
+    const h={
+      workbench,slot:find('[data-pc-tour-slot]'),view,draft,find,phone,assets:assetPanel,
+      previewDocument:()=>mobilePreview?.document(),artId:()=>selectedArtwork.avatarArt,selected:()=>selection,mode:iconMode,choose:chooseIcon,validate:validateImageBudget,refresh,select,mixer,
+      visible:q=>[...shadow.querySelectorAll(q)].find(n=>n.getClientRects().length),
+      layout(){syncProperties();updateLayout()},
+      directory(){if(phone){mobile.show('directory');mobile.navigate(null)}presentEditor()},
+      snapshot:()=>workSnapshot({includePreview:false}),entry:resumed?.entry,
+      persist:data=>workStorage.writePractice(key,data),
+      sampleSettings(){scene++;void preview.openPage('settings')},
+      closePages(){void chat()},exit:finishTutorial,
+      quill(id){
+        selectedArtwork.avatarArt=id;
+        select('avatarArt');
+        view.requestAnimationFrame(()=>{
+          if(tutorialReturn!==practice||selection!=='avatarArt')return;
+          const node=preview.targetFor('avatarArt');
+          const chat=node?.closest('#chat'),card=node?.closest('.mes');
+          if(!chat||!card||!chat.offsetHeight)return;
+          const box=chat.getBoundingClientRect();
+          chat.scrollTop+=(card.getBoundingClientRect().top-box.top)/(box.height/chat.offsetHeight||1);
+          positionTools.refresh();
+        });
+      },
+      closeLayers(){closeLayers();presentEditor()},
+      bottom:()=>reveal(true),reveal:()=>reveal(false),
+      prepareIconPick(){selection='';presentEditor();if(phone){mobile.show('directory');mobile.navigate(null)}},
+      iconTarget:()=>preview.targetFor('topIcon:presets'),topbar:()=>select('topIcon:presets'),
+      openSetting:page,
+      settings:()=>page('page:settings:mainImage'),chat(){select('body');void chat()},
+      editing:()=>isEdit,edit:()=>setWorkbenchMode(true),
+      async save(){
+        const work=workSnapshot();
+        h.entry=h.entry?await workStorage.library.overwrite(h.entry,work):await workStorage.library.add(work);
+      },
+      download(){const work=workSnapshot();downloadJson(workFilename(work.name),writeWorkFile(work))},
+      exportTheme:control=>themeExport.open(workSnapshot(),control??h.slot),
+      downloadTheme:control=>new Promise(resolve=>{
+        const dialog=find('[data-theme-export-dialog]');
+        if(dialog.open){resolve(false);return}
+        let downloaded=false;
+        dialog.addEventListener('close',()=>resolve(downloaded),{once:true});
+        void themeExport.open(workSnapshot(),control??h.slot,{onDownload:()=>{downloaded=true}});
+      })
+    };
+    void chat();
+    return bookCourse(h,resumed?.key,unit);
   }
-  async function startTutorial(course) {
+  async function startTutorial(course,unit,fresh=false) {
     const phoneReading=course === 'mobile-reading', phone=phoneReading || course === 'mobile', rightLayout=()=>phone !== responsive.matches;
     if (!mounted || !rightLayout() || busy || tutorialReturn || dialog.open || workLibrary.preview) return;
     const basic = course === 'basic';
     closeTutorialCourses();
     themeExport.close();
+    if((basic||phoneReading)&&unit===undefined)return chooseChapter(workbench,workStorage,phone,(id,restart)=>startTutorial(course,id,restart));
     setBusy(true);
     try {
       await persistRecovery();
-      const work = phone ? {name:phoneReading ? '少女之书（一）· 引导' : '手机美化 · 引导',overrides:{}} : basic ? {name:'少女之书（二）· 引导',overrides:{}} :
-        {...await builtinWorks.find(item=>item.id==='reading-desktop-portrait').load(),name:'少女之书（二）· 示例'};
+      const book=basic||phoneReading,key=practiceKey(phone,unit);
+      const resumed=book&&!fresh?await workStorage.readPractice(key):null;
+      const work=book?(resumed?.work?normalizeWork(resumed.work):unit?await chapterWork(newWork(),phone,unit):{...newWork(),name:'少女之书 · 练习'}):
+        course==='mobile'?{...newWork(),name:'教程练习'}:{name:'认识工作台 · 练习',overrides:{}};
       if (!mounted || !rightLayout()) return;
       const chat = document.querySelector('#chat');
       const firstAvatar = document.querySelector(CHAT_AVATAR);
       const search = tutorialSearch.value, directoryScroll = tutorialDirectory.scrollTop;
       setTutorialSearch('');
-      tutorialReturn = {basic,phone,phoneReading,mobileSection:mobile.section,pages:new Set(tutorialPageIds.filter(tutorialPageOpen)),
+      tutorialReturn = {orientation:course==='mobile',chapter:mobile.chapter,scene:find('[data-demo-page][aria-pressed=true]')?.dataset.demoPage,book,phone,mobileSection:mobile.section,pages:new Set(tutorialPageIds.filter(tutorialPageOpen)),
         draft,editingBaseline,baselineSaved,selection,isEdit,avatarRole,metadataRole,inputSelection,messageRole,statsRole,pendingIcon,
-        name:workName.value,width:slot.dataset.width,notice:notice.textContent,artwork:{...selectedArtwork},text:{...selectedText},chat,chatScrollTop:chat?.scrollTop,
+        name:workName.value,width:slot.dataset.width,notice:notice.hasAttribute('data-brief')?'':notice.textContent,artwork:{...selectedArtwork},text:{...selectedText},chat,chatScrollTop:chat?.scrollTop,
         search,directoryScroll,directoryDetails:[...tutorialDirectory.querySelectorAll('details')].map(element=>[element,element.open]),
         details:[...document.querySelectorAll('#chat details.mes_reasoning_details')].map(element=>[element,element.open])};
       workLibrary.close();
@@ -4394,14 +6373,15 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
       loadDraft(editingBaseline);
       setTutorialWidth(phone ? 'phone' : 'desktop');
       if (phone) mobile.show('directory');
-      notice.textContent='';
+      showNotice('');
       renderWork();
       presentEditor();
       updateLayout();
-      tutorial.start(phone ? mobileTutorialSteps(phoneReading) : basic ? basicTutorialSteps() : tutorialSteps(),{tour:!phone && !basic,mobile:phone});
+      if(book){tutorialReturn.guide=launchBook(phone,key,resumed,unit);syncProperties()}
+      else tutorial.start(phone ? mobileTutorialSteps() : tutorialSteps(),{tour:!phone && !basic,mobile:phone});
     } catch(error) {
       if (tutorialReturn) finishTutorial();
-      notice.textContent='新手教程未能打开。'+error.message;
+      showNotice('新手教程未能打开。'+error.message);
     } finally { setBusy(false); }
   }
   mobileTutorialEntry.addEventListener('click',()=>void startTutorial('mobile'));
@@ -4422,7 +6402,7 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
     }
   });
   view.addEventListener('pointerdown',event=>{
-    if (!tutorialCourses.hidden && !event.composedPath().includes(tutorialCourseControl)) closeTutorialCourses();
+    if (!tutorialCourses.hidden && !tutorialVideo?.active() && !event.composedPath().includes(tutorialCourseControl)) closeTutorialCourses();
     if (!pcFilePanel.hidden && !event.composedPath().includes(pcFileControl)) closePcFileMenu();
   },true);
   pcFileButton.addEventListener('click',()=>{
@@ -4445,7 +6425,7 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
   const floatToggle = find('[data-float-toggle]');
   const floatRoot = launcher.closest('.launcher');
   const floatQuick = find('[data-float-quick]');
-  const quick = createThemeQuick(document,shadow,syncFloatingMenu);
+  const quick = inTavern ? createThemeQuick(document,shadow,syncFloatingMenu) : null;
   const mobileFloating = ()=>!responsive.matches && !floatRoot.hidden;
   let floatDrag, floatComposerObserver;
   function syncFloatingDrag() {
@@ -4494,9 +6474,9 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
   }
   function syncFloatingMenu() {
     syncFloatingDrag();
-    const available=!floatRoot.hidden && (quick.available() || (mobileFloating() && !!(works.applied || works.canEnable)));
-    floatQuick.hidden=!quick.available();
-    floatToggle.hidden=!(works.applied || works.canEnable || quick.available() && quick.canPause());
+    const available=!floatRoot.hidden && (quick?.available() || (mobileFloating() && !!(works.applied || works.canEnable)));
+    floatQuick.hidden=!quick?.available();
+    floatToggle.hidden=!(works.applied || works.canEnable || quick?.available() && quick?.canPause());
     if (!available || opened || busy) closeFloatingMenu();
     if (available) {
       launcher.setAttribute('aria-controls',floatMenu.id);
@@ -4507,22 +6487,22 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
     }
     launcher.setAttribute('aria-label',available ? '绘境快捷菜单' : '打开绘境 2.0');
     const label=works.applied ? '停用美化' : works.canEnable ? '启用上次美化' :
-      quick.isPaused() ? '启用配套特效' : '暂停配套特效';
+      quick?.isPaused() ? '启用配套特效' : '暂停配套特效';
     if (floatToggle.textContent!==label) floatToggle.textContent=label;
   }
   launcher.addEventListener('click',()=>{
-    if (!quick.available() && (!mobileFloating() || !(works.applied || works.canEnable))) { openWorkbench();return; }
+    if (!quick?.available() && (!mobileFloating() || !(works.applied || works.canEnable))) { openWorkbench();return; }
     if (!floatMenu.hidden) { closeFloatingMenu(true);return; }
     floatMenu.hidden=false;
     launcher.setAttribute('aria-expanded','true');
     floatOpen.focus({preventScroll:true});
   });
   floatOpen.addEventListener('click',()=>{ closeFloatingMenu();openWorkbench(); });
-  floatQuick.addEventListener('click',()=>{ closeFloatingMenu();quick.open(launcher); });
+  floatQuick.addEventListener('click',()=>{ closeFloatingMenu();quick?.open(launcher); });
   floatToggle.addEventListener('click',()=>{
     closeFloatingMenu(true);
     if (works.applied || works.canEnable) void write(works.applied ? 'stop' : 'enable');
-    else quick.toggle();
+    else quick?.toggle();
   });
   document.addEventListener('pointerdown',event=>{
     if (!floatMenu.hidden && !event.composedPath().includes(floatMenu) && !event.composedPath().includes(launcher))
@@ -4532,38 +6512,138 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
     if (event.key!=='Escape' || floatMenu.hidden) return;
     event.preventDefault();event.stopPropagation();closeFloatingMenu(true);
   });
-  workName.addEventListener('input',syncWorkStatus);
+  workName.addEventListener('input',()=>{if(workName.hidden)syncWorkStatus();});
+  if(nameDisplay){
+    let oldName='';
+    nameDisplay.onclick=()=>{oldName=workName.value;nameDisplay.hidden=true;workName.hidden=false;workName.focus();workName.select();};
+    const finish=(commit,focus)=>{if(workName.hidden)return;const next=workName.value.trim();
+      workName.value=commit && next ? next : oldName;workName.hidden=true;nameDisplay.hidden=false;
+      syncWorkStatus();if(focus)nameDisplay.focus({preventScroll:true});
+    };
+    workName.addEventListener('blur',()=>finish(true,false));
+    workName.addEventListener('keydown',e=>{if(e.isComposing||e.keyCode===229)return;
+      if(e.key==='Escape'||e.key==='Enter'){e.preventDefault();finish(e.key==='Enter',true);}
+    });
+  }
+  {
+    const snap=find('[data-preview-snap]');
+    snap.onclick=()=>{positionTools.close();if(!environment.setSnap(!environment.snap))showNotice('未能保存磁吸设置。');};
+    find('[data-new-work]').onclick=async()=>{closePcFileMenu(true);mobile.closeMenu?.();if(await useLibraryWork('edit',null,null,()=>opened)){
+      if(mobile.active){mobile.show('directory');mobile.navigate(null)}
+      find('[data-message-launch]').click();
+    }};
+    find('[data-save-copy]').onclick=()=>{closePcFileMenu(true);mobile.closeMenu?.();void saveToLibrary(true);};
+    const setZoom=n=>{if(mobile.active){mobileZoom=1;pan.reset();positionTools.close();updateLayout();return}if(n==null)pan.reset();const value=n==null?'fit':Math.min(4,Math.max(.25,n));if(tutorialReturn?.book)tutorialReturn.zoom=value;else zoomByView[slot.dataset.width]=value;positionTools.close();updateLayout();};
+    find('[data-preview-smaller]').onclick=()=>setZoom(displayedZoom-.25);
+    find('[data-preview-larger]').onclick=()=>setZoom(displayedZoom+.25);
+    find('[data-preview-percent]').onclick=()=>setZoom(1);
+    find('[data-preview-fit]').onclick=()=>setZoom();
+  }
   find('[data-open-work-library]').addEventListener('click',()=>{
     openWorkbench();
     if (mounted) openWorkLibrary(mobile.actionAnchor(find('[data-work-library-button]')));
   });
-  find('[data-home-work-library]').addEventListener('click',()=>openWorkLibrary(find('[data-home-work-library]')));
+  find('[data-home-work-library]').addEventListener('click',event=>{
+    openWorkLibrary(event.currentTarget);
+  });
   find('[data-work-library-button]').addEventListener('click',event=>{
     if (workLibrary.active) workLibrary.close(true);
     else openWorkLibrary(mobile.actionAnchor(event.currentTarget));
   });
   // SillyTavern treats pointer-down events outside its drawers as a request to close them.
   for (const type of ['mousedown','touchstart']) workbench.addEventListener(type,event=>event.stopPropagation());
-  choices.forEach(choice => choice.addEventListener('click',() => {
-    const id = choice.dataset.object;
-    if (id === homeLayerChoice) { openLayers('head:home',choice); return; }
+  if(webSite){
+
+    const sizeChat=()=>(mobilePreview?.document()??document).querySelector('#chat');
+    const sizeMessage=role=>sizeChat()?.querySelector('.mes[is_user="'+(role==='ai'?'false':'true')+'"]');
+    function measure(key){
+      const msg=sizeMessage(key);
+      if(!msg)return key==='gap'||key==='padding'||key==='gutter'?0:54;
+      const css=view.getComputedStyle(msg);
+      if(key==='gap')return parseFloat(css.marginBottom)||0;
+      if(key==='gutter')return Math.max(0,Math.round((sizeChat().clientWidth-msg.offsetWidth)/2));
+      if(key==='padding')return parseFloat(css.paddingTop)||0;
+      return msg.querySelector('.mesAvatarWrapper .avatar')?.offsetHeight||54;
+    }
+    mixer.attachSizes(pageObjects,{
+      geometry:page=>paint.pageHeadGeometryState(page),
+      measurePhoto(role,axis){
+        const node=sizeMessage(role)?.querySelector('.mesAvatarWrapper .avatar');
+        return (axis==='width'?node?.offsetWidth:node?.offsetHeight)||50;
+      },
+      focus(target){
+        if(target.startsWith('head:')){
+          const page=target.slice(5);
+          layoutScene(page,'heading-'+page);
+        }else{
+          if(find('[data-demo-page="chat"]')?.getAttribute('aria-pressed')!=='true'||document.querySelector('.openDrawer')||mobilePreview?.document()?.querySelector('.openDrawer'))
+            layoutScene('chat','card');
+          else ++sceneRevision;
+        }
+        const revision=sceneRevision;
+        view.requestAnimationFrame(()=>view.requestAnimationFrame(()=>{
+          if(revision!==sceneRevision||!mixer.state()?.sizing)return;
+          if(target.startsWith('head:')){
+            const page=target.slice(5);
+            focusMixPart(page,'heading-'+page);
+          }else{
+            const chat=sizeChat(),msg=sizeMessage(target==='footer'?'ai':target);
+            if(chat&&msg&&chat.offsetHeight){
+              if(target==='footer')chat.scrollTop=chat.scrollHeight;
+              else{
+                const box=chat.getBoundingClientRect();
+                chat.scrollTop+=(msg.getBoundingClientRect().top-box.top)/(box.height/chat.offsetHeight||1);
+              }
+            }
+          }
+          mixer.refreshSizes();
+        }));
+      },
+      measure,
+      width(){
+        const chat=sizeChat()?.clientWidth,card=sizeMessage('user')?.offsetWidth;
+        return chat&&card?'聊天 '+chat+' · 卡片 '+card+' px':'尺寸单位 px';
+      }
+    });
+  }
+  function openDirectorySetting(id) {
+    if(webSite&&!tutorialReturn&&objects[id]?.section?.startsWith('聊天')&&
+        (pageObjects[selection]||find('[data-demo-page="home"][aria-pressed=true]')||document.querySelector('.openDrawer')||mobilePreview?.document()?.querySelector('.openDrawer')))
+      find('[data-demo-page="chat"]')?.click();
+    if(webSite&&id==='page:home:headHeight')find('[data-demo-page="home"]')?.click();
+    if(webSite && ['music','page:home:headMusic','homeRecentMaterial','homeRecentTitle'].includes(id))find('[data-demo-page="home"][aria-pressed="false"]')?.click();
     selectObject(id);
-    if (pageObjects[id]) void preview.openPage(pageObjects[id].page);
+    const {page,group}=pageObjects[id]??{};
+    if(page){
+      if(webSite&&page==='worldbook')document.dispatchEvent(new view.CustomEvent('huijing-world-example',{detail:group}));
+      if(webSite&&page==='characters')document.dispatchEvent(new view.CustomEvent('huijing-characters-example',{detail:group}));
+      if(webSite&&page==='extensions')document.dispatchEvent(new view.CustomEvent('huijing-extensions-example',{detail:group}));
+      void preview.openPage(page);
+      mobilePreview?.openPage(page,group);
+    }
+  }
+  choices.forEach(choice => choice.addEventListener('click',() => {
+    if (choice.dataset.object === homeLayerChoice) { openLayers('head:home',choice); return; }
+    openDirectorySetting(tutorialReturn ? choice.dataset.object : directoryIndex.destination(choice));
   }));
   for (const button of shadow.querySelectorAll('[data-input-property]')) {
     button.addEventListener('click',()=>selectObject(button.dataset.inputProperty));
   }
-  find('[data-close]').addEventListener('click',requestClose);
+  if(inTavern)find('[data-close]').addEventListener('click',requestClose);
   find('[data-save]').addEventListener('click',()=>void saveToLibrary());
   view.addEventListener('pagehide',()=>queueRecovery(true));
   document.addEventListener('visibilitychange',()=>{ if (document.hidden) queueRecovery(true); });
-  find('[data-apply]').addEventListener('click',() => write('apply'));
+  if(inTavern)find('[data-apply]').addEventListener('click',() => write('apply'));
   stop.addEventListener('click',() => write('stop'));
   find('[data-import]').addEventListener('click',() => {
     if (tutorialReturn) return;
     closePcFileMenu(true);positionTools.close();environment.close();closeLayers();workLibrary.close();assetPanel.close();presentEditor();fileField.click();
   });
-  fileField.addEventListener('change',importWork);
+  fileField.addEventListener('change',()=>{
+    const file=fileField.files?.[0];
+    fileField.value='';
+    void importWork(file);
+  });
   find('[data-export]').addEventListener('click',()=>{ closePcFileMenu(true);exportWork(); });
   find('[data-export-theme]').addEventListener('click',event=>{
     if (busy || dialog.open || workLibrary.preview || tutorialReturn) return;
@@ -4572,44 +6652,227 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
     positionTools.close();
     assetPanel.close();
     try { void themeExport.open(workSnapshot(),mobile.actionAnchor(control)); }
-    catch (error) { notice.textContent = error.message; }
+    catch (error) { showNotice(error.message); }
   });
-  undo.addEventListener('click',() => { positionTools.close();layers.cancelMove();assetPanel.close();reasoningActionsEditor.clear();draft.undo();renderWork();presentEditor(); });
+  const keyboardMessageArt = new Set(['cardArt','reasoningArt','footerArt']);
+  function keyboardLayerSelection() {
+    if (typeof selectedLayerEntries === 'function') {
+      const batch=selectedLayerEntries();
+      if(batch?.entries?.length)return batch;
+    }
+    const group=decorationGroup(selection);
+    if(!group)return null;
+    const entries=currentLayerRows(group).flatMap(part=>part.rows).filter(isSelectedDockLayer);
+    return {group,entries};
+  }
+  function clipboardContents(group) {
+    if(group.startsWith('head:')){
+      const content=headContent();
+      return {layers:headLayers(content,group.slice(5)),images:content?.images};
+    }
+    if(group==='avatarDecor'){
+      const decor=avatarDraftValue('avatarDecor');
+      return {layers:[...decor?.art??[],...decor?.text??[],...decor?.attached?.layers??[]],
+        images:draft.get('avatarDecorAssets')?.images,pixels:decor?.attached?.pixels};
+    }
+    if(group==='avatarAttached'){
+      const art=artValue(group),decor=avatarDraftValue('avatarDecor')?.attached;
+      return {...art,layers:art?.layers??[],pixels:decor?.pixels};
+    }
+    if(group==='footerText')return {layers:draft.get(group)??[]};
+    return artValue(group)??{layers:[]};
+  }
+  function captureThemeLayers() {
+    const selected=keyboardLayerSelection();
+    if(!selected?.entries.length)return null;
+    const {group,entries}=selected, content=clipboardContents(group);
+    const decor=group==='avatarDecor'?avatarDraftValue('avatarDecor'):undefined;
+    const ordered=decor?resolveAvatarLayers(decor).layers:[];
+    const items=[...entries].reverse().map(entry=>{
+      const base=decor?entry.object==='avatarText'?decor.text:
+        entry.object==='avatarAttached'||entry.object==='avatarFraming'?decor.attached?.layers:decor.art:content.layers;
+      const layer=base?.find(item=>item.id===entry.id);
+      const asset=layer?.kind==='image'?content.images?.[layer.asset]:undefined;
+      if(!layer||layer.kind==='image'&&!asset)return null;
+      const pixels=Object.fromEntries(Object.entries(content.pixels??{}).filter(([,data])=>data[layer.id]).map(([role,data])=>[role,data[layer.id]]));
+      return {entry,layer,asset,pixels,depth:ordered.find(item=>item.id===entry.key)?.depth};
+    });
+    if(items.some(item=>!item))return null;
+    const refs=draft.get('fontRefs');
+    const fontRefs=Object.fromEntries(items.filter(({layer})=>refs?.[layer.font]).map(({layer})=>[layer.font,refs[layer.font]]));
+    const result=structuredClone({group,items,fontRefs,scaled:!!draft.get('avatarScale')});
+    showNotice('已复制所选图层。');
+    return result;
+  }
+  function pasteThemeLayers(snapshot) {
+    const group=decorationGroup(selection)||manualGroup;
+    const same=group===snapshot.group,head=group?.startsWith('head:');
+    const cross=!same&&keyboardMessageArt.has(group)&&keyboardMessageArt.has(snapshot.group)&&snapshot.items.every(item=>item.entry.portable&&!item.entry.bundle);
+    if(!group||!same&&!(head&&snapshot.group.startsWith('head:'))&&!cross){
+      showNotice('请先打开相容的装饰区域，再粘贴这些图层。');return false;
+    }
+    try {
+      const content=clipboardContents(group),images={...content.images},bundles=new Map();
+      const fontRefs={...draft.get('fontRefs')};
+      for(const [id,source] of Object.entries(snapshot.fontRefs)){
+        if(fontRefs[id]&&JSON.stringify(fontRefs[id])!==JSON.stringify(source))throw Error('这张图层使用的字体在目标作品中有不同设置。');
+        fontRefs[id]=source;
+      }
+      const namedLayers=[...content.layers];
+      const copies=snapshot.items.map(({entry,layer,asset,pixels,depth})=>{
+        const copy={...layer,id:uniqueId()};
+        if(typeof copy.name==='string'){copy.name=copyName(copy.name,namedLayers);namedLayers.push(copy);}
+        if(copy.bundle){
+          if(!bundles.has(copy.bundle.id))bundles.set(copy.bundle.id,uniqueId());
+          copy.bundle={...copy.bundle,id:bundles.get(copy.bundle.id)};
+        }
+        if(asset){
+          const existing=Object.keys(images).find(id=>sameWorkImage(images[id],asset));
+          copy.asset=existing??uniqueId();
+          images[copy.asset]??=asset;
+        }
+        return {entry,copy,pixels,depth};
+      });
+      const appended=copies.map(item=>item.copy),last=copies.at(-1);
+      if(head){
+        const page=group.slice(5),current=headContent();
+        commitHeadContent(editPageHeadContent(current,page,'layers',[...content.layers,...appended],images),false,fontRefs);
+      }else if(group==='avatarDecor'){
+        const scaled=!!draft.get('avatarScale'),before=avatarDraftValue('avatarDecor');
+        const kind=entry=>entry.object==='avatarText'?'text':entry.object==='avatarArt'?'art':'attached';
+        const additions=type=>copies.filter(({entry})=>kind(entry)===type);
+        const free=type=>additions(type).map(({copy})=>copy);
+        const linked=additions('attached'), attached=before?.attached;
+        if(scaled!==snapshot.scaled&&linked.some(({pixels})=>Object.keys(pixels).length))
+          throw Error('请选择相同头像缩放设置的作品，以保留头像图层的定位。');
+        const positions=Object.fromEntries(Object.entries(attached?.pixels??{}).map(([role,values])=>[role,{...values}]));
+        for(const {copy,pixels} of linked)for(const [role,values] of Object.entries(pixels))(positions[role]??={})[copy.id]=values;
+        const next={...before,art:[...before?.art??[],...free('art')],text:[...before?.text??[],...free('text')]};
+        if(linked.length)next.attached={layers:[...attached?.layers??[],...free('attached')],
+          order:[...attached?.order??[AVATAR_IN_ORDER],...linked.map(({copy})=>copy.id)],...scaled&&{pixels:positions}};
+        const plan=resolveAvatarLayers(before).order;
+        const pivot=plan.indexOf(AVATAR_IN_ORDER);
+        const keys=depth=>copies.filter(item=>(item.depth??'back')===depth).map(({entry,copy})=>kind(entry)+':'+copy.id);
+        const ordered=[...plan.slice(0,pivot),...keys('back'),...plan.slice(pivot),...keys('front')];
+        commitAvatarDecor(normalizeAvatarDecor(withAvatarLayerStack(next,ordered),scaled),false,images,fontRefs);
+      }else if(group==='avatarAttached'){
+        const scaled=!!draft.get('avatarScale');
+        if(scaled!==snapshot.scaled&&copies.some(({pixels})=>Object.keys(pixels).length))
+          throw Error('请选择相同头像缩放设置的作品，以保留头像图层的定位。');
+        const before=avatarDraftValue('avatarDecor'),attached=before?.attached;
+        const positions=Object.fromEntries(Object.entries(attached?.pixels??{}).map(([role,values])=>[role,{...values}]));
+        for(const {copy,pixels} of copies)for(const [role,values] of Object.entries(pixels))(positions[role]??={})[copy.id]=values;
+        const next={layers:[...attached?.layers??[],...appended],order:[...attached?.order??[AVATAR_IN_ORDER],...appended.map(item=>item.id)],
+          ...scaled&&{pixels:positions}};
+        commitAvatarDecor(normalizeAvatarDecor(reconcileAvatarLayerStack(before,{...before,attached:normalizeAttached(next,scaled)}),scaled),false,images,fontRefs);
+      }else if(group==='footerText'){
+        draft.commitChanges({[group]:normalizeFooterText([...content.layers,...appended]),fontRefs});
+      }else{
+        const value=reshapeArt(artValue(group),layers=>[...layers,...appended],images,artOptions(group));
+        validateImageBudget(group,value);draft.commit(group,value);
+      }
+      const object=head ? pageObjectId(group.slice(5),last.copy.kind==='text'?'headWords':'headArt') : group==='avatarDecor'?(last.entry.object==='avatarFraming'?'avatarAttached':last.entry.object):group;
+      if(Object.hasOwn(selectedText,object))selectedText[object]=last.copy.id;
+      else if(head)headSelections.set(object,last.copy.id);
+      else selectedArtwork[object]=last.copy.id;
+      const copiedIds=new Set(copies.map(({copy})=>copy.id));
+      const rows=currentLayerRows(group).flatMap(part=>part.rows).filter(row=>copiedIds.has(row.id));
+      const anchor=rows.find(row=>row.id===last.copy.id)?.key;
+      layerSelection=rows.length>1?{group,keys:rows.map(row=>row.key),anchor:anchor??rows[0].key}:undefined;
+      renderWork();selectObject(object,undefined,{keepLayers:!!layerSelection});showNotice('已粘贴所选图层，可以撤销。');return true;
+    }catch(error){showNotice(error.message);return false;}
+  }
+  installEditorShortcuts(document,{
+    enabled(action){
+      if(!['copy','paste','undo','redo'].includes(action))return false;
+      return opened&&mounted&&responsive.matches&&isEdit&&!busy&&!tutorialReturn&&!workLibrary.preview&&
+        !assetPanel.active&&!environment.active&&!positionTools.dragging&&
+        !document.querySelector(':modal')&&!shadow.querySelector(':modal');
+    },
+    command:useHistory,
+    copy:captureThemeLayers,paste:pasteThemeLayers,
+  });
+  function useHistory(action) {
+    if (!isEdit || busy || workLibrary.preview || !(action === 'undo' ? draft.canUndo : draft.canRedo)) return;
+    positionTools.close();layers.cancelMove();assetPanel.close();reasoningActionsEditor.clear();
+    pendingColor = '';
+    bodyTextEditor.resetColorSource();
+    draft[action]();renderWork();presentEditor();
+    tutorialReturn?.guide?.history(action);
+    return true;
+  }
+  undo.addEventListener('click',()=>useHistory('undo'));
+  redo.addEventListener('click',()=>useHistory('redo'));
   find('[data-reset-mobile-share]').addEventListener('click',()=>{
     const saved = mobile.resetShare();
     find('[data-workbench-preference-status]').textContent = saved ? '已恢复默认比例。' : '未能保存手机工作台比例。';
   });
   find('[data-workbench-settings-button]').addEventListener('click',()=>{
-    if (environment.active) environment.close(true);
-    else {
-      workLibrary.close();
-      assetPanel.close();
-      closeLayers();
-      positionTools.close();
-      artCrop.close();
-      mobile.show('inspector');
-      environment.show();
-    }
+    if (environment.active) return closeWorkbenchSettings(true);
+    settingsPanel=workLibrary.active?libraryPanel:captureMobilePanel();
+    workLibrary.close();
+    assetPanel.close();
+    closeLayers();
+    positionTools.close();
+    artCrop.close();
+    if (responsive.matches) adaptivePane?.show?.('properties');
+    mobile.show('inspector',false,{resetScroll:true});
+    environment.show();
     presentEditor();
   });
   layersButton.addEventListener('click',()=> {
-    if (layers.active) { closeLayers(true);presentEditor(); }
-    else openLayers(layerGroupFor(selection),layersButton);
+    if (layers.active) {
+      if(dockOnPc()){manualGroup=undefined;collapsed=true;}
+      else closeLayers(true);
+      presentEditor();
+    }else openLayers(layerGroupFor(selection,objects[selection]?.section),layersButton);
   });
   const birdLibrary = find('[data-mobile-assets]');
+  function openWorkshopMaterials(trigger,fullscreen) {
+    if (responsive.matches) adaptivePane?.show?.('properties');
+    assetPanel.open(null,trigger,'images',{fullscreen});
+  }
+  function captureTextTarget(){
+    const current=draft,section=selection;
+    return ()=>opened&&mounted&&isEdit&&!busy&&draft===current&&selection===section;
+  }
+  function openLibraryEntry(trigger,fullscreen,focusMaterial) {
+    if(webSite?.openSharedLibrary&&!tutorialReturn){
+      if(busy||workLibrary.preview)return;
+      if(assetPanel.active)assetPanel.close();
+      webSite.openSharedLibrary(document,trigger,{
+        workshop:'theme',focusMaterial,
+        openCatalog:origin=>openWorkshopMaterials(origin,fullscreen),
+        canPlaceLine:()=>isEdit&&!busy&&shapeDestinations().length>0,
+        lineDestinations:shapeDestinations,preferredLineDestination:()=>selection,
+        onClose:refreshFontChoices,
+        placeLine(id,destination){
+          if(!opened||!isEdit||busy||!shapeDestinations().some(item=>item.id===destination))
+            throw Error('请选择可以放置线条的装饰区域。');
+          return ()=>{
+            selectObject(destination);
+            if(pageObjects[destination])void preview.openPage(pageObjects[destination].page);
+            addArtworkShape(id,webSite.commonLineDefaults);
+          };
+        }
+      });
+      return;
+    }
+    if(!fullscreen&&assetPanel.active)assetPanel.close(true);
+    else openWorkshopMaterials(trigger,fullscreen);
+  }
+  if(webSite?.openSharedLibrary)libraryButton.setAttribute('aria-haspopup','dialog');
   birdLibrary.addEventListener('click',()=>{
-    if (busy || !mobile.active || workLibrary.preview) return;
-    assetPanel.open(null,birdLibrary,'images',{fullscreen:true});
+    if(busy||!mobile.active||workLibrary.preview)return;
+    openLibraryEntry(birdLibrary,true);
   });
-  libraryButton.addEventListener('click',()=> {
-    if (assetPanel.active) assetPanel.close(true);
-    else assetPanel.open(null,mobile.actionAnchor(libraryButton));
-  });
+  libraryButton.addEventListener('click',()=>openLibraryEntry(mobile.actionAnchor(libraryButton),false));
   chooseIcon.addEventListener('click',()=>{
     const page = objects[selection]?.topIconPage;
     const current = draft.get(page ? 'topIcons' : 'sendIcons')?.buttons[page ?? selection];
-    assetPanel.open(page ? {section:selection,topIcon:page} : selection,chooseIcon,current?.kind === 'image' ? 'images' : 'icons',
-      page ? {label:'酒馆顶栏 / '+TOPBAR_ICONS[page]} : undefined);
+    const practiceImage=tutorialReturn?.guide?.practiceImage;
+    assetPanel.open(page ? {section:selection,topIcon:page,practiceImage} : practiceImage?{section:selection,practiceImage,sendPractice:true}:selection,chooseIcon,practiceImage||current?.kind === 'image' ? 'images' : 'icons',
+      {directImage:true,externalImage:true,...page&&{label:'酒馆顶栏 / '+TOPBAR_ICONS[page]}});
   });
   uploadIcon.addEventListener('click',()=>{
     const page = objects[selection]?.topIconPage;
@@ -4629,7 +6892,15 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
       syncProperties();
     }
   });
-  inherit.addEventListener('click',() => commit(null));
+  for (const [id,control] of Object.entries(colorSource)) control.mode.addEventListener('change',()=>{
+    if (selection !== id || !isEdit || busy || workLibrary.preview) return;
+    hex.removeAttribute('aria-invalid');
+    if (control.mode.value === 'follow') commit(null);
+    else {
+      pendingColor = id;
+      syncProperties();
+    }
+  });
   picker.addEventListener('input',() => {
     draft.preview(selection,editColor(picker.value));
     renderWork();
@@ -4740,21 +7011,47 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
   function setWorkbenchMode(editing) {
     positionTools.close();
     artCrop.close();
-    if (!editing) tutorialReturn?.sharedExample?.close();
     pendingIcon = '';
     isEdit = editing;
+    if(mobile.active){mobileZoom=1;pan.reset();updateLayout()}
     assetPanel.changeMode();
     presentEditor();
   }
   for (const button of workbench.querySelectorAll('button[data-mode]'))
     button.addEventListener('click',()=>setWorkbenchMode(button.dataset.mode === 'edit'));
+  mobilePreview?.onSelect((id,node,event)=>{
+    if (tutorialReturn?.orientation || mixPreview || !mobilePreview.active() || !opened || !mounted || !isEdit || !Object.hasOwn(objects,id)) return;
+    // Preview DOM nodes can inform the selected role, but never become host elements.
+    if(event?.type==='pointerdown')return directArtwork(id,node,event);
+    if ((inAvatar(id)||id==='cardArt') && node?.dataset.huijingArtLayer && phoneAvatarCard(node.closest(AVATAR_DECOR_CARDS))) {
+      avatarPhoneTarget=node.closest(AVATAR_DECOR_CARDS);
+      selectObject(id,node);
+      return;
+    }
+    const role=node?.closest('.mes')?.getAttribute('is_user');
+    const local=role===null || role===undefined ? undefined : preview.targetFor(id);
+    selectObject(id,local);
+  });
+  mobilePreview?.onScroll(()=>{if (mobilePreview.active()) positionTools.refresh();});
+  if (mobilePreview) find('[data-width=phone]').textContent='手机预览';
   for (const button of workbench.querySelectorAll('button[data-width]')) button.addEventListener('click',() => {
     if (tutorialReturn && button.dataset.width === 'phone') finishTutorial();
+    positionTools.close();
+    avatarPhoneTarget=undefined;
     setTutorialWidth(button.dataset.width);
     updateLayout();
   });
   responsive.addEventListener('change',syncViewport);
+  // Drawers can change without a resize, including while using Experience.
+  const flankObserver=new view.MutationObserver(records=>{
+    if(!opened || !desktopLane) return;
+    if(records.some(r=>r.target.classList.contains('openDrawer') !== (r.oldValue||'').split(/\s+/).includes('openDrawer')))
+      updateLayout();
+  });
+  for(const panel of document.querySelectorAll('#left-nav-panel,#right-nav-panel'))
+    flankObserver.observe(panel,{attributes:true,attributeFilter:['class'],attributeOldValue:true});
   resizeObserver.observe(slot);
+  resizeObserver.observe(previewStage);
   view.addEventListener('resize',updateLayout);
   view.addEventListener('resize',()=>{
     if (!tutorialCourses.hidden) positionPcMenu(tutorialCourses,tutorialEntry);
@@ -4762,9 +7059,126 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}</style
   });
   syncViewport();
   syncEnvironment();
-  workStorage.load().then(state => {
+  if(webSite){
+    const studios=find('.workbench-library-tools');
+    const trigger=document.createElement('button');
+    trigger.type='button';trigger.dataset.studiosMenu='';trigger.setAttribute('aria-haspopup','dialog');
+    trigger.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65"><path d="M3 4h7v7H3zM14 4h7v7h-7zM3 15h7v6H3zM14 15h7v6h-7z"/></svg>工作台';
+    find('.mobile-dock').prepend(trigger);
+    const menu=document.createElement('dialog');
+    menu.className='hj-work-dialog';menu.dataset.studiosDialog='';menu.setAttribute('aria-label','切换工作台');
+    menu.innerHTML='<form method="dialog"><h2>切换工作台</h2><button type="submit">关闭</button></form>';
+    workbench.append(menu);
+    trigger.onclick=()=>menu.showModal();
+    const finished=(anchor,tab,saved)=>{
+      if(!saved)return;
+      if(saved.scope==='status'){showNotice('已保存到状态栏工坊。',true);return;}
+      if(!webSite.openSharedLibrary){showNotice('已保存到素材库。');return;}
+      const toast=document.createElement('div'),link=document.createElement('button');
+      toast.className='mobile-recovery-notice';toast.setAttribute('role','status');
+      link.type='button';link.textContent='查看成品';link.dataset.viewSaved='';
+      link.style.cssText='pointer-events:auto;color:inherit;background:none;border:0;text-decoration:underline;min-height:36px;cursor:pointer';
+      link.onclick=()=>{toast.remove();openLibraryEntry(anchor,false,{tab,id:saved.id})};
+      toast.append('已保存到素材库。',link);shadow.querySelector('[data-view-saved]')?.parentElement.remove();shadow.append(toast);
+      view.setTimeout(()=>{if(shadow.activeElement!==link)toast.remove();else link.onblur=()=>toast.remove()},8000);
+    };
+    const launch=async(kind,anchor)=>{
+      if(kind==='graphic'){
+        try{
+          const saved=await openGraphicStudio(document,'','theme',{fromEditor:true});
+          if(saved)finished(anchor,'images',{id:saved,scope:(await siteImages?.listGraphicScopes?.())?.get(saved)});
+        }catch(error){showNotice(error.message)}
+      }else openHostedStudio(anchor,kind,null,null,saved=>finished(anchor,'text',saved));
+    };
+    for(const entry of studios.querySelectorAll('[data-open-studio]')){
+      entry.setAttribute('aria-haspopup','dialog');
+      const item=entry.cloneNode(true);
+      menu.querySelector('button[type=submit]').before(item);
+      entry.onclick=()=>launch(entry.dataset.openStudio,entry);
+      item.onclick=()=>{menu.close();launch(entry.dataset.openStudio,trigger)};
+    }
+    const prepare=async()=>{
+      if(busy)throw Error('当前操作还没结束，请稍后切换。');
+      if(!tutorialReturn && opened)await persistRecovery();
+    };
+    for(const host of [find('.workbench-bar-secondary'),find('[data-mobile-menu-tools]')]){
+      const switcher=webSite.workshopSwitch(document,'theme',prepare,{inline:host.matches('[data-mobile-menu-tools]')});
+      const help=document.createElement('a');
+      help.href='/help/?workshop=theme';help.target='_blank';help.rel='noopener';help.textContent='公告与帮助';
+      help.className='workshop-help';
+      webSite.connectHelp?.(help,'theme',{tutorial:showWebsiteCourses});
+      if(host.matches('[data-mobile-menu-tools]')){
+        find('[data-mobile-menu-switch]').append(switcher);
+        host.append(help);
+      }else {
+        help.dataset.hjPcTool='help';
+        switcher.querySelector('button').dataset.hjPcTool='switch';
+        host.append(help,switcher);
+      }
+    }
+  }
+  find('[data-directory-tutorial]').addEventListener('click',showWebsiteCourses);
+  function showWebsiteCourses(){
+    if(mobile.active){
+      find('[data-mobile-more]').click();
+      if(mobileCourseToggle.getAttribute('aria-expanded')!=='true')mobileCourseToggle.click();
+      view.requestAnimationFrame(()=>mobileCourseToggle.scrollIntoView({block:'start'}));
+    }else if(tutorialCourses.hidden) tutorialEntry.click();
+  }
+  async function openThemeFromWorks(){
+    if(!opened || !mounted)return;
+    const params=new URLSearchParams(view.location.search),id=params.get('work'),revision=Number(params.get('v'));
+    const start=params.get('start'),fileId=params.get('openingFile');
+    if(!id && (fileId || start==='tutorial' || start==='new')){
+      params.delete('start');params.delete('openingFile');
+      view.history.replaceState(view.history.state,'',view.location.pathname+(params.size?'?'+params:'')+view.location.hash);
+      if(fileId){
+        try{
+          const file=await webSite.takeOpeningFile(fileId);
+          if(file)await importWork(file);
+          else showNotice('暂存已过期，请从工程菜单重新导入。');
+        }catch{showNotice('无法读取暂存文件，请从工程菜单重新导入。');}
+      }else if(start==='tutorial')showWebsiteCourses();
+      else find('[data-new-work]').click();
+      return;
+    }
+    if(params.get('localWorks')==='1')openWorkLibrary(mobile.actionAnchor(find('[data-work-library-button]')));
+    if(!id)return;
+    const clear=()=>{
+      params.delete('work');params.delete('v');
+      view.history.replaceState(view.history.state,'',view.location.pathname+(params.size?'?'+params:''));
+    };
+    if(!/^[a-z0-9-]{1,80}$/u.test(id)||!Number.isSafeInteger(revision)||revision<=0){clear();return;}
+    if(works.editing?.id===id && works.editing.revision===revision){clear();return;}
+    const message=text=>{showNotice(text);};
+    if(hasUnsavedWork()){
+      clear();message('当前主题有未保存的修改。保存或另存后，再从作品库打开另一件作品。');return;
+    }
+    const before=recoveryStamp();
+    try{
+      const source={id,revision};
+      const work=await workStorage.library.load(id,revision);
+      // Reuse the editor's normal resume action, including its revision check.
+      if(matchesRecovery(before,recoveryStamp())&&!hasUnsavedWork())
+        await useLibraryWork('edit',work,source,()=>matchesRecovery(before,recoveryStamp()));
+    }catch{message('这件作品已更新、删除或无法读取，请从作品库重新选择。');}
+    finally{clear();}
+  }
+  workStorage.load().then(async state => {
     works = state;
     renderWork();
+    setBusy(false);
+    if(webSite?.startOpen){
+      openWorkbench();
+      view.huijingSession?.register({
+        save:()=>persistRecovery(),
+        download(){
+          const work=workSnapshot();
+          downloadJson(workFilename(work.name),writeWorkFile(work));
+        }
+      });
+      await openThemeFromWorks();
+    }
   }).catch(error => { closedNotice.textContent = '作品存储未载入。'+error.message; })
     .finally(() => setBusy(false));
 }

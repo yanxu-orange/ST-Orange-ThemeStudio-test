@@ -8,11 +8,13 @@ const number = (key,label)=>`<label class="field">${label}<span class="composer-
   <input type="number" data-shared-panel-value="${key}" min="${SHARED_PANEL_NUMBERS[key][0]}" max="${SHARED_PANEL_NUMBERS[key][1]}"
     step="1" placeholder="沿用酒馆${label}"> px</span></label>`;
 export const sharedPanelMarkup = `<div class="composer-fields" data-shared-panel-fields hidden>
-  ${color('background','背景颜色')}
+  <fieldset><legend>基础外观</legend>
+  ${color('background','底色')}
   ${color('borderColor','边框颜色')}
   ${number('borderWidth','边框粗细')}
   ${number('radius','圆角')}
   <p class="subtle">圆角设为 0 时显示直角。</p>
+  </fieldset>
   <p role="status" data-shared-panel-status></p>
 </div>`;
 

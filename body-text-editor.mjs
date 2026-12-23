@@ -19,26 +19,32 @@ const panelNumber = (key,label)=>`<label class="field">${label}<span class="comp
 </span></label>`;
 export const bodyTextMarkup = `<div class="composer-fields" data-body-text-fields hidden>
   <fieldset><legend>字体与字色</legend>
-    ${select('fontSource','字体',[['inherit','跟随共用外观'],['library','从字体库选择']])}
+    ${select('fontSource','字体',[['inherit','沿用共用外观'],['library','从字体库选择']])}
     <p class="subtle" data-body-font-inherit>共用字体未设置时，沿用酒馆正文字体。</p>
     <div data-body-font-choice hidden>${select('font','选择字体',[['','选择字体'],...fontOptions])}</div>
     ${select('weightMode','字重模式',[['inherit','沿用当前'],['custom','自定义']])}
     <div data-body-weight-choice hidden>${number('weight','字重')}</div>
     ${number('size','字号','px')}
-    <div data-body-color-slot></div>
-    <div class="field"><span>对白颜色</span><span class="composer-color">
+    <label class="field" data-color-source-row>文字颜色<select data-body-color-mode>
+      <option value="follow">跟随当前酒馆主题</option><option value="custom">自定义</option>
+    </select></label>
+    <div data-body-color-slot hidden></div>
+    <button type="button" data-open-ink></button>
+    <label class="field" data-color-source-row>对白颜色<select data-body-dialogue-mode>
+      <option value="follow">跟随当前酒馆主题</option><option value="custom">自定义</option>
+    </select></label>
+    <div class="field" data-body-dialogue-color hidden><span>色号</span><span class="composer-color">
       <input type="color" data-body-dialogue-picker aria-label="选择对白颜色">
-      <input type="text" maxlength="7" data-body-text-value="dialogueColor" aria-label="对白颜色 HEX" placeholder="沿用原样" spellcheck="false">
-    </span><button type="button" data-body-dialogue-reset>沿用原样</button></div>
+      <input type="text" maxlength="7" data-body-text-value="dialogueColor" aria-label="对白颜色 HEX" placeholder="#RRGGBB" spellcheck="false">
+    </span></div>
     <p class="subtle">只改酒馆识别为带引号的正文对白。</p>
   </fieldset>
   <fieldset><legend>行距与段落</legend>
-    ${number('lineHeight','行高（每行所占高度）')}
+    ${number('lineHeight','行高（倍）')}
     ${number('paragraphGap','段落间距','px')}<p class="subtle">段落间距也适用于末段下方。</p>
-    ${select('indent','首行缩进',[['','沿用酒馆首行缩进'],['false','关闭'],['true','开启']])}
-    <p class="subtle">开启后，普通段落的首行缩进两个字。</p>
+    ${select('indent','首行缩进',[['','沿用酒馆首行缩进'],['false','关闭'],['true','缩进 2 字']])}
   </fieldset>
-  <fieldset>
+  <fieldset><legend>宽度与缩进</legend>
     ${select('flow','正文宽度',[['','沿用酒馆正文宽度'],['wide','占满卡片']])}
     <p class="subtle">普通头像仍留在顶部，正文从头像下开始。</p>
     ${number('inset','整体缩进','px')}
@@ -81,13 +87,15 @@ export const bodyTextMarkup = `<div class="composer-fields" data-body-text-field
   <p role="status" data-body-text-status></p>
 </div>`;
 
-export function createBodyTextEditor(shadow,{update,cancel,updatePanel,cancelPanel,pickPanelArt,removePanelArt}) {
+export function createBodyTextEditor(shadow,{update,cancel,updatePanel,cancelPanel,pickPanelArt,removePanelArt,readDialogueColor}) {
   const root = shadow.querySelector('[data-body-text-fields]');
   const get = selector=>root.querySelector(selector);
   const controls = [...root.querySelectorAll('[data-body-text-value]')];
   const picker = get('[data-body-line-picker]');
   const dialoguePicker = get('[data-body-dialogue-picker]');
-  const dialogueReset = get('[data-body-dialogue-reset]');
+  const dialogueMode = get('[data-body-dialogue-mode]');
+  const dialogueColor = get('[data-body-dialogue-color]');
+  let pendingDialogue = false;
   const dialogueField = get('[data-body-text-value="dialogueColor"]');
   const status = get('[data-body-text-status]');
   const panelFields = [...root.querySelectorAll('[data-body-panel-value]')];
@@ -105,6 +113,7 @@ export function createBodyTextEditor(shadow,{update,cancel,updatePanel,cancelPan
   }
 
   function edit(control,key,value,tracking,panel=false) {
+    if (key === 'dialogueColor' && !tracking && /^#[0-9a-f]{6}$/i.test(value ?? '')) pendingDialogue = false;
     const message = (panel ? updatePanel : update)(key,value,tracking);
     if (control === lineHeight) {
       lineHeightNumber.show(message);
@@ -138,10 +147,19 @@ export function createBodyTextEditor(shadow,{update,cancel,updatePanel,cancelPan
       }
       const value = control.value === '' ? undefined : control.type === 'number' ? Number(control.value) :
         ['indent','enabled'].includes(key) ? control.value === 'true' : control.value;
+      if (key === 'dialogueColor' && value === undefined) pendingDialogue = true;
       edit(control,key,value,type==='input',panel);
     });
   }
-  dialogueReset.addEventListener('click',()=>edit(dialogueField,'dialogueColor',undefined,false));
+  dialogueMode.addEventListener('change',()=>{
+    if (dialogueMode.disabled) return;
+    pendingDialogue = dialogueMode.value === 'custom';
+    dialogueField.removeAttribute('aria-invalid');
+    if (pendingDialogue) {
+      dialogueColor.hidden = false;
+      dialoguePicker.value = readDialogueColor?.() || '#f4a261';
+    } else edit(dialogueField,'dialogueColor',undefined,false);
+  });
   for (const type of ['input','change']) dialoguePicker.addEventListener(type,()=>edit(dialogueField,'dialogueColor',dialoguePicker.value,type==='input'));
   for (const type of ['input','change']) picker.addEventListener(type,()=>edit(picker,'lineColor',picker.value,type==='input'));
   for (const control of panelPickers) for (const type of ['input','change']) {
@@ -161,9 +179,11 @@ export function createBodyTextEditor(shadow,{update,cancel,updatePanel,cancelPan
       }
       picker.value = state.lineColor ?? '#e48fa6';
       picker.disabled = !editable;
-      dialoguePicker.value = state.dialogueColor ?? '#f4a261';
-      dialoguePicker.disabled = !editable;
-      dialogueReset.disabled = !editable || !state.dialogueColor;
+      const customDialogue = !!state.dialogueColor || pendingDialogue;
+      dialogueMode.value = customDialogue ? 'custom' : 'follow';
+      dialogueMode.disabled = dialoguePicker.disabled = !editable;
+      dialogueColor.hidden = !customDialogue;
+      dialoguePicker.value = state.dialogueColor || (customDialogue && readDialogueColor?.()) || '#f4a261';
       const panelValues = {...BODY_PANEL_DEFAULTS,...panel,enabled:!!panel?.enabled};
       get('[data-body-panel-fields]').hidden = !panelValues.enabled;
       for (const control of panelFields) {
@@ -183,7 +203,9 @@ export function createBodyTextEditor(shadow,{update,cancel,updatePanel,cancelPan
         control.disabled = !editable;
       }
     },
+    resetColorSource() { pendingDialogue = false; },
     reset() {
+      pendingDialogue = false;
       lineHeightNumber.show();
       for (const control of [...controls,picker,...panelFields,...panelPickers]) control.removeAttribute('aria-invalid');
       status.textContent = '';

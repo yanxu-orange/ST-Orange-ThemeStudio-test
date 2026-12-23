@@ -1,3 +1,4 @@
+import {metricInputs} from './control-metrics.mjs';
 import {SHARED_BUTTON_NUMBERS} from './shared-buttons.mjs';
 
 const color = (key,label)=>`<div class="field"><span>${label}</span><span class="composer-color">
@@ -8,16 +9,20 @@ const number = (key,label,unit,placeholder='沿用酒馆'+label)=>`<label class=
   <input type="number" data-shared-button-value="${key}" min="${SHARED_BUTTON_NUMBERS[key][0]}" max="${SHARED_BUTTON_NUMBERS[key][1]}"
     step="1" placeholder="${placeholder}"> ${unit}</span></label>`;
 export function buttonFieldsMarkup(page=false) {
-  const radius = number('radius','圆角','px');
+  const inputs=keys=>metricInputs('data-shared-button-value',SHARED_BUTTON_NUMBERS,keys);
   return `<div class="composer-fields" data-shared-buttons-fields hidden>
+  <fieldset><legend>基础外观</legend>
   ${color('color','文字与图形颜色')}
   ${color('background','底色')}
   <div data-shared-button-opacity="background" hidden>${number('opacity','底色不透明度','%','100')}</div>
   ${color('borderColor','边框颜色')}
-  ${page ? '' : radius}
+  ${inputs(['borderWidth','radius'])}</fieldset>
+  <fieldset><legend>尺寸与排版</legend>${inputs(['fontSize','minWidth','minHeight','paddingX','paddingY'])}
+  <p class="subtle">留空沿用原样。内容较长时按钮可自动撑开。</p></fieldset>
+  <fieldset><legend>交互外观</legend>
   ${color('hover','悬停／选中底色')}
   <div data-shared-button-opacity="hover" hidden>${number('hoverOpacity','悬停／选中不透明度','%','100')}</div>
-  ${page ? radius+'<p class="subtle">圆角设为 0 时显示直角。</p>' : ''}
+  </fieldset>
   <p role="status" data-shared-buttons-status></p>
 </div>`;
 }

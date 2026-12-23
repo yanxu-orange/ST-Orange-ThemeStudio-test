@@ -14,11 +14,11 @@ const options = Object.entries(COMPOSER_FONTS).map(([id,font])=>`<option value="
 export const composerEditorMarkup = `
 <div class="composer-fields" data-composer-fields hidden>
   <fieldset><legend>输入框高度</legend>
-    ${numberField('minHeight','输入最小高度','px')}
-    ${numberField('maxHeight','输入最大高度','px')}
+    ${numberField('minHeight','最小高度','px')}
+    ${numberField('maxHeight','最大高度','px')}
   </fieldset>
   <fieldset><legend>输入文字样式</legend>
-    <label class="field">字体<select data-composer-font-source><option value="inherit">跟随共用外观</option><option value="library">从字体库选择</option></select></label>
+    <label class="field">字体<select data-composer-font-source><option value="inherit">沿用共用外观</option><option value="library">从字体库选择</option></select></label>
     <p class="subtle" data-composer-font-inheritance>共用字体未设置时，沿用酒馆输入框字体。</p>
     <div data-composer-fonts hidden>
       <label class="field">选择字体<select data-composer-value="font"><option value="" disabled>选择字体</option>${options}</select></label>

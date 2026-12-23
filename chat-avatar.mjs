@@ -1,18 +1,21 @@
+import {layoutBounds} from './chat-bounds.mjs';
 import {CHAT_CARD} from './chat-layout.mjs';
 import {avatarFramingCss,normalizeAvatarFraming} from './avatar-framing.mjs';
 import {normalizeAvatarDecor} from './avatar-decor.mjs';
-import {attachedPixelDesign} from './avatar-attached.mjs';
-import {designedMetadata,normalizeMetadata} from './chat-metadata.mjs';
+import {attachedForRole,attachedPixelDesign} from './avatar-attached.mjs';
+import {designedMetadata,metadataItem,normalizeMetadata} from './chat-metadata.mjs';
 
 const role = Object.freeze({ai:'false',user:'true'});
 export const CHAT_AVATAR = CHAT_CARD+' > .mesAvatarWrapper > .avatar';
+export const METADATA_HEADING_RESERVE='--huijing-metadata-heading-reserve';
+const headerMinimum=value=>'min-block-size:max('+value+',var('+METADATA_HEADING_RESERVE+',0px))';
 export const AVATAR_MEASUREMENT = 'data-huijing-v2-measure-native-avatar';
 export const AVATAR_RATIOS = Object.freeze({'1':'方形 1:1','0.8':'竖幅 4:5','0.75':'竖幅 3:4','1.3333333333333333':'横幅 4:3'});
-export const AVATAR_AREA_HEIGHT = [60,1000];
+export const AVATAR_AREA_HEIGHT = [40,1000];
 export const AVATAR_FILL_HEIGHT = 240;
 export const AVATAR_DESIGN_WIDTH = [1,2000];
 export const AVATAR_DIMENSIONS = Object.freeze({
-  widthPx:[40,600],widthPercent:[1,100],height:[1,600],scale:[25,300],x:[-80,80],y:[-80,80],rotation:[-20,20],
+  widthPx:[40,600],widthPercent:[1,100],height:[1,600],scale:[25,300],x:[-AVATAR_DESIGN_WIDTH[1],AVATAR_DESIGN_WIDTH[1]],y:[-80,80],rotation:[-20,20],
   radius:[0,150],borderWidth:[0,15],
 });
 const roleKeys = ['common','ai','user'];
@@ -155,14 +158,50 @@ function photoGeometry(photo,area,padding,reference,base) {
   const shiftX = `calc(${requestedX} + (${paintedWidth} - ${width}) / 2)`;
   const statsGap = `max(0px, calc(${visualY} + ${paintedHeight} - ${height}))`;
   const lane = `max(1px, calc(${paintedWidth} + ${requestedX}))`;
-  return {width,height,reserve,statsGap,lane,transform:`translate(${shiftX}, ${shiftY}) rotate(${angle}deg) scale(${scale})`};
+  return {width,height,reserve,statsGap,lane,shiftX,shiftY,transform:`translate(${shiftX}, ${shiftY}) rotate(${angle}deg) scale(${scale})`};
+}
+
+// Centered, oversized attachments must be painted outside the portrait clip.
+export function hasOuterAvatarFrame(values,id,includeInset=false) {
+  const source=values.avatarScale?.working??values;
+  const photo=avatarScopedValue(source.avatarPhoto,id);
+  if(photo?.display==='fill')return false;
+  const width=photo?.widthUnit==='percent'?undefined:photo?.widthPx;
+  const height=photo?.heightMode==='fixed'?photo.height:width/Number(photo?.ratio??1);
+  const scene=source.avatarDecor?.attached;
+  return scene?.layers.some(raw=>{
+    const layer=attachedForRole(scene,raw,id);
+    if(layer.visible===false || layer.cover || layer.kind!=='image' ||
+       (layer.scope!==id && layer.scope!=='both') || layer.side!=='center' || layer.vertical!=='center')return false;
+    const size=layer.imageSizing;
+    return includeInset || (layer.widthUnit==='px'?layer.width>width:layer.width>100) ||
+      (size?.heightUnit==='px'?size.height>height:size?.height>100);
+  })??false;
+}
+
+// Use the photo's existing outer geometry. Framing zoom and the photo mask
+// affect only the native image inside that geometry, not its attached layers.
+export function portableAvatarAttachmentGeometry(values,id) {
+  const scale=values.avatarScale;
+  const photo=avatarScopedValue(scale?scale.working.avatarPhoto:values.avatarPhoto,id);
+  const area=avatarScopedValue(scale?scale.working.avatarArea:values.avatarArea,id);
+  if(photo?.display==='fill'){
+    const width='100cqi',height=cssPixels(area??AVATAR_FILL_HEIGHT,scale?.width);
+    return {fill:true,width,height,centerX:'50cqi',centerY:'calc('+height+' / 2)',angle:0,scale:1};
+  }
+  if(!hasExplicitAvatarGeometry(photo))return;
+  if(values.bodyText?.flow!=='wide' && (!hasOuterAvatarFrame(values,id,true) ||
+     photo.rotation || photo.x || photo.y || photo.bottom || photo.scale))return;
+  const box=photoGeometry(photo,area,values.cardLayout?.padding??10,scale?.width,scale?.bases[id]);
+  return {fill:false,width:box.width,height:box.height,centerX:'calc('+box.shiftX+' + '+box.width+' / 2)',
+    centerY:'calc('+box.shiftY+' + '+box.height+' / 2)',angle:photo.rotation??0,scale:(photo.scale??100)/100};
 }
 
 function block(selector,values) {
   return values.length ? selector+'{'+values.map(value=>value+'!important').join(';')+'}' : '';
 }
 
-export function chatAvatarCss(scope,areas,photos,cardPadding=10,scaling,resolveRaster,bodyFlow,portableFrame) {
+export function chatAvatarCss(scope,areas,photos,cardPadding=10,scaling,resolveRaster,bodyFlow,portableFrame,grid=false) {
   const css = [];
   const measuring = scope+'['+AVATAR_MEASUREMENT+'] '+CHAT_AVATAR;
   if (!portableFrame) scope += ':not(['+AVATAR_MEASUREMENT+'])';
@@ -184,23 +223,26 @@ export function chatAvatarCss(scope,areas,photos,cardPadding=10,scaling,resolveR
     const img = card+' > .mesAvatarWrapper > .avatar > img';
     const imageStyle = [];
     const explicitGeometry = hasExplicitAvatarGeometry(photo);
-    const geometry = base || explicitGeometry;
+    const geometry = !grid && (base || explicitGeometry);
     const nameLine = ' > .mes_block > .ch_name';
     const fill = photo?.display === 'fill';
-    let photoLane, avatarReserve = area !== undefined || base ? px(area ?? base.header) : '0px';
+    let photoLane, widePhotoTransform, avatarReserve = area !== undefined || base ? px(area ?? base.header) : '0px';
     if (area !== undefined) {
       const owners = fill ? [
         scope+' body.hideChatAvatars:not(.documentstyle) '+target+nameLine,
         card+':not(:has('+nativeImage+'))'+nameLine,
       ] : [card+nameLine];
-      css.push(block(owners.join(','),['min-block-size:'+px(area),'align-items:flex-start']));
+      css.push(block(owners.join(','),[headerMinimum(px(area)),'align-items:flex-start']));
     }
     if (scaling) {
       css.push(block(card,['container-type:inline-size']));
-      if (base && scaling.textScale === 'follow') css.push(
-        block(card+nameLine+' .name_text',['font-size:'+px(base.name)]),
-        block(card+nameLine+' .timestamp',['font-size:'+px(base.time)]),
-      );
+      if (base && scaling.textScale === 'follow') {
+        const metadata=scaling.working.metadata;
+        if(metadataItem(metadata,id,'name')?.size===undefined)
+          css.push(block(card+nameLine+' .name_text',['font-size:'+px(base.name)]));
+        if(metadataItem(metadata,id,'time')?.size===undefined)
+          css.push(block(card+nameLine+' .timestamp',['font-size:'+px(base.time)]));
+      }
     }
     if (fill) {
       css.push(block(photoCard,['flex-direction:column']),
@@ -213,34 +255,45 @@ export function chatAvatarCss(scope,areas,photos,cardPadding=10,scaling,resolveR
     }
     if (geometry) {
       geometricPhoto = true;
-      const g = photoGeometry(photo ?? {},area,cardPadding,scaling?.width,base);
-      if (explicitGeometry) { photoLane = g.lane;avatarReserve = g.reserve; }
+      // Keep existing side-by-side layouts and their legacy positions. The card-wide
+      // amount is safe only on the dedicated layout where the body is below the avatar.
+      const sidePhoto = photo?.x === undefined ? photo : {...photo,x:Math.max(-80,Math.min(80,photo.x))};
+      const g = photoGeometry(sidePhoto ?? {},area,cardPadding,scaling?.width,base);
+      if (explicitGeometry) {
+        const wideGeometry = bodyFlow === 'wide' ? photoGeometry(photo,area,cardPadding,scaling?.width,base) : g;
+        photoLane = wideGeometry.lane;widePhotoTransform = wideGeometry.transform;avatarReserve = g.reserve;
+      }
       const editing = photoCard+' > .mes_block:has(> .mes_text > #curEditTextarea)';
       css.push(block(photoCard,['container-type:inline-size']),
         explicitGeometry && block(wrapper,['flex:0 0 '+g.lane,'min-inline-size:0']),
         block(avatar,['inline-size:'+g.width,'block-size:'+g.height,'margin-block-end:'+g.statsGap,
           'transform:'+g.transform,'transform-origin:50% 50%','transition:none','position:relative']),
         block(avatar+' > img',['box-sizing:border-box','display:block','inline-size:100%','block-size:100%','object-fit:cover','transition:none']),
-        block(photoCard+nameLine,['min-block-size:'+(explicitGeometry ? g.reserve : px(area ?? base.header)),'align-items:flex-start']),
+        block(photoCard+nameLine,[headerMinimum(explicitGeometry ? g.reserve : px(area ?? base.header)),'align-items:flex-start']),
         block(editing+' > .ch_name',['flex-wrap:wrap']),
         block(editing+' > .ch_name > .flex1',['flex-basis:100%','min-inline-size:0']),
         block(editing+' > .ch_name > .mes_edit_buttons',['flex-wrap:wrap','max-inline-size:100%','row-gap:5px']));
     }
-    if (bodyFlow === 'wide' && portableFrame && explicitGeometry) {
+    if (!grid && bodyFlow === 'wide' && portableFrame && explicitGeometry) {
       // Keep the full-width body even when the exported footer makes .mes_block a grid.
       const wide = photoCard+':not(.selected):not(:has(> .mes_block > '+wideBodyCompanion+'))';
       const pad = cardPadding+'px';
       css.push(block(wide,['position:relative']),
+        block(photoCard+':not(:has(> .mes_block > '+wideBodyCompanion+')) > .del_checkbox',['position:relative','z-index:1000']),
         block(wide+' > .mesAvatarWrapper',['position:absolute','inset-inline-start:'+pad,'inset-block-start:'+pad,'inline-size:'+photoLane]),
+        block(wide+' > .mesAvatarWrapper > .avatar',['transform:'+widePhotoTransform]),
         block(wide+' > .mes_block',['position:relative','inline-size:100%','min-inline-size:0']),
-        block(wide+nameLine,['margin-inline-start:'+photoLane,'min-block-size:'+avatarReserve]));
-    } else if (bodyFlow === 'wide' && !portableFrame) {
+        block(wide+nameLine,['margin-inline-start:'+photoLane,headerMinimum(avatarReserve)]));
+    }
+    if (!grid && bodyFlow === 'wide') {
       const wide = photoCard+'['+wideClass+']';
+      const stable = portableFrame ? wide+':not(.selected):not(:has(> .mes_block > '+wideBodyCompanion+'))' : wide;
       const prop = name=>'var('+wideProperties[name]+',0px)';
-      css.push(block(wide+' > .mesAvatarWrapper',['position:absolute','inset-inline-start:'+prop('x'),'inset-block-start:'+prop('y'),
+      css.push(block(stable+' > .mesAvatarWrapper',['position:absolute','inset-inline-start:'+prop('x'),'inset-block-start:'+prop('y'),
         'inline-size:'+(photoLane ?? 'max-content')]),
-        block(wide+' > .mes_block',['inline-size:100%']),
-        block(wide+nameLine,['margin-inline-start:'+prop('width'),'min-block-size:max('+avatarReserve+','+prop('height')+')']));
+        widePhotoTransform && block(stable+' > .mesAvatarWrapper > .avatar',['transform:'+widePhotoTransform]),
+        block(stable+' > .mes_block',['inline-size:100%']),
+        block(stable+nameLine,['margin-inline-start:'+prop('width'),headerMinimum('max('+avatarReserve+','+prop('height')+')')]));
     }
     if (photo?.radius !== undefined) imageStyle.push('border-radius:'+px(photo.radius));
     if (photo?.border === false) imageStyle.push('border:0');
@@ -274,7 +327,7 @@ export function createWideBodyPaint(document) {
   };
   const size = view.ResizeObserver && new view.ResizeObserver(schedule);
   const changes = view.MutationObserver && new view.MutationObserver(entries=>{
-    if (entries.some(entry=>entry.type === 'attributes' ? entry.target.matches('body,.mes,'+original+',.avatar,.avatar > img') : [...entry.addedNodes,...entry.removedNodes]
+    if (entries.some(entry=>entry.type === 'attributes' ? entry.target===chat||entry.target.matches('body,.mes,'+original+',.avatar,.avatar > img') : [...entry.addedNodes,...entry.removedNodes]
       .some(node=>node.nodeType === 1 && (node.matches('.mes,'+original+',.avatar,.avatar > img') ||
         node.querySelector(original))))) schedule();
   });
@@ -285,28 +338,35 @@ export function createWideBodyPaint(document) {
     cards.delete(card);
   }
   function sync() {
-    const eligible = new Set();
+    const eligible = new Map();
     if (!document.body.matches('.documentstyle,.hideChatAvatars')) {
       for (const card of chat?.querySelectorAll(':scope > .mes[is_user][mesid]') ?? []) {
         if (!card.matches(CHAT_CARD) || avatarScopedValue(photos,card.getAttribute('is_user') === 'true' ? 'user':'ai')?.display === 'fill') continue;
         const wrapper = card.querySelector(':scope > '+original+':has(> .avatar > img)');
-        if (!wrapper?.querySelector(':scope > .avatar > img')?.getClientRects().length) continue;
-        eligible.add(card);
-        if (cards.get(card) !== wrapper) {
-          if (cards.has(card)) release(card,cards.get(card));
-          cards.set(card,wrapper);
-          size?.observe(wrapper);
-          card.setAttribute(wideClass,'');
-        }
-        const style = view.getComputedStyle(card);
-        const measurements = {
-          width:wrapper.offsetWidth,height:wrapper.offsetHeight,
-          x:parseFloat(style.paddingInlineStart)||0,y:parseFloat(style.paddingBlockStart)||0,
-        };
-        for (const [key,number] of Object.entries(measurements)) {
-          const property = wideProperties[key], value = number+'px';
-          if (card.style.getPropertyValue(property) !== value) card.style.setProperty(property,value);
-        }
+        if (wrapper?.querySelector(':scope > .avatar > img')?.getClientRects().length) eligible.set(card,wrapper);
+      }
+    }
+    // Enable wide flow first. Measure the resulting column for every eligible
+    // card before committing any lengths, including after a theme switch.
+    for (const [card,wrapper] of eligible) {
+      if (cards.get(card) === wrapper) continue;
+      if (cards.has(card)) release(card,cards.get(card));
+      cards.set(card,wrapper);
+      size?.observe(wrapper);
+      card.setAttribute(wideClass,'');
+    }
+    const measured=[];
+    for (const [card,wrapper] of eligible) {
+      const style=view.getComputedStyle(card);
+      measured.push([card,{
+        width:layoutBounds(wrapper).width,height:wrapper.offsetHeight,
+        x:parseFloat(style.paddingInlineStart)||0,y:parseFloat(style.paddingBlockStart)||0,
+      }]);
+    }
+    for(const [card,measurements] of measured){
+      for(const [key,number] of Object.entries(measurements)){
+        const property=wideProperties[key],value=number+'px';
+        if(card.style.getPropertyValue(property)!==value)card.style.setProperty(property,value);
       }
     }
     for (const [card,wrapper] of cards) if (!eligible.has(card)) release(card,wrapper);
@@ -327,7 +387,7 @@ export function createWideBodyPaint(document) {
     chat = document.querySelector('#chat');
     if (chat) {
       size?.observe(chat);
-      changes?.observe(chat,{childList:true,subtree:true,attributes:true,attributeFilter:['class','hidden']});
+      changes?.observe(chat,{childList:true,subtree:true,attributes:true,attributeFilter:['class','hidden','data-hj-page']});
     }
     changes?.observe(document.body,{attributes:true,attributeFilter:['class']});
     schedule();

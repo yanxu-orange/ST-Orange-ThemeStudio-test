@@ -13,7 +13,8 @@ export function createWorkFontPaint(document,onChange,{sample=false}={}) {
     const entry = {key,id,status:'loading'};
     entries.set(key,entry);
     const finish = status=>{
-      if (entries.get(key) !== entry || entry.status !== 'loading') return;
+      // A slow file can still finish after the fallback notice. Ignore released faces.
+      if (entries.get(key) !== entry || (entry.status !== 'loading' && status !== 'loaded')) return;
       view.clearTimeout(entry.timer);
       entry.status = status;
       if (status === 'loaded') {

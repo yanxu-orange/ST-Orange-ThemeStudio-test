@@ -1,4 +1,4 @@
-import {normalizeWorkImages} from './send-icon-assets.mjs';
+import {sameWorkImage,workImageEntry,normalizeWorkImages} from './send-icon-assets.mjs';
 import {uniqueId} from './unique-id.mjs';
 import {createWorkImageSource} from './work-image-source.mjs';
 
@@ -14,7 +14,7 @@ export function normalizeBodyPanelArt(value) {
         Object.hasOwn(Object.prototype,id)) throw Error('正文底纹图片位置或编号无效。');
     slots[slot] = id;
   }
-  return {slots,images:normalizeWorkImages(value.images,new Set(Object.values(slots))),
+  return {slots,images:normalizeWorkImages(value.images,new Set(Object.values(slots)),{external:true}),
     ...value.veil !== undefined && {veil:value.veil}};
 }
 
@@ -22,8 +22,8 @@ export function replaceBodyPanelArt(value,slot,asset,makeId=uniqueId) {
   if (!Object.hasOwn(BODY_ART_SLOTS,slot)) throw Error('正文底纹位置无效。');
   const slots = {...value?.slots}, images = {...value?.images};
   if (asset) {
-    const id = Object.keys(images).find(key=>images[key].image === asset.image) ?? makeId();
-    images[id] ??= {name:asset.name,image:asset.image};
+    const id = Object.keys(images).find(key=>sameWorkImage(images[key],asset)) ?? makeId();
+    images[id] ??= workImageEntry(asset);
     slots[slot] = id;
   } else delete slots[slot];
   const used = new Set(Object.values(slots));

@@ -2,6 +2,19 @@ import {isFontId} from './font-library.mjs';
 import {normalizeButtonIcons,replaceButtonIcon} from './send-icon-assets.mjs';
 
 export const SWIPE_BUTTONS = Object.freeze({left:'左翻页按钮',right:'右翻页按钮'});
+export const swipeImageSize=(button,group)=>button?.imageSize??group?.size??25;
+// Keep compact preview, plugin and standalone export on the same dimensions.
+export function compactSwipeDimensions(group,buttons,counter){
+  const sizes=Object.values(buttons?.style??{}).flatMap(b=>[b.mode==='material'?swipeImageSize(b,group):0,b.fontSize??0]);
+  // Keep room for text labels without padding compact image buttons to label width.
+  const hasText=Object.values(buttons?.style??{}).some(b=>b.mode==='text');
+  const font=counter?.appearance?.size??group?.size??12;
+  return {
+    height:Math.max(36,Math.ceil(1.3*font+6),...sizes.map(n=>n+6)),
+    side:Math.max(hasText?56:42,Math.ceil((group?.size??12)*2),...sizes),
+    center:Math.max(60,Math.ceil(font*6)),
+  };
+}
 export const SWIPE_IMAGE_SIZE = Object.freeze([8,72]);
 export const SWIPE_TEXT_SIZE = Object.freeze([8,48]);
 const choices = {

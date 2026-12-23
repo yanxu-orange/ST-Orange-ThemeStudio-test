@@ -28,7 +28,7 @@ export const swipeCounterMarkup = '<div class="composer-fields" data-swipe-count
   '<label class="field">文字内容<input type="text" maxlength="60" placeholder="例如：版本" data-swipe-counter-value="prefix.text"></label>'+
   '<p class="subtle">例如在 2/3 前加上「版本」，显示为「版本 2/3」。</p>'+
   '<div data-swipe-counter-prefix hidden>'+
-  select('prefix.source','文字外观',[['common','沿用页码外观'],['custom','单独设置']])+
+  select('prefix.source','文字外观',[['common','沿用页码外观'],['custom','独立设置']])+
   number('prefix.gap','与页码的间距')+
   '<div data-swipe-counter-prefix-style hidden>'+typography('prefix','沿用页码字体')+'</div></div>'+
   '</fieldset><fieldset><legend>位置</legend>'+
@@ -37,8 +37,8 @@ export const swipeCounterMarkup = '<div class="composer-fields" data-swipe-count
   select('align','横向对齐',[['left','靠左'],['center','居中'],['right','靠右']])+
   number('x','左右移动')+number('y','上下移动')+'</div>'+
   '</fieldset><fieldset><legend>数字样式</legend>'+
-  select('appearance.source','数字样式来源',[['common','沿用翻页共用样式'],['custom','单独设置']])+
-  '<p class="subtle">沿用「回复翻页 → 共用设置」中的字号和颜色。</p>'+
+  select('appearance.source','数字样式来源',[['common','沿用翻页共用样式'],['custom','独立设置']])+
+  '<p class="subtle">沿用「<span data-pc-path="回复翻页 → 通用">回复翻页 → 共用设置</span>」中的翻页按钮大小和颜色。</p>'+
   select('italic','斜体',[['false','不使用'],['true','使用']])+
   '<div data-swipe-counter-number-style hidden>'+typography('appearance','沿用共用字体')+'</div></fieldset>'+
   '<p role="status" data-swipe-counter-status></p></div>';

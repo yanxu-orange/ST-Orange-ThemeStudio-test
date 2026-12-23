@@ -1,4 +1,5 @@
 import {CHAT_CARD} from './chat-layout.mjs';
+import {PARALLEL_FOOTER} from './chat-layout.mjs';
 import {fontFamily,isFontId} from './font-library.mjs';
 import {bodyPanelArtCss,normalizeBodyPanelArt} from './body-panel-art.mjs';
 
@@ -73,10 +74,11 @@ export function normalizeBodyPanel(value) {
   return result;
 }
 
-function paragraphSelector(body) {
+function paragraphSelector(body,last=false) {
   const exclusions = SPECIAL.map(selector=>selector+' p').join(',');
   const ordinary = ':not(:empty):not(:is('+exclusions+')):not(:has('+EMBEDDED+'))';
-  return body+' > p'+ordinary+','+body+' > :is(.text_segment,.custom-text_segment) p'+ordinary;
+  const end=last?':last-child':'';
+  return body+' > p'+ordinary+end+','+body+' > :is(.text_segment,.custom-text_segment)'+end+' p'+ordinary+end;
 }
 
 function rule(selector,properties) {
@@ -94,6 +96,7 @@ export function bodyTextCss(scope,value,panel,sharedFont,artUrls={},ref=(_,item)
   if (value.size !== undefined) props['font-size'] = 'calc('+ref('bodySize',value.size+'px')+' * var(--fontScale, 1))';
   if (value.weightMode === 'custom') props['font-weight'] = value.weight ?? 400;
   if (value.lineHeight !== undefined) props['line-height'] = value.lineHeight;
+  else if (value.size !== undefined) props['line-height'] = 1.5;
   const reserve = panel?.enabled ? 98 : 96;
   const line = value.lineWidth ?? 0;
   const inset = value.inset === undefined ? '0px' : 'min('+value.inset+'px,max(0px,calc((100% - '+(reserve+line)+'px) / 2)))';
@@ -118,7 +121,10 @@ export function bodyTextCss(scope,value,panel,sharedFont,artUrls={},ref=(_,item)
   const dialogueCss = value.dialogueColor
     ? rule(body+' :is(q,q :is(em,i,strong,b)):not(:is(blockquote *,pre *,code *,.mes_reasoning *))',
       {color:ref('dialogueInk',value.dialogueColor),'text-shadow':'none'}) : '';
-  const paragraphCss = rule(paragraphSelector(body),paragraphs)+inlineInk+dialogueCss;
+  const finalParagraph = value.paragraphGap===undefined ? '' : rule(paragraphSelector(body,true),{
+    'margin-bottom':'var('+PARALLEL_FOOTER.paragraphEnd+','+value.paragraphGap+'px)',
+  });
+  const paragraphCss = rule(paragraphSelector(body),paragraphs)+finalParagraph+inlineInk+dialogueCss;
   if (!panel?.enabled) return rule(body,{...props,...geometry})+paragraphCss;
   const current = {...BODY_PANEL_DEFAULTS,...panel};
   const border = '1px solid '+current.borderColor;

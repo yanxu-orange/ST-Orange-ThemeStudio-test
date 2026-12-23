@@ -1,3 +1,5 @@
+import {messageFooterOffset} from './message-footer-offset.mjs';
+import {layoutBounds} from './chat-bounds.mjs';
 import {CHAT_CARD} from './chat-layout.mjs';
 import {fontFamily} from './font-library.mjs';
 import {sharedFontFamily} from './shared-text.mjs';
@@ -53,8 +55,9 @@ export function nativeStatsCss(scope,settings,shared) {
           numeric?.weight && 'font-weight:'+numeric.weight,
           numeric?.colorSource === 'custom' && numeric.color && 'color:'+numeric.color,
           numeric?.colorSource === 'theme' && 'color:var(--SmartThemeBodyColor)',
-          cfg?.x !== undefined && 'translate:var('+x+',0px) 0',
-          cfg?.y !== undefined && 'margin-block-start:var('+y+',0px)',
+          (cfg?.x !== undefined || cfg?.y !== undefined) &&
+            'translate:var('+x+',0px) '+(footer ? 'min(0px,var('+y+',0px))' : 'var('+y+',0px)'),
+          footer && cfg?.y !== undefined && 'margin-block-start:max(0px,var('+y+',0px))',
           footer && 'max-inline-size:100%',
         ]);
         rule(target+'['+caption+']',[
@@ -143,7 +146,8 @@ export function createNativeStatsPaint(document,scope) {
     }
     const entry = state.items.get(id);
     attr(entry.cell,aligned,align);
-    const before = [...message.children].find(child=>child.matches(trailing)) ?? null;
+    const insideBar=message.ownerDocument.defaultView.getComputedStyle(message).getPropertyValue('--huijing-footer-bar').trim()==='1';
+    const before = [...message.children].find(child=>child.matches(trailing) || (insideBar && child.matches('[data-huijing-v2-swipe-group][data-footer-row],[data-huijing-v2-swipe-counter-row][data-footer-row]'))) ?? null;
     if (state.lane.parentElement !== message || state.lane.nextElementSibling !== before) message.insertBefore(state.lane,before);
     return state;
   }
@@ -170,8 +174,25 @@ export function createNativeStatsPaint(document,scope) {
     return owned;
   }
   function offset(node,owned,lane,cfg) {
-    attr(node,aligned,lane.matches(rowSelector) ? null : cfg.align);
-    const reference = lane.getBoundingClientRect(), here = node.getBoundingClientRect();
+    const footer = lane.matches(rowSelector);
+    attr(node,aligned,footer ? null : cfg.align);
+    if (footer) {
+      const authored = messageFooterOffset(cfg);
+      owned.dx = authored.x;owned.dy = authored.y;
+      variable(node,x,authored.x ? authored.x+'px' : undefined);
+      variable(node,y,authored.y ? authored.y+'px' : undefined);
+      return;
+    }
+    // The export translates avatar statistics from their native positions. Use the
+    // same coordinates in preview; confining them to the avatar column loses nudges.
+    if (cfg.region !== 'footer') {
+      owned.dx = cfg.x ?? 0;
+      owned.dy = cfg.y ?? 0;
+      variable(node,x,owned.dx ? owned.dx+'px' : undefined);
+      variable(node,y,owned.dy ? owned.dy+'px' : undefined);
+      return;
+    }
+    const reference = layoutBounds(lane), here = layoutBounds(node);
     if (cfg.x === undefined) {
       owned.dx = 0;
       variable(node,x,undefined);
@@ -188,7 +209,7 @@ export function createNativeStatsPaint(document,scope) {
     }
     const baseline = here.top-(owned.dy ?? 0);
     const peers = [...lane.children].filter(peer=>peer !== node && peer !== node.parentElement)
-      .map(peer=>peer.getBoundingClientRect()).filter(rect=>rect.height && rect.bottom <= baseline+.5);
+      .map(peer=>layoutBounds(peer)).filter(rect=>rect.height && rect.bottom <= baseline+.5);
     const free = Math.max(0,baseline-Math.max(reference.top,...peers.map(rect=>rect.bottom)));
     owned.dy = Math.max(-free,cfg.y);
     variable(node,y,owned.dy ? owned.dy+'px' : undefined);

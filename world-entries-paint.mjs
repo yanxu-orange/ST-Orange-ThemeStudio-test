@@ -1,3 +1,5 @@
+import {worldEntryFlow} from './drawer-layouts.mjs';
+import {validImageUrl} from './image-sources.mjs';
 import {dataUrlToBlob} from './image-processing.mjs';
 import {rgba} from './glass-material.mjs';
 import {pageAppearanceValue} from './page-appearance.mjs';
@@ -16,11 +18,12 @@ const pixels = value=>value === undefined ? undefined : value+'px';
 
 export function worldEntriesCss(scope,settings,effective,imageUrl) {
   const {card,title,spacing,controls,disabled} = settings ?? {};
-  const css = [];
+  const css = spacing?.source==='custom' ? [worldEntryFlow(scope+' #WorldInfo')] : [];
   function rule(target,paint) {
     const declarations = style(paint);
     if (declarations) css.push(scope+' '+target+'{'+declarations+'}');
   }
+  if(!card&&spacing?.source==='custom')rule(WORLD_ENTRY_CARD, [['border-color','color-mix(in srgb,currentColor 58%,transparent)']]);
   if (card) {
     const follow = card.source !== 'custom';
     const v = card.values;
@@ -77,7 +80,8 @@ export function worldEntriesCss(scope,settings,effective,imageUrl) {
       rule(target,[['padding-block',pixels(spacing.contentY)],['padding-inline',pixels(spacing.contentX)]]);
   }
   if (controls) {
-    rule(WORLD_ENTRY_HEADER+' .inline-drawer-toggle.inline-drawer-icon',[['font-size',pixels(controls.arrow)]]);
+    rule(WORLD_ENTRY_HEADER+' .inline-drawer-toggle.inline-drawer-icon',[['font-size',pixels(controls.arrow)],['color',controls.arrowColor]]);
+    rule(WORLD_ENTRY_HEADER+' > :is(.move_entry_button,.duplicate_entry_button)',[['color',controls.actionColor]]);
     if (controls.icons === 'plain') rule(WORLD_ENTRY_HEADER+' > :is(.move_entry_button,.duplicate_entry_button)',
       [['background-color','transparent'],['background-image','none'],['border-color','transparent']]);
     rule(WORLD_ENTRY_HEADER+' > .delete_entry_button',[
@@ -91,16 +95,15 @@ export function worldEntriesCss(scope,settings,effective,imageUrl) {
         ['font-size',native ? 'var(--mainFontSize)' : owner?.fontSize],
       ]);
     }
-  }
-  if (disabled === 'muted') {
-    const row = WORLD_ENTRY+'.disabledWIEntry';
-    const color = effective.muted || 'var(--SmartThemeEmColor)';
-    rule(row,[['filter','none'],['opacity','1'],['color',color]]);
-    rule(row+FORM+' > .inline-drawer > .inline-drawer-header',[
-      ['background-color',effective.fieldBackground || 'var(--black30a)'],['background-image','none'],
+    rule(CONTENT+' textarea[name="content"]',[
+      ['color',controls.contentColor],['background-color',controls.contentBackground],['font-size',pixels(controls.contentSize)],
     ]);
-    rule(row+FORM+' '+EDITABLE_TEXT,[['color',color]]);
-    rule(WORLD_ENTRY_TITLE.replace(WORLD_ENTRY,row),[['color',color]]);
+  }
+
+  if (disabled==='muted'||spacing?.source==='custom'){
+    const off=WORLD_ENTRY+'.disabledWIEntry';
+    rule(off,[['filter','none'],['opacity','1']]);
+    rule(off+FORM+' > .inline-drawer',[['filter','grayscale(1)'],['opacity','.72']]);
   }
   return css.join('\n');
 }
@@ -155,9 +158,9 @@ export function createWorldEntriesPaint(document,scope) {
     }
     const picture = card?.image?.mode === 'image' && images[card.image.asset]?.image;
     if (picture !== source) {
-      if (url) view.URL.revokeObjectURL(url);
+      if (url && url.startsWith('blob:')) view.URL.revokeObjectURL(url);
       source = picture;
-      url = picture && view.URL.createObjectURL(dataUrlToBlob(picture));
+      url = validImageUrl(picture) ? picture : picture && view.URL.createObjectURL(dataUrlToBlob(picture));
     }
     const code = worldEntriesCss(scope,active,effective,url);
     if (!code) { styleNode?.remove(); styleNode = null; return; }

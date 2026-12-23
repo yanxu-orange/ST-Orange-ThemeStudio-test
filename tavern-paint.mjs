@@ -1,8 +1,16 @@
+import {gridCss,gridPresentation} from './message-grid.mjs';
+import {withThemeInk} from './theme-ink.mjs';
+import {createLinkedSidePaint} from './linked-side-paint.mjs';
+import {bodySideOrnamentCss} from './body-side-ornament.mjs';
+import {avatarBackdropCss} from './avatar-backdrop.mjs';
+import {createThemeMusic} from './theme-music.mjs';
 import {operationAppearanceCss} from './operation-appearance.mjs';
 import {sharedFieldsCss} from './shared-fields.mjs';
 import {createSelect2PortalPaint} from './select2-portals.mjs';
 import {deleteButtonsCss,sharedButtonsCss} from './shared-buttons.mjs';
 import {sharedTitlesCss} from './shared-titles.mjs';
+import {iconAppearanceCss} from './icon-appearance.mjs';
+import {recentStyleCss} from './recent-chat.mjs';
 import {RECENT_CHAT_CARD,sharedPanelCss} from './shared-panel.mjs';
 import {createInputPlaceholder, inputCopyForState} from './input-placeholder.mjs';
 import {editColor} from './work-model.mjs';
@@ -13,21 +21,23 @@ import {createSendIconPaint} from './send-icon-style.mjs';
 import {createSendGlassPaint,createSurfaceGlassPaint} from './glass-material.mjs';
 import {createInputArtPaint} from './send-art-paint.mjs';
 import {chatLayoutCss} from './chat-layout.mjs';
+import {pcPanelLayoutCss} from './pc-panel-layout.mjs';
 import {CARD_SURFACE,cardAppearanceCss} from './card-appearance.mjs';
 import {activeBodyFont,bodyTextCss} from './body-text.mjs';
 import {createBodyArtSource} from './body-panel-art.mjs';
+import {baseCss} from './theme-base.mjs';
 import {fontFaceCss,workFontFaceCss} from './font-library.mjs';
 import {createWorkFontPaint} from './work-font-paint.mjs';
 import {footerTextFonts} from './footer-text.mjs';
 import {createFooterTextPaint,FOOTER_TEXT_NODE} from './footer-text-paint.mjs';
 import {sharedFontFamily,sharedFontId,sharedTextCss} from './shared-text.mjs';
-import {pageAppearanceRegions,settingsControlCss} from './page-appearance.mjs';
+import {pageAppearanceRegions,drawerAppearanceCss} from './page-appearance.mjs';
 import {TAVERN_PLAIN_POPUP,TAVERN_WELCOME} from './tavern-page-roots.mjs';
 import {createCardArtPaint} from './card-art-paint.mjs';
 import {allowsPageLiquidGlass,createPageSurfacesPaint,PAGE_GLASS_NARROW_WIDTH,usesPageGlass} from './page-surfaces-paint.mjs';
 import {nativeTitleFonts,pageHeadNativeCss} from './page-head-native-paint.mjs';
 import {visibleHeaderReplacement} from './page-head-native.mjs';
-import {createPageHeadContentPaint,homeHeadOverlayCss} from './page-head-content-paint.mjs';
+import {createPageHeadContentPaint,homeHeadOverlayCss,sharedHeadMusicCss} from './page-head-content-paint.mjs';
 import {canReplaceNativePageTitle,headContentFont,pageWorkshopTitle} from './page-head-content.mjs';
 import {createWorldEntriesPaint} from './world-entries-paint.mjs';
 import {createPresetContentPaint} from './preset-content-paint.mjs';
@@ -76,10 +86,11 @@ function workFontIds(values,pageText=pageAppearanceRegions(values,'text'),isRepl
   const avatar = values.avatarScale ? values.avatarScale.working.avatarDecor : values.avatarDecor;
   const avatarMetadata = values.avatarScale ? values.avatarScale.working.metadata : values.metadata;
   const content = Object.entries(values.pageHeadContent?.pages ?? {}).flatMap(([id,page])=>[
-    headContentFont(pageWorkshopTitle(page,id)),...(page.layers ?? []).filter(layer=>layer.kind === 'text').map(headContentFont),
+    headContentFont(pageWorkshopTitle(page,id,values)),...(page.layers ?? []).filter(layer=>layer.kind === 'text').flatMap(layer=>layer.inlineTitle?[headContentFont(layer),headContentFont(layer.inlineTitle)]:[headContentFont(layer)]),
   ]);
   return [shared,values.composer?.font,activeBodyFont(values.bodyText),homeVersionFont(values.homeNative?.homeVersion),
     ...footerTextFonts(values.footerText),...footerTextFonts(avatar?.text),...metadataFonts(avatarMetadata,shared),
+    ...pageAppearanceRegions(values,'titles').map(region=>region.value?.font),
     ...pageText.map(region=>sharedFontId(region.value)),...nativeTitleFonts(values.pageHeaderAppearance,isReplaced),...content,
     ...reasoningFonts(values.reasoningStyle),...swipeButtonFonts(values.swipeButtons),...swipeCounterFonts(values.swipeCounter),
     ...statFonts(values.nativeStats)];
@@ -93,7 +104,7 @@ export function activeWorkFontCss(values,replacements) {
   return workFontFaceCss(values.fontRefs,...workFontIds(values,undefined,isReplaced));
 }
 
-export function createTavernPaint(document,onPreviewPaintChange) {
+export function createTavernPaint(document,onPreviewPaintChange,inTavern=false) {
   const placeholder = createInputPlaceholder(document,SCOPE);
   const fitComposer = createComposerFit(document);
   let fontEpoch = 0;
@@ -112,6 +123,7 @@ export function createTavernPaint(document,onPreviewPaintChange) {
   const art = createInputArtPaint(document);
   const footer = createFooterTextPaint(document);
   const cardArt = createCardArtPaint(document);
+  const linkedSide=createLinkedSidePaint(document);
   const reasoningArt = createReasoningArtPaint(document);
   const select2 = createSelect2PortalPaint(document,SCOPE);
   const pageSurfaces = createPageSurfacesPaint(document,SCOPE);
@@ -131,6 +143,7 @@ export function createTavernPaint(document,onPreviewPaintChange) {
     onPreviewPaintChange?.();
   });
   let paint, composer, current = {}, frameWidth = 0, frameBounds, pageLiquid, primaryTitleHidden=()=>false;
+  const music=createThemeMusic(document),appliedMusic=inTavern?createThemeMusic(document,true):null;
   const island = createTopbarIsland(document,onPreviewPaintChange);
   const topbar = createTopbarAppearancePaint(document,SCOPE,()=>render(current,frameWidth,frameBounds));
   const pageHead = createPageHeadContentPaint(document,()=>{
@@ -157,11 +170,29 @@ export function createTavernPaint(document,onPreviewPaintChange) {
     render(current,frameWidth,frameBounds);
     onPreviewPaintChange?.();
   });
-  function render(values = {},previewWidth=0,bounds) {
-    current = values;
+  let sideStyle;
+  function renderSide(values) {
+    current={...current,bodySideOrnament:values?.bodySideOrnament};
+    const css=bodySideOrnamentCss(SCOPE,values??{}, {}, true);
+    if(css){
+      if(!sideStyle){sideStyle=document.createElement('style');sideStyle.dataset.huijingSideRails='';document.head.append(sideStyle);}
+      if(sideStyle.textContent!==css)sideStyle.textContent=css;
+    }else{sideStyle?.remove();sideStyle=null;}
+    linkedSide.render(values);
+  }
+  function renderAvatarArt(values){
+    current={...current,avatarDecor:values?.avatarDecor,avatarDecorAssets:values?.avatarDecorAssets,avatarScale:values?.avatarScale};
+    avatarDecor.render(current.avatarDecor,current.avatarDecorAssets?.images,current.avatarScale,
+      sharedFontFamily(current.sharedText),current.avatarScale?.working.metadata??current.metadata);
+  }
+  function render(input,previewWidth=0,bounds) {
+    current = input??{};
+    const values=gridPresentation(withThemeInk(current));
     frameWidth = previewWidth;
     frameBounds = bounds;
     island.layout(bounds);
+    music.render(bounds||!inTavern?values.music:null,bounds);
+    appliedMusic?.render(bounds?null:values.music);
     island.render(values.topbarIsland,values.sharedGlass);
     pageLiquid = allowsPageLiquidGlass(view.innerWidth,frameWidth);
     const sharedFont = sharedFontId(values.sharedText);
@@ -172,7 +203,7 @@ export function createTavernPaint(document,onPreviewPaintChange) {
     const fieldRegions = [...pageAppearanceRegions(values,'fields'),{owner:TAVERN_PLAIN_POPUP,value:values.sharedFields}]
       .filter(({value})=>value && Object.keys(value).length);
     composer = sharedFont && !values.composer?.font ? {...values.composer,font:sharedFont} : values.composer;
-    const replacements = pageHead(values.pageHeadContent);
+    const replacements = pageHead(values.pageHeadContent,values);
     const isReplaced = page=>visibleHeaderReplacement(page,values.pageHeadContent?.pages[page]?.titleDisplay,replacements[page]);
     primaryTitleHidden = isReplaced;
     const resolveAvatarMask = avatarMasks.begin(values.avatarMaskAssets?.images);
@@ -180,38 +211,41 @@ export function createTavernPaint(document,onPreviewPaintChange) {
     const metadataSettings = values.avatarScale ? values.avatarScale.working.metadata : values.metadata;
     const fontIds = workFontIds(values,pageText,isReplaced);
     remoteFonts.render(values.fontRefs,fontIds);
-    const css = [fontFaceCss(...fontIds),
+    const css = [baseCss(SCOPE,values.baseTone),fontFaceCss(...fontIds),
       sharedTextCss(SCOPE,values.sharedText,[TAVERN_WELCOME]),...pageText.map(region=>sharedTextCss(SCOPE,region.value,[region.owner])),
       sharedPanelCss(SCOPE,values.sharedPanel,false,{recentGlass:usesPageGlass(values.homeRecentMaterial,values.sharedGlass)}),
+      recentStyleCss(SCOPE,values.homeRecentStyle,usesPageGlass(values.homeRecentMaterial,values.sharedGlass)),
       recentGlass(values.homeRecentMaterial,values.sharedGlass,pageLiquid),pageSurfaces(values,pageLiquid),
       ...pageTitles.map(region=>sharedTitlesCss(SCOPE,region.value,region.id)),
-      pageHeadNativeCss(SCOPE,values.pageHeaderAppearance,isReplaced),pageToolbarLayoutCss(SCOPE,values.pageToolbars),
+      pageHeadNativeCss(SCOPE,values.pageHeaderAppearance,isReplaced,values),pageToolbarLayoutCss(SCOPE,values.pageToolbars),
       ...buttonRegions.map(({owner,value})=>sharedButtonsCss(SCOPE,value,owner)),
       deleteButtonsCss(SCOPE,values.sharedDeleteButtons,values.pageAppearance?.settings?.deleteThemeButton),
-      settingsControlCss(SCOPE,values.pageAppearance?.settings),
+      drawerAppearanceCss(SCOPE,values.pageAppearance),
       ...fieldRegions.map(({owner,value})=>sharedFieldsCss(SCOPE,value,owner)),operationAppearanceCss(SCOPE,values),
       footerFamily && SCOPE+' '+FOOTER_TEXT_NODE+'{font-family:'+footerFamily+'}',
       ...Object.keys(COLOR_TARGETS).map(id => objectColorCss(id,id === 'reasoning' && values.reasoningStyle?.title?.colorSource ? null : values[id])),
       reasoning.render(SCOPE,values.reasoningStyle,values.sharedText,values.reasoning,values.avatarScale?.width),
       reasoningActions.render(values.reasoningActions),
       swipeGroup.render(values.swipeGroup,values.swipeButtons,values.swipeCounter),
-      swipeButtons.render(values.swipeButtons,values.sharedText),
+      swipeButtons.render(values.swipeButtons,values.sharedText,values.swipeGroup),
       swipeCounter.render(values.swipeCounter,values.sharedText,values.swipeGroup),
       messageButtons.render(values.messageButtons),
       nativeStats.render(values.nativeStats,values.sharedText),
       homeNativeCss(SCOPE,values.homeNative),
       values.pageHeadContent?.pages.home?.placement?.mode === 'overlay' && homeHeadOverlayCss(SCOPE),
+      values.music?.headLayout === 'overlay' && sharedHeadMusicCss,
       wallpaper.render(values.chatWallpaper),
+      avatarBackdropCss(SCOPE,values),
       composerCss(SCOPE,composer,false),bodyTextCss(SCOPE,values.bodyText,values.bodyPanel,sharedFont,bodyArt(values.bodyPanel)),sendToolsCss(SCOPE,values.sendTools),sendFrameCss(SCOPE,values.sendFrame),
-      sendIcons(values.sendIcons,values.sendTools),topIcons(values.topIcons),
+      sendIcons(values.sendIcons,values.sendTools),topIcons(values.topIcons),iconAppearanceCss(SCOPE,values.iconAppearance,values),
       topbar.render(values.topbarIsland?.enabled ? undefined : values.topbarAppearance,values.sharedGlass),
       sendGlass(values.sendMaterial,values.sharedGlass),
-      chatLayoutCss(SCOPE,values.chatWidth,values.cardLayout),cardAppearanceCss(SCOPE,values.cardAppearance),
+      chatLayoutCss(SCOPE,values.chatWidth,values.cardLayout,values.swipeGroup,values.messageButtons),input && pcPanelLayoutCss(SCOPE,values.pcPanelLayout,values.chatWidth),cardAppearanceCss(SCOPE,values.cardAppearance),
       chatAvatarCss(SCOPE,values.avatarArea,values.avatarPhoto,values.cardLayout?.padding,values.avatarScale,
-        resolveAvatarMask,values.bodyText?.flow),
+        resolveAvatarMask,values.bodyText?.flow,undefined,!!values.messageGrid&&!values.avatarScale),
       metadataStyleCss(SCOPE,metadataSettings,values.avatarScale,sharedFont),
-      cardGlass(values.cardAppearance?.material,values.sharedGlass),floralMobileFinishCss(SCOPE,values)].filter(Boolean).join('\n');
-    root.toggleAttribute(ACTIVE,!!(css || values.worldEntries || values.presetContent || inputCopyForState(values.input) || inputCopyForState(values.input,true)));
+      cardGlass(values.cardAppearance?.material,values.sharedGlass),floralMobileFinishCss(SCOPE,values),gridCss(SCOPE,values)].filter(Boolean).join('\n');
+    root.toggleAttribute(ACTIVE,!!(css || values.bodySideOrnament || values.worldEntries || values.presetContent || inputCopyForState(values.input) || inputCopyForState(values.input,true)));
     if (css) {
       if (!paint) {
         paint = document.createElement('style');
@@ -234,19 +268,20 @@ export function createTavernPaint(document,onPreviewPaintChange) {
     art.render(values.sendArt);
     const mobileFloral=values.floralMobileFinish === true && view.innerWidth < 980;
     floralPortraits(mobileFloral);
-    footer.render(values.footerText,values.footerArt,mobileFloral);
+    footer.render(values.footerText,values.footerArt,mobileFloral,values.cardLayout?.footerHeight);
+    renderSide(values);
     cardArt.render(values.cardArt);
     reasoningArt.render(values.reasoningArt);
     avatarEffects.render(values.avatarPhoto,values.avatarScale,resolveAvatarMask);
     avatarDecor.render(values.avatarDecor,values.avatarDecorAssets?.images,values.avatarScale,footerFamily,metadataSettings);
     avatarAttached.render(values.avatarDecor,values.avatarScale,values.avatarDecorAssets?.images);
-    metadata.render(values.metadata,values.avatarScale,avatarScene?.text,footerFamily,values.avatarPhoto);
+    metadata.render(values.metadata,values.avatarScale,avatarScene?.text,footerFamily,values.avatarPhoto,avatarScene);
     avatarMasks.end();
   }
   function layout(width=frameWidth,bounds=frameBounds) {
     frameWidth = width;
     frameBounds = bounds;
-    island.layout(bounds);
+    island.layout(bounds);music.layout(bounds);
     const changed = pageLiquid !== allowsPageLiquidGlass(view.innerWidth,frameWidth);
     if (changed) render(current,frameWidth,frameBounds);
     else {
@@ -271,12 +306,13 @@ export function createTavernPaint(document,onPreviewPaintChange) {
   }
   view.matchMedia?.('(max-width:'+PAGE_GLASS_NARROW_WIDTH+'px)').addEventListener('change',()=>layout());
   return {
-    art,footer,cardArt,reasoningArt,avatarDecor,avatarAttached,metadata,render,layout,
+    art,footer,cardArt,reasoningArt,avatarDecor,avatarAttached,metadata,render,renderSide,renderAvatarArt,layout,
     pageHeadGeometryState:pageHead.geometryState,
     pageHeadPrimaryHidden:page=>primaryTitleHidden(page),
     pageLiquidAllowed() { return pageLiquid; },
     wallpaperStatus: wallpaper.status,
     reasoningImageStatus: reasoning.status,
+    reasoningImageDimensions: reasoning.dimensions,
     reasoningActionIconStatus: reasoningActions.status,
     swipeButtonIconStatus: swipeButtons.status,
     messageButtonIconStatus: messageButtons.status,

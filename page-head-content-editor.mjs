@@ -1,13 +1,14 @@
+import {replacementNotes} from './header-tools.mjs';
 import {FONT_LIBRARY} from './font-library.mjs';
 import {SHARED_TITLE_WEIGHTS} from './shared-titles.mjs';
 import {PAGE_HEAD_ALIGN,PAGE_HEAD_FIT,PAGE_HEAD_GAP,PAGE_HEAD_HEIGHT,PAGE_HEAD_IMAGE_PX,PAGE_HEAD_SIZE,PAGE_HEAD_TEXT_MAX,
   canReplaceNativePageTitle,HOME_HEAD_PLACEMENT,pageHasAdvancedTitle,TITLE_DISPLAY_CHOICES} from './page-head-content.mjs';
 
-export const headContentGroups = {newTitle:'标题显示',mainImage:'顶部主图',headWords:'装饰文字',headArt:'图片与形状',
+export const headContentGroups = {newTitle:'标题显示',mainImage:'顶部主图',headWords:'装饰文字',headArt:'图片与形状',headMusic:'音乐播放器',
   headHeight:'顶部装饰区高度',headSpacing:'顶部与左右留白'};
 export const homeHeadContentGroups = Object.freeze({
   homePlacement:'主图与首页内容的摆放',newTitle:'添加自定义工坊标题',headHeight:headContentGroups.headHeight,
-  mainImage:headContentGroups.mainImage,headArt:headContentGroups.headArt,headWords:headContentGroups.headWords,
+  mainImage:headContentGroups.mainImage,headArt:headContentGroups.headArt,headWords:headContentGroups.headWords,headMusic:headContentGroups.headMusic,
 });
 const options = entries=>entries.map(([id,label])=>`<option value="${id}">${label}</option>`).join('');
 function select(group,key,label,items) {
@@ -26,11 +27,12 @@ export const pageHeadContentMarkup = `<div class="composer-fields" data-page-hea
       ${options(Object.entries(TITLE_DISPLAY_CHOICES))}
     </select></label>
     <p class="subtle" data-head-title-identity hidden>此处保留酒馆的原生身份信息和控件。</p>
-    <p class="subtle" data-head-title-awaiting hidden>自定义工坊标题显示后才会隐藏酒馆原生标题。标题为空或隐藏时仍显示酒馆原生标题。</p>
+    <p class="subtle" data-head-companions hidden></p>
+    <p class="subtle" data-head-title-awaiting hidden>自定义标题有内容且可见时，才会隐藏酒馆原标题。</p>
   </div>
   <div data-head-content-title-pane hidden>
-    <fieldset><legend data-head-content-advanced>自定义工坊标题</legend>
-      <label class="field">自定义工坊标题文字<textarea rows="2" maxlength="${PAGE_HEAD_TEXT_MAX}" data-head-content-title="text"></textarea></label>
+    <fieldset><legend data-head-content-advanced>自定义标题</legend>
+      <label class="field">自定义标题文字<textarea rows="2" maxlength="${PAGE_HEAD_TEXT_MAX}" data-head-content-title="text"></textarea></label>
     </fieldset>
     <fieldset><legend data-head-content-advanced>文字外观</legend>
       ${number('title','size','字号',...PAGE_HEAD_SIZE,22,'px')}
@@ -132,17 +134,23 @@ export function createPageHeadContentEditor(shadow,{update,choose}) {
       find('[data-head-content-title-display-pane]').hidden = !titleGroup || home;
       const replaceOption = titleDisplay.querySelector('option[value="new"]');
       replaceOption.hidden = replaceOption.disabled = !replaceable;
+      const imageOption=titleDisplay.querySelector('option[value=image]');
+      imageOption.hidden=imageOption.disabled=!replaceable;
       titleDisplay.disabled = !editable;
       titleDisplay.value = mode;
       find('[data-head-title-identity]').hidden = replaceable;
-      find('[data-head-title-awaiting]').hidden = mode!=='new' || primaryHidden;
+      find('[data-head-title-awaiting]').hidden = !['image','new'].includes(mode) || primaryHidden;
+      find('[data-head-title-awaiting]').textContent=mode==='image'?'请在「主图」中选择插图。图片显示后会隐藏原标题。':'自定义标题有内容且可见时，才会隐藏酒馆原标题。';
       find('[data-head-content-placement-pane]').hidden = info.group !== 'homePlacement';
+      const note=find('[data-head-companions]');
+      note.hidden=!primaryHidden||!replacementNotes[info.page];
+      note.textContent=replacementNotes[info.page]??'';
       const heightMode = find('[data-head-content-geometry="mode"]');
       const automatic = heightMode.querySelector('option[value=""]');
       automatic.disabled = true;
       automatic.textContent = height.available ? '随内容调整' : '暂无可设置高度的内容';
       heightMode.querySelector('option[value="ratio"]').disabled = !height.mainImage || height.decoration;
-      find('[data-head-content-title-pane]').hidden = !titleGroup || !home && mode==='native';
+      find('[data-head-content-title-pane]').hidden = !titleGroup || !home && ['native','image'].includes(mode);
       find('[data-head-content-image-pane]').hidden = info.group !== 'mainImage';
       find('[data-head-content-height-pane]').hidden = info.group !== 'headHeight';
       find('[data-head-content-spacing-pane]').hidden = info.group !== 'headSpacing';

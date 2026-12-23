@@ -16,10 +16,10 @@ const dependent = (key,mode,body)=>'<div data-reasoning-condition="'+key+'='+mod
 const group = (label,body)=>'<fieldset><legend>'+label+'</legend>'+body+'</fieldset>';
 const native = object=>['', '沿用酒馆'+object];
 const yesNo = [['false','隐藏'],['true','显示']];
-const colorSources = [['shared','跟随共用外观'],['custom','自定义']];
+const colorSources = [['shared','沿用共用外观'],['custom','自定义']];
 const font = ()=>{
   const fonts = [['','选择字体'],...Object.entries(FONT_LIBRARY).map(([id,font])=>[id,font.label ?? font.family])];
-  return select('fontSource','字体',[native('字体'),['shared','跟随共用外观'],['library','从字体库选择']])+
+  return select('fontSource','字体',[native('字体'),['shared','沿用共用外观'],['library','从字体库选择']])+
     dependent('fontSource','library',select('font','选择字体',fonts));
 };
 const weight = ()=>select('weight','字重',[[ '', '沿用酒馆字重' ],...Array.from({length:9},(_,index)=>[(index+1)*100,(index+1)*100])]);
@@ -44,10 +44,11 @@ export function reasoningEditorMarkup() {
       dependent('background.mode','image','<div class="bar-actions"><button type="button" data-reasoning-image>选择图片</button>'+
         '<button type="button" data-reasoning-remove hidden>移除图片</button></div><p data-reasoning-image-status hidden></p>'+
         dependent('asset','present',select('background.fit','图片铺放',[['','铺满（默认）'],['cover','铺满区域（可能裁边）'],['contain','完整显示']])+
-          number('background.focalX','框内画面左右移动','%')+number('background.focalY','框内画面上下移动','%')))+
+          number('background.focalX','背景图片左右移动','%')+number('background.focalY','背景图片上下移动','%')))+
       dependent('background.mode','color,image',number('background.opacity','背景不透明度','%'))+number('radius','圆角'))+
     group('尺寸与留白',select('widthMode','宽度',[native('标题宽度'),['auto','自动'],['manual','自定义']])+
-      dependent('widthMode','manual',number('width','宽度占比','%'))+number('minHeight','最小高度')+padding())+
+      dependent('widthMode','manual',number('width','宽度占比','%'))+number('minHeight','高度')+
+      '<p class="subtle">文字较多时会自动换行，标题条也会随之变高。</p>'+padding())+
     '<p data-reasoning-status role="status"></p></div>'+
     '<div class="composer-fields" data-reasoning-editor="body" hidden>'+
     group('展开后的文字',font()+weight()+number('size','字号')+tint('','思维链内容颜色来源'))+

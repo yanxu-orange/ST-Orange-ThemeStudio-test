@@ -26,7 +26,7 @@ export function enableImageSizing(layer,region){
  if(layer.imageSizing)return;
  requireImageRegion(region);
  const box=imageDimensions(layer,region);
- layer.imageSizing={mode:'manual',fit:'contain',height:box.height<=limit?box.height:box.height/region.height*100,heightUnit:box.height<=limit?'px':'percent',lockRatio:true,ratio:box.width/box.height,driver:'width',focalX:layer.side==='left'?0:100,focalY:layer.vertical==='top'?0:100};
+ layer.imageSizing={mode:'manual',fit:'contain',height:box.height<=limit?box.height:box.height/region.height*100,heightUnit:box.height<=limit?'px':'percent',lockRatio:true,ratio:box.width/box.height,driver:'width',focalX:layer.side==='left'?0:layer.side==='center'?50:100,focalY:layer.vertical==='top'?0:layer.vertical==='center'?50:100};
  validateImageSizing(layer.imageSizing,{limit});
 }
 const rounded=n=>Math.round(n*10000)/10000;

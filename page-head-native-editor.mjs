@@ -18,10 +18,10 @@ const number = (scope,key,label,range,{unit='',step=1,placeholder=''}={})=>`<lab
 
 export const pageHeadNativeMarkup = `<div class="composer-fields" data-page-head-native hidden>
   <div data-head-layout hidden>
-    <label class="field">修改排版<input type="checkbox" role="switch" data-head-layout-mode></label>
-    <p class="subtle">调整酒馆原生标题与同排控件的排列。标题显示方式在「新增一块顶部装饰区域」中设置。</p>
+    <label class="field"><span data-layout-label>修改排版</span><input type="checkbox" role="switch" data-head-layout-mode></label>
+    <p class="subtle" data-settings-tip hidden>版本号单独一行。窄屏下语言、账户和搜索分行显示，帮助入口保留。</p><p class="subtle" data-original-tip><span data-pc-path="调整酒馆原标题和同排控件的排列。要切换原标题和自定义标题，请到「顶部装饰区 → 标题」。">调整酒馆原生标题与同排控件的排列。标题显示方式在「新增一块顶部装饰区域」中设置。</span></p>
   </div>
-  <p class="subtle" data-head-original-hidden hidden>酒馆原生主标题当前隐藏。可在「标题显示」让它与自定义工坊标题同时显示。</p>
+  <p class="subtle" data-head-original-hidden hidden>酒馆原标题已隐藏。可在「标题显示」中选择同时显示原标题和自定义标题。</p>
   <div data-head-subtitle hidden>
     <fieldset><legend data-head-subtitle-legend>文案与标题</legend>
       <label class="field" data-head-subtitle-target-row hidden>给哪个标题加文案<select data-head-subtitle-target>${titles}</select></label>
@@ -71,13 +71,15 @@ export function createPageHeadNativeEditor(shadow,update) {
   }
   layout.addEventListener('change',()=>edit(layout,'layout',null,layout.checked));
   subtitleTarget.addEventListener('change',()=>{
-    if (current?.page !== 'connection') return;
-    targets.connection = subtitleTarget.value;
+    if (!current || !Object.hasOwn(NATIVE_TITLE_TEXT[current.page],subtitleTarget.value)) return;
+    targets[current.page] = subtitleTarget.value;
     copy.value = record?.subtitle?.texts[targetId()] ?? '';
     copy.removeAttribute('aria-invalid');
     status.textContent = '';
   });
-  copy.addEventListener('change',()=>edit(copy,'texts',targetId(),copy.value));
+  for(const type of ['input','change']){
+    copy.addEventListener(type,()=>edit(copy,'texts',targetId(),copy.value,type==='input'));
+  }
   showDecoration.addEventListener('change',()=>edit(showDecoration,'decoration','enabled',showDecoration.value === 'on'));
 
   const editors = ['subtitle','decoration'].map(group=>{
@@ -107,6 +109,10 @@ export function createPageHeadNativeEditor(shadow,update) {
       find('[data-head-decoration]').hidden = info.group !== 'titleDecoration';
       find('[data-head-original-hidden]').hidden = !primaryHidden || info.group==='titleLayout';
       find('[data-head-decoration-extra]').hidden = !decorating;
+      const settings=info.page==='settings';
+      find('[data-layout-label]').textContent=settings?'版本与工具分行':'修改排版';
+      find('[data-settings-tip]').hidden=!settings;
+      find('[data-original-tip]').hidden=settings;
       layout.checked = !!record?.modifyLayout;
       layout.disabled = !enabled;
       showDecoration.value = decorating ? 'on' : 'off';
@@ -114,10 +120,12 @@ export function createPageHeadNativeEditor(shadow,update) {
       if (info.group === 'subtitle') {
         const target = targetId();
         find('[data-head-subtitle-legend]').textContent = info.page === 'presets' ? '文案' : '文案与标题';
-        find('[data-head-subtitle-copy-label]').textContent = info.page === 'presets' ? '标题下方文案' : '文案内容';
-        find('[data-head-subtitle-target-row]').hidden = info.page !== 'connection';
+        find('[data-head-subtitle-copy-label]').textContent = '副标题文字';
+        const keys=Object.keys(NATIVE_TITLE_TEXT[info.page]);
+        find('[data-head-subtitle-target-row]').hidden = keys.length<2;
+        for(const option of subtitleTarget.options)option.hidden=option.disabled=!keys.includes(option.value);
         find('[data-head-subtitle-api-note]').hidden = info.page !== 'connection';
-        find('[data-head-subtitle-font-row]').hidden = record?.subtitle?.style.fontSource !== 'library';
+        find('[data-head-subtitle-font-row]').hidden = record?.subtitle?.style?.fontSource !== 'library';
         subtitleTarget.value = target;
         subtitleTarget.disabled = copy.disabled = !enabled;
         if (changed || shadow.activeElement !== copy) copy.value = record?.subtitle?.texts[target] ?? '';

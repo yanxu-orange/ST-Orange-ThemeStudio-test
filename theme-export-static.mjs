@@ -1,3 +1,8 @@
+import {portableCaptions} from './caption-special.mjs';
+import {artworkKind} from './send-icon-assets.mjs';
+import {staticBodySideOrnamentCss} from './body-side-ornament.mjs';
+import {avatarBackdropCss} from './avatar-backdrop.mjs';
+import {clearIcon,swipeArtworkCss} from './button-readability.mjs';
 import {operationAppearanceCss} from './operation-appearance.mjs';
 import {AVATAR_FRAME_PAIRS} from './avatar-framing.mjs';
 import {avatarMaskKind,rasterMaskSvg} from './avatar-mask-paint.mjs';
@@ -12,7 +17,7 @@ import {homeNativeCss,homeVersionFont} from './home-native.mjs';
 import {dataUrlToBlob,inspectImageBlob} from './image-processing.mjs';
 import {inputCopyForState,INPUT_SELECTOR} from './input-placeholder.mjs';
 import {maidenStatIcon,STAT_ITEMS} from './native-stats.mjs';
-import {pageAppearanceRegions,pageAppearanceValue,settingsControlCss} from './page-appearance.mjs';
+import {pageAppearanceRegions,pageAppearanceValue,drawerAppearanceCss} from './page-appearance.mjs';
 import {nativeTitleFonts,pageHeadNativeCss} from './page-head-native-paint.mjs';
 import {pageSurfaceCss,settingsPanelsCss} from './page-surfaces-paint.mjs';
 import {pageToolbarLayoutCss} from './page-toolbar-layout.mjs';
@@ -27,10 +32,12 @@ import {buttonIconArtwork,sendIconCss} from './send-icon-style.mjs';
 import {SEND_BUTTON_TARGETS,sendToolsCss} from './send-tools.mjs';
 import {deleteButtonsCss,sharedButtonsCss} from './shared-buttons.mjs';
 import {sharedFieldsCss} from './shared-fields.mjs';
+import {iconAppearanceCss} from './icon-appearance.mjs';
+import {recentStyleCss} from './recent-chat.mjs';
 import {RECENT_CHAT_CARD,sharedPanelCss} from './shared-panel.mjs';
 import {sharedFontId,sharedTextCss} from './shared-text.mjs';
 import {sharedTitlesCss} from './shared-titles.mjs';
-import {separateSwipeStyle} from './swipe-buttons.mjs';
+import {separateSwipeStyle,swipeImageSize} from './swipe-buttons.mjs';
 import {independentCounterStyle,independentPrefixStyle} from './swipe-counter.mjs';
 import {swipeButtonTargets,swipeCounterTargets} from './swipe-group-paint.mjs';
 import {TAVERN_PAGES,TAVERN_PLAIN_POPUP,TAVERN_WELCOME} from './tavern-page-roots.mjs';
@@ -52,10 +59,11 @@ const nativeReasoningContent = ':is([data-has-content="true"],'+
 export const nativeReasoningTitle = reasoningHeaderTarget(nativeReasoningContent)+' > .mes_reasoning_header_title';
 const nativeReasoningBody = ' > .mes_block > details.mes_reasoning_details[open]'+nativeReasoningContent+' > .mes_reasoning';
 
-export const staticExportFields = [
+export const staticExportFields = ['bodySideOrnament',
+  'avatarBackdrop',
   'sendTools','sendFrame','sendIcons','sharedGlass','sendMaterial','sharedText','sharedPanel','sharedTitles','sharedButtons','sharedDeleteButtons',
-  'sharedFields','extensionManager','regexEditor','operationNotices','pageAppearance','pageSurfaces','pageHeaderAppearance','pageToolbars','worldEntries','presetContent',
-  'topbarAppearance','topIcons','homeNative','homeRecentMaterial','reasoningStyle','reasoningActions','nativeStats',
+  'sharedFields','extensionManager','regexEditor','operationNotices','commonPopup','pageAppearance','pageSurfaces','pageHeaderAppearance','pageToolbars','worldEntries','presetContent',
+  'topbarAppearance','topIcons','homeNative','homeRecentMaterial','homeRecentStyle','iconAppearance','reasoningStyle','reasoningActions','nativeStats',
   'swipeGroup','swipeButtons','swipeCounter',
   'input','avatarArea','avatarPhoto','avatarScale','avatarMaskAssets','messageButtons','metadata',...staticArtFields,
 ];
@@ -71,7 +79,7 @@ const rule = (target,properties)=>{
 function publicGlass(value,shared,field,label,warn) {
   const selected = resolveSendMaterial(value,shared,false);
   if (selected?.type === 'liquid')
-    warn(field,label,'独立主题携带磨砂保底外观。液态折射需要配套插件。');
+    warn(field,label,'独立主题携带磨砂保底外观。液态折射需要配套插件。','enhancement');
   return selected;
 }
 
@@ -122,9 +130,9 @@ async function avatarRules(values,store,warn) {
       const field = 'avatarPhoto.'+role+'.framing.';
       const name = role === 'common' ? '头像' : (role === 'ai'?'AI ':'用户')+'头像';
       if (reflection?.enabled && (reflection.strength ?? 30)>0)
-        warn(field+'reflection',name+'倒影','倒影需要配套插件。');
+        warn(field+'reflection',name+'倒影','倒影需要配套插件。','enhancement');
       if (fx?.kind && (fx.intensity ?? 1)>0)
-        warn(field+'fx',name+'的动态特效','动态特效需要配套插件。');
+        warn(field+'fx',name+'的动态特效','动态特效需要配套插件。','enhancement');
       const mask = avatarMaskKind(clean);
       const pair = AVATAR_FRAME_PAIRS[clean.frame];
       if (pair) {
@@ -157,7 +165,7 @@ async function avatarRules(values,store,warn) {
   const scaling = scale && {...scale,working:{...scale.working,avatarPhoto:photos}};
   return chatAvatarCss(scope,values.avatarArea,photos,values.cardLayout?.padding,scaling,
     (asset,ratio,feather)=>masks.get(asset+'|'+(feather ?? 0)),
-    values.bodyText?.flow,url=>url.endsWith('-mask.png') ? url : material.get(url));
+    values.bodyText?.flow,url=>url.endsWith('-mask.png') ? url : material.get(url),!!values.messageGrid&&!scaling);
 }
 
 function topbarRules(value) {
@@ -166,7 +174,7 @@ function topbarRules(value) {
   const toggle = holder+' > .drawer > .drawer-toggle';
   const glyph = toggle+' > .drawer-icon';
   const {buttonSize,gap,padY,iconSize} = value;
-  const width = 'min(100dvw,var(--sheldWidth,100dvw))';
+  const width = 'var(--huijing-theme-topbar-width)';
   const usedGap = gap === undefined ? '0px' : 'clamp(0px,calc(('+width+' - 198px)/8),'+px(gap)+')';
   const available = 'max(1px,calc(('+width+' - '+usedGap+' * 8)/9))';
   const size = buttonSize === undefined ? undefined : 'min('+px(buttonSize)+','+available+')';
@@ -176,8 +184,11 @@ function topbarRules(value) {
   const height = size || padY !== undefined ? 'calc('+ (size ?? 'var(--topBarIconSize)')+' + '+
     (padY === undefined ? 'var(--topBarBlockPadding,0px)' : px(padY*2))+')' : undefined;
   return [
+    rule('body',{'--huijing-theme-topbar-width':'var(--huijing-pc-lane,var(--sheldWidth,100dvw))'}),
+    '@media screen and (max-width:1000px){'+rule('body',{'--huijing-theme-topbar-width':'var(--huijing-pc-lane,100dvw)'})+'}',
     rule(holder,{'column-gap':gap === undefined ? undefined : usedGap,'padding-block':px(padY),
       'box-sizing':padY === undefined ? undefined : 'border-box'}),
+    rule(holder+' > .drawer',{'min-inline-size':size || gap !== undefined ? '0' : undefined}),
     rule(toggle,{'box-sizing':size && 'border-box','inline-size':size,'block-size':size,
       'min-inline-size':size || gap !== undefined ? '0' : undefined,
       'max-inline-size':size || (gap === undefined ? undefined : limit),
@@ -199,7 +210,7 @@ async function buttonImages(settings,store,label,isActive=()=>true) {
       images.set(entry.image,await store.image(entry,label+' · '+target));
     } else {
       const icon = BUILTIN_ICONS[reference.id];
-      icons.set(reference.id,await store.vector(new URL(icon.url),icon.name,label+' · '+target));
+      icons.set(reference.id,await (icon.png?store.png:store.vector)(new URL(icon.url),icon.name,label+' · '+target));
     }
   }
   return [value=>images.get(value),id=>icons.get(id)];
@@ -261,10 +272,10 @@ async function reasoningButtonsCss(settings,store) {
   return Object.keys(REASONING_ACTIONS).map(id=>{
     const item = settings.style[id], icon = settings.buttons[id], target = reasoningActionTarget(id,nativeReasoningContent);
     const source = icon?.kind === 'icon' ? builtin(icon.id) : icon && image(settings.images[icon.id]?.image);
-    const tint = icon?.kind === 'icon' && item?.tint === 'solid';
+    const tint = artworkKind(icon) === 'icon' && item?.tint === 'solid';
     const border = item?.borderWidth ?? (item?.borderColor ? 1 : undefined);
     const size = item?.size === undefined ? '1em' : 'min('+px(item.size)+',1em)';
-    return rule(target,{color:!source && item?.originalColor,'background-color':item?.background})+
+    return (source || item?.originalColor ? clearIcon(scope,target) : '')+rule(target,{color:!source && item?.originalColor,'background-color':item?.background})+
       rule(target+':not(:focus-visible)',{'border-color':border===undefined ? undefined : 'transparent',
         'box-shadow':border === undefined ? undefined : border ? 'inset 0 0 0 '+px(border)+' '+(item.borderColor ?? 'currentColor') : 'none'})+
       (source ? rule(target+'::before',{content:'""',display:'inline-block','inline-size':size,'block-size':size,
@@ -308,16 +319,18 @@ async function swipeRules(values,store,warn) {
       if (!moved && originalSize > 24) warn('swipeButtons.'+side+'.size','翻页原生图标字号','独立主题按原生按钮可用空间保留显示与命中。');
       continue;
     }
+    rules.push(swipeArtworkCss(scope,target,text,moved,item?.fontSize??common?.size));
     const font = text && (await chooseFont(item,'翻页按钮文字') ?? 'var(--mainFontFamily,sans-serif)');
-    const extent = moved ? 'min('+px(choice?.imageSize ?? 25)+',100%)' : px(Math.min(25,choice?.imageSize ?? 25));
+    const sizePx=swipeImageSize(choice,common);
+    const extent = moved ? 'min('+px(sizePx)+',100%)' : px(Math.min(25,sizePx));
     rules.push(rule(target+'::before',{
       content:text ? themeCssString(text) : '""',display:'inline-block','pointer-events':'none',
       'max-inline-size':'100%','white-space':'nowrap','text-overflow':text ? 'ellipsis' : undefined,
-      overflow:text ? 'hidden' : undefined,'font-size':text ? px(moved ? item?.fontSize ?? common?.size ?? 12 : Math.min(item?.fontSize ?? common?.size ?? 12,text.length>=2?12:24)) : undefined,
+      overflow:text ? 'hidden' : undefined,'font-size':text ? px(item?.fontSize ?? common?.size ?? 12) : undefined,
       'font-family':font,'font-weight':text ? item?.weight ?? 400 : undefined,
       'inline-size':source ? extent : undefined,'block-size':source ? extent : undefined,
     }));
-    if (source) rules.push(scope+' '+target+'::before{'+buttonIconArtwork(icon.kind,source)+'}');
+    if (source) rules.push(scope+' '+target+'::before{'+buttonIconArtwork(artworkKind(icon),source)+'}');
   }
   const target = swipeCounterTargets[0], numeric = independentCounterStyle(count), prefix = independentPrefixStyle(count);
 
@@ -368,9 +381,10 @@ async function statsRules(settings,shared,store,refs,warn,native) {
     const region = role === 'common' ? name : (role === 'ai'?'AI 的':'用户的')+name;
     const target = 'body:not(.'+nativeStatOff[key]+') '+CHAT_CARD+(role === 'common' ? '' : '[is_user="'+(role === 'user')+'"]')+
       ' > .mesAvatarWrapper > '+selector+':not([hidden],.displayNone,:empty)';
-    if (item.region !== 'footer' && (item.align || item.x !== undefined || item.y !== undefined))
+    const positioned = item.align || item.x !== undefined || item.y !== undefined;
+    if (item.region !== 'footer' && positioned)
       output.push(rule(target,{'text-align':item.align,translate:px(item.x ?? 0)+' '+px(item.y ?? 0)}));
-    if (item.region === 'footer') native[fields[key]] = true;
+    if (item.region === 'footer' || positioned) native[fields[key]] = true;
     const reformat = key==='floor' && (item.before !== undefined || item.after !== undefined);
     const appearance = rule(target,{'font-size':px(author?.size),'font-weight':author?.weight,
       color:author?.colorSource === 'custom' ? author.color : author?.colorSource === 'theme' ? 'var(--SmartThemeBodyColor)' : undefined,
@@ -417,6 +431,7 @@ async function statsRules(settings,shared,store,refs,warn,native) {
 }
 
 export async function staticThemeCss(values,store,warn) {
+  values=portableCaptions(values,warn);
   const native = {}, shared = values.sharedGlass;
   const commonCss = [], pageCss = [], messageCss = [], barCss = [];
   const font = (id,region)=>store.fontFace(id,fontFamily(id),values.fontRefs,region);
@@ -426,7 +441,7 @@ export async function staticThemeCss(values,store,warn) {
   const send = glass(values.sendMaterial,'sendMaterial','消息输入区外框材质');
   const topbar = values.topbarIsland?.enabled ? undefined : values.topbarAppearance;
   const bar = glass(topbar?.material,'topbarAppearance.material','酒馆顶栏材质');
-  commonCss.push(sharedTextCss(scope,values.sharedText,[TAVERN_WELCOME]),sharedPanelCss(scope,values.sharedPanel,false,{recentGlass:recent?.type&&recent.type!=='none'}));
+  commonCss.push(sharedTextCss(scope,values.sharedText,[TAVERN_WELCOME]),sharedPanelCss(scope,values.sharedPanel,false,{recentGlass:recent?.type&&recent.type!=='none'}),recentStyleCss(scope,values.homeRecentStyle,recent?.type&&recent.type!=='none'));
   await font(sharedFontId(values.sharedText),'共用文字');
   const materials = {};
   const pageSurfaces = values.pageSurfaces;
@@ -434,10 +449,13 @@ export async function staticThemeCss(values,store,warn) {
     pageCss.push(sharedTextCss(scope,value,[owner]));
     await font(sharedFontId(value),(TAVERN_PAGES[id].name)+'文字');
   }
-  for (const {id,value} of pageAppearanceRegions(values,'titles')) pageCss.push(sharedTitlesCss(scope,value,id));
+  for (const {id,value} of pageAppearanceRegions(values,'titles')) {
+    await font(value?.font,TAVERN_PAGES[id].name+'标题');
+    pageCss.push(sharedTitlesCss(scope,value,id));
+  }
   for (const {owner,value} of pageAppearanceRegions(values,'buttons')) pageCss.push(sharedButtonsCss(scope,value,owner));
   pageCss.push(deleteButtonsCss(scope,values.sharedDeleteButtons,values.pageAppearance?.settings?.deleteThemeButton),
-    settingsControlCss(scope,values.pageAppearance?.settings));
+    pageToolbarLayoutCss(scope,values.pageToolbars),drawerAppearanceCss(scope,values.pageAppearance));
   const fieldRegions = pageAppearanceRegions(values,'fields');
   for (const {owner,value} of fieldRegions) pageCss.push(sharedFieldsCss(scope,value,owner));
   pageCss.push(sharedButtonsCss(scope,values.sharedButtons,TAVERN_PLAIN_POPUP),sharedFieldsCss(scope,values.sharedFields,TAVERN_PLAIN_POPUP));
@@ -455,12 +473,15 @@ export async function staticThemeCss(values,store,warn) {
   pageCss.push(settingsPanelsCss(scope,values,subUrl));
   const worldImage = values.worldEntries?.card?.image;
   const worldUrl = worldImage?.mode === 'image' && await store.image(values.worldEntries.images[worldImage.asset],'世界书条目卡片背景图');
+  const pinUrls={};
+  for(const [state,image] of Object.entries(values.presetContent?.images??{}))
+    pinUrls[state]=await store.image(image,state==='fixed'?'预设固定图标':'预设未固定图标');
   const heads = await staticPageHeads(values,store,warn);
   const replaced = page=>heads.replacement.has(page);
   pageCss.push(worldEntriesCss(scope,values.worldEntries,worldSources(values,materials.worldbook),worldUrl),
-    presetContentCss(scope,values,presetSurface(values,materials.presets)),
-    pageHeadNativeCss(scope,values.pageHeaderAppearance,replaced),heads.css,
-    pageToolbarLayoutCss(scope,values.pageToolbars),homeNativeCss(scope,values.homeNative),
+    presetContentCss(scope,values,presetSurface(values,materials.presets),pinUrls),
+    pageHeadNativeCss(scope,values.pageHeaderAppearance,replaced,values),heads.css,
+    homeNativeCss(scope,values.homeNative),
     glassCss(scope,recent,false,{target:RECENT_CHAT_CARD,preserveNativeHover:true}));
   messageCss.push(glassCss(scope,card,false,{target:CARD_SURFACE}));
   barCss.push(sendFrameCss(scope,values.sendFrame),glassCss(scope,send,false),
@@ -473,12 +494,18 @@ export async function staticThemeCss(values,store,warn) {
     exportCssSection('回复翻页',[await swipeRules(values,store,warn)]),
     exportCssSection('统计信息',[await statsRules(values.nativeStats,values.sharedText,store,values.fontRefs,warn,native)]));
   messageCss.push(await avatarRules(values,store,warn));
+  messageCss.push(await staticBodySideOrnamentCss(scope,values,store,warn));
+  if(values.avatarBackdrop){
+    const url=await store.image(values.avatarBackdrop.images.background,'头像区背景');
+    messageCss.push(avatarBackdropCss(scope,values,url));
+    warn('avatarBackdrop.anchors','头像区背景','浏览器支持 CSS 锚点定位时可显示头像区背景。','conditional');
+  }
   const metadata = values.avatarScale ? values.avatarScale.working.metadata : values.metadata;
   const sharedFont = sharedFontId(values.sharedText);
   messageCss.push(metadataStyleCss(scope,metadata,values.avatarScale,sharedFont,themeCssString));
   for (const id of new Set(metadataFonts(metadata,sharedFont))) await font(id,'名字与时间');
   messageCss.push(await staticMetadataPlacement(values,metadata,warn,store));
-  messageCss.push(await staticMessageButtonsCss(values.messageButtons,store,warn,buttonImages));
+  messageCss.push(await staticMessageButtonsCss(values.messageButtons,store,warn,buttonImages,values.cardLayout?.footerBar));
   const art = await staticArtCss(values,store,warn,nativeReasoningBody);
   messageCss.push(...art.message,exportCssSection('统计信息与回复翻页的位置',[staticMessageLayout(values,warn)]),
     staticReasoningEntry(values,nativeReasoningContent));
@@ -491,11 +518,12 @@ export async function staticThemeCss(values,store,warn) {
     const island=values.topbarIsland;
     const material=glass(island.appearance?.material,'topbarIsland.material','顶栏悬浮岛材质');
     barCss.push(staticIslandCss(island,shared,material));
-    warn('topbarIsland.ball','顶栏悬浮岛','独立主题保留角落里的悬浮按钮栏；小球的点击收放和拖动需要配套插件。','fallback');
+    warn('topbarIsland.ball','顶栏悬浮岛','独立主题保留角落里的悬浮按钮栏；小球的点击收放和拖动需要配套插件。','enhancement');
   }
   const senderResources = await buttonImages(values.sendIcons,store,'消息输入区图标');
   const topResources = await buttonImages(values.topIcons,store,'酒馆顶栏图标');
   barCss.push(sendIconCss(scope,values.sendIcons,values.sendTools,...senderResources),topbarIconCss(scope,values.topIcons,null,...topResources));
+  barCss.push(iconAppearanceCss(scope,values.iconAppearance,values));
   pageCss.push(operationAppearanceCss(scope,values));
   return {commonCss,pageCss,messageCss,barCss,native};
 }

@@ -7,11 +7,11 @@ import {REFLECTION_DEFAULTS,REFLECTION_RANGES} from './avatar-reflection.mjs';
 import {numberEntry} from './number-entry.mjs';
 
 const options = entries=>entries.map(([id,label])=>`<option value="${id}">${label}</option>`).join('');
-const choose = (key,label,entries)=>`<label class="field">${label}<select data-avatar-value="${key}">${options(entries)}</select></label>`;
-const numeric = (key,label,limits,unit,step=1,placeholder='沿用酒馆'+label)=>`<label class="field">${label}<span class="composer-value">
+const choose = (key,label,entries)=>`<label class="field"><span>${label}</span><select data-avatar-value="${key}">${options(entries)}</select></label>`;
+const numeric = (key,label,limits,unit,step=1,placeholder='沿用酒馆'+label)=>`<label class="field" data-measure><span class="measure-name">${label}</span><span class="composer-value">
   <input type="number" min="${limits[0]}" max="${limits[1]}" step="${step}" data-avatar-value="${key}"${placeholder ? ` placeholder="${placeholder}"` : ''}>${unit}</span></label>`;
 const photoNumber = (key,label,unit,step)=>numeric(key,label,AVATAR_DIMENSIONS[key],unit,step,key === 'scale' ? '' : undefined);
-const visibility = [['','沿用酒馆头像阴影'],['on','显示'],['off','隐藏']];
+const visibility = [['','沿用酒馆'],['on','显示'],['off','隐藏']];
 const commonMode = [['common','一起设置'],['separate','分开设置']];
 const areaMode = [['common','相同高度'],['separate','分开设置']];
 const borderColor = `<div class="field"><span>边框颜色</span><span class="composer-color">
@@ -21,16 +21,18 @@ const borderColor = `<div class="field"><span>边框颜色</span><span class="co
 const framingNumber = (key,label)=>numeric(key,label,FRAMING_RANGES[key],'%');
 
 export const avatarEditorMarkup = `
-  <div class="composer-fields" data-avatar-area hidden>
-    ${choose('mode','AI 与用户头像区高度',areaMode)}
-    <div data-avatar-area-common>${numeric('common','头像区总高度',AVATAR_AREA_HEIGHT,'px')}</div>
-    <div data-avatar-area-separate hidden>
-      ${numeric('ai','AI 头像区高度',AVATAR_AREA_HEIGHT,'px')}
-      ${numeric('user','用户头像区高度',AVATAR_AREA_HEIGHT,'px')}
+  <div class="composer-fields" data-mobile-form data-avatar-area hidden>
+    <fieldset><legend data-reset-keys="mode common user ai">头像区高度</legend>
+    ${choose('mode','AI 与用户',areaMode)}
+    <div data-form-slot data-avatar-area-common>${numeric('common','头像区总高度',AVATAR_AREA_HEIGHT,'px')}</div>
+    <div data-form-slot data-avatar-area-separate hidden>
+      ${numeric('ai','AI 高度',AVATAR_AREA_HEIGHT,'px')}
+      ${numeric('user','用户高度',AVATAR_AREA_HEIGHT,'px')}
     </div>
+    </fieldset>
     <fieldset><legend>随卡片大小缩放</legend>
       <button type="button" data-avatar-scale-toggle>开启缩放</button>
-      <p class="subtle" data-avatar-scale-guide>请先定稿头像区的大小和摆放。开启缩放后，工作台会按当前卡片宽度保存一份起点。</p>
+      <p class="subtle" data-avatar-scale-guide>先调整好头像区的大小和位置。开启后，头像区会以当前卡片宽度为基准缩放。</p>
       <p class="subtle" data-avatar-scale-empty hidden>打开一段聊天后，可按实际卡片宽度开启缩放。</p>
       <div data-avatar-scale-options hidden>
         <p class="subtle" data-avatar-design-width></p>
@@ -42,114 +44,124 @@ export const avatarEditorMarkup = `
     </fieldset>
     <p role="status" data-avatar-status></p>
   </div>
-  <div class="composer-fields" data-avatar-photo hidden>
-    <fieldset><legend>基本设置</legend>
+  <div class="composer-fields" data-mobile-form data-avatar-photo hidden>
+    <fieldset><legend data-reset-keys="mode display">基本设置</legend>
       ${choose('mode','AI 与用户',commonMode)}
-      <div data-avatar-role-row hidden><label class="field">正在编辑<select data-avatar-role>
+      <div data-form-slot data-avatar-role-row hidden><label class="field"><span>正在编辑</span><select data-avatar-role>
         <option value="ai">AI 头像</option><option value="user">用户头像</option>
       </select></label></div>
       ${choose('display','显示方式',[['normal','普通显示'],['fill','铺满卡片顶部']])}
     </fieldset>
     <div data-avatar-ordinary>
-    <fieldset><legend>头像尺寸</legend>
-      <div data-avatar-unit>${choose('widthUnit','头像宽度单位',[['px','像素'],['percent','按区域宽度的百分比']])}</div>
-      <div data-avatar-px>${photoNumber('widthPx','头像宽度','px')}</div>
-      <div data-avatar-percent hidden>${photoNumber('widthPercent','头像宽度','%')}</div>
-      ${choose('heightMode','头像比例',[['ratio','固定比例'],['fixed','自由比例']])}
-      <div data-avatar-ratio>${choose('ratio','宽高比',[['','沿用酒馆头像外框宽高比'],...Object.entries(AVATAR_RATIOS)])}
-        <p class="subtle">调整宽度时，高度按所选宽高比一起变化。</p></div>
-      <div data-avatar-height hidden>${photoNumber('height','头像高度','px')}</div>
-      ${photoNumber('scale','头像框整体缩放','%')}
-      <p class="subtle">普通头像会给名字和消息按钮留出空间。</p>
+    <fieldset><legend data-reset-keys="widthUnit widthPx widthPercent heightMode height ratio scale">头像尺寸</legend>
+      <div data-form-slot data-avatar-unit>${choose('widthUnit','宽度单位',[['px','像素'],['percent','百分比']])}</div>
+      <div data-form-slot data-avatar-px>${photoNumber('widthPx','宽度','px')}</div>
+      <div data-form-slot data-avatar-percent hidden>${photoNumber('widthPercent','宽度','%')}</div>
+      ${choose('heightMode','高度模式',[['ratio','固定比例'],['fixed','指定高度']])}
+      <div data-form-slot data-avatar-ratio>${choose('ratio','宽高比',[['','原始比例'],...Object.entries(AVATAR_RATIOS)])}
+      </div>
+      <div data-form-slot data-avatar-height hidden>${photoNumber('height','高度','px')}</div>
+      ${photoNumber('scale','缩放','%')}
     </fieldset>
-    <fieldset><legend>位置</legend>
-      ${choose('bottom','贴齐头像区底部',[['off','关闭'],['on','开启']])}
-      <p class="subtle" data-avatar-bottom-hint hidden>贴齐底部时，上下位置由底边决定。</p>
-      ${photoNumber('x','左右移动','px')}
-      <div data-avatar-y>${photoNumber('y','上下移动','px')}</div>
-      ${photoNumber('rotation','头像旋转','°',.1)}
+    <fieldset><legend data-reset-keys="bottom rotation x y">位置</legend>
+      ${choose('bottom','垂直定位',[['off','自由移动'],['on','贴齐底部']])}
+      ${photoNumber('rotation','旋转','°',.1)}
+      <div class="axis-pair" data-form-slot>${photoNumber('x','左右移动','px')}
+      <div data-form-slot data-avatar-y>${photoNumber('y','上下移动','px')}</div></div>
     </fieldset>
-    <fieldset><legend>边框与阴影</legend>
-      ${photoNumber('radius','圆角','px')}
-      ${choose('border','头像边框',[['','沿用酒馆头像边框'],['off','关闭'],['on','开启']])}
-      <div data-avatar-border hidden>${photoNumber('borderWidth','边框粗细','px')}${borderColor}</div>
+    <fieldset><legend data-reset-keys="border shadow borderWidth borderColor radius">边框与阴影</legend>
+      ${choose('border','头像边框',[['','沿用酒馆'],['off','关闭'],['on','开启']])}
       ${choose('shadow','头像阴影',visibility)}
+      <div data-form-slot data-avatar-border hidden>${photoNumber('borderWidth','边框粗细','px')}${borderColor}</div>
+      ${photoNumber('radius','圆角','px')}
     </fieldset>
     </div>
     <p role="status" data-avatar-status></p>
   </div>
-  <div class="composer-fields" data-avatar-framing hidden>
+  <div class="composer-fields" data-mobile-form data-avatar-framing hidden>
     <label class="field" data-avatar-framing-role-row>正在编辑<select data-avatar-framing-role>
       <option value="ai">AI 头像</option><option value="user">用户头像</option>
     </select></label>
-    <fieldset><legend>人物取景</legend>
-      ${framingNumber('zoom','头像内放大')}
-      ${framingNumber('x','框内画面左右移动')}
-      ${framingNumber('y','框内画面上下移动')}
+    <fieldset data-crop-position data-columns="3"><legend data-reset-keys="zoom x y">人物取景</legend>
+      ${framingNumber('zoom','缩放')}
+      ${framingNumber('x','水平')}
+      ${framingNumber('y','垂直')}
     </fieldset>
-    <fieldset><legend>头像滤镜</legend>
+    <fieldset><legend data-reset-keys="brightness saturation">头像滤镜</legend>
       ${framingNumber('brightness','亮度')}
       ${framingNumber('saturation','饱和度')}
     </fieldset>
-    <fieldset data-avatar-frame-fields><legend>头像框</legend>
-      <div data-avatar-floral-frame hidden>
-        <label class="field" data-avatar-floral-visibility hidden><span>花窗相框</span>
-          <select data-avatar-floral-visible aria-label="花窗相框"><option value="on">显示</option><option value="off">隐藏</option></select>
-        </label>
-        <button type="button" data-avatar-floral-choose>添加花窗相框</button>
-      </div>
-      ${choose('frame','选择头像框',[['','无'],...Object.entries(AVATAR_FRAME_PAIRS).map(([id,pair])=>[id,pair.name])])}
+    <fieldset data-avatar-frame-fields data-attachment-group><legend data-reset-keys="frame frameColor">内置头像框（自带头像遮罩）</legend>
+      ${choose('frame','样式',[['','无'],...Object.entries(AVATAR_FRAME_PAIRS).map(([id,pair])=>[id,pair.name])])}
       <div class="field" data-avatar-frame-color hidden><span>头像框颜色</span><span class="composer-color">
         <input type="color" data-avatar-frame-picker aria-label="选择头像框颜色">
         <input type="text" maxlength="7" data-avatar-value="frameColor" aria-label="头像框颜色 HEX" spellcheck="false" placeholder="${AVATAR_FRAME_COLOR}">
       </span></div>
     </fieldset>
-    <fieldset><legend>头像特效</legend>
-      ${choose('fxKind','特效',[['','无'],...Object.entries(AVATAR_FX)])}
-      <div data-avatar-fx-controls hidden>
-        ${choose('fxMotion','特效播放',[['on','动态'],['off','静止']])}
-        <div class="field"><span>特效颜色</span><span class="composer-color">
+    <fieldset data-attachment-group><legend>自定义头像框</legend>
+      <div data-wide data-avatar-floral-frame hidden>
+        <label class="field" data-avatar-floral-visibility hidden><span>花窗相框</span>
+          <select data-avatar-floral-visible aria-label="花窗相框"><option value="on">显示</option><option value="off">隐藏</option></select>
+        </label>
+        <button type="button" data-avatar-floral-choose>添加花窗相框</button>
+      </div>
+      <div data-wide data-frame-actions class="bar-actions">
+        <button type="button" data-frame-upload>上传头像框</button>
+        <button type="button" data-frame-library>从素材库选</button>
+      </div>
+    </fieldset>
+    <fieldset data-attachment-group><legend>跟随头像的其他装饰</legend>
+      <p class="subtle">头像框与挂饰会跟随头像一起移动。</p>
+      <button data-wide type="button" data-attachment-add>添加图片或图形</button>
+    </fieldset>
+    <fieldset><legend data-reset-keys="fx">头像特效</legend>
+      <div data-effect-row>
+      ${choose('fxKind','类型',[['','无'],...Object.entries(AVATAR_FX)])}
+      <div data-form-slot data-effect-options hidden>
+        ${choose('fxMotion','播放方式',[['on','动态'],['off','静止']])}
+        <div class="field"><span>颜色</span><span class="composer-color">
           <input type="color" data-avatar-fx-color aria-label="选择特效颜色">
           <input type="text" maxlength="7" data-avatar-value="fxColor" aria-label="特效颜色 HEX" spellcheck="false">
         </span></div>
-        ${numeric('fxSize','特效大小',AVATAR_FX_RANGES.size,'%')}
-        ${numeric('fxStrength','特效强度',AVATAR_FX_RANGES.strength,'%')}
-        <div data-avatar-fx-particles hidden>
+      </div>
+      </div>
+      <div data-form-slot data-avatar-fx-controls hidden>
+        ${numeric('fxSize','大小',AVATAR_FX_RANGES.size,'%')}
+        ${numeric('fxStrength','强度',AVATAR_FX_RANGES.strength,'%')}
+        <div data-form-slot data-avatar-fx-particles hidden>
           ${numeric('fxDensity','粒子数量',AVATAR_FX_RANGES.density,'')}
-          ${numeric('fxSpeed','飘动速度',AVATAR_FX_RANGES.speed,'%')}
+          ${numeric('fxSpeed','飘速',AVATAR_FX_RANGES.speed,'%')}
         </div>
       </div>
     </fieldset>
-    <fieldset><legend>头像倒影</legend>
+    <fieldset><legend data-reset-keys="reflection">头像倒影</legend>
       ${choose('reflectionEnabled','镜像倒影',[['off','关闭'],['on','开启']])}
-      <div data-avatar-reflection-controls hidden>
-        ${numeric('reflectionHeight','倒影高度',REFLECTION_RANGES.height,'%')}
-        ${numeric('reflectionGap','倒影间距',REFLECTION_RANGES.gap,'px')}
-        ${numeric('reflectionStrength','倒影强度',REFLECTION_RANGES.strength,'%')}
+      <div data-form-slot data-avatar-reflection-controls hidden>
+        ${numeric('reflectionHeight','高度',REFLECTION_RANGES.height,'%')}
+        ${numeric('reflectionGap','间距',REFLECTION_RANGES.gap,'px')}
+        ${numeric('reflectionStrength','强度',REFLECTION_RANGES.strength,'%')}
       </div>
     </fieldset>
-    <fieldset><legend>头像遮罩</legend>
+    <fieldset><legend data-reset-keys="mask feather fade fadeStart">头像遮罩（让头像变形）</legend>
       ${choose('maskKind','遮罩形状',Object.entries(AVATAR_MASK_KINDS))}
-      <p class="subtle"><span aria-hidden="true">▢ → ◇　</span>遮罩改变头像的可见形状。</p>
-      <div class="field" data-avatar-custom-mask hidden>
+      ${framingNumber('feather','边缘柔化')}
+      <div class="field" data-wide data-avatar-custom-mask hidden>
         <span data-avatar-mask-name>上传自定义遮罩</span>
         <div><button type="button" data-avatar-mask-upload>上传图片</button>
         <button type="button" data-avatar-mask-remove hidden>移除图片</button></div>
       </div>
-      ${framingNumber('feather','边缘柔化')}
       ${choose('fade','渐隐方向',Object.entries(AVATAR_FADE_DIRECTIONS))}
-      <p class="subtle">柔化和渐隐让头像边缘逐渐透明。</p>
-      <div data-avatar-fade-start hidden>${framingNumber('fadeStart','开始位置')}</div>
+      <div data-form-slot data-avatar-fade-start hidden>${framingNumber('fadeStart','渐隐起点')}</div>
     </fieldset>
-    <fieldset data-avatar-transition hidden><legend>铺满头像的颜色过渡</legend>
+    <fieldset data-avatar-transition hidden><legend data-reset-keys="transition">铺满头像的颜色过渡</legend>
       ${choose('transitionEnabled','颜色过渡',[['off','关闭'],['on','开启']])}
-      <div data-avatar-transition-controls hidden>
-        <div class="field"><span>过渡颜色</span><span class="composer-color">
+      <div data-form-slot data-avatar-transition-controls hidden>
+        <div class="field"><span>颜色</span><span class="composer-color">
           <input type="color" data-avatar-transition-color aria-label="选择过渡颜色">
           <input type="text" maxlength="7" data-avatar-value="transitionColor" aria-label="过渡颜色 HEX" spellcheck="false">
         </span></div>
-        ${numeric('transitionStrength','过渡强度',[0,100],'%')}
-        ${numeric('transitionStart','过渡开始位置',[0,100],'%')}
+        ${numeric('transitionStrength','强度',[0,100],'%')}
+        ${numeric('transitionStart','开始位置',[0,100],'%')}
       </div>
     </fieldset>
     <p role="status" data-avatar-status></p>
@@ -162,7 +174,7 @@ function currentField(state,key) {
   return typeof value === 'boolean' ? value ? 'on' : 'off' : value ?? defaults[key] ?? '';
 }
 
-export function createAvatarEditors(shadow,{update,changeRole,toggleScale,changeTextScale,uploadMask}) {
+export function createAvatarEditors(shadow,{update,resetGroup,changeRole,toggleScale,changeTextScale,uploadMask}) {
   const area = shadow.querySelector('[data-avatar-area]');
   const photo = shadow.querySelector('[data-avatar-photo]');
   const framing = shadow.querySelector('[data-avatar-framing]');
@@ -181,6 +193,21 @@ export function createAvatarEditors(shadow,{update,changeRole,toggleScale,change
   textScale.addEventListener('change',()=>changeTextScale(textScale.value));
   upload.addEventListener('click',()=>uploadMask(upload));
   const panels = [['avatarArea',area],['avatarPhoto',photo],['avatarFraming',framing]].map(([id,pane])=>{
+    const groups = [...pane.querySelectorAll('legend[data-reset-keys]')].map(legend=>{
+      const keys = legend.dataset.resetKeys.split(' ');
+      const button = legend.ownerDocument.createElement('button');
+      button.type = 'button';
+      button.className = 'group-reset';
+      button.hidden = true;
+      button.textContent = '↺';
+      button.title = '重置'+legend.textContent.split('（')[0];
+      button.setAttribute('aria-label',button.title);
+      button.addEventListener('click',()=>{
+        status.textContent = resetGroup(id,keys);
+      });
+      legend.append(button);
+      return {keys,button};
+    });
     const fields = [...pane.querySelectorAll('[data-avatar-value]')];
     const status = pane.querySelector('[data-avatar-status]');
     const areaNumbers = new Map(id === 'avatarArea' ? fields.filter(control=>control.type === 'number')
@@ -221,7 +248,10 @@ export function createAvatarEditors(shadow,{update,changeRole,toggleScale,change
     }
     return {
       id,pane,
-      present(state,edit) {
+      present(state,edit,raw=state) {
+        for (const {keys,button} of groups) {
+          button.hidden = !edit || !keys.some(key=>raw?.[key] != null && raw[key] !== defaults[key]);
+        }
         for (const control of fields) {
           control.disabled = !edit;
           if (control !== shadow.activeElement) control.value = currentField(state,control.dataset.avatarValue);
@@ -238,13 +268,16 @@ export function createAvatarEditors(shadow,{update,changeRole,toggleScale,change
   framingRole.addEventListener('change',()=>changeRole(framingRole.value));
   const show = (pane,selector,visible)=>{ pane.querySelector(selector).hidden = !visible; };
   return {
-    present(id,settings,selectedRole,editable,scaling,referenceWidth,maskImages) {
+    present(id,settings,selectedRole,editable,scaling,referenceWidth,maskImages,grid) {
       const separate = settings?.mode === 'separate';
+      // Built-in frames and masks share the photo model but live on separate tabs.
+      const attached = id === 'avatarAttached';
+      if (attached) id = 'avatarFraming';
       panels.forEach(panel=>{ panel.pane.hidden = panel.id !== id; });
       show(area,'[data-avatar-area-common]',!separate);
       show(area,'[data-avatar-area-separate]',separate);
       if (id === 'avatarArea') {
-        panels[0].present(settings,editable);
+        panels[0].present(grid&&!scaling?{common:grid.head,ai:grid.head,user:grid.user?.head??grid.head,...settings}:settings,editable);
         toggle.textContent = scaling ? '关闭缩放' : '开启缩放';
         const hasReference = referenceWidth > 0 && referenceWidth <= AVATAR_DESIGN_WIDTH[1];
         toggle.disabled = !editable || !scaling && !hasReference;
@@ -267,13 +300,17 @@ export function createAvatarEditors(shadow,{update,changeRole,toggleScale,change
         const fx = values.fx ?? {};
         const kind = avatarMaskKind(values);
         const asset = maskImages?.[values.mask?.asset];
+        for (const group of framing.querySelectorAll(':scope > fieldset')) {
+          group.hidden = group.hasAttribute('data-attachment-group') !== attached;
+        }
         show(framing,'[data-avatar-framing-role-row]',separate);
         show(framing,'[data-avatar-frame-color]',!!values.frame);
         show(framing,'[data-avatar-custom-mask]',kind === 'custom');
         show(framing,'[data-avatar-fade-start]',!!values.fade && values.fade !== 'none');
-        show(framing,'[data-avatar-transition]',state.display === 'fill');
+        show(framing,'[data-avatar-transition]',!attached && state.display === 'fill');
         show(framing,'[data-avatar-transition-controls]',!!transition.enabled);
         show(framing,'[data-avatar-reflection-controls]',!!reflection.enabled);
+        show(framing,'[data-effect-options]',!!fx.kind);
         show(framing,'[data-avatar-fx-controls]',!!fx.kind);
         show(framing,'[data-avatar-fx-particles]',particleFx(fx));
         show(framing,'[data-avatar-mask-remove]',!!asset);
@@ -292,8 +329,16 @@ export function createAvatarEditors(shadow,{update,changeRole,toggleScale,change
           fxDensity:fx.density ?? 6,fxSpeed:fx.speed ?? 100,reflectionEnabled:!!reflection.enabled,
           reflectionHeight:reflection.height,reflectionGap:reflection.gap,reflectionStrength:reflection.strength,
           transitionEnabled:!!transition.enabled,transitionColor:transition.color ?? '#171717',
-          transitionStrength:transition.strength ?? 65,transitionStart:transition.start ?? 40},editable);
+          transitionStrength:transition.strength ?? 65,transitionStart:transition.start ?? 40},editable,values);
         return;
+      }
+      if(grid&&!scaling){
+        const g=separate&&selectedRole==='user'?{...grid,...grid.user}:grid;
+        state.widthPx??=g.size;
+        if(g.percent&&state.widthUnit==null&&!settings?.[separate?selectedRole:'common']?.widthPx){
+          state.widthUnit='percent';
+          state.widthPercent??=g.percent;
+        }
       }
       const percent = !scaling && state.widthUnit === 'percent', fixed = state.heightMode === 'fixed';
       show(photo,'[data-avatar-ordinary]',state.display !== 'fill');
@@ -306,7 +351,6 @@ export function createAvatarEditors(shadow,{update,changeRole,toggleScale,change
       show(photo,'[data-avatar-ratio]',!fixed);
       show(photo,'[data-avatar-height]',fixed);
       show(photo,'[data-avatar-y]',!state.bottom);
-      show(photo,'[data-avatar-bottom-hint]',!!state.bottom);
       show(photo,'[data-avatar-border]',state.border === true);
       role.disabled = picker.disabled = !editable;
       role.value = selectedRole;

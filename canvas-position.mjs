@@ -1,10 +1,27 @@
-export const ALIGNMENTS = [['left','靠左'],['centerX','水平居中'],['right','靠右'],
-  ['top','靠上'],['centerY','垂直居中'],['bottom','靠下']];
+import {offsetLimit,reanchor} from './art-position.mjs';
+const columns=['left','centerX','right'];
+const rows=['top','centerY','bottom'];
+export const ALIGNMENTS = [
+  ['左上','上方','右上'],['左侧','居中','右侧'],['左下','下方','右下']
+].flatMap((labels,row)=>labels.map((label,col)=>[columns[col]+'-'+rows[row],label]));
 
 export function alignmentDelta(box,region,key) {
   const x = {left:region.left-box.left,centerX:(region.left+region.right-box.left-box.right)/2,right:region.right-box.right};
   const y = {top:region.top-box.top,centerY:(region.top+region.bottom-box.top-box.bottom)/2,bottom:region.bottom-box.bottom};
+  const [horizontal,vertical]=key.split('-');
+  if(Object.hasOwn(x,horizontal)&&Object.hasOwn(y,vertical))return {x:x[horizontal],y:y[vertical]};
   return Object.hasOwn(x,key) ? {x:x[key],y:0} : Object.hasOwn(y,key) ? {x:0,y:y[key]} : null;
+}
+
+// A card is repeated at different heights. Store its chosen corner, not
+// the pixel distance to the corner of the currently visible message.
+export function cardAlignment(target,key,position) {
+  if(target.section!=='cardArt'||target.units?.kind!=='art'||target.members||target.layer.cover||
+      !ALIGNMENTS.some(([id])=>id===key))return position;
+  const [side,vertical]=key.replace('centerX','center').replace('centerY','center').split('-');
+  const {width,height}=target.region, scale=target.units.scale||1;
+  const {x,y}=reanchor({...target.layer,...position},side+'/'+vertical,{width:width/scale,height:height/scale});
+  return {side,vertical,x:Math.abs(x)<.02?0:x,y:Math.abs(y)<.02?0:y};
 }
 
 export function translatedBox(box,x,y) {
@@ -21,15 +38,14 @@ export function regionSnap(box,region,threshold=6) {
   return result;
 }
 
-export function storedCanvasPosition(layer,delta,reference,{kind='art',scale=1,limits={x:[-300,600],y:[-300,600]}}={}) {
+export function storedCanvasPosition(layer,delta,reference,{kind='art',scale=1,limits={x:[-offsetLimit(layer),offsetLimit(layer)],y:[-offsetLimit(layer),offsetLimit(layer)]}}={}) {
   const xFactor = kind === 'words' || layer.offsetUnit === 'percent' ? reference.width/100 : scale;
   const yFactor = kind === 'art' && layer.offsetUnit === 'percent' ? reference.height/100 : scale;
   if (!(xFactor > 0 && yFactor > 0) || !Number.isFinite(delta.x) || !Number.isFinite(delta.y)) return null;
   const round = value=>Math.round(value*10000)/10000;
   const clamp = (value,[min,max])=>Math.min(max,Math.max(min,value));
-  const fromRight = kind === 'art' && layer.side === 'right', fromBottom = kind === 'art' && layer.vertical === 'bottom';
-  const rawX = round(layer.x+delta.x/xFactor*(fromRight ? -1 : 1));
-  const rawY = round(layer.y+delta.y/yFactor*(fromBottom ? -1 : 1));
+  const rawX = round(layer.x+delta.x/xFactor);
+  const rawY = round(layer.y+delta.y/yFactor);
   const x = clamp(rawX,limits.x), y = clamp(rawY,limits.y);
   return {position:{x,y},limited:{x:x !== rawX,y:y !== rawY}};
 }
@@ -57,46 +73,82 @@ export function canvasAlignmentRegion(region,box,notch) {
 }
 
 export const canvasPositionMarkup = `<fieldset data-canvas-position hidden>
-  <legend>画布位置</legend>
+  <legend>素材位置</legend>
   <div class="canvas-position-buttons">${ALIGNMENTS.map(([key,label])=>`<button type="button" data-canvas-align="${key}">${label}</button>`).join('')}</div>
-  <button type="button" data-canvas-arm aria-pressed="false">在画布上拖动</button>
+  <button type="button" data-canvas-rail-return hidden>恢复默认位置</button>
+  <button type="button" data-canvas-arm hidden>结束一起移动</button>
   <p class="subtle" role="status" data-canvas-position-status></p>
 </fieldset>`;
 
 export const canvasPositionOverlay = `
-  <button type="button" data-canvas-handle hidden aria-label="拖动选中图层，或用方向键移动">✥</button>
+  <button type="button" data-canvas-handle hidden aria-label="拖动选中素材，或用方向键移动"><span aria-hidden="true">✥</span></button>
   <div data-canvas-guide="x" aria-hidden="true" hidden></div><div data-canvas-guide="y" aria-hidden="true" hidden></div>`;
 
 export const canvasPositionStyles = `
 [data-canvas-position]{border:1px solid #e3e4ef;border-radius:6px;margin:0 0 10px;padding:6px 8px}
 [data-canvas-position] legend{padding-inline:5px;font-weight:650}
-.canvas-position-buttons{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px}
+[data-canvas-position] .canvas-position-buttons{clear:both;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:6px}
+[data-canvas-position][data-rail-position] .canvas-position-buttons{display:none!important}
+[data-canvas-position] .canvas-position-buttons button{width:100%;min-width:0;min-height:36px;margin:0}
+[data-canvas-position] :is([data-canvas-arm],[data-canvas-rail-return]){width:100%;margin:0}
 [data-canvas-position] button{padding:3px 6px;font-size:12px}
-[data-canvas-arm][aria-pressed=true],[data-canvas-handle]{background:#edeafb;border-color:#9a8fc3}
+[data-canvas-handle][data-group]{background:#edeafb;border-color:#9a8fc3}
+[data-canvas-multi-member]{position:fixed;z-index:10019;pointer-events:none;border:1px dashed #7767bb;box-sizing:border-box}
 [data-canvas-position-status]:empty{display:none}
 [data-canvas-handle]{z-index:10022;position:fixed;width:28px;height:28px;padding:0;color:#2f335b;cursor:move;touch-action:none}
+[data-canvas-handle]:not([data-group]){z-index:10020;background:transparent;border:0;border-radius:0;box-shadow:none;opacity:1;color:transparent}
+[data-canvas-handle]:not([data-group]) span{display:none}
+[data-canvas-handle][data-art-drag]:not([data-group]){outline:2px solid #315e97;outline-offset:1px;box-shadow:0 0 0 4px #fffe;cursor:grab}
+[data-canvas-handle][data-art-drag]:active{cursor:grabbing}
+[data-canvas-handle]:focus-visible{outline:1px solid #7767bb;outline-offset:1px}
 [data-canvas-guide]{position:fixed;z-index:10021;background:#7767bb;opacity:.85;pointer-events:none}
 `;
 
 export function createCanvasPosition(root,view,actions) {
   const panel = root.querySelector('[data-canvas-position]');
   const toggle = panel.querySelector('[data-canvas-arm]');
+  const railReturn = panel.querySelector('[data-canvas-rail-return]');
   const status = panel.querySelector('[data-canvas-position-status]');
   const handle = root.querySelector('[data-canvas-handle]');
   const guides = [...root.querySelectorAll('[data-canvas-guide]')];
   const align = [...panel.querySelectorAll('[data-canvas-align]')];
-  let armed = false, drag, scheduled, movedFrame, feedback = '';
+  let drag, scheduled, movedFrame, tap, feedback = '';
+  const borders=[];
+  function markMembers(target){
+    for(const border of borders)border.hidden=true;
+    if(!target?.multi||actions.panActive?.())return;
+    target.members.forEach((member,index)=>{
+      let border=borders[index];
+      if(!border){
+        border=handle.ownerDocument.createElement('div');border.dataset.canvasMultiMember='';
+        border.setAttribute('aria-hidden','true');
+        root.append(border);borders.push(border);
+      }
+      const box=member.getRect(member.node),frame=target.frame;
+      const left=Math.max(box.left,frame.left),right=Math.min(box.right,frame.right);
+      const top=Math.max(box.top,frame.top),bottom=Math.min(box.bottom,frame.bottom);
+      if(right<=left||bottom<=top)return;
+      Object.assign(border.style,{left:left+'px',top:top+'px',width:(right-left)+'px',height:(bottom-top)+'px'});
+      border.hidden=false;
+    });
+  }
   function clearGuides() { for (const guide of guides) guide.hidden = true; }
   function setStatus(text) { if (status.textContent !== text) status.textContent = text; }
   function placeHandle(target) {
-    const frame = target.frame, box = target.node.getBoundingClientRect();
-    const region = target.visibleSurface.getBoundingClientRect();
+    const rect = target.getRect ?? (node=>node.getBoundingClientRect());
+    const frame = target.frame, box = rect(target.node);
+    const region = rect(target.visibleSurface);
     const left = Math.max(frame.left,region.left,box.left), right = Math.min(frame.right,region.right,box.right);
     const top = Math.max(frame.top,region.top,box.top), bottom = Math.min(frame.bottom,region.bottom,box.bottom);
     if (!(right > left && bottom > top)) { if (!drag) handle.hidden = true;return; }
+    const group = !!target.members&&!target.multi;
     handle.hidden = false;
-    handle.style.left = Math.min(frame.right-28,Math.max(frame.left,(left+right)/2-14))+'px';
-    handle.style.top = Math.min(frame.bottom-28,Math.max(frame.top,top-21))+'px';
+    handle.toggleAttribute('data-art-drag',!!actions.showArtwork?.(target));
+    handle.toggleAttribute('data-group',group);
+    Object.assign(handle.style,group ? {
+      left:Math.min(frame.right-28,Math.max(frame.left,(left+right)/2-14))+'px',
+      top:Math.min(frame.bottom-28,Math.max(frame.top,top-21))+'px',width:'28px',height:'28px'
+    } : {left:left+'px',top:top+'px',width:(right-left)+'px',height:(bottom-top)+'px'});
   }
   function placeGuides(region,frame,keys) {
     const coordinates = {left:region.left,centerX:(region.left+region.right)/2,right:region.right,
@@ -132,32 +184,36 @@ export function createCanvasPosition(root,view,actions) {
     const context = actions.current();
     panel.hidden = !context;
     const target = drag?.target.node.isConnected ? drag.target : context?.target;
-    const together = target?.members || context?.together;
+    const together = target?.members&&!target.multi || context?.together;
+    panel.toggleAttribute('data-rail-position',!!target?.sideRail);
+    align[0].parentElement.hidden=!!(target?.sideRail||target?.reasoningBackground);
     for (const control of align) control.disabled = !target;
-    toggle.disabled = !target && !together;
-    toggle.textContent = together ? '结束一起移动' : '在画布上拖动';
-    toggle.setAttribute('aria-pressed',String(armed && !!target));
+    toggle.hidden = !together;
+    railReturn.hidden = true;
     if (!target) {
       if (drag) end(false);
-      armed = false;
       handle.hidden = true;
+      markMembers();
       setStatus(context?.reason ?? '');
       return;
     }
-    setStatus(feedback || (armed ? (target.members ? '拖动手柄一起移动已选图层。' : '拖动画布手柄移动图层。') : ''));
-    if (armed) placeHandle(drag?.target ?? target);
+    const clippedRail=target.sideRail&&!(target.sideRail.visible.width&&target.sideRail.visible.height);
+    railReturn.hidden = !clippedRail || !target.sideRail.outward;
+    setStatus(feedback || (clippedRail ? (!railReturn.hidden ? '选中的装饰在预览外。' : '') : target.multi ? '拖动预览里选中的图层可一起移动。' : target.members ? '拖动手柄一起移动已选图层。' : target.reasoningBackground ? '在预览的标题条内拖动背景图片。' : '拖动预览里选中的素材。'));
+    if (!actions.panActive?.()) placeHandle(drag?.target ?? target);
     else handle.hidden = true;
+    markMembers(target);
   }
   function refresh() {
     scheduled ??= view.requestAnimationFrame(()=>{scheduled = undefined;present();});
   }
-  function deltaFor(target,delta,tracking=false) {
-    const result = target.members ? togetherCanvasPositions(target.members,delta,target.region,target.units.scale) :
+  function deltaFor(target,delta,tracking=false,alignKey) {
+    const result = target.positionFor ? target.positionFor(delta,actions.snap(),alignKey) : target.members ? togetherCanvasPositions(target.members,delta,target.region,target.units.scale) :
       storedCanvasPosition(target.layer,delta,target.region,target.units);
     if (!result) return {};
     feedback = result.limited.x || result.limited.y ? (target.members ? '有图层超出可移动范围。' : '已到此图层可移动的范围边界。') : '';
     try {
-      if (result.position) actions.apply(target,result.position,tracking);
+      if (result.position) actions.apply(target,alignKey?cardAlignment(target,alignKey,result.position):result.position,tracking);
       else actions.cancel(target);
     }
     catch (error) { actions.cancel(target);feedback = error.message; }
@@ -168,12 +224,13 @@ export function createCanvasPosition(root,view,actions) {
     movedFrame = undefined;
     if (!drag || !actions.sameTarget(drag.target) || changedScroll(drag)) { if (drag) end(false);return; }
     const {target,delta} = drag;
-    const snap = actions.snap() ? regionSnap(translatedBox(target.box,delta.x,delta.y),target.alignRegion) : {x:0,y:0,lines:[]};
+    const snap = (!target.positionFor||target.multi) && actions.snap() ? regionSnap(translatedBox(target.box,delta.x,delta.y),target.alignRegion) : {x:0,y:0,lines:[]};
     drag.adjusted = {x:delta.x+snap.x,y:delta.y+snap.y};
     const limited = deltaFor(target,drag.adjusted,true);
     const actualLines = snap.lines.filter(key=>!limited[['left','centerX','right'].includes(key) ? 'x' : 'y']);
     placeGuides(target.alignRegion,target.frame,actualLines);
     placeHandle(target);
+    markMembers(target);
   }
   function end(commit) {
     const gesture = drag;
@@ -183,71 +240,123 @@ export function createCanvasPosition(root,view,actions) {
     if (drag !== gesture) return;
     drag = undefined;
     gesture.chat?.removeAttribute('data-huijing-v2-position-dragging');
+    gesture.release?.();
     if (handle.hasPointerCapture(gesture.id)) handle.releasePointerCapture(gesture.id);
     clearGuides();
+    tap=!gesture.release&&commit&&!gesture.delta&&(!gesture.target.members||gesture.target.multi) ? {x:gesture.x,y:gesture.y,target:gesture.target} : null;
     if (commit && gesture.adjusted && gesture.target.node.isConnected) deltaFor(gesture.target,gesture.adjusted);
     else { feedback = '';actions.cancel(gesture.target); }
     refresh();
   }
   function close() {
     end(false);
+    tap=null;
     actions.finishTogether();
-    armed = false;
     feedback = '';
     handle.hidden = true;
+    markMembers();
     refresh();
   }
-  toggle.addEventListener('click',()=>{
-    const context = actions.current();
-    if (armed || context?.together || context?.target?.members) close();
-    else if (context?.target) { armed = true;present(); }
+  toggle.addEventListener('click',close);
+  railReturn.addEventListener('click',()=>{
+    const target = actions.current()?.target;
+    if (!railReturn.hidden && target?.sideRail && !actions.panActive?.())
+      deltaFor(target,{x:0,y:0},false,'rail-default');
   });
   for (const control of align) control.addEventListener('click',()=>{
     const target = actions.current()?.target;
-    if (target) deltaFor(target,alignmentDelta(target.box,target.alignRegion,control.dataset.canvasAlign));
+    if (target) deltaFor(target,alignmentDelta(target.box,target.alignRegion,control.dataset.canvasAlign),false,control.dataset.canvasAlign);
   });
   for (const type of ['mousedown','touchstart']) handle.addEventListener(type,event=>event.stopPropagation());
   handle.addEventListener('pointerdown',event=>{
-    if (!armed || !actions.current()?.target || drag || event.button !== 0) return;
+    if (actions.panActive?.() || !actions.current()?.target || drag || event.button !== 0) return;
+    const target=actions.current()?.target;
+    if(event.ctrlKey||event.metaKey||event.shiftKey){
+      tap={x:event.clientX,y:event.clientY,target};
+      return;
+    }
+    tap=null;
     event.preventDefault();
     event.stopPropagation();
     handle.focus({preventScroll:true});
-    const target = actions.current()?.target;
     if (!target) return;
     const chat = target.node.closest('#chat');
     chat?.setAttribute('data-huijing-v2-position-dragging','');
     drag = {id:event.pointerId,x:event.clientX,y:event.clientY,target,chat,scrolls:scrollOffsets(target.node)};
     handle.setPointerCapture(event.pointerId);
   });
-  handle.addEventListener('pointermove',event=>{
+  // The initial press can originate inside the narrow preview's document.
+  // Keep capture there and transform the delta once into workbench CSS pixels.
+  function beginDirect(event,scale,key){
+    const target=actions.current()?.target;
+    if(!target||target.id!==key||target.members||drag)return false;
+    const capture=event.target.ownerDocument.documentElement;
+    const id=event.pointerId;
+    if(!capture.ownerDocument.defaultView || !event.isTrusted)return false;
+    capture.setPointerCapture(id);
+    event.preventDefault();
+    event.stopPropagation();
+    tap=null;
+    const chat=target.node.closest('#chat');
+    chat?.setAttribute('data-huijing-v2-position-dragging','');
+    const finish=e=>{if(e.pointerId===id)end(e.type==='pointerup')};
+    const release=()=>{
+      capture.removeEventListener('pointermove',move);
+      for(const type of ['pointerup','pointercancel','lostpointercapture'])capture.removeEventListener(type,finish);
+      if(capture.hasPointerCapture(id))capture.releasePointerCapture(id);
+    };
+    drag={id,x:event.clientX,y:event.clientY,scale,target,chat,scrolls:scrollOffsets(target.node),release};
+    capture.addEventListener('pointermove',move);
+    for(const type of ['pointerup','pointercancel','lostpointercapture'])capture.addEventListener(type,finish);
+    present();
+    return true;
+  }
+  function move(event){
     if (drag?.id !== event.pointerId) return;
-    const delta = {x:event.clientX-drag.x,y:event.clientY-drag.y};
+    const scale=drag.scale??1;
+    const delta = {x:(event.clientX-drag.x)*scale,y:(event.clientY-drag.y)*scale};
     if (!drag.delta && Math.hypot(delta.x,delta.y)<3) return;
     drag.delta = delta;
     movedFrame ??= view.requestAnimationFrame(updateDrag);
-  });
+  }
+  handle.addEventListener('pointermove',move);
   handle.addEventListener('pointerup',event=>{ if (drag?.id === event.pointerId) end(true); });
+  handle.addEventListener('click',event=>{
+    const point=tap;
+    tap=null;
+    if(!point||event.detail===0||actions.panActive?.())return;
+    // Dragging edits the chosen layer. A tap may select a foreground object.
+    handle.style.pointerEvents='none';
+    try { actions.clickThrough?.(point.target,point.x,point.y,event); }
+    finally {handle.style.pointerEvents='';}
+  });
   for (const type of ['pointercancel','lostpointercapture']) handle.addEventListener(type,event=>{
     if (drag?.id === event.pointerId) end(false);
   });
-  handle.addEventListener('keydown',event=>{
-    if (event.isComposing) return;
-    if (event.key === 'Escape') {
+  function keyDown(event){
+    if(event.isComposing||event.defaultPrevented||event.ctrlKey||event.metaKey||event.altKey)return;
+    if(event.key==='Escape'){
+      if(!drag)return;
       event.preventDefault();event.stopPropagation();
-      close();
-      if (!toggle.disabled) toggle.focus({preventScroll:true});
+      end(false);
       return;
     }
-    const directions = {ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]};
-    const direction = directions[event.key], target = actions.current()?.target;
-    if (!direction || !target || drag) return;
+    const directions={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]};
+    const direction=directions[event.key], target=actions.current()?.target;
+    if(!direction||!target||drag||actions.panActive?.()||actions.keyAllowed?.(event)===false)return;
+    if(target.sideRail&&direction[1])return;
     event.preventDefault();event.stopPropagation();
-    const step = event.shiftKey ? 10 : 1;
-    const words = target.members?.some(member=>member.kind === 'words');
-    deltaFor(target,{x:direction[0]*step*(words ? target.region.width/100 : 1),
-      y:direction[1]*step*(words ? target.units.scale : 1)});
-  });
-  view.document.addEventListener('scroll',()=>{ if (armed) refresh(); },{capture:true,passive:true});
-  return {close,refresh,arm() { armed = true;present();if (!handle.hidden) handle.focus({preventScroll:true}); },
+    const step=event.shiftKey?10:1;
+    if(target.sideRail){deltaFor(target,{x:direction[0]*step*target.units.scale,y:0});return;}
+    if(target.reasoningBackground){deltaFor(target,{x:direction[0]*step,y:direction[1]*step});return;}
+    const words=target.members?.some(member=>member.kind==='words');
+    const direct=target.positionFor&&!target.multi;
+    const translated=direct&&target.layer?.translated;
+    deltaFor(target,{x:direction[0]*step*(translated?target.units.scale:direct||words?target.region.width/100:1),
+      y:direction[1]*step*(translated?target.units.scale:direct?target.region.height/100:words?target.units.scale:1)});
+  }
+  view.addEventListener('keydown',keyDown,true);
+  view.document.addEventListener('scroll',()=>{ refresh(); },{capture:true,passive:true});
+  return {close,refresh,beginDirect,arm() { present();if (!handle.hidden) handle.focus({preventScroll:true}); },
     get dragging() { return !!drag; }};
 }

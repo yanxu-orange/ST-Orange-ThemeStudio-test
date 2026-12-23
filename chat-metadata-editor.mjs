@@ -23,12 +23,12 @@ export const metadataEditorMarkup = `
   <fieldset><legend>位置与尺寸</legend>
     ${select('region','所在区域',[['header','头像区'],['body','正文区域顶部']])}
     <div data-metadata-independent>
-      ${select('flow','文字摆放',[['reserve','占用空间'],['overlay','叠在当前区域上']])}
-      <p class="subtle">占用空间会把下方内容往下推。叠放时下方内容留在原位。</p>
+      ${select('flow','文字摆放',[['reserve','占用空间'],['overlay','叠放']])}
+      <p class="subtle">占用空间会推开下方内容，叠放则不会。</p>
       ${select('align','横向对齐',[['left','靠左'],['center','居中'],['right','靠右']])}
       ${number('x','左右移动',METADATA_LIMITS.x,'px')}
       ${number('y','上下移动',METADATA_LIMITS.y,'px')}
-      ${select('widthMode','文字宽度',[['auto','自动'],['manual','指定宽度']])}
+      ${select('widthMode','文字宽度',[['auto','自动'],['manual','自定义']])}
       <div data-metadata-width hidden>${number('width','宽度',METADATA_WIDTH.percent,'%')}</div>
     </div>
     <p class="subtle" data-metadata-group-position hidden></p>

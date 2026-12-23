@@ -1,3 +1,4 @@
+import {artworkKind} from './send-icon-assets.mjs';
 import {FONT_LIBRARY} from './font-library.mjs';
 import {BUILTIN_ICONS} from './send-icon-assets.mjs';
 import {SWIPE_IMAGE_SIZE,SWIPE_TEXT_SIZE} from './swipe-buttons.mjs';
@@ -16,8 +17,8 @@ export const swipeButtonsMarkup = '<div class="composer-fields" data-swipe-butto
   '<label class="field" data-swipe-button-row="text" hidden>文字<input type="text" maxlength="40" data-swipe-button-value="text"></label>'+
   '<div data-swipe-button-row="material" hidden><div class="bar-actions"><button type="button" data-swipe-button-pick>选择素材</button>'+
   '<button type="button" data-swipe-button-remove hidden>移除素材</button></div><p class="subtle" data-swipe-button-asset-name hidden></p>'+
-  number('imageSize','图标或图片大小',SWIPE_IMAGE_SIZE)+'</div>'+
-  select('styleSource','按钮样式',[['common','沿用翻页共用样式'],['custom','单独设置']])+
+  number('imageSize','翻页按钮大小',SWIPE_IMAGE_SIZE)+'</div>'+
+  select('styleSource','按钮样式',[['common','沿用翻页共用样式'],['custom','独立设置']])+
   '</fieldset><fieldset data-swipe-button-style hidden><legend>文字样式</legend>'+
   number('fontSize','字号',SWIPE_TEXT_SIZE)+
   select('colorSource','颜色来源',[['','沿用翻页共用颜色'],['theme','沿用主题颜色'],['custom','自定义']])+
@@ -57,11 +58,12 @@ export function createSwipeButtonsEditor(shadow,{update,choose,remove}) {
         for (const field of fields) field.removeAttribute('aria-invalid');
       }
       side = next;
+      find('[data-swipe-button-value=imageSize]').placeholder='共用';
       pane.hidden = !side;
       if (!side) return;
       const value = settings?.style?.[side] ?? {}, source = settings?.buttons?.[side];
       const mode = value.mode ?? 'native';
-      const material = mode === 'material', text = mode === 'text', canColor = !material || source?.kind === 'icon';
+      const material = mode === 'material', text = mode === 'text', canColor = !material || artworkKind(source) === 'icon';
       const custom = value.styleSource === 'custom';
       const rows = {
         text:!text,material:!material,imageSize:!source,fontSize:material,styleSource:!canColor,

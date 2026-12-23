@@ -1,5 +1,5 @@
 import {createWorkImageSource} from './work-image-source.mjs';
-import {normalizeWorkImages} from './send-icon-assets.mjs';
+import {sameWorkImage,workImageEntry,normalizeWorkImages} from './send-icon-assets.mjs';
 import {normalizeWallpaperWeather,wallpaperWeatherCss,WEATHER_PROPERTY} from './wallpaper-weather.mjs';
 import {uniqueId} from './unique-id.mjs';
 
@@ -17,15 +17,15 @@ export function normalizeChatWallpaper(value) {
     throw Error('聊天背景颜色无效。');
   if (asset !== undefined && (typeof asset !== 'string' || !/^[\w-]{1,80}$/u.test(asset) ||
       Object.hasOwn(Object.prototype,asset))) throw Error('聊天壁纸素材无效。');
-  const images = normalizeWorkImages(value.images, new Set(asset ? [asset] : []));
+  const images = normalizeWorkImages(value.images, new Set(asset ? [asset] : []), {external:true});
   const weather=value.weather === undefined ? null : normalizeWallpaperWeather(value.weather);
   return {mode,...(weather&&weather.kind!=='none'?{weather}:{}),...(asset ? {asset} : {}),...(color || mode === 'solid' ? {color:(color ?? CHAT_SOLID_DEFAULT).toLowerCase()} : {}),images};
 }
 
 export function replaceChatWallpaper(value,asset,makeId=uniqueId) {
-  const same = value?.asset && value.images[value.asset]?.image === asset.image;
+  const same = value?.asset && sameWorkImage(value.images[value.asset],asset);
   const id = same ? value.asset : makeId();
-  const images = same ? value.images : {[id]:{name:asset.name,image:asset.image}};
+  const images = same ? value.images : {[id]:workImageEntry(asset)};
   return normalizeChatWallpaper({mode:'image',asset:id,images,...(value?.weather?{weather:value.weather}:{}),...(value?.color ? {color:value.color} : {})});
 }
 

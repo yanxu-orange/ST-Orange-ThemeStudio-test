@@ -6,7 +6,7 @@ export const SHARED_TEXT_ROOTS = Object.freeze([...TAVERN_DRAWERS,TAVERN_WELCOME
 export const SHARED_TEXT_SIZE = Object.freeze([12,24]);
 const modes = ['native','library'];
 const colors = ['color','muted','accent'];
-const keys = ['fontSource','font','size',...colors];
+const keys = ['fontSource','font','size','autoInk','inkReference',...colors];
 
 export function normalizeSharedText(value) {
   if (!value || typeof value !== 'object' || Array.isArray(value) || Object.keys(value).some(key=>!keys.includes(key)))
@@ -21,7 +21,9 @@ export function normalizeSharedText(value) {
       throw Error('字号须为 12–24 px 的整数。');
     result.size = size;
   }
-  for (const key of colors) {
+  if (value.autoInk !== undefined && typeof value.autoInk !== 'boolean') throw Error('自动配色设置无效。');
+  if (value.autoInk) result.autoInk = true;
+  for (const key of [...colors,'inkReference']) {
     if (value[key] === undefined) continue;
     const hex = typeof value[key] === 'string' && value[key].trim();
     if (!hex || !/^#[0-9a-f]{6}$/iu.test(hex)) throw Error('请输入完整的 6 位颜色代码。');
@@ -40,7 +42,7 @@ const textField = ':is(input:not([type]),input[type=text],input[type=search],inp
 const notIcon = ':not(:is(.fa,.fas,.far,.fab,.fa-solid,.fa-regular,.fa-brands,.fa-light,.fa-thin,.fa-duotone,[class^="fa-"],[class*=" fa-"],.red_button,.redWarningBG))';
 const auxiliary = ':is(small,.notes,.toggle-description,.welcomeHeaderVersionDisplay,.welcomePanel :is(.chatDate,.chatStats,.chatMessage))';
 
-function tickColor(hex) {
+export function tickColor(hex) {
   const rgb = hex.match(/[\da-f]{2}/giu).map(value=>{
     const channel = parseInt(value,16)/255;
     return channel <= .04045 ? channel/12.92 : ((channel+.055)/1.055)**2.4;

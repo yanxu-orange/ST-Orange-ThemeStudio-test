@@ -1,5 +1,10 @@
+import {specialCaptionFields,bindSpecialCaption} from './caption-special-editor.mjs';
+import {DECORATION_TEXT_MAX} from './decoration-text.mjs';
+import {layerButtons} from './layer-buttons.mjs';
+import {extraPageRuns} from './page-extra-layers.mjs';
+import {bindDecoration,typeFields,boxFields} from './decoration-text.mjs';
 import {FONT_LIBRARY} from './font-library.mjs';
-import {PAGE_HEAD_ALIGN,PAGE_HEAD_TEXT_MAX,PAGE_HEAD_WORD_LIMIT,PAGE_HEAD_WORD_SIZE} from './page-head-content.mjs';
+import {PAGE_HEAD_WORD_LIMIT,PAGE_HEAD_WORD_SIZE} from './page-head-content.mjs';
 import {SHARED_TITLE_WEIGHTS} from './shared-titles.mjs';
 
 const options = entries=>entries.map(([value,label])=>`<option value="${value}">${label}</option>`).join('');
@@ -11,25 +16,25 @@ function number(key,label,unit='') {
 
 export const pageHeadWordsMarkup = `<div class="composer-fields" data-page-head-words hidden>
   <fieldset><legend>内容与管理</legend>
+    <div data-head-word-selection hidden>
+      <div data-caption-input>
+        <div data-content-title><span>文字内容</span>${layerButtons('head-word')}</div>
+        <textarea aria-label="文字内容" rows="2" maxlength="${DECORATION_TEXT_MAX}" data-head-word-value="text"></textarea>
+      </div>
+    </div>
     <button type="button" data-head-word-add>添加文字</button>
     <div class="art-layer-list" data-head-word-list aria-label="装饰文字图层，从上到下"></div>
-    <div data-head-word-selection hidden>
-      <div class="art-layer-actions"><button type="button" data-head-word-copy>复制图层</button>
-        <button type="button" data-head-word-delete>删除图层</button>
-      </div>
-      <label class="field">文字内容<textarea rows="2" maxlength="${PAGE_HEAD_TEXT_MAX}" data-head-word-value="text"></textarea></label>
-    </div>
   </fieldset>
   <div data-head-word-details hidden>
     <fieldset><legend>文字外观</legend>
       ${number('size','字号','px')}
-      ${number('lineHeight','行高')}
+      ${number('lineHeight','行高','倍')}
       <div class="field"><span>文字颜色</span><span class="composer-color">
         <input type="color" data-head-word-color aria-label="选择文字颜色">
         <input type="text" maxlength="7" spellcheck="false" data-head-word-value="color" aria-label="文字颜色 HEX" placeholder="跟随本页">
       </span></div>
-      ${select('align','对齐方式',Object.entries(PAGE_HEAD_ALIGN))}
-      ${select('fontSource','字体',[['inherit','跟随本页字体'],['library','从字体库选择']])}
+      ${typeFields}
+      ${select('fontSource','字体',[['inherit','跟随本页字体'],['library','从字体库选择'],['mono','系统等宽字体']])}
       <div data-head-word-font hidden>${select('font','选择字体',[['','选择字体'],...Object.entries(FONT_LIBRARY).map(([id,font])=>[id,font.label])])}</div>
       ${select('weight','字重',[['inherit','沿用字体'],...SHARED_TITLE_WEIGHTS.map(weight=>[weight,weight])])}
       ${number('scaleX','横向缩放','倍')}
@@ -40,7 +45,10 @@ export const pageHeadWordsMarkup = `<div class="composer-fields" data-page-head-
       ${select('widthMode','文字宽度',[['auto','自动'],['percent','指定宽度']])}
       <div data-head-word-width hidden>${number('width','宽度','%')}</div>
     </fieldset>
+    ${boxFields}
+    ${specialCaptionFields}
   </div>
+  <p class="subtle" data-head-extra-note hidden>部分图层需要绘境插件才能在酒馆显示，导出时会列明。</p>
   <p role="status" data-head-word-status></p>
 </div>`;
 
@@ -54,6 +62,8 @@ export function createPageHeadWordsEditor(document,shadow,actions) {
   const status = find('[data-head-word-status]');
   const picker = find('[data-head-word-color]');
   const fields = [...root.querySelectorAll('[data-head-word-value]')];
+  const presentSpecial=bindSpecialCaption(root,edit);
+  const presentDecoration=bindDecoration(root,edit);
   let selected;
   function edit(control,key,value,tracking) {
     const message = actions.edit(selected,key,value,tracking);
@@ -77,7 +87,8 @@ export function createPageHeadWordsEditor(document,shadow,actions) {
       const target = [...list.children].find(button=>button.dataset.headWordId === id) ?? add;
       target.focus({preventScroll:true});
     },
-    present(layers,id,editable) {
+    present(layers,id,editable,page,allLayers=layers) {
+      find('[data-head-extra-note]').hidden=!page||!extraPageRuns(page,allLayers).length;
       const changed = selected !== id;
       selected = id;
       const layer = layers.find(item=>item.id === id);
@@ -91,7 +102,7 @@ export function createPageHeadWordsEditor(document,shadow,actions) {
           return button;
         }));
       [...list.children].forEach((button,index)=>{
-        button.textContent = order[index].text.trim().slice(0,28) || '空白文字';
+        button.textContent = order[index].name || order[index].text.trim().slice(0,28) || '空白文字';
         button.disabled = !editable;
         button.setAttribute('aria-pressed',String(order[index].id === id));
       });
@@ -99,6 +110,8 @@ export function createPageHeadWordsEditor(document,shadow,actions) {
       remove.disabled = !editable;
       find('[data-head-word-selection]').hidden = find('[data-head-word-details]').hidden = !layer;
       if (!layer) return;
+      presentSpecial(layer,editable);
+      presentDecoration(layer,editable);
       find('[data-head-word-font]').hidden = layer.fontSource !== 'library';
       find('[data-head-word-width]').hidden = layer.widthMode !== 'percent';
       picker.disabled = !editable;

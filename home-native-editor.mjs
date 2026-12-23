@@ -12,12 +12,28 @@ const select = (key,label,options)=>`<label class="field">${label}<select data-h
   ${options.map(([id,name])=>`<option value="${id}">${name}</option>`).join('')}
 </select></label>`;
 const flag = [['no','显示'],['yes','隐藏']];
-const letterSources = [['inherit','沿用整段'],['custom','单独设置']];
+const letterSources = [['inherit','沿用整段'],['custom','独立设置']];
 const offsets = number('x','横向位置','%')+number('y','纵向位置','px');
 
 export const homeNativeMarkup = `<div class="composer-fields" data-home-native hidden>
+  ${select('hidden','显示状态',flag)}
   <div data-home-logo hidden>
-    ${select('hidden','酒馆标志',flag)}
+    <fieldset><legend>位置与尺寸</legend>
+      ${number('logoSize','标志大小','px')}
+      ${number('radius','圆角','px')}
+      ${offsets}
+    </fieldset>
+  </div>
+  <div data-home-recent-title hidden>
+    <fieldset><legend>文字样式</legend>
+      ${color('color','标题颜色')}
+      ${number('size','标题字号','px')}
+      ${select('weight','标题字重',[['','沿用酒馆'],...HOME_WEIGHTS.map(weight=>[weight,weight])])}
+    </fieldset>
+    <fieldset><legend>位置与对齐</legend>
+      ${select('align','对齐方式',[['','沿用酒馆'],['left','靠左'],['center','居中'],['right','靠右']])}
+      ${offsets}
+    </fieldset>
   </div>
   <div data-home-version hidden>
     <fieldset><legend>位置与尺寸</legend>
@@ -27,14 +43,14 @@ export const homeNativeMarkup = `<div class="composer-fields" data-home-native h
     <fieldset><legend>文字样式</legend>
       ${number('size','版本字号','px')}
       ${color('color','版本颜色')}
-      ${select('fontSource','字体',[['shared','跟随共用外观'],['library','从字体库选择']])}
+      ${select('fontSource','字体',[['shared','沿用共用外观'],['library','从字体库选择']])}
       <div data-home-font hidden>
         ${select('font','选择字体',[['','选择字体'],...Object.entries(FONT_LIBRARY).map(([id,font])=>[id,font.label])])}
       </div>
       ${select('weight','版本字重',[['','沿用字体'],...HOME_WEIGHTS.map(weight=>[weight,weight])])}
     </fieldset>
     <fieldset><legend>首字母</legend>
-      ${select('initial','首字母样式',[['no','沿用整段'],['yes','单独设置']])}
+      ${select('initial','首字母样式',[['no','沿用整段'],['yes','独立设置']])}
       <div data-home-initial hidden>
         ${select('initialSizeSource','首字母字号来源',letterSources)}
         <div data-home-initial-size hidden>${number('initialSize','首字母字号','px')}</div>
@@ -46,7 +62,12 @@ export const homeNativeMarkup = `<div class="composer-fields" data-home-native h
   <div data-home-button hidden>
     ${offsets}
     ${number('size','图标大小','px')}
-    <div data-home-gear-color hidden></div>
+    <div data-home-gear-color hidden>
+      <label class="field" data-color-source-row>图标颜色<select data-gear-color-mode>
+        <option value="follow">跟随当前酒馆主题</option><option value="custom">自定义</option>
+      </select></label>
+      <div data-gear-color-slot hidden></div>
+    </div>
     <div data-home-button-color hidden>${color('color','图标颜色')}</div>
     ${number('buttonWidth','按钮宽度','px')}
   </div>
@@ -60,7 +81,7 @@ export function createHomeNativeEditor(shadow,{update,readColor}) {
   const status = find('[data-home-status]');
   const values = [...root.querySelectorAll('[data-home-value]')];
   const pickers = [...root.querySelectorAll('[data-home-picker]')];
-  const boxes = {logo:find('[data-home-logo]'),version:find('[data-home-version]'),button:find('[data-home-button]')};
+  const boxes = {version:find('[data-home-version]'),button:find('[data-home-button]')};
   let selected;
   function edit(control,key,value,preview=false) {
     const error = update(selected,key,value,preview);
@@ -82,7 +103,8 @@ export function createHomeNativeEditor(shadow,{update,readColor}) {
     present(id,value,editable) {
       selected = id;
       const isVersion = id === 'homeVersion';
-      boxes.logo.hidden = id !== 'homeLogo';
+      find('[data-home-logo]').hidden = id !== 'homeLogo';
+      find('[data-home-recent-title]').hidden = id !== 'homeRecentTitle';
       boxes.version.hidden = !isVersion;
       boxes.button.hidden = !HOME_BUTTONS.includes(id);
       find('[data-home-gear-color]').hidden = id !== 'gear';

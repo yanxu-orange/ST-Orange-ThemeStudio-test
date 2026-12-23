@@ -3,6 +3,7 @@ import {fontFamily,isExternalFontId,isFontId} from './font-library.mjs';
 const header = '#chat > .welcomePanel > .welcomeHeaderTitle > ';
 export const HOME_OBJECTS = Object.freeze({
   homeLogo:{name:'酒馆标志',selector:header+'.welcomeHeaderLogo'},
+  homeRecentTitle:{name:'最近聊天标题',selector:'#chat > .welcomePanel > .welcomeHeader > .recentChatsTitle'},
   homeVersion:{name:'版本文字',selector:header+'.welcomeHeaderVersionDisplay'},
   gear:{name:'设置按钮',selector:header+'.recentChatsSettings'},
   homeShow:{name:'展开按钮',selector:header+'.showRecentChats'},
@@ -10,10 +11,10 @@ export const HOME_OBJECTS = Object.freeze({
 });
 export const HOME_BUTTONS = ['gear','homeShow','homeHide'];
 export const HOME_DIMENSIONS = Object.freeze({
-  x:[-100,100],y:[-400,400],buttonWidth:[16,200],versionWidth:[10,100],size:[8,200],initialSize:[8,200],
+  logoSize:[8,200],radius:[0,100],x:[-100,100],y:[-400,400],buttonWidth:[16,200],versionWidth:[10,100],size:[8,200],initialSize:[8,200],
 });
 export const HOME_WEIGHTS = [100,200,300,400,500,600,700,800,900];
-const rootFields = ['homeLogo','homeVersion',...HOME_BUTTONS];
+const rootFields = Object.keys(HOME_OBJECTS);
 const versionFields = ['x','y','versionWidth','size','color','weight','fontSource','font','initial','initialSizeSource','initialSize','initialColorSource','initialColor'];
 const own = (record,key)=>Object.hasOwn(record,key);
 const object = value=>!!value && typeof value === 'object' && !Array.isArray(value);
@@ -31,6 +32,7 @@ function normalizePart(value,fields) {
       if (typeof field !== 'string' || !/^#[a-f0-9]{6}$/iu.test(field)) throw Error('请输入完整的 6 位颜色代码。');
       field = field.toLowerCase();
     }
+    if (key === 'align' && !['left','center','right'].includes(field)) throw Error('标题对齐方式无效。');
     if (key === 'weight' && !HOME_WEIGHTS.includes(field)) throw Error('版本字重无效。');
     if (key === 'fontSource' && !['shared','library'].includes(field) ||
         ['initialSizeSource','initialColorSource'].includes(key) && !['inherit','custom'].includes(field))
@@ -46,7 +48,8 @@ export function normalizeHomeNative(value) {
   if (!object(value) || Object.keys(value).some(key=>!rootFields.includes(key))) throw Error('首页原生外观设置无效。');
   const result = {};
   for (const [id,entry] of Object.entries(value)) {
-    const fields = id === 'homeLogo' ? ['hidden'] : id === 'homeVersion' ? ['hidden',...versionFields] :
+    const fields = id === 'homeLogo' ? ['hidden','logoSize','radius','x','y'] :
+      id === 'homeRecentTitle' ? ['hidden','size','weight','color','align','x','y'] : id === 'homeVersion' ? ['hidden',...versionFields] :
       ['hidden','x','y','size','buttonWidth',...(id === 'gear' ? [] : ['color'])];
     const normalized = normalizePart(entry,fields);
     if (Object.keys(normalized).length) result[id] = normalized;
@@ -72,15 +75,29 @@ function cssBlock(selector,rules) {
 
 export function homeNativeCss(scope,settings) {
   const css = [];
+  if(settings?.homeLogo?.hidden && settings.homeVersion && !settings.homeVersion.hidden){
+    const header=scope+' #chat > .welcomePanel > .welcomeHeaderTitle';
+    css.push(`${header}{gap:6px;align-items:center;min-width:0;flex:0 0 auto;padding:4px 0 8px;border-bottom:1px solid var(--SmartThemeBorderColor)}
+${header} > :is(.recentChatsSettings,.showRecentChats,.hideRecentChats){position:static;flex:0 0 34px;min-height:34px;margin:0;text-align:center;line-height:34px;opacity:.85;color:inherit}`);
+  }
   for (const [id,value] of Object.entries(settings ?? {})) {
     const target = scope+' '+HOME_OBJECTS[id].selector;
     if (value.hidden) {
       css.push(cssBlock(target,['display:none']));
       continue;
     }
-    if (id === 'homeLogo') continue;
     const layout = dimensions(value);
-    if (id === 'homeVersion') {
+    if (id === 'homeLogo') {
+      if (value.logoSize !== undefined) layout.push('width:'+value.logoSize+'px','height:'+value.logoSize+'px','object-fit:contain','flex-shrink:0');
+      if (value.radius !== undefined) layout.push('border-radius:'+value.radius+'px');
+      css.push(cssBlock(target,layout));
+    } else if (id === 'homeRecentTitle') {
+      if (value.size !== undefined) layout.push('font-size:'+value.size+'px');
+      if (value.weight) layout.push('font-weight:'+value.weight);
+      if (value.color) layout.push('color:'+value.color);
+      if (value.align) layout.push('text-align:'+value.align);
+      css.push(cssBlock(target,layout));
+    } else if (id === 'homeVersion') {
       if (value.versionWidth !== undefined)
         layout.push('inline-size:'+value.versionWidth+'%','flex:0 1 auto','min-inline-size:0','white-space:normal','overflow-wrap:anywhere');
       if (value.size !== undefined) layout.push('font-size:'+value.size+'px');

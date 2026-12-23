@@ -17,7 +17,7 @@ const settingsTitle = '[name="userSettingsRowOne"] '+main('User Settings');
 const characterTitle = '#rm_button_selected_ch > h2';
 
 export const NATIVE_TITLE_TEXT = Object.freeze({
-  presets:{openai:presetTitle(presetRows[2])},
+  presets:{openai:presetTitle(presetRows[2]),kobold:presetTitle(presetRows[0]),novel:presetTitle(presetRows[1]),textgen:presetTitle(presetRows[3])},
   connection:{api:'#title_api',profile:main('Connection Profile')},
   formatting:{title:main('Advanced Formatting')},
   worldbook:{title:main('Worlds/Lorebooks')},
@@ -26,7 +26,7 @@ export const NATIVE_TITLE_TEXT = Object.freeze({
   personas:{title:main('Persona Management')},
 });
 
-export const nativeTitleLabel = Object.freeze({api:'API',profile:'连接档案'});
+export const nativeTitleLabel = Object.freeze({api:'API',profile:'连接档案',openai:'聊天补全',kobold:'Kobold',novel:'NovelAI',textgen:'文本补全'});
 const object = value=>value && typeof value === 'object' && !Array.isArray(value);
 function checkKeys(value,keys,message) {
   if (!object(value) || Object.keys(value).some(key=>!keys.includes(key))) throw Error(message);
@@ -110,7 +110,7 @@ export const primaryTitleSelectors = page=>page === 'connection' ? [NATIVE_TITLE
 export const replaceableTitleSelectors = page=>primaryTitleSelectors(page).map(selector=>selector+':not(:has('+nativeControls+'))');
 
 export function visibleHeaderReplacement(page,mode,node) {
-  if (!canReplaceNativePageTitle(page) || mode!=='new' ||
+  if (!canReplaceNativePageTitle(page) || !['new','image'].includes(mode) ||
       !node?.isConnected) return false;
   const root = node.closest(TAVERN_PAGES[page].root);
   if (!root || !root.querySelector(replaceableTitleSelectors(page).join(','))) return false;
@@ -118,7 +118,7 @@ export function visibleHeaderReplacement(page,mode,node) {
   if (node.checkVisibility?.({opacityProperty:true,visibilityProperty:true,contentVisibilityAuto:true}) === false) return false;
   const style = node.ownerDocument.defaultView.getComputedStyle(node);
   if (style.visibility !== 'visible' || Number(style.opacity) === 0) return false;
-  return !!node.textContent.trim();
+  return mode==='image' ? node.complete && node.naturalWidth>0 : !!node.textContent.trim();
 }
 
 export const ALL_NATIVE_PAGE_TITLES = {...NATIVE_TITLE_TEXT,presets:Object.fromEntries(presetRows.map((row,index)=>[index,presetTitle(row)])),

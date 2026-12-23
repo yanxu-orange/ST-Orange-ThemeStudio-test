@@ -51,7 +51,8 @@
     const ready = tracks.filter(x => urls.has(x.id));
     if (!ready.length) throw Error('歌单目前没有可播的音频');
     const order = ready.filter(x => x.id !== last);
-    const choices = order.length ? order : ready;
+    if(!order.length)throw Error('当前仅有一首可播放');
+    const choices = order;
     const index=ready.findIndex(x=>x.id===last);
     const song=direction===-1||direction===1
       ? ready[index<0?(direction<0?ready.length-1:0):(index+direction+ready.length)%ready.length]

@@ -1,3 +1,7 @@
+import {preserveMaterialIdentities} from './material-export.mjs';
+import {normalizeBodySideOrnament} from './body-side-ornament.mjs';
+import {normalizeAvatarBackdrop} from './avatar-backdrop.mjs';
+import {normalizeMusic} from './theme-music.mjs';
 import {normalizeOperationAppearance} from './operation-appearance.mjs';
 import {normalizeSharedFields} from './shared-fields.mjs';
 import {normalizeSharedButtons} from './shared-buttons.mjs';
@@ -41,11 +45,21 @@ import {normalizeSwipeCounter} from './swipe-counter.mjs';
 import {hasMessageButtons,normalizeMessageButtons} from './message-buttons.mjs';
 import {normalizeNativeStats} from './native-stats.mjs';
 
-export const WORK_VERSION = 70;
+import {normalizePcPanelLayout} from './pc-panel-layout.mjs';
+
+import {normalizeRecentStyle} from './recent-chat.mjs';
+import {normalizeIconAppearance} from './icon-appearance.mjs';
+import {hasNewMetrics} from './control-metrics.mjs';
+import {normalizeGrid} from './message-grid.mjs';
+export const WORK_VERSION = 88;
+const needs78=v=>v?.music||v?.baseTone||v?.presetContent?.entry?.values?.fadeTo||v?.presetContent?.baiGroup?.divider||v?.presetContent?.baiLibrary?.divider;
+export const newWork=()=>({name:DEFAULT_WORK_NAME,overrides:{baseTone:'light',topbarAppearance:{shadow:'hide'}}});
+const hasCharacterLayout=v=>v?.pageToolbars?.characters==='rows'||v?.pageToolbars?.characterTop!==undefined||v?.pageToolbars?.characterDetail!==undefined;
+const hasRecentLayout=values=>['layout','avatar','lines'].some(key=>values?.homeRecentStyle?.[key]!==undefined);
 export const MAX_WORK_BYTES = Math.ceil(MAX_WORK_IMAGE_BYTES/3)*4 + 64 * 1024;
 export const EMPTY_WORK_STATE = Object.freeze({saved:null,applied:null,resume:null});
 
-const fields = ['gear','body','reasoning','reasoningStyle','reasoningActions','reasoningArt','swipeGroup','swipeButtons','swipeCounter','messageButtons','nativeStats','fontRefs','input','composer','sendTools','sendFrame','sendIcons','sharedGlass','sendMaterial','sendArt','chatWidth','cardLayout','cardAppearance','bodyText','bodyPanel','footerText','footerArt','cardArt','sharedText','sharedPanel','sharedTitles','sharedButtons','sharedDeleteButtons','sharedFields','pageAppearance','pageSurfaces','pageHeaderAppearance','pageHeadContent','worldEntries','presetContent','pageToolbars','extensionManager','regexEditor','operationNotices','topIcons','topbarAppearance','topbarIsland','homeNative','homeRecentMaterial','chatWallpaper','floralMobileFinish','avatarArea','avatarPhoto','avatarScale','avatarMaskAssets','avatarDecor','avatarDecorAssets','metadata'];
+const fields = ['messageGrid','bodySideOrnament','avatarBackdrop','music','baseTone','gear','body','reasoning','reasoningStyle','reasoningActions','reasoningArt','swipeGroup','swipeButtons','swipeCounter','messageButtons','nativeStats','fontRefs','input','composer','sendTools','sendFrame','sendIcons','sharedGlass','sendMaterial','sendArt','chatWidth','pcPanelLayout','cardLayout','cardAppearance','bodyText','bodyPanel','footerText','footerArt','cardArt','sharedText','sharedPanel','sharedTitles','sharedButtons','sharedDeleteButtons','sharedFields','pageAppearance','pageSurfaces','pageHeaderAppearance','pageHeadContent','worldEntries','presetContent','pageToolbars','extensionManager','regexEditor','operationNotices','commonPopup','topIcons','topbarAppearance','topbarIsland','homeNative','homeRecentMaterial','homeRecentStyle','iconAppearance','chatWallpaper','floralMobileFinish','avatarArea','avatarPhoto','avatarScale','avatarMaskAssets','avatarDecor','avatarDecorAssets','metadata'];
 const object = value => !!value && typeof value === 'object' && !Array.isArray(value);
 const controls = /[\u0000-\u001f\u007f]/u;
 
@@ -190,7 +204,12 @@ export function normalizeWork(input) {
     if (!Object.hasOwn(changes,key)) continue;
     const value = changes[key];
     if (key === 'fontRefs') continue;
-    if (key === 'input') {
+    if(key==='messageGrid')overrides.messageGrid=normalizeGrid(value);
+    else if(key==='music')overrides.music=normalizeMusic(value);
+    else if (key === 'baseTone') {
+      if (!['light','dark'].includes(value)) throw Error('作品底色无效。');
+      overrides.baseTone=value;
+    } else if (key === 'input') {
       overrides.input = normalizeInputCopy(value);
     } else if (key === 'composer') {
       const composer = normalizeComposer(value);
@@ -237,7 +256,7 @@ export function normalizeWork(input) {
     } else if (key === 'presetContent') {
       const settings = normalizePresetContent(value);
       if (Object.keys(settings).length) overrides.presetContent = settings;
-    } else if (['extensionManager','regexEditor','operationNotices'].includes(key)) {
+    } else if (['extensionManager','regexEditor','operationNotices','commonPopup'].includes(key)) {
       const appearance = normalizeOperationAppearance(key,value);
       if (Object.keys(appearance).length) overrides[key] = appearance;
     } else if (key === 'pageToolbars') {
@@ -255,6 +274,12 @@ export function normalizeWork(input) {
     } else if (key === 'homeNative') {
       const home = normalizeHomeNative(value);
       if (Object.keys(home).length) overrides.homeNative = home;
+    } else if (key === 'iconAppearance') {
+      const style=normalizeIconAppearance(changes[key]);
+      if(Object.keys(style).length)overrides.iconAppearance=style;
+    } else if (key === 'homeRecentStyle') {
+      const style=normalizeRecentStyle(value);
+      if(Object.keys(style).length) overrides.homeRecentStyle=style;
     } else if (key === 'homeRecentMaterial') {
       const material = normalizeSendMaterial(value,'最近聊天卡片');
       if (material.mode !== 'native' || material.source !== 'shared' || material.custom) overrides.homeRecentMaterial = material;
@@ -264,6 +289,10 @@ export function normalizeWork(input) {
     } else if (key === 'chatWallpaper') {
       const wallpaper = normalizeChatWallpaper(value);
       if (wallpaper.mode !== 'native' || wallpaper.asset || wallpaper.weather) overrides.chatWallpaper = wallpaper;
+    } else if (key === 'bodySideOrnament') {
+      overrides.bodySideOrnament = normalizeBodySideOrnament(value);
+    } else if (key === 'avatarBackdrop') {
+      overrides.avatarBackdrop = normalizeAvatarBackdrop(value);
     } else if (key === 'avatarArea' || key === 'avatarPhoto') {
       const settings = (key === 'avatarArea' ? normalizeAvatarArea : normalizeAvatarPhoto)(value);
       if (settings.mode !== 'common' || Object.keys(settings).length > 1) overrides[key] = settings;
@@ -306,6 +335,8 @@ export function normalizeWork(input) {
     } else if (['sendArt','footerArt','cardArt','reasoningArt'].includes(key)) {
       const art = normalizeSendArt(value,{area:{footerArt:'footer',cardArt:'card',reasoningArt:'reasoning'}[key]});
       if (art.layers.length) overrides[key] = art;
+    } else if (key === 'pcPanelLayout') {
+      overrides.pcPanelLayout = normalizePcPanelLayout(value);
     } else if (key === 'chatWidth') {
       const width = normalizeChatWidth(value);
       if (width.mode !== 'native' || width.max !== undefined) overrides.chatWidth = width;
@@ -340,10 +371,40 @@ export function normalizeWork(input) {
     const assets = normalizeAvatarDecorAssets(input.overrides.avatarDecorAssets,avatarDecorImages);
     if (avatarDecorImages.size) overrides.avatarDecorAssets = assets;
   }
-  ensureWorkImageBudget(overrides.bodyPanel?.artwork,overrides.sendIcons,overrides.sendArt,overrides.footerArt,overrides.cardArt,overrides.pageSurfaces,overrides.pageHeadContent,overrides.worldEntries,overrides.topIcons,overrides.chatWallpaper,overrides.avatarMaskAssets,overrides.avatarDecorAssets,overrides.reasoningStyle,overrides.reasoningActions,overrides.reasoningArt,overrides.swipeButtons,overrides.messageButtons);
+  ensureWorkImageBudget({images:cropLayers(overrides).map(layer=>({image:layer.crop.source}))},overrides.bodyPanel?.artwork,overrides.bodySideOrnament,overrides.avatarBackdrop,overrides.sendIcons,overrides.sendArt,overrides.footerArt,overrides.cardArt,overrides.pageSurfaces,overrides.pageHeadContent,overrides.worldEntries,overrides.presetContent,overrides.topIcons,overrides.chatWallpaper,overrides.avatarMaskAssets,overrides.avatarDecorAssets,overrides.reasoningStyle,overrides.reasoningActions,overrides.reasoningArt,overrides.swipeButtons,overrides.messageButtons);
   const refs = normalizeFontRefs(input.overrides.fontRefs,collectFontRefs(overrides));
   if (Object.keys(refs).length) overrides.fontRefs = refs;
-  return {name:input.name.trim(),overrides};
+  return preserveMaterialIdentities(input,{name:input.name.trim(),overrides});
+}
+
+// Originals live only in editable files. Walk normalized objects, including scaled avatar copies.
+export function cropLayers(values){
+  const found=[];
+  function visit(node){
+    if(!node||typeof node!=='object')return;
+    if(node.kind==='image'&&node.crop?.source)found.push(node);
+    for(const child of Object.values(node))visit(child);
+  }
+  visit(values);
+  return found;
+}
+
+function artLayerGroups({sendArt,footerArt,cardArt,reasoningArt,pageHeadContent,avatarDecor,avatarScale}){
+  return [sendArt?.layers,footerArt?.layers,cardArt?.layers,reasoningArt?.layers,
+    ...Object.values(pageHeadContent?.pages ?? {}).map(page=>page?.layers),
+    ...[avatarDecor,avatarScale?.working?.avatarDecor].flatMap(scene=>[scene?.art,scene?.attached?.layers])];
+}
+
+function hasHorizontalFlip(values){
+  return artLayerGroups(values).some(layers=>Array.isArray(layers)&&layers.some(layer=>layer?.flipX===true));
+}
+
+function hasAvatarStack(values){
+  return !!(values.avatarDecor?.stack || values.avatarScale?.working?.avatarDecor?.stack);
+}
+
+function hasAvatarSpill(values){
+  return [values.avatarDecor?.art,values.avatarScale?.working?.avatarDecor?.art].some(art=>Array.isArray(art)&&art.some(layer=>layer?.extendToBody===true));
 }
 
 export function readWorkFile(text) {
@@ -404,6 +465,22 @@ export function readWorkFile(text) {
   if (data.version < 36 && Object.hasOwn(data.overrides ?? {},'homeNative')) throw Error('文件版本不支持首页原生外观。');
   if (data.version < 37 && Object.hasOwn(data.overrides?.pageHeadContent?.pages ?? {},'home')) throw Error('文件版本不支持首页顶部区域。');
   if (data.version < 38 && Object.hasOwn(data.overrides ?? {},'homeRecentMaterial')) throw Error('文件版本不支持最近聊天卡片玻璃。');
+  if(data.version<85&&hasAvatarStack(data.overrides??{}))throw Error('此工程需支持统一头像图层。');
+  if(data.version<84&&(data.overrides?.presetContent?.images || data.overrides?.presetContent?.switchStyle))throw Error('文件版本不支持预设固定图标与提示词开关外观。');
+  if(data.version<83&&hasAvatarSpill(data.overrides??{}))throw Error('此工程需支持延伸到正文的头像区装饰。');
+  if (data.version < 82 && data.overrides?.bodySideOrnament?.offsets) throw Error('文件版本不支持移动整列正文装饰。');
+  if (data.version < 81 && data.overrides?.bodySideOrnament) throw Error('文件版本不支持正文侧边装饰。');
+  if (data.version < 80 && data.overrides?.avatarBackdrop) throw Error('文件版本不支持头像区背景。');
+  if (data.version < 82 && data.overrides?.avatarBackdrop?.layout?.translated) throw Error('文件版本不支持头像区背景像素偏移。');
+  if (data.version < 79 && data.overrides?.commonPopup) throw Error('文件版本不支持弹窗外观。');
+  if (data.version < 78 && needs78(data.overrides))throw Error('文件版本不支持此配色或预设样式。');
+  if (data.version < 77 && data.overrides?.pageToolbars?.fold)throw Error('文件版本不支持折叠标题布局。');
+  if (data.version < 76 && (data.overrides?.pageToolbars?.worldbook || data.overrides?.pageToolbars?.extensions==='cards'))throw Error('文件版本不支持世界书和扩展分组布局。');
+  if (data.version < 75 && hasCharacterLayout(data.overrides))throw Error('文件版本不支持角色布局。');
+  if (data.version < 74 && hasRecentLayout(data.overrides))throw Error('文件版本不支持最近聊天布局。');
+  if (data.version < 73 && hasNewMetrics(data.overrides??{}))throw Error("文件版本不支持独立图标和控件尺寸。");
+  if (data.version < 72 && (Object.hasOwn(data.overrides ?? {},'homeRecentStyle') || data.overrides?.pcPanelLayout==='overlay')) throw Error('文件版本不支持最近聊天独立外观或面板覆盖。');
+  if (data.version < 71 && Object.hasOwn(data.overrides ?? {},'pcPanelLayout')) throw Error('文件版本不支持 PC 面板布局。');
   if (data.version < 70 && data.overrides?.chatWallpaper?.weather!==undefined) throw Error('文件版本不支持壁纸特效。');
   if (data.version < 39 && Object.hasOwn(data.overrides ?? {},'chatWallpaper')) throw Error('文件版本不支持聊天壁纸。');
   if (data.version < 40 && ['avatarArea','avatarPhoto'].some(key=>Object.hasOwn(data.overrides ?? {},key)))
@@ -456,10 +533,7 @@ export function readWorkFile(text) {
     Object.values(data.overrides?.[group]?.buttons ?? {}).some(icon=>icon?.kind === 'icon' && typeof icon.id === 'string' && !isOriginalIconId(icon.id))))
     throw Error('文件版本不支持新增的内置图标。');
   if (data.version < 54) {
-    const {sendArt,footerArt,cardArt,reasoningArt,pageHeadContent,avatarDecor,avatarScale} = data.overrides ?? {};
-    const groups = [sendArt?.layers,footerArt?.layers,cardArt?.layers,reasoningArt?.layers,
-      ...Object.values(pageHeadContent?.pages ?? {}).map(page=>page?.layers),
-      ...[avatarDecor,avatarScale?.working?.avatarDecor].flatMap(scene=>[scene?.art,scene?.attached?.layers])];
+    const groups = artLayerGroups(data.overrides ?? {});
     if (groups.some(layers=>Array.isArray(layers) && layers.some(layer=>layer?.kind === 'shape' && isOrnamentDivider(layer.shape))))
       throw Error('文件版本不支持新增的装饰分隔线。');
   }
@@ -480,7 +554,10 @@ export function readWorkFile(text) {
     throw Error('输入框文案的格式与工程版本不符。');
   }
   const {format,version,...work} = data;
-  return normalizeWork(work);
+  const normalized=normalizeWork(work);
+  if(version<88&&normalized.overrides.messageGrid)throw Error("文件版本不支持消息布局。");
+  if(version<87&&hasHorizontalFlip(normalized.overrides))throw Error('文件版本不支持装饰水平翻转。');
+  return normalized;
 }
 
 function hasReadingContrast(values) {
@@ -496,7 +573,7 @@ function hasSettingsControlLooks(values) {
 export function writeWorkFile(work) {
   const normalized = normalizeWork(work);
   const values = normalized.overrides;
-  const version = values.chatWallpaper?.weather ? WORK_VERSION :
+  const version = values.messageGrid ? 88 : hasHorizontalFlip(values) ? 87 : cropLayers(values).length ? 86 : hasAvatarStack(values) ? 85 : (values.presetContent?.images || values.presetContent?.switchStyle) ? 84 : hasAvatarSpill(values) ? 83 : values.avatarBackdrop?.layout?.translated || values.bodySideOrnament?.offsets ? 82 : values.bodySideOrnament ? 81 : values.avatarBackdrop ? 80 : values.commonPopup ? 79 : needs78(values) ? 78 : values.pageToolbars?.fold ? 77 : values.pageToolbars?.worldbook || values.pageToolbars?.extensions==='cards' ? 76 : hasCharacterLayout(values) ? 75 : hasRecentLayout(values) ? 74 : hasNewMetrics(values) ? 73 : values.homeRecentStyle || values.pcPanelLayout==='overlay' ? 72 : values.pcPanelLayout ? 71 : values.chatWallpaper?.weather ? 70 :
     values.bodyText?.dialogueColor !== undefined ? 69 :
     hasReadingContrast(values) ? 68 :
     hasSettingsControlLooks(values) ? 67 :

@@ -1,3 +1,4 @@
+import {validImageUrl} from './image-sources.mjs';
 import {dataUrlToBlob} from './image-processing.mjs';
 
 export function createWorkImageSource(view,onChange) {
@@ -14,6 +15,7 @@ export function createWorkImageSource(view,onChange) {
     entry.url = null;
   }
   function read(source,{builtin=false}={}) {
+    builtin ||= validImageUrl(source);
     if (source !== current?.source || current && builtin !== !current.ownsUrl) {
       release(current);
       current = undefined;

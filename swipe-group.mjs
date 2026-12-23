@@ -3,7 +3,7 @@ export const SWIPE_HISTORY = Object.freeze({
 });
 
 export const SWIPE_GROUP_LIMITS = Object.freeze({gap:[0,100],x:[-300,300],y:[-300,300],size:[8,48]});
-const options = {history:Object.keys(SWIPE_HISTORY),arrangement:['compact','ends'],region:['avatar','footer'],
+const options = {history:Object.keys(SWIPE_HISTORY),arrangement:['compact','right','ends'],region:['avatar','footer'],
   colorSource:['theme','custom']};
 const visibleModes = {
   both:{arrows:true,count:true},arrows:{arrows:true,count:false},
@@ -19,7 +19,7 @@ export function normalizeSwipeGroup(value) {
     if (Object.hasOwn(options,key) && options[key].includes(item)) output[key] = item;
     else if (Object.hasOwn(SWIPE_GROUP_LIMITS,key) && Number.isFinite(item) &&
         item >= SWIPE_GROUP_LIMITS[key][0] && item <= SWIPE_GROUP_LIMITS[key][1]) output[key] = item;
-    else if (key === 'color' && typeof item === 'string' && /^#[0-9a-f]{6}$/iu.test(item)) output.color = item.toLowerCase();
+    else if (['color','background'].includes(key) && typeof item === 'string' && /^#[0-9a-f]{6}$/iu.test(item)) output[key] = item.toLowerCase();
     else throw Error('请检查翻页显示、颜色或数值。');
   }
   return output;

@@ -44,6 +44,7 @@ export function sharedPanelCss(scope,value,withDrawers=true,{recentGlass=false}=
   const surfaces = withDrawers ? scope+' '+drawer+','+popup : popup;
   const card = scope+' '+RECENT_CHAT_CARD;
   const css = [];
+  if (value?.popupInk) css.push(popup+'{color:'+value.popupInk+'!important}');
   if (background || border) css.push(surfaces+'{'+[background,border].filter(Boolean).join(';')+'}');
   if (border) css.push(card+'{'+border+'}');
   if (background && !recentGlass) css.push(hoverableSurfaceBackground(card,background));

@@ -8,21 +8,24 @@ const number = (key,label)=>'<label class="field">'+label+'<span class="composer
 
 export const swipeGroupMarkup = '<div class="composer-fields" data-swipe-group-fields hidden>'+
   '<fieldset><legend>历史消息</legend>'+select('history','历史消息的翻页显示',[native('历史翻页显示'),...Object.entries(SWIPE_HISTORY)])+
-  '<p class="subtle">历史消息可通过页码或更多菜单查看候选。显示的历史箭头保持禁用。</p></fieldset>'+
-  '<fieldset><legend>排列与位置</legend>'+select('arrangement','箭头排列',[native('箭头排列'),['compact','箭头靠近页码'],['ends','箭头放两端']])+
+  '<p class="subtle">查看历史消息的其他回复，请点页码或打开更多菜单。历史消息的翻页箭头只能显示，不能点击。</p></fieldset>'+
+  '<fieldset><legend>排列与位置</legend>'+select('arrangement','箭头排列',[native('箭头排列'),['compact','整组居中'],['right','整组靠右'],['ends','箭头放两端']])+
   number('gap','中间间距')+select('region','所在区域',[native('翻页位置'),['avatar','头像区'],['footer','消息底部']])+
   number('x','左右移动')+number('y','上下移动')+'</fieldset>'+
-  '<fieldset><legend>图标与文字</legend>'+number('size','字号')+
+  '<fieldset><legend>图标与文字</legend>'+number('size','翻页按钮大小')+
   select('colorSource','颜色来源',[['theme','沿用主题颜色'],['custom','自定义']])+
   '<div class="field" data-swipe-group-color hidden><span>颜色</span><span class="composer-color">'+
   '<input type="color" aria-label="选择翻页颜色" data-swipe-group-color-picker><input type="text" aria-label="翻页颜色 HEX" maxlength="7" spellcheck="false" placeholder="#RRGGBB" data-swipe-group-value="color">'+
-  '</span></div></fieldset><p role="status" data-swipe-group-status></p></div>';
+  '</span></div>'+
+  '<div class="field"><span>按钮背景色</span><span class="composer-color" data-button-fill><input type="color" aria-label="选择翻页按钮背景色"><input type="text" placeholder="无底色" maxlength="7" aria-label="翻页按钮背景色 HEX" data-swipe-group-value="background"></span></div></fieldset><p role="status" data-swipe-group-status></p></div>';
 
 export function createSwipeGroupEditor(shadow,update) {
   const pane = shadow.querySelector('[data-swipe-group-fields]');
   const fields = pane.querySelectorAll('[data-swipe-group-value]');
   const color = pane.querySelector('[data-swipe-group-value=color]');
   const picker = pane.querySelector('[data-swipe-group-color-picker]');
+  const fill=pane.querySelector('[data-button-fill] input[type=color]');
+  fill.addEventListener('change',()=>{status.textContent=update('background',fill.value);});
   const status = pane.querySelector('[data-swipe-group-status]');
   for (const field of fields) field.addEventListener('change',()=>{
     const raw = field.value;
@@ -40,6 +43,8 @@ export function createSwipeGroupEditor(shadow,update) {
       pane.hidden = !visible;
       if (!visible) { status.textContent = '';return; }
       pane.querySelector('[data-swipe-group-color]').hidden = value?.colorSource !== 'custom';
+      fill.disabled = !editable;
+      fill.value = value?.background ?? '#000000';
       picker.disabled = !editable;
       if (picker !== shadow.activeElement) picker.value = value?.color ?? '#777777';
       for (const field of fields) {

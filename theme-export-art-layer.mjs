@@ -1,7 +1,12 @@
+import {xEdge,yEdge,anchoredBackground} from './art-position.mjs';
 import {dataUrlToBlob,inspectImageBlob} from './image-processing.mjs';
 
 const format = value=>String(Number(value.toFixed(7)));
 const terms = length=>/^(-?\d+(?:\.\d+)?)(px|cqi)$/u.exec(length);
+
+export function artTransform({rotation,flipX}) {
+  return 'rotate('+rotation+'deg)'+(flipX===true?' scaleX(-1)':'');
+}
 
 export function layerEnvelope(layer,box) {
   const ratio = layer.imageSizing?.ratio;
@@ -40,7 +45,7 @@ export async function wrappedArtwork(layer,box,envelope,source) {
     }
   }
   const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+format(outerWidth)+' '+format(outerHeight)+'">'+
-    '<g transform="translate('+format(outerWidth/2)+' '+format(outerHeight/2)+') rotate('+layer.rotation+') translate('+
+    '<g transform="translate('+format(outerWidth/2)+' '+format(outerHeight/2)+') rotate('+layer.rotation+')'+(layer.flipX===true?' scale(-1 1)':'')+' translate('+
     format(-width/2)+' '+format(-height/2)+')" opacity="'+layer.opacity/100+'">'+
     '<svg width="'+format(width)+'" height="'+format(height)+'" viewBox="0 0 '+format(width)+' '+format(height)+'" overflow="hidden">'+
     '<image href="'+source.replaceAll('&','&amp;').replaceAll('"','&quot;')+'" x="'+format(image.x)+'" y="'+format(image.y)+
@@ -48,8 +53,8 @@ export async function wrappedArtwork(layer,box,envelope,source) {
   return {
     source:'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg),
     size:format(outerWidth)+unit+' '+format(outerHeight)+unit,
-    position:layer.side+' '+position(box[layer.side],width,outerWidth,unit)+' '+
-      layer.vertical+' '+position(box[layer.vertical],height,outerHeight,unit),
+    position:xEdge(layer)+' '+anchoredBackground(layer.side,position(box[xEdge(layer)],width,outerWidth,unit))+' '+
+      yEdge(layer)+' '+anchoredBackground(layer.vertical,position(box[yEdge(layer)],height,outerHeight,unit)),
   };
 }
 
@@ -61,9 +66,9 @@ const style = props=>xml(Object.entries(props).map(([key,value])=>key+':'+value)
 export function assemblyMarkup(layers) {
   return '<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%">'+
     '<foreignObject width="100%" height="100%"><div xmlns="http://www.w3.org/1999/xhtml" style="position:relative;width:100%;height:100%;container-type:inline-size;overflow:hidden">'+
-    layers.map(({src,box,fit,focus,rotation,opacity})=>'<img alt="" src="'+xml(src)+'" style="'+style({
+    layers.map(({src,box,fit,focus,rotation,flipX,opacity})=>'<img alt="" src="'+xml(src)+'" style="'+style({
       ...box,display:'block',position:'absolute','max-width':'none','max-height':'none',margin:0,padding:0,border:0,
-      'object-fit':fit,'object-position':focus,transform:'rotate('+rotation+'deg)','transform-origin':'center',opacity,
+      'object-fit':fit,'object-position':focus,transform:artTransform({rotation,flipX}),'transform-origin':'center',opacity,
     })+'"/>').join('')+'</div></foreignObject></svg>';
 }
 

@@ -15,23 +15,8 @@ function colorField(key,label,description=label) {
 }
 
 export const sendFrameMarkup = `<div class="composer-fields" data-send-frame-fields hidden>
-  <fieldset><legend>排版与尺寸</legend>
-    <label class="field" data-send-frame-layout-row>输入区排版
-      <select data-send-frame-value="layout">
-        <option value="">沿用酒馆输入区排版</option><option value="inline">输入框与按钮同排</option>
-        <option value="stacked">输入框在上，按钮在下</option>
-      </select>
-    </label>
-    ${numberField('width','输入区宽度','%')}
-    ${numberField('leftGap','左侧留白','px')}
-    ${numberField('rightGap','右侧留白','px')}
-    <p class="subtle">左右留白先保留，宽度最多占用剩余空间。</p>
-    ${numberField('padX','左右内边距','px')}
-    ${numberField('padY','上下内边距','px')}
-  </fieldset>
-  ${sendMaterialMarkup}
-  <fieldset><legend>边框与底色</legend>
-    <p class="subtle">改的是输入框和按钮背后的整条底板。只想改打字那一框，请到「输入框」。</p>
+  <fieldset><legend>基础外观</legend>
+    <p class="subtle">这里控制输入框和按钮背后的整条底板。只改打字区域，请到「输入框」。</p>
     <div data-send-frame-normal-tint>
       ${colorField('color','底色')}
       ${numberField('opacity','底色不透明度','%')}
@@ -46,6 +31,21 @@ export const sendFrameMarkup = `<div class="composer-fields" data-send-frame-fie
     ${numberField('borderWidth','边框粗细','px')}
     ${numberField('radius','圆角','px')}
   </fieldset>
+  <fieldset><legend>尺寸与排版</legend>
+    <label class="field" data-send-frame-layout-row>输入区排版
+      <select data-send-frame-value="layout">
+        <option value="">沿用酒馆输入区排版</option><option value="inline">输入框与按钮同排</option>
+        <option value="stacked">输入框在上，按钮在下</option>
+      </select>
+    </label>
+    ${numberField('width','输入区宽度','%')}
+    ${numberField('leftGap','左侧留白','px')}
+    ${numberField('rightGap','右侧留白','px')}
+    <p class="subtle">左右留白先保留，宽度最多占用剩余空间。</p>
+    ${numberField('padX','左右内边距','px')}
+    ${numberField('padY','上下内边距','px')}
+  </fieldset>
+  ${sendMaterialMarkup}
   <p role="status" data-send-frame-status></p>
 </div>`;
 

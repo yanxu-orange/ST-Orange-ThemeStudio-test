@@ -186,4 +186,3 @@ export function createQuickPortrait(document) {
     if(recheck&&entries.size)rebase();else sync();
   }};
 }
-

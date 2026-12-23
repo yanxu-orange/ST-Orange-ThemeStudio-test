@@ -3,7 +3,7 @@ import {localMaterialMarkup} from './glass-editor.mjs';
 import {resolveSendMaterial} from './glass-material.mjs';
 
 const select = (key,label,options)=>`<label class="field">${label}<select data-card-look="${key}">${options.map(([value,text])=>`<option value="${value}">${text}</option>`).join('')}</select></label>`;
-const number = (key,label,max,unit)=>`<label class="field">${label}<span class="composer-value"><input
+const number = (key,label,max,unit,hint='')=>`<label class="field">${label}${hint}<span class="composer-value"><input
   type="number" min="0" max="${max}" step="any" data-card-look="${key}" placeholder="沿用酒馆${label}"> ${unit}</span></label>`;
 const color = (key,label)=>`<div class="field"><span>${label}</span><span class="composer-color">
   <input type="color" data-card-picker="${key}" aria-label="选择${label}">
@@ -11,14 +11,14 @@ const color = (key,label)=>`<div class="field"><span>${label}</span><span class=
 </span></div>`;
 const edges = {top:'上边',right:'右边',bottom:'下边',left:'左边'};
 
-export const cardAppearanceMarkup = `<div data-card-appearance>
-  <p class="subtle">改的是头像和正文背后的整张消息卡片。只想改阅读区的底色，请到「正文」。</p>
-  ${localMaterialMarkup('card','卡片材质',`<div data-card-base>
+export const cardAppearanceMarkup = layout=>`<div data-card-appearance>
+  <p class="subtle">改的是头像和正文背后的整张消息卡片。只改正文底色，<span data-pc-path="请到「正文排版」">请到「正文」</span>。</p>
+  <fieldset><legend>基础外观</legend>
+    <div data-card-base>
     ${color('baseColor','底色')}${number('baseOpacity','不透明度',100,'%')}
     <p class="subtle" data-card-base-note hidden>设置底色后可调整不透明度。</p>
-  </div>`,{sourceLabel:'应用范围',sharedLabel:'跟随共用外观',customLabel:'单独设置'})}
-  <fieldset><legend>边框</legend>
-    ${number('radius','圆角',40,'px')}
+  </div>
+    ${number('radius','圆角',40,'px','（0–40）')}
     ${select('borderRange','边框范围',[['','沿用酒馆边框范围'],['off','关闭'],['all','四周'],['sides','指定边']])}
     <div data-card-border-details hidden>
       <div class="card-border-edges" data-card-border-edges hidden>${CARD_EDGES.map(edge=>`<label>
@@ -29,11 +29,12 @@ export const cardAppearanceMarkup = `<div data-card-appearance>
       ${select('borderStyle','边框线型',[['solid','实线'],['dashed','虚线'],['dotted','点线']])}
     </div>
   </fieldset>
-  <fieldset><legend>阴影与强调颜色</legend>
+  ${layout}
+  ${localMaterialMarkup('card','卡片材质',`
     ${select('shadow','阴影',[['','沿用酒馆阴影'],['true','显示'],['false','隐藏']])}
     ${color('accent','强调颜色')}
     <p class="subtle">影响正文引用块的边线与浅底。</p>
-  </fieldset>
+  `,{sourceLabel:'应用范围',sharedLabel:'沿用共用外观',customLabel:'独立设置'})}
   <p role="status" data-card-look-status></p>
 </div>`;
 
@@ -74,7 +75,9 @@ export function createCardAppearanceEditor(shadow,{update,cancel}) {
       const state = current ?? {};
       const material = resolveSendMaterial(state.material,shared);
       find('[data-card-base]').hidden = !!material && material.type !== 'none';
-      find('[data-card-base-note]').hidden = !!state.base?.color;
+      const note=find('[data-card-base-note]');
+      note.hidden=false;
+      note.textContent=state.base?.color?'不透明度只影响卡片底色。':'设置底色后可调整不透明度。';
       const border = state.border ?? {};
       find('[data-card-border-details]').hidden = !['all','sides'].includes(border.range);
       find('[data-card-border-edges]').hidden = border.range !== 'sides';

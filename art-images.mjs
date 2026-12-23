@@ -1,16 +1,28 @@
+import {validImageUrl} from './image-sources.mjs';
 import {dataUrlToBlob,inspectImageBlob} from './image-processing.mjs';
 import {percentWaveGeometry,shapeDataUrl} from './shape-assets.mjs';
+import {centeredBox,edgeOffsets,xEdge,yEdge} from './art-position.mjs';
 import {artDimensions,unitCss} from './send-art-model.mjs';
 function artCoordinates(image,layer,x,y,width=image.offsetWidth,height=image.offsetHeight,local=false) {
-  const center = local ? {x:image.offsetLeft+width/2,y:image.offsetTop+height/2} : (()=>{
-    const box = image.getBoundingClientRect();
-    return {x:box.left+box.width/2,y:box.top+box.height/2};
-  })();
+  if (!width || !height) return null;
   const radians = -layer.rotation*Math.PI/180;
-  const dx = x-center.x;
-  const dy = y-center.y;
-  const px = dx*Math.cos(radians)-dy*Math.sin(radians);
-  const py = dx*Math.sin(radians)+dy*Math.cos(radians);
+  const cos = Math.cos(radians), sin = Math.sin(radians);
+  let cx, cy, previewScale=1;
+  if(local){
+    cx=image.offsetLeft+(layer.side==='center'&&!layer.cover?0:width/2);
+    cy=image.offsetTop+(layer.vertical==='center'&&!layer.cover?0:height/2);
+  }else{
+    const box=image.getBoundingClientRect();
+    cx=box.left+box.width/2;cy=box.top+box.height/2;
+    // Layout sizes are design pixels, while the mouse/touch and transformed
+    // bounds are viewport pixels. Account for zoom without double-applying
+    // the rotation already represented by the measured rectangle.
+    const rotatedSize=(Math.abs(cos)+Math.abs(sin))*(width+height);
+    previewScale=(box.width+box.height)/rotatedSize;
+    if(!(previewScale>0))return null;
+  }
+  const dx=(x-cx)/previewScale, dy=(y-cy)/previewScale;
+  const px=(dx*cos-dy*sin)*(layer.flipX?-1:1), py=dx*sin+dy*cos;
   if (!width || !height || Math.abs(px) > width/2 || Math.abs(py) > height/2) return null;
   const fit = layer.kind === 'shape' ? 'fill' : layer.cover ? 'cover' : layer.imageSizing.fit;
   if (fit === 'fill') return [(px+width/2)/width,(py+height/2)/height];
@@ -39,9 +51,12 @@ export function createArtImages(document,{trackAnimation=false,skipFailed=false}
   function paint(surface,images,layers,assets,used,onLoad,geometry) {
     const ids = new Set(layers.map(layer=>layer.id));
     for (const [id,node] of images) if (!ids.has(id)) { node.remove(); images.delete(id); }
-    let next = surface.firstElementChild;
+    // A null surface lets the ordered painter own each image's parent.
+    // Keep nodes attached while updating attributes and dimensions.
+    let next = surface?.firstElementChild;
     for (const layer of layers) {
-      const {id,side,vertical,offsetUnit,x,y,rotation,opacity} = layer;
+      const {id,offsetUnit,rotation,opacity} = layer;
+      const {x,y}=edgeOffsets(layer);
       let node = images.get(id);
       if (!node) {
         node = document.createElement('img');
@@ -61,7 +76,7 @@ export function createArtImages(document,{trackAnimation=false,skipFailed=false}
         });
         images.set(id,node);
       }
-      if (node !== next) surface.insertBefore(node,next);
+      if (surface && node !== next) surface.insertBefore(node,next);
       next = node.nextElementSibling;
       let src;
       if (layer.kind === 'image') {
@@ -69,7 +84,7 @@ export function createArtImages(document,{trackAnimation=false,skipFailed=false}
         sources.set(node,data);
         if (failedSources.get(node) === data) continue;
         used.add(data);
-        if (!urls.has(data)) {
+        if (!validImageUrl(data) && !urls.has(data)) {
           const blob = dataUrlToBlob(data);
           const url = view.URL.createObjectURL(blob);
           urls.set(data,url);
@@ -82,7 +97,7 @@ export function createArtImages(document,{trackAnimation=false,skipFailed=false}
             }).catch(()=>{});
           }
         }
-        src = urls.get(data);
+        src = validImageUrl(data) ? data : urls.get(data);
       } else {
         const size = geometry && (layer.widthUnit === 'percent' || layer.heightUnit === 'percent') ? {
           width:layer.widthUnit === 'percent' ? Math.max(1,Math.min(4000,layer.width*geometry.width/100)) : layer.width,
@@ -96,9 +111,9 @@ export function createArtImages(document,{trackAnimation=false,skipFailed=false}
         used.add(src);
       }
       if (node.getAttribute('src') !== src) node.src = src;
-      const position = layer.cover ? {left:'0',top:'0'} : {[side]:x+unitCss(offsetUnit),[vertical]:y+unitCss(offsetUnit)};
+      const position = layer.cover ? {left:'0',top:'0'} : centeredBox(layer,{[xEdge(layer)]:x+unitCss(offsetUnit),[yEdge(layer)]:y+unitCss(offsetUnit)});
       Object.assign(node.style,{left:'auto',right:'auto',top:'auto',bottom:'auto',...artDimensions(layer),
-        ...position,opacity:String(opacity/100),transform:'rotate('+rotation+'deg)'});
+        translate:'none',...position,opacity:String(opacity/100),transform:'rotate('+rotation+'deg)'+(layer.flipX?' scaleX(-1)':'')});
     }
   }
   function waveHit(image,layer,event,local) {
@@ -123,7 +138,7 @@ export function createArtImages(document,{trackAnimation=false,skipFailed=false}
     if (!point || point.some(axis=>axis<0||axis>1)) return false;
     if (animations.get(image.src)) return true;
     const mask = alphaMask(image);
-    if (!mask?.data) return layer.kind === 'shape' && layer.shape === 'rectangle' && !layer.cornerRadius;
+    if (!mask?.data) return validImageUrl(image.src) || layer.kind === 'shape' && layer.shape === 'rectangle' && !layer.cornerRadius;
     const [x,y] = point.map(axis=>Math.min(sampleSize-1,Math.floor(axis*sampleSize)));
     return mask.data[(y*sampleSize+x)*4+3] >= 24;
   }
@@ -185,7 +200,7 @@ export function createArtImages(document,{trackAnimation=false,skipFailed=false}
         if (!mask.data[(row*sampleSize+column)*4+3]) continue;
         const x0 = Math.max(0,left+column*stepX), x1 = Math.min(width,left+(column+1)*stepX);
         if (x1 <= x0) continue;
-        const halfX = (x1-x0)/2, x = (x0+x1-width)/2;
+        const halfX = (x1-x0)/2, x = (x0+x1-width)/2*(layer.flipX?-1:1);
         if (Math.abs(x+targetU) >= targetExtentU+halfX) continue;
         if (Math.abs(centerX+x*cos-y*sin) < targetHalfWidth+halfX*absCos+halfY*absSin &&
             Math.abs(centerY+x*sin+y*cos) < targetHalfHeight+halfX*absSin+halfY*absCos) return true;

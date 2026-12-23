@@ -5,7 +5,7 @@ import {SHARED_PANEL_NUMBERS} from './shared-panel.mjs';
 const imageFits = Object.entries(PAGE_IMAGE_FITS).map(([id,label])=>`<option value="${id}">${label}</option>`).join('');
 const percent = (key,label)=>`<label class="field">${label}<span class="composer-value">
   <input type="number" min="0" max="100" step="1" data-page-image-value="${key}"> %</span></label>`;
-const color = (key,label)=>`<div class="field"><span>${label}</span><span class="composer-color">
+export const color = (key,label)=>`<div class="field"><span>${label}</span><span class="composer-color">
   <input type="color" data-page-panel-picker="${key}" aria-label="选择${label}">
   <input type="text" maxlength="7" data-page-panel-value="${key}" aria-label="${label} HEX" placeholder="沿用酒馆${label}" spellcheck="false">
 </span></div>`;
@@ -20,23 +20,25 @@ export const pageImageMarkup = `<div class="composer-fields" data-page-image-fie
     </span></div>
     <div data-page-image-details hidden>
       <label class="field">图片铺放<select data-page-image-value="fit">${imageFits}</select></label>
-      ${percent('x','框内画面左右移动')}${percent('y','框内画面上下移动')}
+      ${percent('x','背景图片左右移动')}${percent('y','背景图片上下移动')}
     </div>
   </div>
   <p role="status" data-page-image-status></p>
 </div>`;
 
-export const pagePanelMarkup = `<div class="composer-fields" data-page-panel-fields hidden>
-  <div data-page-panel-tint>${color('background','底色')}
+export const panelFields = (extra="",layout="")=>`<div class="composer-fields" data-page-panel-fields hidden>
+  <fieldset><legend>基础外观</legend><div data-page-panel-tint>${color('background','底色')}
     <label class="field" data-page-panel-alpha hidden>底色不透明度<span class="composer-value">
       <input type="number" min="0" max="100" step="1" data-page-panel-value="alpha" placeholder="100"> %</span></label>
   </div>
   <p class="subtle" data-page-panel-glass-note hidden>当前底色由「玻璃效果」设置。</p>
   ${color('borderColor','边框颜色')}${number('borderWidth','边框粗细')}${number('radius','圆角')}
   <p class="subtle">圆角设为 0 时显示直角。</p>
+  ${extra}</fieldset>${layout}
   <p role="status" data-page-panel-status></p>
 </div>`;
 
+export const pagePanelMarkup=panelFields();
 export const pageGlassMarkup = `<div class="composer-fields" data-page-glass-fields hidden>${localMaterialMarkup('page','材质','',{
   sourceLabel:'玻璃样式来源',nativePlaceholder:true,showLegend:false,
 })}</div>`;
@@ -61,9 +63,9 @@ export function createPagePanelEditor(shadow,root,update) {
   }
   return {
     present(value,editable,force,glass) {
-      root.querySelector('[data-page-panel-tint]').hidden = glass;
-      root.querySelector('[data-page-panel-glass-note]').hidden = !glass;
-      root.querySelector('[data-page-panel-alpha]').hidden = !value?.background;
+      root.querySelector('[data-page-panel-tint]')?.toggleAttribute('hidden',!!glass);
+      root.querySelector('[data-page-panel-glass-note]')?.toggleAttribute('hidden',!glass);
+      root.querySelector('[data-page-panel-alpha]')?.toggleAttribute('hidden',!value?.background);
       for (const control of fields) {
         control.disabled = !editable;
         if (force || shadow.activeElement !== control) control.value = value?.[control.dataset.pagePanelValue] ?? '';
@@ -143,13 +145,13 @@ export function createPageSurfacesEditor(shadow,view,{imageChange,chooseImage,gl
 
 export const settingsPanelsMarkup = `<div class="composer-fields" data-settings-panels hidden>
   <p class="subtle">适用于「UI 主题」「角色处理」和「聊天／消息处理」三块面板。</p>
-  ${pageImageMarkup}
   <label class="field">面板底色、边框、圆角设置<select data-settings-panel-source>
-    <option value="" disabled>当前酒馆样式</option>
+    <option value="" disabled>沿用酒馆样式</option>
     <option value="page">沿用页面设置</option><option value="custom">独立设置</option>
   </select></label>
-  <p class="subtle" data-settings-panel-follow>「页面背景」选择独立设置时，面板沿用那里设置的底色、边框和圆角。</p>
+  <p class="subtle" data-settings-panel-follow><span data-pc-path="如果「页面背景与边框」已独立设置">「页面背景」选择独立设置时</span>，面板会沿用那里的底色、边框和圆角。</p>
   ${pagePanelMarkup}
+  ${pageImageMarkup}
   <p role="status" data-settings-panel-status></p>
 </div>`;
 

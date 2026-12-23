@@ -1,3 +1,8 @@
+import {readHeadRich} from './theme-head-rich.mjs';
+import {readFooterRich} from './theme-footer-rich.mjs';
+import {readChatExtras} from './chat-extra-layers.mjs';
+import {readPageExtras} from './page-extra-layers.mjs';
+import {AVATAR_LAYOUT_TOKEN,readAvatarLayout} from './theme-avatar-layout.mjs';
 import {readMusic} from './theme-music.mjs';
 import {readWallpaperWeather,WEATHER_TOKEN} from './wallpaper-weather.mjs';
 import {FONT_LIBRARY} from './font-library.mjs';
@@ -73,7 +78,11 @@ export function themeQuickFields(sheet) {
   const effects=readThemeEffectsToken(declarations.get(THEME_EFFECTS_PROPERTY.slice(stem.length)))?.effects ?? [];
   const wallpaper=readWallpaperWeather(declarations.get(WEATHER_TOKEN.slice(stem.length)));
   const music=readMusic(declarations.get('music'));
-  return fields.length||effects.length||wallpaper||music ? {...(music?{music}:{}),fields,effects,...(wallpaper?{wallpaper}:{}),exportName:string(declarations.get('export-name')??'')} : null;
+  const avatarLayout=readAvatarLayout(roots.get(AVATAR_LAYOUT_TOKEN));
+  const pageExtras=readPageExtras(roots),chatExtras=readChatExtras(roots);
+  const headRich=readHeadRich(roots),footerRich=readFooterRich(roots);
+  return fields.length||effects.length||wallpaper||music||avatarLayout||pageExtras||chatExtras||headRich||footerRich ? {
+    ...(chatExtras?{chatExtras}:{}),...(headRich?{headRich}:{}),...(footerRich?{footerRich}:{}),...(pageExtras?{pageExtras}:{}),...(music?{music}:{}),fields,effects,...(avatarLayout?{avatarLayout}:{}),...(wallpaper?{wallpaper}:{}),exportName:string(declarations.get('export-name')??'')} : null;
 }
 export function quickFontLabel(value) {
   const face=family(value);

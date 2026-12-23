@@ -1,3 +1,7 @@
+import {specialCaptionFields,bindSpecialCaption} from './caption-special-editor.mjs';
+import {DECORATION_TEXT_MAX} from './decoration-text.mjs';
+import {layerButtons} from './layer-buttons.mjs';
+import {bindDecoration,typeFields,boxFields} from './decoration-text.mjs';
 import {FONT_LIBRARY} from './font-library.mjs';
 import {FOOTER_TEXT_DEFAULTS,FOOTER_TEXT_LIMIT,FOOTER_TEXT_NUMBERS} from './footer-text.mjs';
 
@@ -6,18 +10,22 @@ function number(key,label,unit) {
   const [min,max,step] = FOOTER_TEXT_NUMBERS[key];
   return `<label class="field">${label}<span class="composer-value"><input type="number" min="${min}" max="${max}" step="${step}" data-footer-text-value="${key}">${unit}</span></label>`;
 }
+const spacing='<label class="field">段前间距<span class="composer-value"><input type="number" min="0" max="60" step="1" data-footer-text-value="gapBefore">px</span></label>';
 const fonts = Object.entries(FONT_LIBRARY).map(([id,font])=>[id,font.label]);
 const weights = Array.from({length:9},(_,i)=>[100*(i+1),100*(i+1)]);
 export const footerTextMarkup = `<div class="composer-fields" data-footer-text-fields hidden>
   <fieldset><legend>内容与管理</legend>
-    <button type="button" data-footer-text-add>新增文案</button>
-    <div class="art-layer-list" data-footer-text-list aria-label="装饰文字列表"></div>
     <div data-footer-text-manage hidden>
+      <div data-caption-input>
+        <div data-content-title><span>文字内容</span>${layerButtons('footer-text')}</div>
+        <textarea aria-label="文字内容" data-footer-text-value="content" rows="3" maxlength="${DECORATION_TEXT_MAX}"></textarea>
+      </div>
       ${select('scope','应用于',[['both','AI 和用户'],['ai','仅 AI'],['user','仅用户']])}
       ${select('visible','显示文案',[['true','显示'],['false','隐藏']])}
-      <label class="field">文字内容<textarea data-footer-text-value="content" rows="3" maxlength="300"></textarea></label>
-      <button type="button" data-footer-text-copy>复制文案</button><button type="button" data-footer-text-remove>删除文案</button>
+
     </div>
+    <button type="button" data-footer-text-add>新增文案</button>
+    <div class="art-layer-list" data-footer-text-list aria-label="装饰文字列表"></div>
   </fieldset>
   <div data-footer-text-style hidden>
     <fieldset><legend>尺寸</legend>
@@ -28,9 +36,10 @@ export const footerTextMarkup = `<div class="composer-fields" data-footer-text-f
     <fieldset><legend>位置</legend>
       ${number('x','文案左右移动','%')}
       ${number('y','文案上下移动','px')}
+      ${spacing}
     </fieldset>
-    <fieldset><legend>外观</legend>
-      ${select('fontSource','字体',[['inherit','跟随共用外观'],['library','从字体库选择']])}
+    <fieldset><legend>文字外观</legend>
+      ${select('fontSource','字体',[['inherit','沿用共用外观'],['library','从字体库选择'],['mono','系统等宽字体']])}
       <p class="subtle" data-footer-font-inherit>共用字体未设置时，沿用酒馆文字字体。</p>
       <div data-footer-font-choice hidden>${select('font','选择字体',[['','选择字体'],...fonts])}</div>
       ${select('weight','字重',[['','沿用所在区域的字重'],...weights])}
@@ -40,12 +49,15 @@ export const footerTextMarkup = `<div class="composer-fields" data-footer-text-f
         <input type="color" data-footer-text-picker aria-label="选择文案颜色">
         <input type="text" maxlength="7" data-footer-text-value="color" aria-label="文案颜色 HEX" placeholder="沿用酒馆文字颜色" spellcheck="false">
       </span></div>
+      ${typeFields}
     </fieldset>
+    ${boxFields}
+    ${specialCaptionFields}
   </div>
   <p role="status" data-footer-text-status></p>
 </div>`;
 
-export const avatarTextMarkup = footerTextMarkup.replace('data-footer-text-fields','data-avatar-text-fields')
+export const avatarTextMarkup = footerTextMarkup.replace(spacing,'').replace('data-footer-text-fields','data-avatar-text-fields')
   .replace('<option value="full">占满消息底部</option>','<option value="auto">自动宽度</option>')
   .replace('文案左右移动','文案横向位置').replace('文案上下移动','文案纵向位置');
 
@@ -56,6 +68,8 @@ export function createFooterTextEditor(document,shadow,actions,{avatar=false}={}
   const fields = [...panel.querySelectorAll('[data-footer-text-value]')];
   const picker = find('[data-footer-text-picker]');
   const status = find('[data-footer-text-status]');
+  const presentSpecial=bindSpecialCaption(panel,edit);
+  const presentDecoration=bindDecoration(panel,edit);
   let selected = '';
 
   function notify(text='') { status.textContent = text; }
@@ -106,7 +120,7 @@ export function createFooterTextEditor(document,shadow,actions,{avatar=false}={}
         const item = captions[index];
         button.setAttribute('aria-pressed',String(item.id === selected));
         button.disabled = !editable;
-        const title = item.content.trim().replace(/\s+/gu,' ').slice(0,30);
+        const title = item.name || item.content.trim().replace(/\s+/gu,' ').slice(0,30);
         const label = title || '空白文案 '+(index+1);
         if (button.textContent !== label) button.textContent = label;
       });
@@ -115,10 +129,12 @@ export function createFooterTextEditor(document,shadow,actions,{avatar=false}={}
       find('[data-footer-text-remove]').disabled = !editable;
       find('[data-footer-text-manage]').hidden = find('[data-footer-text-style]').hidden = !caption;
       if (!caption) return;
-      const state = {...FOOTER_TEXT_DEFAULTS,...avatar && {widthMode:'auto'},...caption};
+      presentSpecial(caption,editable);
+      presentDecoration(caption,editable);
+      const state = {gapBefore:0,...FOOTER_TEXT_DEFAULTS,...avatar && {widthMode:'auto'},...caption};
       find('[data-footer-text-width]').hidden = state.widthMode !== 'custom';
       find('[data-footer-font-choice]').hidden = state.fontSource !== 'library';
-      find('[data-footer-font-inherit]').hidden = state.fontSource === 'library';
+      find('[data-footer-font-inherit]').hidden = state.fontSource !== 'inherit';
       for (const control of fields) {
         control.disabled = !editable;
         if (shadow.activeElement !== control) control.value = state[control.dataset.footerTextValue] ?? '';

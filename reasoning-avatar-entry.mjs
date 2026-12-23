@@ -1,3 +1,4 @@
+import {layoutBounds} from './chat-bounds.mjs';
 import {avatarRegion} from './avatar-decor-paint.mjs';
 import {CHAT_CARD} from './chat-layout.mjs';
 
@@ -7,11 +8,21 @@ const marker = 'data-huijing-v2-reasoning-avatar-entry', reference = 'data-huiji
 const variables = {x:'--hj-reasoning-avatar-x',y:'--hj-reasoning-avatar-y',size:'--hj-reasoning-avatar-size'};
 export const REASONING_OVERLAY_DEFAULTS = {center:50,rise:27,size:48,minWidth:500};
 
+// A floating entry frees the summary row. Keep the action buttons on the
+// right of the entry, without pushing the expanded text down another row.
+export function overlayActionCss(summary){
+  return `
+${summary}{position:relative!important;height:6px!important;min-height:0!important;padding:0!important;overflow:visible!important}
+${summary} > .mes_reasoning_actions{position:absolute!important;right:0!important;bottom:4px!important;margin:0!important;gap:5px!important;z-index:23!important}
+${summary} > .mes_reasoning_actions > .mes_button{opacity:.92!important;filter:none!important;text-shadow:none!important;width:24px!important;height:24px!important}
+`;
+}
+
 export function reasoningAvatarEntryCss(scope) {
   const summary = scope+' '+target+' > summary['+marker+']';
   const entry = summary+' > .mes_reasoning_header_block > .mes_reasoning_header';
   return `
-${summary}{overflow:visible!important}
+${overlayActionCss(scope+' '+target+'[open] > summary['+marker+']')}
 ${summary}[${reference}]{position:relative!important}
 ${scope} ${target}:not([open]) > summary[${marker}]{height:0!important;min-height:0!important;padding:0!important}
 ${entry}{position:absolute!important;left:var(${variables.x},0px)!important;top:var(${variables.y},0px)!important;
@@ -70,7 +81,7 @@ export function createReasoningAvatarEntry(document) {
       const style = view.getComputedStyle(node);
       if (style.clipPath !== 'none' && style.clipPath) return false;
       if (style.overflowX === 'visible' && style.overflowY === 'visible') continue;
-      const rect = node.getBoundingClientRect(), left = rect.left+node.clientLeft, top = rect.top+node.clientTop;
+      const rect = layoutBounds(node), left = rect.left+node.clientLeft, top = rect.top+node.clientTop;
       if (style.overflowX !== 'visible' && (box.x-half < left || box.x+half > left+node.clientWidth) ||
           style.overflowY !== 'visible' && (box.y-half < top || box.y+half > top+node.clientHeight)) return false;
     }
@@ -87,7 +98,10 @@ export function createReasoningAvatarEntry(document) {
       watches.add(card);
       for (const candidate of [card.querySelector(':scope > .mesAvatarWrapper'),card.querySelector(':scope > .mes_block > .ch_name')])
         if (candidate) watches.add(candidate);
-      const box = reasoningOverlayBox(avatarRegion(card,view),settings,card.clientWidth,design);
+      const region=avatarRegion(card,view);
+      if(!region)continue;
+      // Region origins are screen pixels, dimensions and CSS offsets are layout pixels.
+      const box = reasoningOverlayBox({...region,x:region.x/region.zoom,y:region.y/region.zoom},settings,region.width,design);
       if (!box || !insideClip(header,node,card,box)) continue;
       const old = records.get(node);
       if (old && old !== header) clear(node,old);
@@ -96,7 +110,7 @@ export function createReasoningAvatarEntry(document) {
       records.set(node,header);
       const parent = header.offsetParent;
       if (!parent) continue;
-      const base = parent.getBoundingClientRect();
+      const base = layoutBounds(parent);
       const values = {x:box.x-base.left-parent.clientLeft+parent.scrollLeft,
         y:box.y-base.top-parent.clientTop+parent.scrollTop,size:box.size};
       for (const [name,variable] of Object.entries(variables)) {

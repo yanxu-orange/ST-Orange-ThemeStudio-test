@@ -1,5 +1,5 @@
 import {isFontId} from './font-library.mjs';
-import {normalizeWorkImages} from './send-icon-assets.mjs';
+import {sameWorkImage,workImageEntry,normalizeWorkImages} from './send-icon-assets.mjs';
 import {uniqueId} from './unique-id.mjs';
 
 export const REASONING_NUMBERS = Object.freeze({
@@ -66,7 +66,7 @@ export function normalizeReasoningStyle(value) {
     if (Object.keys(group).length) result[key] = group;
   }
   const id = result.title?.background?.asset;
-  const images = normalizeWorkImages(value.images ?? {},new Set(id ? [id] : []));
+  const images = normalizeWorkImages(value.images ?? {},new Set(id ? [id] : []),{external:true});
   if (id) result.images = images;
   return result;
 }
@@ -84,10 +84,10 @@ export function editReasoningStyle(settings,section,field,value) {
 
 export function replaceReasoningImage(settings,asset,makeId=uniqueId) {
   const title = settings?.title, background = title?.background;
-  const same = settings?.images?.[background?.asset]?.image === asset.image;
+  const same = sameWorkImage(settings?.images?.[background?.asset],asset);
   const id = same ? background.asset : makeId();
   return normalizeReasoningStyle({...settings,title:{...title,background:{...background,asset:id}},
-    images:{[id]:{name:asset.name,image:asset.image}}});
+    images:{[id]:workImageEntry(asset)}});
 }
 
 export function reasoningFonts(value) {

@@ -26,31 +26,32 @@ export const topbarAppearanceMarkup = `<div class="composer-fields" data-topbar-
       ${Object.entries(BUILTIN_ICONS).map(([id,{name}])=>`<option value="${id}">${name}</option>`).join('')}
     </select></label>
     <label class="field">悬浮球背景色<select data-island-field="source">
-      <option value="follow">沿用顶栏背景</option><option value="custom">单独设置</option>
+      <option value="follow">沿用顶栏背景</option><option value="custom">独立设置</option>
     </select></label>
     <div class="field" data-island-color-row hidden><span>自定义背景色</span><span class="composer-color">
       <input type="color" data-island-picker aria-label="选择悬浮球背景色">
       <input type="text" maxlength="7" data-island-field="color" aria-label="悬浮球背景色 HEX" spellcheck="false">
     </span></div>
   </fieldset>
-  ${localMaterialMarkup('topbar','材质',`<div data-topbar-regular>
+  <fieldset><legend>基础外观</legend>
+    <div data-topbar-regular>
     ${color('background','顶栏底色')}
     <div data-topbar-alpha hidden>${number('alpha','底色不透明度','%')}</div>
-  </div>`,{sourceLabel:'应用范围',sharedLabel:'跟随共用外观',customLabel:'单独设置'})}
-  <fieldset><legend>边框、圆角与阴影</legend>
+  </div>
     <label class="field">显示边框<select data-topbar-value="border">
       <option value="">沿用酒馆边框显示</option><option value="show">显示</option><option value="hide">隐藏</option>
     </select></label>
     <div data-topbar-border-options>${color('borderColor','边框颜色')}${number('borderWidth','边框粗细')}</div>
     ${number('radius','圆角')}
     <p class="subtle">圆角设为 0 时显示直角。</p>
-    <label class="field" data-topbar-shadow-row>顶栏阴影<select data-topbar-value="shadow">
-      <option value="">沿用酒馆</option><option value="hide">关闭</option>
-    </select></label>
   </fieldset>
-  <fieldset><legend>图标、按钮与间距</legend>
+  <fieldset><legend>尺寸与排版</legend>
     ${number('iconSize','图标大小')}${number('buttonSize','按钮大小')}${number('gap','按钮间距')}${number('padY','上下内边距')}
   </fieldset>
+  ${localMaterialMarkup('topbar','材质',`    <label class="field" data-topbar-shadow-row>顶栏阴影<select data-topbar-value="shadow">
+      <option value="">沿用酒馆</option><option value="hide">关闭</option>
+    </select></label>
+`,{sourceLabel:'应用范围',sharedLabel:'沿用共用外观',customLabel:'独立设置'})}
   <p role="status" data-topbar-status></p>
 </div>`;
 

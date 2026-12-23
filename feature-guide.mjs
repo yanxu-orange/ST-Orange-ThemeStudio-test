@@ -1,3 +1,5 @@
+import {bindGuidePalette} from './guide-palette.mjs';
+import {installPreviewGuide,manualLink} from './preview-guide.mjs';
 const guideUrl = new URL('./help/feature-guide.html', import.meta.url);
 const modeKey = 'huijing.workbench.feature-guide-hints';
 const hints = {
@@ -11,7 +13,7 @@ const hints = {
   'page:connection:newTitle': ['help-page-title', '酒馆原标题和另加的标题'],
 };
 
-export function installFeatureGuide(document) {
+export function installFeatureGuide(document, {site=false}={}) {
   const view = document.defaultView;
   const root = document.getElementById('huijing-v2-workbench')?.shadowRoot;
   if (!root || root.querySelector('[data-feature-guide]')) return;
@@ -22,10 +24,19 @@ export function installFeatureGuide(document) {
     .workbench-bar-secondary .feature-guide-link{white-space:nowrap}
     .property-title .feature-guide-info{min-width:32px;min-height:32px;align-self:center}
     .feature-guide-dialog{width:min(660px,calc(100vw - 24px));max-width:none}
+    .guide-manual{display:inline-flex;align-items:center;min-height:32px;padding-inline:4px;white-space:nowrap;color:var(--fig-accent);font-size:13px;text-decoration:none;cursor:pointer}
+    .guide-manual:hover{text-decoration:underline}
     .feature-guide-dialog form{display:flex;flex-direction:column;gap:8px}
-    .feature-guide-dialog iframe{display:block;width:100%;height:min(57dvh,470px);border:1px solid #eee8f1;border-radius:5px;background:white}
+    .feature-guide-dialog iframe{display:block;width:100%;height:min(57dvh,470px);border:1px solid var(--fig-border);border-radius:5px;background:white}
   `;
   root.append(styles);
+  bindGuidePalette(root.host, {work:find('.workbench'), site});
+  function currentGuide() {
+    const url = new URL(guideUrl.href);
+    url.searchParams.set('palette', root.host.dataset.guidePalette);
+    return url;
+  }
+  installPreviewGuide(root,guideUrl,site);
 
   function guideButton() {
     const button = make('button');
@@ -33,10 +44,10 @@ export function installFeatureGuide(document) {
     button.className = 'feature-guide-link';
     button.dataset.featureGuide = '';
     button.textContent = '功能图解';
-    button.addEventListener('click', () => view.open(guideUrl.href, '_blank', 'noopener,noreferrer'));
+    button.addEventListener('click', () => view.open(currentGuide().href, '_blank', 'noopener,noreferrer'));
     return button;
   }
-  find('[data-pc-file-control]').after(guideButton());
+  find('.workbench-bar-secondary').prepend(guideButton());
   find('[data-mobile-menu-tools]').append(guideButton());
 
   const settings = find('[data-workbench-settings]');
@@ -44,6 +55,7 @@ export function installFeatureGuide(document) {
   const legend = make('legend'), label = make('label'), toggle = make('input'), note = make('p');
   legend.textContent = '使用帮助';
   toggle.type = 'checkbox';
+  toggle.setAttribute('role','switch');
   toggle.dataset.featureGuideMode = '';
   label.append(toggle, '新手模式');
   note.className = 'subtle';
@@ -67,6 +79,8 @@ export function installFeatureGuide(document) {
   dialog.setAttribute('aria-labelledby','feature-guide-dialog-title');
   dialog.innerHTML = '<form method="dialog"><h2 id="feature-guide-dialog-title"></h2><div data-guide-frame></div><div class="bar-actions"><button autofocus>关闭</button></div></form>';
   root.append(dialog);
+  const manual=site&&manualLink(document);
+  if(manual)dialog.querySelector('.bar-actions').prepend(manual());
   let current;
   function showHint() {
     const id = find('.tree [aria-current="location"]')?.dataset.object;
@@ -83,10 +97,12 @@ export function installFeatureGuide(document) {
   marker.addEventListener('click', () => {
     if (!current || marker.hidden || dialog.open) return;
     const [id, title] = current;
+    if(manual)manual(id);
     const frame = make('iframe');
-    frame.setAttribute('sandbox','');
+    frame.setAttribute('sandbox','allow-scripts');
     frame.title = title;
-    const url = new URL(guideUrl);
+    const url = currentGuide();
+    if (view.matchMedia('(min-width:980px)').matches) url.searchParams.set('layout','pc');
     url.hash = id;
     frame.src = url.href;
     dialog.querySelector('h2').textContent = title;

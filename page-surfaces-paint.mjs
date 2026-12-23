@@ -1,3 +1,4 @@
+import {validImageUrl} from './image-sources.mjs';
 import {dataUrlToBlob} from './image-processing.mjs';
 import {createSurfaceGlassPaint,resolveSendMaterial,rgba} from './glass-material.mjs';
 import {pageAppearanceRegions} from './page-appearance.mjs';
@@ -47,6 +48,7 @@ export function createPageSurfacesPaint(document,scope) {
     const active = new Set();
     function imageUrl(image) {
       const source = image?.mode === 'image' && surfaces.images[image.asset]?.image;
+      if (validImageUrl(source)) return source;
       if (source) {
         active.add(source);
         if (!urls.has(source)) urls.set(source,URL.createObjectURL(dataUrlToBlob(source)));

@@ -1,3 +1,4 @@
+import {validImageUrl} from './image-sources.mjs';
 import {CHAT_CARD} from './chat-layout.mjs';
 import {fontFamily} from './font-library.mjs';
 import {sharedFontFamily} from './shared-text.mjs';
@@ -181,11 +182,14 @@ export function createReasoningStylePaint(document,onAssetChange) {
     const key = JSON.stringify(typography(title ?? {},shared,legacy));
     if (key !== typographyKey) { typographyKey = key;baselineDirty = true; }
     const background = title?.background;
-    const url = image.read(background?.mode === 'image' ? value.images?.[background.asset]?.image : undefined);
+    const source=background?.mode === 'image' ? value.images?.[background.asset]?.image : undefined;
+    const url=image.read(source,{builtin:validImageUrl(source)});
     const overlay = title?.overlay;
     const overlayReady = overlay?.mode === 'avatar' && !!url && (background.opacity ?? 100) > 0 && entryArtwork.occupied(image.decoded());
     avatarEntry(overlay,overlayReady,designWidth);
     return reasoningStyleCss(scope,value,shared,legacy,url)+(overlayReady ? reasoningAvatarEntryCss(scope) : '');
   }
-  return {render,syncTypography,status:image.status};
+  return {render,syncTypography,status:image.status,dimensions:()=>{
+    const img=image.decoded();return img&&{width:img.naturalWidth,height:img.naturalHeight};
+  }};
 }

@@ -201,7 +201,7 @@ globalThis.huijingPlaylistID=function musicPlaylistID(value){
  }catch{return ''}
 }
 ;
-globalThis.huijingMusicController=function musicController({l,d,wrap,el,apply,clean,bound,font,webURL,playback,layers,musicPlayers,musicNames,musicButtons,node,edit,cssButton,musicPlaylistID,musicDeck}){
+globalThis.huijingMusicController=function musicController({l,d,wrap,el,apply,clean,bound,font,webURL,imageCover,playback,layers,musicPlayers,musicNames,musicButtons,node,edit,cssButton,musicPlaylistID,musicDeck}){
     const skin=l.audioSkin||(l.audioMode==='playlist'?'snow':'plain'), artOnly=!!l.audioUseArtwork,modern=!artOnly&&!['snow','orbit'].includes(skin);
     let deck,disposed=false;
     const player=el('section',null,modern?'ss-deck':'ss-music');player.dataset.skin=skin;
@@ -212,7 +212,7 @@ globalThis.huijingMusicController=function musicController({l,d,wrap,el,apply,cl
     if(!artOnly&&Number.isFinite(l.audioRadius)){player.dataset.customRadius='';apply(player,'--music-radius',bound(l.audioRadius,0,64,10)+'px')}
     if(l.font||l.weight)font(player,l);
     const controls=el('div',null,'ss-music-controls'), info=el('div',null,'ss-music-info');
-    const cover=webURL(l.audioCover);
+    const cover=imageCover||webURL(l.audioCover);
     if(cover&&!artOnly&&!modern){const image=el('img',null,'ss-music-cover');image.alt='';image.src=cover;player.append(image)}
     const head=el('span',l.audioTitle||(skin==='orbit'?'月蚀留声':'雪夜歌单'),'ss-music-name');
     const track=el('span','','ss-music-track');info.append(head,track);
@@ -221,6 +221,8 @@ globalThis.huijingMusicController=function musicController({l,d,wrap,el,apply,cl
     const audio=el('audio');audio.preload='none';audio.hidden=true;
     const demo=playback.simulate||!playback.liveMusic&&(mode==='playlist'||!!playback.musicPose);
     const pose=playback.musicFocus===l.id?playback.musicPose:'';
+    const onlyTrack='当前仅有一首可播放';
+    let onlyTrackUntil=0;
     let active=pose==='playing', busy=false, last=pose&&pose!=='idle'?1:null, currentTrack=last?'寻常歌':'', notice='', playableCount=null, mediaObjectURL=null, pendingCancel=null;
     const related=other=>!other.hidden&&(other.musicTarget===l.id||other.musicNameTarget===l.id);
     const builtins=new Map();
@@ -254,7 +256,7 @@ globalThis.huijingMusicController=function musicController({l,d,wrap,el,apply,cl
      if(demo){active=true;return Promise.resolve()}
      return audio.play();
     }
-    function requestTrack(playlistID,direction){
+    function requestTrack(playlistID,last,direction){
      if(playback.pickTrack)return playback.pickTrack(playlistID,last,direction);
      return new Promise((resolve,reject)=>{
       const settle=(done,value)=>{clearTimeout(timer);pendingCancel=null;done(value)};
@@ -297,14 +299,18 @@ globalThis.huijingMusicController=function musicController({l,d,wrap,el,apply,cl
      const direction=playback.orderedTracks?(action==='music-prev'?-1:1):0;
      const shouldPlay=action==='music-toggle'||!playback.orderedTracks||active||last===null;
      if(!demo&&!id){notice='还没填写网易云歌单链接';sync();return}
+     if((action==='music-next'||action==='music-prev')&&!audio.error&&Date.now()<onlyTrackUntil){
+      notice=onlyTrack;sync();return;
+     }
      busy=true;notice='正在读取歌单…';sync();
      try{
       const selected=demo
        ? (last===1?{id:2,name:'穿过黑夜'}:{id:1,name:'寻常歌'})
-       : await requestTrack(id,direction);
+       : await requestTrack(id,audio.error?null:last,direction);
       if(disposed||!audio.isConnected)return;
       if(!Number.isSafeInteger(selected?.id)||typeof selected.name!=='string')throw Error('没有取到可播的歌曲');
       if(!demo){
+       if(selected.id===last&&!audio.error)throw Error(onlyTrack);
        const nextSource=selected.blob?.type==='audio/mpeg'?URL.createObjectURL(selected.blob):webURL(selected.url);
        if(!nextSource)throw Error('这首歌没有可播音频');
        audio.pause();
@@ -313,10 +319,14 @@ globalThis.huijingMusicController=function musicController({l,d,wrap,el,apply,cl
        audio.src=nextSource;
       }
       last=selected.id;currentTrack=selected.name;notice='';
+      onlyTrackUntil=selected.playable===1?Date.now()+30000:0;
       playableCount=Number.isInteger(selected.playable)?selected.playable:null;
       try{if(shouldPlay)await resume()}catch(err){throw Error(err.name==='NotAllowedError'?'已选曲，再点一次播放':'这首歌暂时播不了')}
       if(demo)notice='模拟演示，不播放声音';
-     }catch(err){notice=err?.message||'暂时取不到歌'}
+     }catch(err){
+      notice=err?.message||'暂时取不到歌';
+      if(notice===onlyTrack)onlyTrackUntil=Date.now()+30000;
+     }
      finally{busy=false;sync()}
     }
     for(const event of ['playing','pause','ended','error']){

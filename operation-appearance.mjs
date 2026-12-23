@@ -1,9 +1,13 @@
+import {samplePicker} from './popup-fitting.mjs';
+import {usableButtonSuffix as usable} from './shared-buttons.mjs';
 import {TAVERN_PLAIN_POPUP} from './tavern-page-roots.mjs';
 
 // These settings paint native UI only. They never trigger extension actions or change notification behavior.
 const colorPattern = /^#[0-9a-f]{6}$/iu;
 const limited = max=>value=>Number.isFinite(value) && value >= 0 && value <= max;
-const defaults = {
+export const operationDefaults = {
+  commonPopup:{background:'#ffffff',text:'#30354a',border:'#d6d9e7',radius:12,backdrop:'#232634',backdropOpacity:32,
+    primary:'#635298',buttonBackground:'#f0edf9',buttonText:'#423b60',fieldBackground:'#f6f6fb',fieldText:'#30354a'},
   extensionManager:{background:'#ffffff',text:'#344567',border:'#ccd5e8',radius:8,backdrop:'#354561',backdropOpacity:32,
     cardBackground:'#ffffff',cardBorder:'#c5cee2',cardRadius:10,buttonColor:'#72809a',buttonBackground:'#f4f5fb',
     buttonSelected:'#e2e9f9',checked:'#7489b7',closeBackground:'#657aa5'},
@@ -13,6 +17,12 @@ const defaults = {
   operationNotices:{background:'#ffffff',text:'#344567',border:'#d4dced',radius:4,info:'#788bb7',success:'#6b977d',warning:'#b39762',error:'#b57780'},
 };
 const groups = {
+  commonPopup:[
+    ['弹窗',[['background','底色'],['text','文字颜色'],['border','边框颜色'],['radius','圆角',32]]],
+    ['操作按钮',[['primary','确认按钮底色'],['buttonBackground','其他按钮底色'],['buttonText','其他按钮文字']]],
+    ['输入与选择',[['fieldBackground','输入框底色'],['fieldText','输入框文字']]],
+    ['背景遮罩',[['backdrop','遮罩颜色'],['backdropOpacity','不透明度',100,'%']]],
+  ],
   extensionManager:[
     ['弹窗',[['background','底色'],['text','文字颜色'],['border','边框颜色'],['radius','圆角',32],['backdrop','遮罩颜色'],['backdropOpacity','遮罩不透明度',100,'%']]],
     ['扩展列表',[['cardBackground','列表卡片底色'],['cardBorder','列表卡片边框'],['cardRadius','列表卡片圆角',32],['checked','勾选颜色']]],
@@ -58,7 +68,7 @@ function icon(type) {
 
 function extensionManagerCss(scope,style,example) {
   if (!style || !Object.keys(style).length) return '';
-  const v = {...defaults.extensionManager,...style};
+  const v = {...operationDefaults.extensionManager,...style};
   const root=scope+' '+(example ? '[data-operation-manager-example]' : managerSelector);
   const info=root+' .extensions_info';
   const buttons=info+' :is(.extension_actions,.extensions_toolbar,.third_party_toolbar) .menu_button:not(:is(.red_button,.redWarningBG,.btn_delete,.btn_clean,[disabled],.disabled,[aria-disabled=true]))';
@@ -81,7 +91,7 @@ ${close}{background-color:${v.closeBackground}!important;color:${contrast(v.clos
 
 function regexEditorCss(scope,style,example) {
   if (!style || !Object.keys(style).length) return '';
-  const v = {...defaults.regexEditor,...style};
+  const v = {...operationDefaults.regexEditor,...style};
   const root = scope+' '+(example ? '[data-operation-regex-example]' : regexSelector);
   const editor = root+' .regex_editor';
   const field = editor+' :is(input:not([type=checkbox],[type=radio],[type=button],[type=submit]),textarea,select):not(:disabled)';
@@ -109,7 +119,7 @@ ${save}{background-color:${v.saveBackground}!important;color:${contrast(v.saveBa
 
 function noticesCss(scope,style,example) {
   if (!style || !Object.keys(style).length) return '';
-  const v = {...defaults.operationNotices,...style};
+  const v = {...operationDefaults.operationNotices,...style};
   const root=scope+' '+(example ? '[data-operation-toasts] > .toast' : noticeSelector);
   return `
 ${root}{--hj-toast-accent:${v.info};position:relative;max-inline-size:calc(100vw - 24px);background-color:${v.background}!important;color:${v.text}!important;border:1px solid ${v.border}!important;border-inline-start:3px solid var(--hj-toast-accent)!important;border-radius:${v.radius}px!important;background-image:none!important}
@@ -120,8 +130,25 @@ ${root} .toast-progress{background-color:var(--hj-toast-accent)!important}
 ${Object.keys(icons).map(type=>root+'.toast-'+type+'{--hj-toast-accent:'+v[type]+';--hj-toast-icon:'+icon(type)+'}').join('\n')}
 `;
 }
+function commonPopupCss(scope,style){
+  if(!style)return '';
+  const v={...operationDefaults.commonPopup,...style};
+  const root=scope+' '+TAVERN_PLAIN_POPUP+':not(:has(.extensions_info :is(.extension_block,.extensions_toolbar),#regex_editor_template .regex_editor))';
+  const button=root+' :is(.popup-button-ok,.popup-button-cancel,.popup-button-custom,.popup-button-close)'+usable;
+  const field=root+' :is(textarea,select,input:is([type=text],[type=number])):not(:disabled)';
+  return `
+${root}{background:${v.background}!important;color:${v.text}!important;border:1px solid ${v.border}!important;border-radius:${v.radius}px!important}
+${root}::backdrop{background-color:${v.backdrop}${Math.round(v.backdropOpacity*255/100).toString(16).padStart(2,'0')}!important}
+${root} .popup-controls{flex-wrap:wrap;justify-content:center;gap:8px}
+${button}{color:${v.buttonText}!important;background:${v.buttonBackground}!important;text-shadow:none!important;opacity:1!important;filter:none!important}
+${button}.popup-button-ok{background:${v.primary}!important;color:${contrast(v.primary)}!important}
+${button}:is(:hover,:focus-visible),${field}:focus-visible{outline:2px solid ${v.primary};outline-offset:1px}
+${field}{background:${v.fieldBackground}!important;color:${v.fieldText}!important}
+${root} input:is([type=checkbox],[type=radio]){accent-color:${v.primary}}
+`;
+}
 export const operationAppearanceCss=(scope,values,example=false)=>
-  extensionManagerCss(scope,values.extensionManager,example)+regexEditorCss(scope,values.regexEditor,example)+noticesCss(scope,values.operationNotices,example);
+  (example?'':commonPopupCss(scope,values.commonPopup))+extensionManagerCss(scope,values.extensionManager,example)+regexEditorCss(scope,values.regexEditor,example)+noticesCss(scope,values.operationNotices,example);
 
 const managerSample=`<div data-operation-manager-example><div class="extensions_info">
   <div class="extension_block"><span class="extension_toggle"><input type="checkbox" checked tabindex="-1"></span>
@@ -140,11 +167,12 @@ const noticeSample=`<div data-operation-toasts><div class="toast toast-info"><st
   <div class="toast toast-warning"><strong class="toast-title">需要重开酒馆</strong><div class="toast-message">重开后生效。</div></div>
   <div class="toast toast-error"><strong class="toast-title">更新失败</strong><div class="toast-message">请检查网络后重试。</div></div></div>`;
 export const operationAppearanceMarkup=Object.entries(groups).map(([kind,sections])=>`<section class="composer-fields" data-operation-editor="${kind}" hidden>
+  ${kind==='commonPopup'?samplePicker:''}
   <label class="field">外观<select data-operation-mode><option value="">${kind==='operationNotices'?'沿用酒馆外观':'沿用共用外观'}</option><option value="custom">独立设置</option></select></label>
-  <p class="subtle">${kind==='extensionManager'?'在酒馆的「扩展」里打开「管理扩展」即可查看。':kind==='regexEditor'?'在酒馆的「扩展／正则」里打开一条正则即可查看。':'美化酒馆弹出的提示、成功、警告和错误消息。'}</p>
+  <p class="subtle">${kind==='commonPopup'?'示例共用一套外观。选择独立设置后，可点选弹窗中的元素。':kind==='extensionManager'?'在酒馆的「扩展」里打开「管理扩展」即可查看。':kind==='regexEditor'?'在酒馆的「扩展／正则」里打开一条正则即可查看。':'美化酒馆弹出的提示、成功、警告和错误消息。'}</p>
   <div data-operation-settings hidden>${sections.map(([name,fields])=>`<fieldset><legend>${name}</legend>${fields.map(([id,label,max,unit])=>
     `<label class="field">${label}<span class="composer-value"><input data-operation-value="${id}" ${max===undefined?'type="color"':`type="number" min="0" max="${max}" step="1"`}> ${unit??(max===undefined?'':'px')}</span></label>`).join('')}</fieldset>`).join('')}
-    <fieldset><legend>示意预览</legend><div data-operation-example inert>${kind==='extensionManager'?managerSample:kind==='regexEditor'?regexSample:noticeSample}</div></fieldset>
+    ${kind==='commonPopup'?'':`<fieldset><legend>示意预览</legend><div data-operation-example inert>${kind==='extensionManager'?managerSample:kind==='regexEditor'?regexSample:noticeSample}</div></fieldset>`}
   </div><p data-operation-status role="status"></p></section>`).join('');
 export const operationAppearanceStyles=`
 [data-operation-manager-example]{padding:8px}
@@ -169,10 +197,10 @@ export function createOperationAppearanceEditor(root,{update}) {
     const settings = pane.querySelector('[data-operation-settings]');
     const controls = [...pane.querySelectorAll('[data-operation-value]')];
     const status = pane.querySelector('[data-operation-status]');
-    mode.addEventListener('change',()=>{status.textContent = update(id,mode.value ? {...defaults[id]} : null) || '';});
+    mode.addEventListener('change',()=>{status.textContent = update(id,mode.value ? {...operationDefaults[id]} : null) || '';});
     for (const control of controls) control.addEventListener('change',()=>{
       const current = Object.fromEntries(controls.map(input=>[input.dataset.operationValue,input.type==='number' ? Number(input.value) : input.value]));
-      if (control.type==='number' && !control.value.trim()) current[control.dataset.operationValue]=defaults[id][control.dataset.operationValue];
+      if (control.type==='number' && !control.value.trim()) current[control.dataset.operationValue]=operationDefaults[id][control.dataset.operationValue];
       status.textContent = update(id,current) || '';
     });
     return {id,pane,mode,settings,controls,status};
@@ -188,7 +216,7 @@ export function createOperationAppearanceEditor(root,{update}) {
         panel.settings.hidden = !style;
         for (const control of panel.controls) {
           control.disabled = !editable;
-          const value = style?.[control.dataset.operationValue] ?? defaults[id][control.dataset.operationValue];
+          const value = style?.[control.dataset.operationValue] ?? operationDefaults[id][control.dataset.operationValue];
           if (String(value) !== control.value && (root.activeElement !== control || control.validity.valid)) control.value = value;
         }
       }

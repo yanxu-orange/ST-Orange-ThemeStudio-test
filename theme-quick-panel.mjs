@@ -762,4 +762,3 @@ export function createThemeQuickPanel(document,_workbenchShadow,actions) {
     else if(!panel.hidden)syncTab();
   }};
 }
-

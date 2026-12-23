@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>图像工作台 · 绘境</title><link rel="stylesheet" href="./graphic-tools.css?v=shared262"><link rel="stylesheet" href="./graphic.css?v=262"></head>
+<body><dialog id="paperStudio" aria-labelledby="paperTitle">
+ <div class="paper-shell">
+  <header class="paper-bar"><div><h2 id="paperTitle">图像工作台</h2><p>制作图形、底纹和装饰卡片。</p></div><div class="row paper-bar-actions"><div class="row" role="group" aria-label="图像工作台编辑历史"><button id="paperUndo" type="button" title="撤销（Ctrl／⌘ + Z）" disabled>撤销</button><button id="paperRedo" type="button" title="重做（Ctrl／⌘ + Shift + Z）" disabled>重做</button></div><button id="paperClose" type="button">返回素材库</button></div></header>
+  <div class="paper-body">
+   <nav class="paper-layers" aria-label="卡片层级"><h3>卡片</h3><div id="paperParts"></div><button type="button" id="paperAdd">＋ 叠加小卡</button><h4>起步小样</h4><div class="row"><button type="button" id="paperPreset">蓝印信笺</button><button type="button" id="paperFlowerPreset">杏粉花片</button></div></nav>
+   <div class="paper-preview" id="paperPreview"><div class="paper-view" id="paperView"><img id="paperArtwork" alt="当前卡片预览"><div id="paperTargets"></div></div></div>
+   <aside class="paper-tools" id="paperTools" aria-label="卡片设置"></aside>
+  </div>
+  <footer class="paper-foot"><p id="paperHelp" role="status">同时保存图片和可编辑的原稿。</p><label class="graphic-destination">保存到<select data-material-save-scope aria-label="保存去向"></select></label><button id="saveGraphic" class="primary">保存</button></footer>
+ </div>
+</dialog>
+<script src="./graphic-cotton-lace.js"></script><script src="./graphic-tools.js?v=cotton-lace-2"></script><script type="module" src="./graphic.mjs"></script></body></html>

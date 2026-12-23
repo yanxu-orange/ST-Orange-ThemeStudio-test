@@ -89,13 +89,25 @@ export function worthwhileImage(originalBytes,outputBytes){return outputBytes<=o
 export async function prepareImageUpload(file,{valid=()=>true,signal}={}){
   if(!Number.isFinite(file.size)||file.size<=0)throw fail('图片文件为空，请重新选择。');
   if(file.size>MAX_UPLOAD_BYTES)throw fail('超过测试版单张 16 MiB 上限，尚未添加。');
-  const info=await inspectImageBlob(file);if(!valid())return null;
+  let info,svg=false;
+  const originalBytes=file.size;
+  try{info=await inspectImageBlob(file);}
+  catch(error){
+    if(file.type!=='image/svg+xml'&&!/\.svg$/i.test(file.name??''))throw error;
+    if(!valid()||signal?.aborted)return null;
+    const {rasterizeUpload}=await import('./svg-upload.mjs');
+    file=await rasterizeUpload(file);
+    if(file.size>MAX_UPLOAD_BYTES)throw fail('SVG 转换后超过 16 MiB，请缩小图片。');
+    info=await inspectImageBlob(file);
+    svg=true;
+  }
+  if(!valid()||signal?.aborted)return null;
   if(info.width*info.height>MAX_UPLOAD_PIXELS)throw fail('超过测试版 1600 万像素上限，尚未添加。');
   // Content headers, not a missing/incorrect OS MIME label, determine the format.
   let source=file.type===info.mime?file:new Blob([file],{type:info.mime}),optimized=false;
-  if(!info.animated&&file.size>=OPTIMIZE_MIN_BYTES){try{const candidate=await encodeImageBlob(source,{valid,signal});if(!valid())return null;if(worthwhileImage(file.size,candidate.size)){source=candidate;optimized=true;}}catch(error){if(error.name==='AbortError'||signal?.aborted||!valid())return null;/* Preserve the source when this browser cannot encode WebP. */}}
+  if(!svg&&!info.animated&&file.size>=OPTIMIZE_MIN_BYTES){try{const candidate=await encodeImageBlob(source,{valid,signal});if(!valid())return null;if(worthwhileImage(file.size,candidate.size)){source=candidate;optimized=true;}}catch(error){if(error.name==='AbortError'||signal?.aborted||!valid())return null;/* Preserve the source when this browser cannot encode WebP. */}}
   if(!valid())return null;
   const decoded=await decodeImageBlob(source);try{verifyDecodedImage(decoded);}finally{decoded.close?.();}
   if(!valid())return null;const image=await blobToDataUrl(source);if(!valid())return null;
-  return {image,bytes:source.size,originalBytes:file.size,optimized,...info};
+  return {image,bytes:source.size,originalBytes,optimized,...info};
 }

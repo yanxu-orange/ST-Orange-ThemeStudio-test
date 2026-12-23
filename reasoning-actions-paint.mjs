@@ -1,3 +1,5 @@
+import {artworkKind} from './send-icon-assets.mjs';
+import {clearIcon} from './button-readability.mjs';
 import {CHAT_CARD} from './chat-layout.mjs';
 import {REASONING_ACTIONS} from './reasoning-actions.mjs';
 import {BUILTIN_ICONS} from './send-icon-assets.mjs';
@@ -27,10 +29,11 @@ export function reasoningActionsCss(scope,settings,resolve) {
     if (border !== undefined) rule(target+':not(:focus-visible)',[
       'border-color:transparent','box-shadow:'+(border > 0 ? 'inset 0 0 0 '+border+'px '+(style.borderColor ?? 'currentColor') : 'none'),
     ]);
+    if(url || style.originalColor) rules.push(clearIcon(scope,target));
     if (!url) continue;
     const inset = ['done','delete','cancel'].includes(id) ? [0,0] : [6,2];
     const size = style.size === undefined ? '1em' : style.size+'px';
-    const tint = icon.kind === 'icon' && style.tint === 'solid';
+    const tint = artworkKind(icon) === 'icon' && style.tint === 'solid';
     rule(target+'['+anchorMarker+']',['position:relative']);
     rule(target+'::before',['visibility:hidden']);
     rule(target+'::after',[

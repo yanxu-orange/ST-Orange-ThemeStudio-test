@@ -53,7 +53,7 @@ const field=(key,label,max=60)=>'<label class="field">'+label+'<input type="text
 export const musicMarkup='<div class="composer-fields" data-music-editor hidden><fieldset><legend>音乐播放器</legend>'+
  '<div data-song-start><p class="subtle"></p><button type="button" data-song-add style="width:100%;min-height:40px"></button></div>'+
  '<div data-song-form>'+pick('audioSkin','皮肤',{'':'移除播放器',...skins})+
- '<label class="field">导入播放器皮肤<input data-component-skin-import type="file" accept=".json,application/json"></label><p role="status"></p><div data-song-settings>'+pick('audioMode','播放方式',{decor:'仅作装饰',playlist:'播放网易云歌单',play:'播放音频直链'})+
+ '<label class="field" style="display:grid;grid-template-columns:minmax(0,1fr);grid-column:1/-1">导入播放器皮肤<input data-component-skin-import type="file" accept=".json,application/json"></label><p role="status"></p><div data-song-settings>'+pick('audioMode','播放方式',{decor:'仅作装饰',playlist:'播放网易云歌单',play:'播放音频直链'})+
  field('audioPlaylist','网易云歌单链接',2048)+field('audioUrl','音频 HTTPS 链接',2048)+
  pick('place','位置',places)+
  pick('headLayout','与顶部装饰的摆放',{'':'放在装饰下方',overlay:'叠放在装饰上方'})+

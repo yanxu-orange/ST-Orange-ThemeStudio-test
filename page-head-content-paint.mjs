@@ -1,3 +1,6 @@
+import {paintCaptionText} from './caption-special.mjs';
+import {decorationCss} from './decoration-text.mjs';
+import {validImageUrl} from './image-sources.mjs';
 import {dataUrlToBlob} from './image-processing.mjs';
 import {fontFamily} from './font-library.mjs';
 import {headContentFont,pageHeadSizing,pageWorkshopTitle,PAGE_HEAD_HOSTS,PAGE_HEAD_IMAGE_PX} from './page-head-content.mjs';
@@ -107,11 +110,18 @@ export function createPageHeadContentPaint(document,onChange) {
         decor.append(node);
         words.set(layer.id,node);
       }
-      if (node.textContent !== layer.text) node.textContent = layer.text;
+      paintCaptionText(node,layer);
       const font = layer.fontSource === 'library' && fontFamily(layer.font);
+      const decoration=decorationCss(layer);
+      node.style.removeProperty('border-style');
+      for (const key of ['font-style','text-indent','letter-spacing','text-decoration','background-color','border','border-radius','padding','box-sizing']) {
+        if (decoration[key]) node.style.setProperty(key,decoration[key]);
+        else node.style.removeProperty(key);
+      }
+      if (decoration['border-style']) node.style.setProperty('border-style',decoration['border-style']);
       styles(node,{position:'absolute',left:layer.x+'%',top:layer.y+'px',zIndex:String(index),
         width:layer.widthMode === 'percent' ? layer.width+'%' : 'auto',transform:'scaleX('+layer.scaleX+')',transformOrigin:'top left',
-        whiteSpace:'pre-wrap',overflowWrap:'anywhere',fontFamily:font ? '"'+font+'",var(--mainFontFamily,sans-serif)' : '',fontSize:layer.size+'px',
+        whiteSpace:'pre-wrap',overflowWrap:'anywhere',fontFamily:decoration['font-family'] || (font ? '"'+font+'",var(--mainFontFamily,sans-serif)' : ''),fontSize:layer.size+'px',
         lineHeight:String(layer.lineHeight),fontWeight:layer.weight === 'inherit' ? '' : String(layer.weight),
         textAlign:layer.align,color:layer.color ?? ''});
     }
@@ -135,16 +145,16 @@ export function createPageHeadContentPaint(document,onChange) {
     entry.geometryState = {mainImage:loaded,decoration:false,title:hasTitle};
     if (!hasTitle) clearTitle(entry);
     const layers = settings.layers ?? [];
-    if (!loaded && !hasTitle && !layers.length) { frame.remove(); return; }
+    if (!loaded && !hasTitle && !layers.length && !settings.geometry?.reserve) { frame.remove(); return; }
     const geometry = settings.geometry;
-    styles(frame,{paddingTop:(geometry?.top ?? 0)+'px'});
+    styles(frame,{paddingBottom:(geometry?.bottom??0)+'px',paddingTop:(geometry?.top ?? 0)+'px'});
     styles(surface,{marginInline:geometry?.side ? `min(${geometry.side}px, max(0px, 50% - 16px))` : '0px'});
     const pinRow = id === 'characters' && host.querySelector(':scope > #rm_PinAndTabs');
     if (pinRow) { if (pinRow.nextElementSibling !== frame) pinRow.after(frame); }
     else if (host.firstElementChild !== frame) host.prepend(frame);
     const hasLayers = paintDecor(entry,layers,assets,used,geometry?.height ?? PAGE_HEAD_IMAGE_PX);
     entry.geometryState.decoration = hasLayers;
-    const pending = !loaded && !hasTitle && !hasLayers;
+    const pending = !loaded && !hasTitle && !hasLayers && !geometry?.reserve;
     if (id === 'home') frame.toggleAttribute('data-huijing-v2-home-head-overlay',!pending && settings.placement?.mode === 'overlay');
     styles(frame,{position:pending ? 'absolute' : 'relative',visibility:pending ? 'hidden' : '',
       insetInlineStart:pending ? '0px' : '',maxHeight:pending ? '0px' : ''});
@@ -207,17 +217,17 @@ export function createPageHeadContentPaint(document,onChange) {
     records.delete(id);
   }
 
-  function render(content) {
+  function render(content,values) {
     const wanted = new Set(), needed = new Set(), usedArtwork = new Set(), replacements = {};
     for (const [id,saved] of Object.entries(content?.pages ?? {})) {
       const settings = {...saved,
         image:saved.image?.visible === false ? undefined : saved.image,
-        title:pageWorkshopTitle(saved,id),
+        title:pageWorkshopTitle(saved,id,values),
         layers:saved.layers?.filter(layer=>layer.visible !== false),
       };
       const source = settings.image && content.images[settings.image.asset]?.image;
       const host = document.querySelector(PAGE_HEAD_HOSTS[id]);
-      if (!host || !source && !settings.title?.text?.trim() && !settings.layers?.length) continue;
+      if (!host || !source && !settings.title?.text?.trim() && !settings.layers?.length && !saved.geometry?.reserve) continue;
       wanted.add(id);
       let entry = records.get(id);
       if (entry?.host !== host) {
@@ -225,19 +235,20 @@ export function createPageHeadContentPaint(document,onChange) {
         entry = createRecord(host,id);
         records.set(id,entry);
       }
-      if (source && (entry.source !== source || !entry.failed)) {
+      if (source && !validImageUrl(source) && (entry.source !== source || !entry.failed)) {
         needed.add(source);
         if (!urls.has(source)) urls.set(source,view.URL.createObjectURL(dataUrlToBlob(source)));
       }
-      setSource(id,entry,source ?? null,urls.get(source));
+      setSource(id,entry,source ?? null,validImageUrl(source) ? source : urls.get(source));
       place(entry,id,settings,content.images,usedArtwork);
-      if (entry.title?.isConnected) replacements[id] = entry.title;
+      if (saved.titleDisplay==='image' && entry.loaded && entry.image?.isConnected) replacements[id]=entry.image;
+      else if (entry.title?.isConnected) replacements[id] = entry.title;
     }
     for (const [id,entry] of records) if (!wanted.has(id)) clean(id,entry);
     artwork.prune(usedArtwork);
     for (const [source,url] of urls) if (!needed.has(source)) { view.URL.revokeObjectURL(url); urls.delete(source); }
     const active = Object.entries(content?.pages ?? {}).some(([id,page])=>page.image && page.image.visible !== false ||
-      pageWorkshopTitle(page,id) || page.layers?.some(layer=>layer.visible !== false));
+      page.geometry?.reserve || pageWorkshopTitle(page,id) || page.layers?.some(layer=>layer.visible !== false));
     if (active !== watching) {
       watching = active;
       if (active) changes?.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['class','style','hidden']});
@@ -247,6 +258,11 @@ export function createPageHeadContentPaint(document,onChange) {
   }
   return Object.assign(render,{geometryState:page=>records.get(page)?.geometryState});
 }
+
+// Only an opted-in player enlarges the shared surface. Decoration geometry stays unchanged.
+export const sharedHeadMusicCss = `
+[data-huijing-v2-page-head-surface]:has(> [data-huijing-head-music-shared]){min-height:112px}
+`;
 
 export function homeHeadOverlayCss(scope) {
   const welcome = scope+' '+TAVERN_WELCOME+':has(> '+overlaySelector+')';

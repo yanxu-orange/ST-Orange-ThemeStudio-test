@@ -1,3 +1,4 @@
+import {artworkKind} from './send-icon-assets.mjs';
 import {REASONING_ACTIONS,REASONING_BUTTON_BORDER,REASONING_ICON_SIZE} from './reasoning-actions.mjs';
 import {BUILTIN_ICONS} from './send-icon-assets.mjs';
 
@@ -83,7 +84,7 @@ export function createReasoningActionsEditor(shadow,actions) {
       caption.hidden = !icon;
       caption.textContent = icon && (load === 'failed' ? '素材加载失败，当前显示原图标。' :
         icon.kind === 'icon' ? BUILTIN_ICONS[icon.id].name : value.images[icon.id].name);
-      const tintAvailable = icon?.kind === 'icon';
+      const tintAvailable = artworkKind(icon) === 'icon';
       find('[data-reasoning-action-tint]').hidden = !tintAvailable;
       for (const [key,hidden] of Object.entries({originalColor:replacing,size:!icon,tintColor:!tintAvailable || style.tint !== 'solid'}))
         find('[data-reasoning-action-row="'+key+'"]').hidden = hidden;

@@ -91,7 +91,7 @@ function layoutCss(anchor,appearance,expanded) {
   return `
 ${scope} body{--topBarBlockSize:0px!important}
 ${back}{${geometryCss};z-index:10010!important;border-radius:${menu.columns===9?'999px':'22px'};pointer-events:none;${expanded?'':'visibility:hidden!important'}}
-${holder}{${geometryCss};display:grid!important;grid-template-columns:repeat(${menu.columns},${slot});grid-auto-rows:${slot};gap:${px(menu.gap)};padding:${px(menu.pad)}!important;align-content:start;justify-content:start;z-index:10011!important;pointer-events:${expanded&&menu.scroll?'auto':'none'};${menu.scroll?'overflow:auto;scrollbar-width:thin;overscroll-behavior:contain':''}}
+${holder}{${geometryCss};display:grid!important;grid-template-columns:repeat(${menu.columns},${slot});grid-auto-rows:${slot};gap:${px(menu.gap)};padding:${px(menu.pad)}!important;align-content:start;justify-content:start;z-index:10011!important;pointer-events:${expanded?'auto':'none'};${menu.scroll?'overflow:auto;scrollbar-width:thin;overscroll-behavior:contain':''}}
 ${drawers}{min-width:0;min-height:0;position:static}
 ${toggles}{box-sizing:border-box;place-items:center;width:${slot};height:${slot};max-width:${slot};margin:0;${expanded?'display:grid;pointer-events:auto':'display:none!important'}}
 ${icon}{font-size:${px(glyph)}!important;--huijing-v2-topbar-glyph-size:${px(glyph)};max-width:100%;line-height:1}
@@ -118,7 +118,9 @@ export function createTopbarIsland(document,onToggle) {
       appearance.background && rgba(appearance.background,(appearance.alpha ?? 100)/100);
     const background = (ball.source === 'custom' ? ball.color : follow) || 'var(--SmartThemeBlurTintColor,#343648)';
     const artwork = BUILTIN_ICONS[ball.icon ?? 'outline-menu'].url;
-    glyph.style.maskImage = 'url("'+artwork+'")';
+    const original=BUILTIN_ICONS[ball.icon]?.original;
+    glyph.style.maskImage = original?'none':'url("'+artwork+'")';
+    glyph.style.background = original?'url("'+artwork+'") center/contain no-repeat':'';
     button.setAttribute('aria-expanded',String(expanded));
     button.setAttribute('aria-label',expanded?'收起灵动岛':'展开灵动岛');
     root.setAttribute(ISLAND_ATTRIBUTE,expanded?'expanded':'collapsed');

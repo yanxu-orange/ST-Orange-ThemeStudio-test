@@ -22,7 +22,7 @@ export const sharedGlassMarkup = `<div class="composer-fields" data-shared-glass
 </div>`;
 export function localMaterialMarkup(region,label,extra='',{
   sourceLabel='玻璃设置',sharedLabel='沿用共用外观',customLabel='独立设置',nativePlaceholder=false,showLegend=true,
-}={}) { return `<fieldset data-${region}-material>${showLegend ? '<legend>材质</legend>' : ''}
+}={}) { return `<fieldset data-${region}-material>${showLegend ? '<legend>特殊效果</legend>' : ''}
   <label class="field">${label}<select data-${region}-material-mode>
     <option value="native"${nativePlaceholder ? ' disabled' : ''}>沿用酒馆材质</option><option value="regular">常规</option><option value="glass">玻璃</option>
   </select></label>

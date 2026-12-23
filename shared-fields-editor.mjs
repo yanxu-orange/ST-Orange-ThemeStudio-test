@@ -1,19 +1,19 @@
-import {SHARED_FIELD_RADIUS} from './shared-fields.mjs';
+import {metrics,metricInputs} from './control-metrics.mjs';
 
 const color = (key,label)=>`<div class="field"><span>${label}</span><span class="composer-color">
   <input type="color" data-shared-field-picker="${key}" aria-label="选择${label}">
   <input type="text" maxlength="7" data-shared-field-value="${key}" aria-label="${label} HEX" placeholder="沿用酒馆${label}" spellcheck="false">
 </span></div>`;
 export const sharedFieldsMarkup = `<div class="composer-fields" data-shared-fields hidden>
+  <fieldset><legend>基础外观</legend>
   ${color('color','文字颜色')}
-  ${color('background','背景色')}
+  ${color('background','底色')}
   ${color('borderColor','边框颜色')}
-  ${color('focusColor','选中时边框颜色')}
-  <label class="field">圆角<span class="composer-value">
-    <input type="number" min="${SHARED_FIELD_RADIUS[0]}" max="${SHARED_FIELD_RADIUS[1]}" step="1"
-      placeholder="沿用酒馆圆角" data-shared-field-value="radius"> px
-  </span></label>
-  <p class="subtle">圆角设为 0 时显示直角。</p>
+  ${metricInputs('data-shared-field-value',metrics,['borderWidth','radius'])}</fieldset>
+  <fieldset><legend>尺寸与排版</legend>
+  ${metricInputs('data-shared-field-value',metrics,['fontSize','minHeight','paddingX','paddingY'])}
+  <p class="subtle">留空沿用原样。最小高度不会压低多行输入框。</p></fieldset>
+  <fieldset><legend>交互外观</legend>${color('focusColor','聚焦边框色')}</fieldset>
   <p role="status" data-shared-fields-status></p>
 </div>`;
 

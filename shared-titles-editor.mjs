@@ -1,3 +1,4 @@
+import {FONT_LIBRARY} from './font-library.mjs';
 import {SHARED_TITLE_NUMBERS,SHARED_TITLE_WEIGHTS} from './shared-titles.mjs';
 
 const weightNames = ['极细','纤细','细体','常规','中等','半粗','粗体','特粗','重体'];
@@ -9,20 +10,23 @@ export const titleColorField = (key,label)=>`<div class="field"><span>${label}</
 const number = (key,label)=>`<label class="field">${label}<span class="composer-value">
   <input type="number" data-shared-title-value="${key}" min="${SHARED_TITLE_NUMBERS[key][0]}" max="${SHARED_TITLE_NUMBERS[key][1]}"
     step="1" placeholder="沿用酒馆${label}"> px</span></label>`;
-export const titleFieldsMarkup = (background=titleColorField('background','底色'))=>`<div class="composer-fields" data-shared-titles-fields hidden>
-  <fieldset><legend>文字</legend>
-    ${number('size','字号')}
-    <label class="field">字重<select data-shared-title-value="weight"><option value="">沿用酒馆标题字重</option>${weights}</select></label>
+const fontField = '<label class="field">字体<select data-shared-title-value="font"><option value="">沿用所在页面字体</option>'+
+  Object.entries(FONT_LIBRARY).map(([id,font])=>'<option value="'+id+'">'+font.label+'</option>').join('')+'</select></label>';
+export const titleFieldsMarkup = (background=titleColorField('background','底色'),withFont=false)=>`<div class="composer-fields" data-shared-titles-fields hidden>
+  <fieldset><legend>基础外观</legend>
     ${titleColorField('color','文字颜色')}
-  </fieldset>
-  <fieldset><legend>文本框</legend>
+
     ${number('radius','圆角')}
     ${background}
-    <p class="subtle">圆角设为 0 时显示直角。</p>
+  </fieldset>
+  <fieldset><legend>尺寸与排版</legend>
+    ${withFont?fontField:''}
+    ${number('size','字号')}
+    <label class="field">字重<select data-shared-title-value="weight"><option value="">沿用酒馆标题字重</option>${weights}</select></label>
   </fieldset>
   <p role="status" data-shared-titles-status></p>
 </div>`;
-export const sharedTitlesMarkup = titleFieldsMarkup();
+export const sharedTitlesMarkup = titleFieldsMarkup(undefined,true);
 
 export function createSharedTitlesEditor(shadow,update,container=shadow) {
   const root = container.querySelector('[data-shared-titles-fields]');

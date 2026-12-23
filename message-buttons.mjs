@@ -22,12 +22,12 @@ export function normalizeMessageButtons(value) {
       const data = {};
       for (const [key,raw] of Object.entries(item)) {
         const appearance = button === 'appearance';
-        const allowed = appearance ? ['fontSize','colorSource','color'] : ['region','align','x','y','mode','text'];
+        const allowed = appearance ? ['fontSize','colorSource','color','background'] : ['region','align','x','y','mode','text'];
         if (!allowed.includes(key)) throw Error(invalid);
         if (Object.hasOwn(choices,key) && choices[key].includes(raw)) data[key] = raw;
         else if (key === 'text' && typeof raw === 'string' && raw.length <= 40 && !/[\u0000-\u001f\u007f]/u.test(raw)) {
           if (raw.trim()) data.text = raw.trim();
-        } else if (key === 'color' && typeof raw === 'string' && /^#[0-9a-f]{6}$/iu.test(raw)) data.color = raw.toLowerCase();
+        } else if (['color','background'].includes(key) && typeof raw === 'string' && /^#[0-9a-f]{6}$/iu.test(raw)) data[key] = raw.toLowerCase();
         else if (['x','y'].includes(key) && within(raw,-300,300) || key === 'fontSize' && within(raw,8,48)) data[key] = raw;
         else throw Error(invalid);
       }

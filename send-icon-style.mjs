@@ -1,3 +1,6 @@
+import {artworkKind} from './send-icon-assets.mjs';
+import {validImageUrl} from './image-sources.mjs';
+import {clearIcon} from './button-readability.mjs';
 import {dataUrlToBlob} from './image-processing.mjs';
 import {BUILTIN_ICONS} from './send-icon-assets.mjs';
 import {SEND_BUTTON_GLYPHS} from './send-tools.mjs';
@@ -15,8 +18,8 @@ export function sendIconCss(scope,settings,sizing,resolveImage,resolveBuiltin=id
     const glyph = SEND_BUTTON_GLYPHS[id];
     const href = kind === 'icon' ? resolveBuiltin(source) : resolveImage(settings.images[source]?.image);
     if (!glyph || !href) return '';
-    const art = buttonIconArtwork(kind,href);
-    return scope+' '+glyph+'::before{'+base+';'+art+'}';
+    const art = buttonIconArtwork(artworkKind({kind,id:source}),href);
+    return clearIcon(scope,glyph)+scope+' '+glyph+'::before{'+base+';'+art+'}';
   }).join('\n');
 }
 
@@ -32,6 +35,7 @@ export function createButtonIconPaint(view,scope,renderCss) {
     const keep = new Set();
     const css = renderCss(scope,settings,sizing,source=>{
       if (!source) return '';
+      if (validImageUrl(source)) return source;
       keep.add(source);
       if (!urls.has(source)) urls.set(source,view.URL.createObjectURL(dataUrlToBlob(source)));
       return urls.get(source);

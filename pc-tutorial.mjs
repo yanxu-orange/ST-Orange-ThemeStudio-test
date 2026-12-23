@@ -1,4 +1,23 @@
+import {chapters} from './maiden-chapters.mjs';
+import {tutorialVideoChoices} from './tutorial-video.mjs';
+
 export const pcTutorialStyle = `
+[data-orientation] .directory [data-mix-launch]:disabled{opacity:1}
+
+[data-orientation]>.columns:has(.orientation-images) .directory{display:none}
+.workbench[data-workbench-mobile][data-orientation]:has(.orientation-images,[data-material-panel]:not([hidden])){
+  --hj-mobile-preview:min(36%, 260px)!important;
+}
+[data-orientation] [data-pc-tour-slot]{position:relative;z-index:10032}
+[data-orientation] [data-tutorial-status]{display:none}
+.orientation-images{grid-row:3;grid-column:1;min-height:0;width:100%;height:100%;z-index:100;border:0;background:white}
+[data-orientation] ~ .phone-rail button[data-tour-label]{
+  width:min(61px,17.5vw);height:47px;grid-template-rows:24px 17px;align-content:center;
+}
+[data-orientation] ~ .phone-rail button[data-tour-label]::after{
+  content:attr(data-tour-label);font-size:11px;line-height:17px;white-space:nowrap;
+}
+
 .workbench .bar{position:relative}
 .workbench-library-tools{display:flex;align-items:inherit;gap:inherit}
 .pc-tutorial-courses{width:290px;padding:12px;display:grid;gap:8px;border:1px solid #d7d0eb;border-radius:10px;background:#fff;box-shadow:0 5px 20px #352a6340}
@@ -57,14 +76,116 @@ export const pcTutorialStyle = `
 .workbench[data-workbench-mobile]>[data-pc-tour-slot] .pc-tutorial-buttons{justify-content:space-between;gap:6px}
 .workbench[data-workbench-mobile]>[data-pc-tour-slot] .pc-tutorial-buttons button{min-height:44px}
 .workbench[data-workbench-mobile]>[data-pc-tour-slot] [data-pc-tutorial-exit]{padding-inline:3px}
+/* Keep the guide outside the inert editor, sharing its rows on mobile. */
+.workbench[data-workbench-mobile][data-orientation]{
+  &>[data-pc-tour-slot]{
+    margin:5px 8px;border:1px solid #c4d1e7;border-inline-start:2px solid #5475ad;
+    background:#f7faff;color:#233e68;box-shadow:2px 2px 0 #dae3f25e
+  }
+  /* Keep navigation in the same header row above every full-width caption. */
+  & [data-pc-tour-slot] .pc-tutorial-card{
+    position:relative;padding:9px 8px 6px;gap:0 7px;color:inherit;
+    grid-template-columns:38px minmax(0,1fr) 55px 57px;
+    grid-template-rows:18px minmax(20px,auto) auto;align-items:start;
+    font:400 13px/1.4 "Noto Sans SC","Microsoft YaHei",system-ui,sans-serif
+  }
+  & .pc-tutorial-card::before{
+    content:'新手指引';display:grid;place-items:center;position:absolute;inset-block-start:-7px;inset-inline-start:104px;min-height:19px;
+    box-sizing:border-box;padding:1px 6px 3px 10px;color:#304a77;
+    background:linear-gradient(145deg,#fff0b7,#f7df97);border-block-end:2px solid #7693ca;
+    clip-path:polygon(10% 0,100% 0,95% 85%,90% 100%,4% 100%,0 78%,6% 73%);
+    font-size:11px;font-weight:700;line-height:1.25;pointer-events:none;white-space:nowrap;z-index:1
+  }
+  & .pc-tutorial-count{grid-area:1/2;color:#425f92;font-size:12px;font-weight:400;line-height:1.3;font-variant-numeric:tabular-nums}
+  & [data-pc-tour-slot] .pc-tutorial-buttons{display:contents}
+  & [data-pc-tour-slot] .pc-tutorial-buttons button{font:inherit;min-height:38px;padding:4px 8px;border-radius:7px;color:#264879;border:1px solid #a9bad8;background:#eaf1fc}
+  & [data-pc-tour-slot] .pc-tutorial-buttons [data-pc-tutorial-exit]{
+    grid-area:1/3/3/4;align-self:center;min-height:30px;padding:0 3px;font-size:12px;color:#48618b;
+    text-decoration:underline;text-underline-offset:3px;background:transparent;border:none
+  }
+  & [data-pc-tour-slot] [data-pc-tour-next]{grid-area:1/4/3/5;align-self:start}
+  & [data-pc-tour-slot] .pc-tutorial-buttons [data-tour-back]{grid-area:1/1/3/2;justify-self:start;align-self:start;width:38px;padding:0;display:grid;place-items:center}
+  & [data-tour-back][hidden]{display:none!important}
+  & [data-pc-tour-slot] [data-pc-tutorial-title]{grid-area:2/2;font-size:14px;line-height:1.35;color:#284777;font-weight:700}
+  & [data-pc-tour-slot] :is([data-pc-tutorial-copy],[data-tour-reserve]){
+    grid-column:1/-1;grid-row:3;line-height:1.38;font-size:13px;white-space:pre-line;color:#3f506f;
+    min-width:0;overflow-wrap:anywhere;padding-block:3px;align-self:start
+  }
+  & .tour-detail{display:inline-grid;width:100%;vertical-align:top;grid-template-columns:4.65em minmax(0,1fr)}
+  & .tour-detail b{white-space:nowrap}
+  & [data-pc-tutorial-copy] b{color:#284777;font-weight:650}
+  & [data-tour-reserve]{visibility:hidden;pointer-events:none}
+
+  &:has([data-mobile-menu][open])>.columns{display:none}
+  & [data-mobile-menu][open]{position:static;grid-area:3/1;min-height:0;max-height:100%;height:100%;border-radius:12px 12px 0 0}
+  & [data-mobile-menu] [data-mobile-courses]{display:none}
+  & [data-tour-mark]{outline:2px solid #5c7eb7;outline-offset:-2px;opacity:1}
+  & button[data-tour-mark]{position:relative}
+  & .mobile-dock button[data-tour-mark]{background:#e8effb;color:#263f70;border-color:#6c88b5}
+}
+
+[data-pc-tutorial][data-orientation-guide] .pc-tutorial-wash{background:transparent;outline:2px solid #5c7eb7;outline-offset:-2px}
+.book-target-fold,
+[data-pc-tutorial][data-orientation-guide] .pc-tutorial-marker,
+.workbench[data-workbench-mobile][data-orientation] button[data-tour-mark]::after{
+  content:'';position:absolute;inset:1px 1px auto auto;width:14px;height:12px;font-size:0;border:0;border-radius:0;pointer-events:none;
+  background:linear-gradient(155deg,#fff0b7 12%,#f7df97 68%,#7693ca 71%);
+  clip-path:polygon(0 0,100% 0,100% 100%,75% 88%,42% 60%,15% 32%);z-index:1
+}
+
+/* Shared orientation vocabulary: area = one translucent field; control = blue frame and yellow corner. */
+[data-pc-tutorial][data-orientation-guide]{text-shadow:none}
+[data-pc-tutorial][data-orientation-guide] .pc-tutorial-wash{
+  background:transparent;outline:3px solid #4264a1;outline-offset:-3px;border-radius:4px
+}
+[data-pc-tutorial][data-orientation-guide] .pc-tutorial-wash[data-orientation-area]{
+  background:#7095dc1c;outline:2px solid #5079bc;outline-offset:-2px
+}
+[data-pc-tutorial][data-orientation-guide] .pc-tutorial-wash[data-orientation-area] .pc-tutorial-marker{
+  inset:2px 2px auto auto;display:block;width:auto;height:auto;padding:1px 6px 2px 8px;
+  background:#e5edfc;color:#294b88;border-block-end:2px solid #7196d5;clip-path:none;
+  font:700 11px/16px system-ui,sans-serif
+}
+[data-pc-tutorial][data-orientation-guide] .pc-tutorial-arrow{
+  width:var(--orientation-arrow,40px);height:12px;
+  background:#4264a1;clip-path:polygon(0 39%,calc(100% - 12px) 39%,calc(100% - 12px) 0,100% 50%,calc(100% - 12px) 100%,calc(100% - 12px) 61%,0 61%)
+}
+[data-pc-tutorial][data-orientation-desktop] .pc-tutorial-card{
+  box-sizing:border-box;width:min(320px,calc(100vw - 22px));max-height:calc(100dvh - 22px);overflow:visible;
+  padding:12px 13px;color:#233e68;background:#f7faff;border:1px solid #92a8d0;
+  border-inline-start:3px solid #4264a1;border-radius:5px;box-shadow:0 5px 20px #36557f31
+}
+[data-pc-tutorial][data-orientation-desktop] .pc-tutorial-card::before{
+  content:'新手指引';position:absolute;inset-block-start:-8px;inset-inline-end:12px;padding:1px 8px 2px;
+  font:700 11px/16px system-ui,sans-serif;background:#f7df97;color:#304a77;border-block-end:2px solid #7693ca
+}
+[data-pc-tutorial][data-orientation-desktop] .pc-tutorial-card{display:flex;flex-direction:column}
+[data-pc-tutorial][data-orientation-desktop] .pc-tutorial-buttons{margin-top:auto;padding-block-start:4px}
+[data-pc-tutorial][data-orientation-desktop] .pc-tutorial-count{color:#4264a1}
+[data-pc-tutorial][data-orientation-desktop] [data-pc-tutorial-copy]{white-space:pre-line;overflow-wrap:anywhere;line-height:1.53}
+[data-pc-tutorial][data-orientation-desktop] [data-pc-tutorial-copy] b{color:#284777}
+[data-pc-tutorial][data-orientation-desktop] .pc-tutorial-buttons{flex-wrap:wrap;gap:6px}
+[data-pc-tutorial][data-orientation-desktop] [data-pc-tour-next]{background:#416599}
+.workbench[data-workbench-mobile][data-orientation] .pc-tutorial-card[data-orientation-dense] [data-pc-tutorial-copy]{
+  font-size:12px;line-height:1.33
+}
+.workbench[data-workbench-mobile][data-orientation] [data-tour-mark]{outline-width:3px}
+@media(prefers-reduced-motion:no-preference){
+  .book-target-fold,
+  [data-pc-tutorial][data-orientation-guide] .pc-tutorial-marker,
+  .workbench[data-workbench-mobile][data-orientation] button[data-tour-mark]::after{animation:orientation-fold-in 230ms ease-out both}
+  @keyframes orientation-fold-in{from{opacity:.35;transform:translate(-2px,2px)}to{opacity:1;transform:none}}
+}
+
 `;
 
-export const pcTutorialCoursesMarkup = `
+export const pcTutorialCoursesMarkup = video=>`
 <div class="pc-tutorial-entry" data-pc-tutorial-entry hidden>
-  <button type="button" data-start-pc-tutorial aria-expanded="false" aria-controls="pc-tutorial-courses">新手教程</button>
+  <button type="button" data-start-pc-tutorial ${video?'data-hj-pc-tool="tutorial"':''} aria-expanded="false" aria-controls="pc-tutorial-courses">新手教程</button>
   <section class="pc-tutorial-courses" id="pc-tutorial-courses" aria-label="选择教程" popover="manual" hidden>
+    ${video?tutorialVideoChoices(false):`
     <button type="button" data-pc-course="workbench"><strong>认识工作台</strong><span>看看各区和常用按钮能做什么。</span></button>
-    <button type="button" data-pc-course="basic"><strong>跟做一页聊天美化</strong><span>以《少女之书（二）》为例，练习桌面版布局和配色。</span></button>
+    <button type="button" data-pc-course="basic"><strong>跟做《少女之书》</strong><span>从空白稿开始，分 ${chapters.length} 章完成一套酒馆主题。</span></button>`}
     <button type="button" data-pc-course-close>关闭</button>
   </section>
 </div>`;
@@ -79,7 +200,7 @@ export const pcTutorialMarkup = `
     <p class="pc-tutorial-count"></p>
     <strong data-pc-tutorial-title></strong>
     <p id="pc-tutorial-copy" data-pc-tutorial-copy role="status"></p>
-    <figure class="pc-tutorial-result" data-pc-tutorial-result hidden><img alt="少女之书（二）实机效果。消息卡片上方是浅粉色插画和小圆头像，正文有浅色背景，底部是消息操作与输入区。"></figure>
+    <figure class="pc-tutorial-result" data-pc-tutorial-result hidden><img alt="聊天美化练习效果。消息卡片上方是浅粉色插画和小圆头像，正文有浅色背景，底部是消息操作与输入区。"></figure>
     <div class="pc-tutorial-sample" data-pc-tutorial-sample hidden>
       <label>示例色值 <input type="text" data-pc-tutorial-color readonly></label>
       <button type="button" data-pc-tutorial-copy-color>复制</button>
@@ -89,6 +210,7 @@ export const pcTutorialMarkup = `
       <button type="button" data-pc-tutorial-effect hidden>查看效果</button>
       <button type="button" data-pc-tutorial-show hidden>定位目标</button>
       <button type="button" data-pc-tutorial-choose-chat aria-describedby="pc-tutorial-copy" hidden>去选聊天</button>
+      <button type="button" data-tour-back hidden>上一步</button>
       <button type="button" data-pc-tour-next hidden>下一步</button>
       <button type="button" data-pc-tutorial-exit>退出教程</button>
     </div>
@@ -99,11 +221,12 @@ function insideTarget(event,target) {
   return !!target && event.composedPath().includes(target);
 }
 
-function targetBounds(node,view) {
+function targetBounds(node,view,orientation=false) {
   if (!node?.getClientRects().length) return null;
   const rect = node.getBoundingClientRect();
-  let left = Math.max(16,rect.left), right = Math.min(view.innerWidth-16,rect.right);
-  let top = Math.max(16,rect.top), bottom = Math.min(view.innerHeight-16,rect.bottom);
+  const inset = orientation ? 3 : 16;
+  let left = Math.max(inset,rect.left), right = Math.min(view.innerWidth-inset,rect.right);
+  let top = Math.max(orientation?3:16,rect.top), bottom = Math.min(view.innerHeight-(orientation?4:16),rect.bottom);
   for (let parent=node.parentElement; parent && parent !== node.ownerDocument.body; parent=parent.parentElement) {
     const style = view.getComputedStyle(parent);
     const clipsX = /hidden|auto|scroll|clip/.test(style.overflowX);
@@ -113,6 +236,7 @@ function targetBounds(node,view) {
     if (clipsX) { left=Math.max(left,box.left); right=Math.min(right,box.right); }
     if (clipsY) { top=Math.max(top,box.top); bottom=Math.min(bottom,box.bottom); }
   }
+  if(orientation && node.hasAttribute('data-mobile-rename'))left=Math.max(inset,left-5);
   return right-left > 10 && bottom-top > 10 ? {left,right,top,bottom} : null;
 }
 
@@ -121,7 +245,7 @@ function geometry(element,values) {
   if (element.getAttribute('style') !== next) element.setAttribute('style',next);
 }
 
-export function createPcTutorial(document,root,{tourSlot,hasChat,isEditing,onChooseChat,onExit}) {
+export function createPcTutorial(document,root,{tourSlot,hasChat,isEditing,onChooseChat,onExit,onOrientationLayout}) {
   const view = document.defaultView;
   const workbench = tourSlot.parentElement;
   const get = selector=>root.querySelector(selector);
@@ -134,6 +258,7 @@ export function createPcTutorial(document,root,{tourSlot,hasChat,isEditing,onCho
   const copyColor=get('[data-pc-tutorial-copy-color]'), copyStatus=get('[data-pc-tutorial-copy-status]');
   const locate=get('[data-pc-tutorial-show]'), chooseChat=get('[data-pc-tutorial-choose-chat]');
   const exit=get('[data-pc-tutorial-exit]');
+  const back=get('[data-tour-back]');
   const advance=get('[data-pc-tour-next]');
   const px = value=>Math.round(value)+'px';
   let steps, index, frame, target, revealer, clicked, activeToken, touring, mobileLesson, restoreChatMode, returnToEdit, chatReturn;
@@ -213,6 +338,81 @@ export function createPcTutorial(document,root,{tourSlot,hasChat,isEditing,onCho
     geometry(arrow,{left:px(arrowX),top:px(arrowY-9),transform:'rotate('+angle+'deg)'});
   }
 
+  // Use a quiet line from the side nearest the explanation. No line crosses
+  // another action; the outline/fold remains the fallback when space is tight.
+  function orientArrow(bounds,element,preferred){
+    const cardBox=card.getBoundingClientRect(),scope=workbench.getRootNode();
+    const {left,right,top,bottom}=bounds,x=(left+right)/2,y=(top+bottom)/2;
+    const edges={top:[x,top,0,-1,90],bottom:[x,bottom,0,1,270],left:[left,y,-1,0,0],right:[right,y,1,0,180]};
+    const near=Object.keys(edges).sort((a,b)=>{
+      const d=k=>Math.hypot(edges[k][0]-(cardBox.left+cardBox.width/2),edges[k][1]-(cardBox.top+cardBox.height/2));
+      return d(a)-d(b);
+    });
+    for(const edge of [...new Set([preferred,...near].filter(Boolean))]){
+      if(element?.closest('.mobile-dock')&&/left|right/.test(edge))continue; // Do not cross adjacent dock labels.
+      const [mx,my,dx,dy,angle]=edges[edge];
+      for(const fraction of [.5,.22,.78]){
+        const ex=dx ? mx : left+(right-left)*fraction;
+        const ey=dy ? my : top+(bottom-top)*fraction;
+        for(const length of [48,36,26]){
+          const clear=[6,length/2,length].every(distance=>{
+            const cx=ex+dx*distance,cy=ey+dy*distance;
+            if(cx<4||cy<4||cx>view.innerWidth-4||cy>view.innerHeight-4)return false;
+            if(cx>cardBox.left-3&&cx<cardBox.right+3&&cy>cardBox.top-3&&cy<cardBox.bottom+3)return false;
+            const hit=scope.elementFromPoint(cx,cy)?.closest('button,input,textarea,select,a,summary,[role=button]');
+            return !hit||element?.contains(hit);
+          });
+          if(!clear)continue;
+          arrow.hidden=false;
+          geometry(arrow,{left:px(ex+dx*(length+3)),top:px(ey+dy*(length+3)-6),'--orientation-arrow':px(length),transform:'rotate('+angle+'deg)'});
+          return;
+        }
+      }
+    }
+    arrow.hidden=true;
+  }
+
+  function drawOrientation(bounds,step){
+    const desktop=step.orientationDesktop;
+    if(desktop){
+      const W=view.innerWidth,H=view.innerHeight,pad=12;
+      const directory=workbench.querySelector('.directory')?.getBoundingClientRect();
+      const editor=workbench.querySelector('.preview')?.getBoundingClientRect();
+      const bar=workbench.querySelector('.bar')?.getBoundingClientRect();
+      const inspector=workbench.querySelector('.inspector')?.getBoundingClientRect();
+      const zone=target?.closest('.directory')?'directory':target?.closest('.inspector')?'inspector':
+        target?.closest('.preview')?'preview':'tools';
+      const top=Math.max(64,(bar?.bottom||54)+22),widthLimit=Math.min(320,W-pad*2);
+      let width=widthLimit,x=pad;
+      if(zone==='directory'){
+        x=(directory?.right||pad)+14;
+      }else if(zone==='inspector'){
+        x=(inspector?.left||W-pad)-width-14;
+      }else if(zone==='preview'){
+        const leftSpace=Math.round((editor?.left||0)-pad*2),rightEdge=(editor?.right||W)+10,rightSpace=Math.round(W-rightEdge-pad);
+        if(rightSpace>=234){width=Math.min(width,rightSpace);x=rightEdge}
+        else if(leftSpace>=234){width=Math.min(width,leftSpace);x=pad}
+        // A narrow window with no side rail: keep clear of the preview's top controls.
+        else {width=Math.min(width,260);x=W-width-pad;}
+      }else {
+        x=(W-width)/2;
+      }
+      const y=zone==='preview'&&x+width<W&&x<(editor?.right||0)&&x+width>(editor?.left||W)?top+57:top;
+      // Size for the longest explanation in each zone, not for each individual target.
+      // Both the upper-left corner and the navigation baseline stay fixed during a zone.
+      const minHeight=zone==='directory'?346:zone==='preview'?224:166;
+      geometry(card,{
+        left:px(Math.max(pad,Math.min(x,W-width-pad))),top:px(Math.min(y,Math.max(42,H-minHeight-pad))),
+        width:px(width),'min-height':px(minHeight)
+      });
+    }
+    wash.hidden=!bounds;
+    arrow.hidden=true;
+    if(!bounds)return;
+    drawHighlight(bounds);
+    if(!step.area)orientArrow(bounds,target,desktop?step.arrowEdge:null);
+  }
+
   function draw(bounds) {
     const width=card.offsetWidth, height=card.offsetHeight, gap=46, inset=16;
     const maxX = view.innerWidth-width-inset, maxY=view.innerHeight-height-inset;
@@ -259,16 +459,73 @@ export function createPcTutorial(document,root,{tourSlot,hasChat,isEditing,onCho
     }
     sample.hidden = !value;
   }
+  function clearMarks(){
+    const scope=workbench.getRootNode();
+    scope.querySelectorAll('[data-tour-mark]').forEach(el=>el.removeAttribute('data-tour-mark'));
+    scope.querySelectorAll('[data-tour-label]').forEach(el=>el.removeAttribute('data-tour-label'));
+  }
+  // All captions in one band size the same grid cell, even when text wraps
+  // or the user increases font size. The navigation controls stay stationary.
+  function renderCaption(node,step){
+    node.replaceChildren();
+    for(const line of stepCopy(step).split('\n')){
+      if(node.childNodes.length)node.append('\n');
+      const label=line.match(/^[^：　]+[：　]/)?.[0];
+      if(!label){node.append(line);continue}
+      const row=document.createElement('span');
+      if(label.endsWith('　'))row.className='tour-detail';
+      const bold=document.createElement('b');
+      bold.textContent=label;
+      row.append(bold,line.slice(label.length));
+      node.append(row);
+    }
+  }
+  function setBand(position){
+    if(workbench.dataset.placement===position)return;
+    card.querySelectorAll('[data-tour-reserve]').forEach(el=>el.remove());
+    if(!position){delete workbench.dataset.placement;return;}
+    workbench.dataset.placement=position;
+    for(const step of steps){
+      if(step.position!==position||step.dense)continue;
+      const spacer=document.createElement('span');
+      spacer.setAttribute('aria-hidden','true');
+      spacer.dataset.tourReserve='';
+      renderCaption(spacer,step);
+      card.append(spacer);
+    }
+  }
+  let releaseHeader;
+  function enableHeader(step){
+    releaseHeader?.();
+    if(!step.interactive)return;
+    const header=workbench.querySelector('[data-mobile-header]');
+    const target=step.target();
+    const others=[...header.children].filter(child=>!child.contains(target)&&!child.inert);
+    for(const child of others)child.inert=true;
+    header.inert=false;
+    const open=event=>{event.stopImmediatePropagation();step.activate();onOrientationLayout?.()};
+    if(step.activate)target.addEventListener('click',open,true);
+    releaseHeader=()=>{
+      target.removeEventListener('click',open,true);
+      for(const child of others)child.inert=false;
+      header.inert=true;
+      releaseHeader=null;
+    };
+  }
   function showStep() {
     const step = steps[index];
     clicked=false;
     target=revealer=null;
     wash.toggleAttribute('data-outline-only',!!step.outlineOnly);
+    wash.toggleAttribute('data-orientation-area',!!step.area);
+    card.toggleAttribute('data-orientation-dense',!!step.dense);
     wash.hidden=arrow.hidden=true;
     count.textContent=(step.chapter ? step.chapter+' · ' : '')+(index+1)+' / '+steps.length;
-    marker.textContent=index+1;
+    marker.style.top='';
+    marker.textContent=step.area ? '新手指引' : index+1;
     title.textContent=step.title;
-    copy.textContent=stepCopy(step);
+    if(step.orientation||step.orientationDesktop)renderCaption(copy,step);
+    else copy.textContent=stepCopy(step);
     showBodySample(step.plainBodySample?.());
     result.hidden=!step.result;
     card.toggleAttribute('data-result',!!step.result);
@@ -279,8 +536,26 @@ export function createPcTutorial(document,root,{tourSlot,hasChat,isEditing,onCho
     chooseChat.hidden=true;
     advance.hidden=false;
     advance.disabled=false;
-    advance.textContent=index===steps.length-1 ? '完成引导' : '下一步';
+    advance.textContent=index===steps.length-1 ? (step.orientation?'完成':'完成引导') : '下一步';
+    back.hidden=!(touring || step.orientation) || !index;
+    exit.textContent='退出教程';
+    if(step.orientation){
+      clearMarks();
+      const moveBand=workbench.dataset.placement!==step.position;
+      setBand(step.position);
+      enableHeader(step);
+      for(const [id,label] of step.icons||[])
+        workbench.getRootNode().querySelector('.phone-rail [data-'+id+']')?.setAttribute('data-tour-label',label);
+      back.innerHTML='<svg aria-hidden="true" width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4l-6 6 6 6"/></svg>';
+      back.setAttribute('aria-label','上一步');
+      if(moveBand&&!view.matchMedia('(prefers-reduced-motion: reduce)').matches)
+        card.animate([{opacity:.55},{opacity:1}],{duration:170});
+    }
     step.enter?.();
+    // Allocate the preview before WebKit delivers the new panel size.
+    if(step.orientation)onOrientationLayout?.();
+    for(const selector of step.marks||[])
+      workbench.querySelector(selector)?.setAttribute('data-tour-mark','');
   }
   function next() {
     if (!steps || index>=steps.length-1) return;
@@ -317,7 +592,7 @@ export function createPcTutorial(document,root,{tourSlot,hasChat,isEditing,onCho
       return;
     }
     advance.hidden=false;
-    placeCard(touring || mobileLesson || !!step.result);
+    placeCard(!step.orientationDesktop && (touring || mobileLesson || !!step.result));
     const nextTarget=step.target?.();
     const effect=step.effect?.();
     const text=nextTarget || !step.missing ? stepCopy(step) : step.missing;
@@ -328,21 +603,37 @@ export function createPcTutorial(document,root,{tourSlot,hasChat,isEditing,onCho
     effectButton.disabled=!!effect?.pending;
     if (step.followTarget && (nextTarget !== target || copy.textContent !== message)) clicked=false;
     target=nextTarget;
-    if (copy.textContent !== message) copy.textContent=message;
+    if (copy.textContent !== message && !(step.orientation || step.orientationDesktop)) copy.textContent=message;
     updateSample(step);
+    if(step.orientation && target){
+      // The local image list can finish loading after the first layout.
+      const visible=targetBounds(target,view,true);
+      if(!visible || visible.bottom-visible.top < target.offsetHeight-1){
+        const scroller=target.closest('.inspector,.directory');
+        if(scroller){
+          const box=scroller.getBoundingClientRect(),rect=target.getBoundingClientRect();
+          if(rect.top<box.top||rect.bottom>box.bottom)
+            scroller.scrollTop+=(rect.top+rect.bottom-box.top-box.bottom)/2;
+        }
+      }
+    }
     if (target && target !== revealer) {
       revealer=target;
-      if (!clicked && !targetBounds(target,view)) {
+      if (!step.orientation && !clicked && !targetBounds(target,view)) {
         step.reveal?.();
         target.scrollIntoView({block:'center',inline:'nearest'});
       }
     }
-    const bounds=targetBounds(target,view);
+    const bounds=targetBounds(target,view,step.orientation||step.orientationDesktop);
     locate.hidden=touring || mobileLesson || !target || !clicked && !!bounds;
-    if (mobileLesson) {
+    if (step.orientationDesktop || step.orientation) drawOrientation(bounds,step);
+    else if (mobileLesson) {
       wash.hidden=!bounds;
       arrow.hidden=true;
-      if (bounds) drawHighlight(bounds);
+      if (bounds) {
+        if(step.orientation)marker.style.top=bounds.top<14?'0px':'';
+        drawHighlight(bounds);
+      }
     } else if (clicked) wash.hidden=arrow.hidden=true;
     else if (touring || step.result) drawTourPointer(bounds,step.arrowEdge);
     else draw(bounds);
@@ -384,6 +675,13 @@ export function createPcTutorial(document,root,{tourSlot,hasChat,isEditing,onCho
     restoreChatMode=onChooseChat({mobile:mobileLesson});
     if (!mobileLesson) advance.focus({preventScroll:true});
   });
+  back.addEventListener('click',()=>{
+    if(!steps||!(touring||steps[index].orientation)||!index)return;
+    steps[index].leave?.();
+    index--;
+    showStep();
+    if(!index)advance.focus({preventScroll:true});
+  });
   advance.addEventListener('click',()=>{
     if (!steps) return;
     if (index===steps.length-1) onExit();
@@ -394,6 +692,13 @@ export function createPcTutorial(document,root,{tourSlot,hasChat,isEditing,onCho
     get active() { return !!steps; },
     get exampleImage() { return steps?.[index]?.exampleImage; },
     start(sequence,{tour=false,mobile=false}={}) {
+      root.toggleAttribute('data-orientation-guide',!!(sequence[0].orientation||sequence[0].orientationDesktop));
+      root.toggleAttribute('data-orientation-desktop',!!sequence[0].orientationDesktop);
+      if(sequence[0].orientation){
+        workbench.setAttribute('data-orientation','');
+        workbench.querySelector('[data-mobile-header]').inert=true;
+        workbench.getRootNode().querySelector('.phone-rail').inert=true;
+      }
       steps=sequence;
       index=0;
       touring=tour;
@@ -401,7 +706,7 @@ export function createPcTutorial(document,root,{tourSlot,hasChat,isEditing,onCho
       card.setAttribute('aria-label',mobile ? '手机新手教程' : 'PC 新手教程');
       workbench.setAttribute('data-pc-tutorial-active','');
       root.toggleAttribute('data-tour',touring);
-      placeCard(touring || mobileLesson);
+      placeCard(!sequence[0].orientationDesktop && (touring || mobileLesson));
       activeToken={};
       root.hidden=false;
       showStep();
@@ -410,6 +715,15 @@ export function createPcTutorial(document,root,{tourSlot,hasChat,isEditing,onCho
       advance.focus({preventScroll:true});
     },
     stop() {
+      if(steps?.[index]?.orientation){
+        steps[index].leave?.();
+        releaseHeader?.();
+        workbench.querySelector('[data-mobile-header]').inert=false;
+        workbench.getRootNode().querySelector('.phone-rail').inert=false;
+        clearMarks();
+        setBand(null);
+      }
+      workbench.removeAttribute('data-orientation');
       steps=target=activeToken=null;
       showBodySample(null);
       workbench.removeAttribute('data-pc-tutorial-active');

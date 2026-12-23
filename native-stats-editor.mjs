@@ -17,14 +17,14 @@ const appearance = (key,family)=>number(key+'.size','字号')+
 
 export const nativeStatsMarkup = `<div class="composer-fields" data-native-stats-fields hidden>
   <fieldset data-stat-scope hidden><legend>适用对象</legend>
-  ${choice('scope','应用范围',[['common','AI 与用户一起设置'],['separate','分开设置']])}
+  ${choice('scope','AI 与用户',[['common','一起设置'],['separate','分开设置']])}
   ${choice('role','正在编辑',[['ai','AI'],['user','用户']])}</fieldset>
   <div data-stat-item hidden>
   <fieldset data-stat-floor hidden><legend>显示内容</legend>${input('before','前缀',24)}${input('after','后缀',24)}</fieldset>
   <fieldset><legend>数字前的文字</legend>${input('prefix.text','文字内容',60)}
-  <p class="subtle">例如在 12 前加上「NO.」，显示为「NO. 12」。</p>
+  <p class="subtle" data-stat-example></p>
   <div data-stat-prefix hidden>
-  ${choice('prefix.source','文字外观',[['common','沿用数字外观'],['custom','单独设置']])}
+  ${choice('prefix.source','文字外观',[['common','沿用数字外观'],['custom','独立设置']])}
   ${number('prefix.gap','与数字的间距')}
   <div data-stat-prefix-style hidden>${appearance('prefix','沿用数字字体')}</div></div></fieldset>
   <fieldset><legend>位置</legend>
@@ -35,7 +35,7 @@ export const nativeStatsMarkup = `<div class="composer-fields" data-native-stats
   <fieldset><legend>数字样式</legend>
   ${choice('icon.style','数字前的图标',[['','沿用酒馆数字前的图标'],['maiden','星形图标']])}
   <div data-stat-icon-size hidden>${number('icon.size','图标大小')}</div>
-  ${choice('appearance.source','数字样式来源',[['common','沿用共用外观'],['custom','单独设置']])}
+  ${choice('appearance.source','数字样式来源',[['common','沿用共用外观'],['custom','独立设置']])}
   <p class="subtle">沿用共用外观时，字体取自「共用外观 → 页面默认样式 → 字体与文字颜色」。</p>
   <div data-stat-number-style hidden>${appearance('appearance','沿用共用字体')}</div></fieldset>
   </div><p role="status" data-stat-status></p></div>`;
@@ -79,6 +79,11 @@ export function createNativeStatsEditor(shadow,{update,selectRole}) {
     find('[data-stat-scope]').hidden = !scope;
     find('[data-stat-row=role]').hidden = value?.scope !== 'separate';
     find('[data-stat-item]').hidden = scope;
+    find('[data-stat-example]').textContent = {
+      floor:'例如在 12 前加上「NO.」，显示为「NO. 12」。',
+      tokens:'例如在 128 前加上「用量」，显示为「用量 128」。',
+      time:'例如在耗时前加上「用时」，显示为「用时 3 秒」。'
+    }[target] ?? '';
     find('[data-stat-floor]').hidden = target !== 'floor';
     find('[data-stat-prefix]').hidden = !item.prefix?.text;
     find('[data-stat-prefix-style]').hidden = item.prefix?.source !== 'custom';

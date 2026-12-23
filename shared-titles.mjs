@@ -1,3 +1,4 @@
+import {FONT_LIBRARY,fontFamily} from './font-library.mjs';
 import {preservePresetFeedback} from './preset-feedback.mjs';
 
 const label = name=>'span[data-i18n="'+name+'"]';
@@ -82,11 +83,17 @@ export const PAGE_TITLE_TEXT = pages.map(textSelector).join(',');
 export const pageTitleTextSelector = page=>PAGE_TITLES[page]?.map(textSelector).join(',') ?? '';
 export const SHARED_TITLE_NUMBERS = Object.freeze({size:[12,32],radius:[0,32]});
 export const SHARED_TITLE_WEIGHTS = Object.freeze([100,200,300,400,500,600,700,800,900]);
-const fields = ['size','weight','color','radius','background','flatBackground'];
+const fields = ['font','size','weight','color','radius','background','flatBackground'];
+// Native gradients sit on the frame, sometimes outside the editable label.
+// Keep specificity low so an explicit fold layout can still draw its own fill.
 const nativeGradientFrames = {
+  presets:nativePresets.map(root=>'#left-nav-panel '+root+' > .standoutHeader'),
+  formatting:['#AdvancedFormatting h4.standoutHeader'],
   settings:['#user-settings-block h4'],
-  worldbook:['#WorldInfo .standoutHeader'],
+  worldbook:['#WorldInfo #wiTopBlock .standoutHeader'],
   extensions:['#rm_extensions_block :is(#extensions_settings,#extensions_settings2) .inline-drawer-toggle.inline-drawer-header'],
+  personas:['#PersonaManagement h4.standoutHeader'],
+  characters:['#right-nav-panel #spoiler_free_desc > .standoutHeader'],
 };
 
 export function normalizeSharedTitles(value) {
@@ -96,7 +103,10 @@ export function normalizeSharedTitles(value) {
   for (const key of fields) {
     const raw = value[key];
     if (raw === undefined) continue;
-    if (key === 'flatBackground') {
+    if (key === 'font') {
+      if (typeof raw !== 'string'||!Object.hasOwn(FONT_LIBRARY,raw)) throw Error('标题字体无效。');
+      result.font=raw;
+    } else if (key === 'flatBackground') {
       if (raw !== true) throw Error('标题底色设置无效。');
       result.flatBackground = true;
     } else if (Object.hasOwn(SHARED_TITLE_NUMBERS,key)) {
@@ -120,6 +130,7 @@ export function sharedTitlesCss(scope,value,page) {
   const {size,weight,color,radius,background} = value;
   const targets = page ? PAGE_TITLES[page] ?? [] : pages;
   const declarations = [
+    value.font && 'font-family:"'+fontFamily(value.font)+'",var(--mainFontFamily,sans-serif)!important',
     size !== undefined && 'font-size:calc('+size+'px * var(--fontScale, 1))!important',
     weight !== undefined && 'font-weight:'+weight+'!important',
     color && 'color:'+color+'!important',
@@ -130,9 +141,9 @@ export function sharedTitlesCss(scope,value,page) {
   ].filter(Boolean).join(';');
   const rule = (selectors,style)=>style && selectors.length
     ? [...new Set(selectors)].map(selector=>scope+' '+selector).join(',')+'{'+style+'}' : '';
-  const flat = background && value.flatBackground
-    ? rule(page ? nativeGradientFrames[page] ?? [] : Object.values(nativeGradientFrames).flat(),
-      'background-image:none!important;background-color:'+background+'!important') : '';
+  const frames=page ? nativeGradientFrames[page] ?? [] : Object.values(nativeGradientFrames).flat();
+  const flat = background && frames.length
+    ? rule([':where('+frames.join(',')+')'],'background-image:none!important;background-color:'+background+'!important;filter:none!important') : '';
   return rule(targets.map(textSelector),declarations)+rule(targets.map(([box])=>box),frame)+flat;
 }
 

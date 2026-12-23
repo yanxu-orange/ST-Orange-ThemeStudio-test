@@ -5,21 +5,21 @@ import {WORLD_ENTRY_BORDER,WORLD_ENTRY_FILL} from './world-entries.mjs';
 const options = values=>Object.entries(values).map(([id,label])=>`<option value="${id}">${label}</option>`).join('');
 export const worldEntriesMarkup = `<div class="composer-fields" data-world-entry-fields hidden>
   <div data-world-entry-card hidden>
-    ${pageImageMarkup}
     <label class="field">条目底色、边框与圆角<select data-world-entry-source="card">
-      <option value="page">沿用页面背景板</option><option value="custom">独立设置</option>
+      <option value="page">沿用本页背景与边框</option><option value="custom">独立设置</option>
     </select></label>
-    <p class="subtle" data-world-entry-follow="card">沿用「页面基础 → 页面背景」实际生效的底色、边框和圆角。</p>
+    <p class="subtle" data-world-entry-follow="card">沿用「<span data-pc-path="页面基础 → 页面背景与边框">页面基础 → 页面背景</span>」实际生效的底色、边框和圆角。</p>
     <label class="field">条目边框<select data-world-entry-border>
       ${options(WORLD_ENTRY_BORDER)}
     </select></label>
     ${pagePanelMarkup}
+    ${pageImageMarkup}
   </div>
   <div data-world-entry-title hidden>
     <label class="field">条目标题文字、底色与圆角<select data-world-entry-source="title">
       <option value="page">沿用页面标题外观</option><option value="custom">独立设置</option>
     </select></label>
-    <p class="subtle" data-world-entry-follow="title">沿用「页面顶部美化 → 美化酒馆原生标题 → 标题文字与背景」生效的字号、字重、文字颜色、底色和圆角。</p>
+    <p class="subtle" data-world-entry-follow="title">沿用「<span data-pc-path="页面顶部 → 酒馆原标题 → 文字与背景">页面顶部美化 → 美化酒馆原生标题 → 标题文字与背景</span>」生效的字号、字重、文字颜色、底色和圆角。</p>
     ${titleFieldsMarkup(`
       <label class="field">背景色<select data-world-entry-fill>${options(WORLD_ENTRY_FILL)}</select></label>
       <div data-world-entry-solid>${titleColorField('background','颜色')}</div>

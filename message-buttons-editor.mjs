@@ -18,7 +18,8 @@ export const messageButtonsMarkup = `<div class="composer-fields" data-message-b
   ${Object.entries(MESSAGE_BUTTONS).map(([key,label])=>action(key,label)).join('')}
   <fieldset data-action-group="appearance"><legend>共用外观</legend>
   ${number('fontSize','字号',8,48)}${choice('colorSource','颜色来源',[['theme','沿用主题颜色'],['custom','自定义']])}
-  <div class="field" data-action-row="color" hidden><span>颜色</span><span class="composer-color"><input type="color" aria-label="选择消息按钮颜色" data-action-color><input type="text" name="color" aria-label="消息按钮颜色 HEX" placeholder="#RRGGBB" maxlength="7" spellcheck="false"></span></div></fieldset>
+  <div class="field" data-action-row="color" hidden><span>颜色</span><span class="composer-color"><input type="color" aria-label="选择消息按钮颜色" data-action-color><input type="text" name="color" aria-label="消息按钮颜色 HEX" placeholder="#RRGGBB" maxlength="7" spellcheck="false"></span></div>
+  <div class="field"><span>按钮背景色</span><span class="composer-color" data-button-fill><input type="color" aria-label="选择编辑与更多按钮背景色"><input type="text" name="background" placeholder="无底色" maxlength="7" aria-label="编辑与更多按钮背景色 HEX"></span></div></fieldset>
   <p role="status" data-action-status></p></div>`;
 
 export function createMessageButtonsEditor(shadow,{update,choose,remove,selectRole}) {
@@ -26,12 +27,17 @@ export function createMessageButtonsEditor(shadow,{update,choose,remove,selectRo
   const groups = [...pane.querySelectorAll('fieldset')];
   const status = pane.querySelector('[data-action-status]');
   const picker = pane.querySelector('[data-action-color]');
+  const fill=pane.querySelector('[data-button-fill] input[type=color]');
   const color = pane.querySelector('[name=color]');
   let activeRole, current;
   for (const group of groups) {
     const id = group.dataset.actionGroup;
     group.addEventListener('change',event=>{
       const input = event.target, key = input.name;
+      if (input === fill) {
+        status.textContent=update(activeRole,id,'background',fill.value);
+        return;
+      }
       if (input === picker) {
         color.value = picker.value;
         color.dispatchEvent(new shadow.ownerDocument.defaultView.Event('change',{bubbles:true}));
@@ -76,6 +82,7 @@ export function createMessageButtonsEditor(shadow,{update,choose,remove,selectRo
       label.hidden = !material;
       label.textContent = !material ? '' : assetStatus(material,value.images) === 'failed' ? '素材加载失败，当前显示原图标。' : material.kind === 'icon' ? BUILTIN_ICONS[material.id].name : value.images[material.id].name;
     }
+    fill.value = value?.roles?.[role]?.appearance?.background ?? '#000000';
     picker.value = value?.roles?.[role]?.appearance?.color ?? '#777777';
   }};
 }
