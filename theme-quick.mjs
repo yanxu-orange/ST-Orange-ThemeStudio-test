@@ -7,6 +7,7 @@ import {createPageExtras} from './page-extra-layers.mjs';
 import {createQuickAvatarLayout} from './theme-quick-avatar-layout.mjs';
 import {createFooterRows} from './footer-rows.mjs';
 import {createThemeMusic} from './theme-music.mjs';
+import {normalizeLocalMusicTracks,normalizePersonalPlaylist,effectiveLocalMusic} from './theme-local-music.mjs';
 import {makeLocalAvatarEffect,mergeQuickEffects,openAvatarEffectRoles,validQuickParameter} from './theme-quick-effect-settings.mjs';
 import {createThemeQuickPanel} from './theme-quick-panel.mjs';
 import {createThemeQuickEffects,legacyLiquidDefault,migrationEffectDefaults} from './theme-quick-effects.mjs';
@@ -21,7 +22,7 @@ const STORE='huijing.quick-theme.v1';
 const MASTER='huijing.quick-effects.enabled.v1';
 const prefix='--huijing-theme-';
 const nativeSurfaceEffects=new Set(['mist','windowlight','petals']);
-const empty=()=>({fields:Object.create(null),effects:Object.create(null),params:Object.create(null),portrait:Object.create(null),added:Object.create(null),musicOff:false,paused:false,weather:null,petalColors:null,wallpaper:null,glassMaterial:null,layout:normalizeQuickLayout()});
+const empty=()=>({fields:Object.create(null),effects:Object.create(null),params:Object.create(null),portrait:Object.create(null),added:Object.create(null),musicOff:false,musicLinks:null,musicPlaylist:null,paused:false,weather:null,petalColors:null,wallpaper:null,glassMaterial:null,layout:normalizeQuickLayout()});
 export function createThemeQuick(document,shadow,notify) {
   const view=document.defaultView,root=document.documentElement;
   const music=createThemeMusic(document,true),footerRows=createFooterRows(document);
@@ -56,7 +57,8 @@ export function createThemeQuick(document,shadow,notify) {
       const value=pair[1];
       let weather=null;
       try{if(value.weather)weather=normalizeWallpaperWeather(value.weather);}catch{}
-      remembered.set(pair[0],{layout:normalizeQuickLayout(value.layout),glassMaterial:validGlassChoice(value.glassMaterial)?value.glassMaterial:null,wallpaper:normalizeQuickWallpaper(value.wallpaper),fields:{...value.fields},effects:{...value.effects},params:{...value.params},portrait:{...value.portrait},added:{...value.added},musicOff:value.musicOff===true,paused:value.paused===true,weather,petalColors:weather?.colors??(Array.isArray(value.petalColors)&&value.petalColors.length===2&&value.petalColors.every(c=>/^#[0-9a-f]{6}$/i.test(c))?value.petalColors:null),source:typeof value.source==='string'?value.source:''});
+      let musicLinks=null,musicPlaylist=null;try{musicLinks=normalizeLocalMusicTracks(value.musicLinks);}catch{}try{musicPlaylist=normalizePersonalPlaylist(value.musicPlaylist);}catch{}
+      remembered.set(pair[0],{musicLinks,musicPlaylist,layout:normalizeQuickLayout(value.layout),glassMaterial:validGlassChoice(value.glassMaterial)?value.glassMaterial:null,wallpaper:normalizeQuickWallpaper(value.wallpaper),fields:{...value.fields},effects:{...value.effects},params:{...value.params},portrait:{...value.portrait},added:{...value.added},musicOff:value.musicOff===true,paused:value.paused===true,weather,petalColors:weather?.colors??(Array.isArray(value.petalColors)&&value.petalColors.length===2&&value.petalColors.every(c=>/^#[0-9a-f]{6}$/i.test(c))?value.petalColors:null),source:typeof value.source==='string'?value.source:''});
     }
   } catch {}
   function persist() {
@@ -78,7 +80,7 @@ export function createThemeQuick(document,shadow,notify) {
     liquidAvailable:fx.allowed,
     layoutValues:layout.values,layoutAvatarAvailable:layout.avatarAvailable,layoutInputAvailable:layout.inputAvailable,
     layoutChoice(key,value){if(!theme||!['input','avatar','recent','grouped'].includes(key))return;state.layout=normalizeQuickLayout({...state.layout,[key]:value});paintLayout();persist();},
-    resetLayout(){state.layout=normalizeQuickLayout();paintLayout();persist();},
+    resetLayout(key){const next={...state.layout};if(key==='input')next.input=null;else if(key==='avatar')next.avatar=null;else if(key==='recent'){next.recent=null;next.grouped=false;}else return;state.layout=normalizeQuickLayout(next);paintLayout();persist();},
     glassChoice:()=>currentGlassChoice(theme?.glassPresets,state),
     selectGlassMaterial(value){
       if(!theme?.glassPresets||!validGlassChoice(value))return;
@@ -165,6 +167,9 @@ export function createThemeQuick(document,shadow,notify) {
       paintEffects();persist();
     },
     music(on){state.musicOff=!on;paint();persist();},
+    musicLinks(value){if(!theme?.music)return false;state.musicLinks=normalizeLocalMusicTracks(value);state.musicPlaylist=null;state.musicOff=false;paint();persist();return true;},
+    musicPlaylist(value){if(!theme?.music)return false;state.musicPlaylist=normalizePersonalPlaylist(value);state.musicLinks=null;state.musicOff=false;paint();persist();return true;},
+    wallpaperReset(){if(!theme)return false;state.wallpaper=null;paintWallpaper();paintWeather();paintLayout();persist();return true;},
     wallpaperStatus:wallpaper.status,
     wallpaperBackgrounds:wallpaper.backgrounds,
     wallpaperSelect(value){
@@ -241,7 +246,7 @@ export function createThemeQuick(document,shadow,notify) {
     chatExtras(active?.chatExtras);
     footerRich(active?.footerRich);
     if(active)footerRows.refresh();else footerRows.clear();
-    music.render(enabled&&!workbenchActive&&!selectionBlocked&&!state.musicOff?theme?.music:null,undefined,theme?.name);paintFields();paintPortrait(recheck);paintEffects();paintWallpaper();paintWeather();paintLayout();}
+    music.render(enabled&&!workbenchActive&&!selectionBlocked&&!state.musicOff?effectiveLocalMusic(theme?.music,state.musicLinks,state.musicPlaylist):null,undefined,theme?.name);paintFields();paintPortrait(recheck);paintEffects();paintWallpaper();paintWeather();paintLayout();}
   function refresh(force=false) {
     const select=document.getElementById('themes');
     const name=localized(select?.value||'');

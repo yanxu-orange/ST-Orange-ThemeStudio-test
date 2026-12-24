@@ -1,5 +1,5 @@
 import {normalizeQuickWallpaper,tavernBackgroundPath} from './theme-quick-wallpaper.mjs';
-import {normalizeWallpaperWeather,weatherDensityLabel,WEATHER_CONTROLS,QUICK_WEATHER_KINDS,DEFAULT_PETAL_COLORS} from './wallpaper-weather.mjs';
+import {normalizeWallpaperWeather,weatherDensityLabel,WEATHER_CONTROLS,QUICK_WEATHER_KINDS,DEFAULT_PETAL_COLORS,SNOW_STYLES,wallpaperWeatherImage} from './wallpaper-weather.mjs';
 import {portraitFields,portraitFrames,frameArt,framingFields,framingStyle,nativeAvatarOriginal} from './theme-quick-portrait.mjs';
 import {AVATAR_FX} from './avatar-fx.mjs';
 import {publicThemeUrl} from './theme-export-resources.mjs';
@@ -20,7 +20,7 @@ const css=`
 .quick-head h2{font-size:16px;font-weight:700;color:#42334e;margin:0;letter-spacing:.025em}.quick-head p{font-size:11px;color:#675b76;margin:3px 0 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .quick-cat{width:36px;height:36px;object-fit:contain;padding:3px;border:1px solid #ebdef1;border-radius:8px;background:#f5edf9;user-select:none;pointer-events:none}
 .quick-close{width:34px;height:34px;padding:0!important;font-size:19px!important;color:#695779!important;border-color:#eadff1!important}
-.quick-wallpaper{display:grid;gap:9px}.quick-wallpaper h3{margin:0}.quick-wallpaper-current{display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between;align-items:center}
+.quick-wallpaper{display:grid;gap:9px}.quick-wallpaper-picker[hidden]{display:none!important}.quick-wallpaper-picker{display:grid;gap:7px;border:1px solid #e5dced;background:#fcfaff;padding:9px;border-radius:7px}.quick-theme .quick-wallpaper-picker .quick-wallpaper-choices button[aria-pressed=true]{background:#eee6fb;color:#7652a0;border-color:#bca5d4}.quick-wallpaper-picker>p{margin:0;font-size:12px;color:#796b8c}.quick-theme .quick-wallpaper-picker .quick-wallpaper-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}.quick-theme .quick-wallpaper-binding{display:grid;grid-template-columns:60px minmax(0,1fr) auto;align-items:center;gap:8px;min-width:0}.quick-theme .quick-wallpaper-binding .quick-wallpaper-thumb{width:60px;height:48px;object-fit:cover;grid-column:1;grid-row:1}.quick-theme .quick-wallpaper-binding .quick-wallpaper-thumb[hidden]{display:block;visibility:hidden}.quick-theme .quick-wallpaper-binding>div{grid-column:2;min-width:0}.quick-theme .quick-wallpaper-binding [data-wallpaper-change]{grid-column:3;border:1px solid #d6c5e8;background:#fff;color:#7955a6;border-radius:6px;padding:6px 9px;font-size:12px;min-height:33px}.quick-theme .quick-wallpaper-rules{font-size:11px;color:#81738f}.quick-wallpaper-rules p{margin:0}.quick-theme .quick-wallpaper-binding strong{font-size:13px}.quick-theme .quick-wallpaper-binding small{font-size:11px}.quick-wallpaper h3{margin:0}.quick-wallpaper-current{display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between;align-items:center}
 .quick-wallpaper .quick-wallpaper-rules{display:grid;gap:3px;margin:0;color:#62526f;font-size:12px;line-height:1.55}
 .quick-wallpaper-rules p,.quick-wallpaper-binding p{margin:0}
 .quick-wallpaper-binding{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:7px 8px 7px 11px;background:#f8f4fb;border:1px solid #eadff1;border-radius:7px;color:#59456b;font-size:12px;min-height:47px}
@@ -74,7 +74,7 @@ const css=`
 .quick-head{touch-action:none;cursor:grab;user-select:none}.quick-theme[data-dragging] :is(.quick-head,.quick-move){cursor:grabbing}
 .quick-bottom{min-height:40px}.quick-master{display:flex;align-items:center;gap:6px;color:#533f67;font-weight:650;white-space:nowrap;margin-inline-end:auto}
 .quick-portrait .quick-appearance-row{min-height:36px;border-bottom:1px solid #eee7f2}.quick-portrait summary.quick-appearance-row{list-style:none;cursor:pointer}.quick-portrait summary::-webkit-details-marker{display:none}.quick-portrait summary.quick-appearance-row{border-bottom-color:transparent}.quick-portrait details[open]>summary{border-bottom-color:transparent}.quick-portrait summary svg{width:14px;height:14px;stroke:#9274b6;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}.quick-portrait details[open] summary svg{transform:rotate(180deg)}.quick-crop-preview{display:block;width:74px;height:70px;border-radius:6px;overflow:hidden;margin:5px auto 8px;background:#eee6f5;touch-action:none;cursor:grab}.quick-crop-preview img{width:100%;height:100%;object-fit:cover;pointer-events:none}.quick-crop-controls{padding-bottom:0}.quick-portrait .quick-crop-reset{display:flex;justify-content:flex-end}.quick-theme .quick-crop-reset button{min-height:36px;padding:5px 0 5px 12px;border:0;background:transparent;color:#7952a6}
-.quick-theme .quick-framing-reset{width:40px;height:40px;display:inline-grid;place-items:center;border:0;background:transparent;padding:0;margin-left:-5px;border-radius:7px}.quick-theme .quick-framing-reset svg{width:16px;height:16px}.quick-theme .quick-framing-reset:hover{background:#f3ebfa}.quick-theme .quick-idea-options button:disabled{opacity:.45}.quick-ideas{padding:3px 0 8px;border-bottom:1px solid #eee9f5}.quick-ideas .quick-editor-title{min-height:29px}.quick-ideas .quick-frame-grid.quick-idea-options{grid-template-columns:repeat(6,minmax(0,1fr))}.quick-theme .quick-frame-grid.quick-idea-options button{min-height:52px;gap:4px;font-size:10px;padding:3px 0}.quick-theme .quick-frame-grid.quick-idea-options button span:last-child{white-space:nowrap}.quick-idea-options .quick-frame-art{width:22px;height:22px}.quick-idea-options .quick-frame-head{width:15px;height:15px;stroke:#9877b8;fill:none;stroke-width:1.7}.quick-theme .quick-idea-options button[data-applied]{background:#f2ebfd;color:#6f4799}.quick-theme .quick-idea-options button[data-parameter-focus]{box-shadow:inset 0 0 0 1px #c4aadf}.quick-idea-parameters{background:#f9f5fd;border-radius:7px;margin-top:6px;padding:0 9px}.quick-idea-parameters .quick-slider{min-height:34px}.quick-idea-parameters .quick-row:first-child{min-height:30px}.quick-idea-parameters button[data-close-effect]{min-height:32px;background:transparent;border:0;color:#7952a6}.quick-ideas .quick-weather-grid{padding-bottom:0}.quick-ideas .quick-weather-grid button{min-height:52px}
+.quick-theme .quick-framing-reset{width:40px;height:40px;display:inline-grid;place-items:center;border:0;background:transparent;padding:0;margin-left:-5px;border-radius:7px}.quick-theme button[data-section-reset]{min-width:32px;width:32px;height:32px;min-height:32px;border:0;background:transparent!important;color:#9274b6}.quick-theme button[data-section-reset]:disabled{opacity:.4;background:transparent!important;box-shadow:none!important}.quick-theme button[data-section-reset]:disabled svg{display:block!important;visibility:visible!important;opacity:1!important;stroke:currentColor!important;fill:none!important}.quick-theme .quick-framing-reset svg{width:16px;height:16px}.quick-theme .quick-framing-reset:hover{background:#f3ebfa}.quick-theme .quick-idea-options button:disabled{opacity:.45}.quick-ideas{padding:3px 0 8px;border-bottom:1px solid #eee9f5}.quick-ideas .quick-editor-title{min-height:29px}.quick-ideas .quick-frame-grid.quick-idea-options{grid-template-columns:repeat(6,minmax(0,1fr))}.quick-theme .quick-frame-grid.quick-idea-options button{min-height:52px;gap:4px;font-size:10px;padding:3px 0}.quick-theme .quick-frame-grid.quick-idea-options button span:last-child{white-space:nowrap}.quick-idea-options .quick-frame-art{width:22px;height:22px}.quick-idea-options .quick-frame-head{width:15px;height:15px;stroke:#9877b8;fill:none;stroke-width:1.7}.quick-theme .quick-idea-options button[data-applied]{background:#f2ebfd;color:#6f4799}.quick-theme .quick-idea-options button[data-parameter-focus]{box-shadow:inset 0 0 0 1px #c4aadf}.quick-idea-parameters{background:#f9f5fd;border-radius:7px;margin-top:6px;padding:0 9px}.quick-idea-parameters .quick-slider{min-height:34px}.quick-idea-parameters .quick-row:first-child{min-height:30px}.quick-idea-parameters button[data-close-effect]{min-height:32px;background:transparent;border:0;color:#7952a6}.quick-ideas .quick-weather-grid{padding-bottom:0}.quick-ideas .quick-weather-grid button{min-height:52px}
 .quick-master .quick-switch{background:transparent!important;font-weight:500}.quick-master .quick-switch:focus-visible,.quick-item:focus-visible,.quick-fit:focus-visible{outline:2px solid #9169af;outline-offset:2px}
 .quick-system-message{margin:8px 0;padding:8px 10px;border:1px solid #ece4f2;background:#faf7fd;color:#665378;border-radius:6px}
 .quick-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0 2px}.quick-item{min-width:0;display:grid;grid-template-columns:22px minmax(0,1fr);gap:7px;align-items:start;text-align:left;padding:9px 8px!important;border:1px solid #e9dff0;background:#fcf9fe;color:#483559;border-radius:6px;min-height:59px}
@@ -106,7 +106,7 @@ const css=`
 .quick-weather-grid svg{width:28px;height:28px;display:block;fill:var(--weather-fill,none);stroke:var(--weather-ink,#9388a5);stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
 .quick-weather-grid :is([data-weather-kind=mist],[data-weather-kind=rain]){--weather-fill:#dfebff;--weather-ink:#6c86af}
 .quick-weather-grid [data-weather-kind=snow]{--weather-ink:#5799bd}.quick-weather-grid [data-weather-kind=windowlight]{--weather-fill:#ffedc0;--weather-ink:#b1864f}.quick-weather-grid [data-weather-kind=petals]{--weather-fill:#f8d7e6;--weather-ink:#c4769f}
-.quick-weather-grid button[aria-pressed=true]{background:#f3edff;color:#7143a8;font-weight:650}
+.quick-snow-styles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 5px}.quick-snow-styles button{display:grid;gap:3px;min-width:0;padding:4px!important;border:1px solid #dfd5ee!important;border-radius:7px;background:transparent;color:#605771;font-size:12px}.quick-snow-styles button[aria-pressed=true]{border-color:#a88ad2!important;background:#f3edff;color:#7143a8;font-weight:650}.quick-snow-preview{display:block;height:40px;border-radius:4px;background-color:#243449;background-position:center;background-size:cover}[data-snow-style=B] .quick-snow-preview{background-size:625px 1352px;background-position:35% 34%}.quick-weather-grid button[aria-pressed=true]{background:#f3edff;color:#7143a8;font-weight:650}
 .quick-weather-grid button[aria-pressed=true]:after{content:'';position:absolute;bottom:3px;left:calc(50% - 2px);width:4px;height:4px;border-radius:50%;background:#8b64b5}
 .quick-slider{gap:9px;min-height:42px}.quick-slider>span{min-width:38px}.quick-slider output{min-width:40px;text-align:right;color:#6c489c;font-variant-numeric:tabular-nums}
 .quick-theme .quick-slider input{appearance:none;flex:1;min-width:0;height:40px;background:linear-gradient(90deg,#a884cc,#8762b3 var(--position),#ece7f5 var(--position)) center/100% 4px no-repeat;touch-action:pan-y;cursor:pointer;margin:0}
@@ -117,13 +117,13 @@ const css=`
 .quick-swatches input::-webkit-color-swatch{border:1px solid #d8c6e7;border-radius:50%;box-shadow:0 0 0 2px #f7f1fc}
 .quick-swatches input::-webkit-color-swatch-wrapper{padding:0}
 .quick-swatches input::-moz-color-swatch{border:1px solid #d8c6e7;border-radius:50%}
-.quick-deck[hidden]{display:none}.quick-deck{display:flex;min-height:55px;flex:none;align-items:center;gap:8px;padding:4px 10px 4px 16px;border-bottom:1px solid #ece8f4}
+.quick-music-links{position:absolute;inset:10px;z-index:10;display:flex;flex-direction:column;gap:8px;padding:15px;background:#fbf9ff;color:#403452;border:1px solid #d8cbe8;border-radius:9px;box-shadow:0 10px 45px #121d3a40;max-height:calc(100% - 20px);overflow:auto}.quick-music-source-modes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.quick-theme .quick-music-source-modes button{border:1px solid #ded3eb;background:#fff;border-radius:5px;color:#7955a6}.quick-theme .quick-music-source-modes button[aria-pressed=true]{background:#eee6fb;border-color:#bca5d4;font-weight:650}.quick-music-links-title,.quick-music-link-head,.quick-music-links-foot{display:flex;justify-content:space-between;align-items:center;gap:8px}.quick-music-links h3{font-size:19px;margin:0}.quick-music-links p{font-size:12px;color:#796d88;margin:0;line-height:1.5}.quick-theme .quick-music-links button{background:transparent;color:#7955a6;border:0;padding:6px;min-height:30px}.quick-music-links-title button{font-size:20px}.quick-music-links-list{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;min-height:0;min-width:0}.quick-music-link-row{display:grid;grid-template-columns:minmax(0,1fr);min-width:0;box-sizing:border-box;gap:7px;border:1px solid #e4dced;background:#fff;padding:10px;border-radius:7px}.quick-music-link-row label{display:grid;grid-template-columns:minmax(0,1fr);min-width:0;gap:4px;color:#61566e;font-size:12px}.quick-theme .quick-music-link-row input{width:100%;max-width:100%;min-width:0;box-sizing:border-box;margin:0;height:34px;padding:6px;border:1px solid #e5ddea;background:#fcfaff;color:#433850;border-radius:4px}.quick-theme .quick-music-links .quick-music-add{border:1px dashed #ccb9e0;border-radius:5px}.quick-theme .quick-music-links [data-music-links-save]{background:#8665b0;color:#fff;padding:8px 22px;border-radius:5px}.quick-deck[hidden]{display:none}.quick-deck{display:flex;min-height:55px;flex:none;align-items:center;gap:8px;padding:4px 10px 4px 16px;border-bottom:1px solid #ece8f4}
 .quick-note{width:19px;height:19px;flex:none;fill:none;stroke:#987cbb;stroke-width:1.4}.quick-song{flex:1;min-width:0;color:#4f3d70;line-height:1.32}
 .quick-song strong,.quick-song small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.quick-song strong{font-size:14px}
 .quick-song small{color:#695c80;font-size:11px}.quick-song .quick-music-status:empty{display:none}
 .quick-transport{display:flex;align-items:center;gap:1px}.quick-transport button{border:0;background:none;width:clamp(32px,10.8cqi,43px);height:44px;color:#73539d;display:grid;place-items:center;padding:0}
 .quick-transport svg{width:19px;height:19px;fill:currentColor}.quick-transport [data-transport=play]{background:#ede0fc}
-.quick-transport [data-transport=visibility] svg{fill:none;stroke:currentColor;stroke-width:1.45;width:17px}.quick-transport [data-transport=visibility][aria-pressed=false]{opacity:.65}
+.quick-transport [data-transport=links] svg,.quick-transport [data-transport=visibility] svg{fill:none;stroke:currentColor;stroke-width:1.45;width:17px}.quick-transport [data-transport=visibility][aria-pressed=false]{opacity:.65}
 .quick-bottom{padding:0 0 0 14px;min-height:48px;gap:3px}.quick-bottom button:not(.quick-switch){border:0;background:none}
 .quick-bottom .quick-corner{width:44px;height:46px;flex:none;position:relative;display:grid;place-items:end;padding:0 5px 5px 0;color:#8b73b7;touch-action:none;cursor:nwse-resize}
 .quick-theme :is(button,input,select):focus-visible{outline:2px solid #8662b0;outline-offset:-2px}
@@ -236,11 +236,11 @@ export function createThemeQuickPanel(document,_workbenchShadow,actions) {
     if (!theme || !panel.hidden) return;
     trigger=control;panel.hidden=false;status.textContent='改动仅用于当前主题';syncTab();restorePosition();(theme.external?closeButton:buttons.get(tab)).focus({preventScroll:true});
   };
-  const close=(restore=true)=>{if(panel.hidden)return;panel.hidden=true;epoch++;drag=undefined;panel.removeAttribute('data-dragging');
+  const close=(restore=true)=>{if(panel.hidden)return;panel.querySelector('[data-music-links-editor]')?.remove();panel.hidden=true;epoch++;drag=undefined;panel.removeAttribute('data-dragging');
     if(restore)trigger?.focus({preventScroll:true});
   };
   closeButton.onclick=()=>close();
-  panel.onkeydown=e=>{if(e.key==='Escape'&&!e.isComposing){e.preventDefault();e.stopPropagation();close();}};
+  panel.onkeydown=e=>{if(e.key==='Escape'&&!e.isComposing){e.preventDefault();e.stopPropagation();const editor=panel.querySelector('[data-music-links-editor]');if(editor)editor.remove();else close();}};
   for(const type of ['mousedown','touchstart'])panel.addEventListener(type,e=>e.stopPropagation());
   master.onclick=()=>{
     const on=!actions.enabled();
@@ -357,32 +357,36 @@ export function createThemeQuickPanel(document,_workbenchShadow,actions) {
     if(!actions.wallpaperStatus)return;
     const group=make(document,'section',null,'quick-editor-group quick-wallpaper');group.dataset.quickWallpaper='';
     const current=make(document,'div',null,'quick-wallpaper-current'),headline=make(document,'h3','壁纸');
-    const clear=make(document,'button','跟随酒馆');clear.type='button';clear.dataset.wallpaperClear='';
+    const change=make(document,'button','更换');change.type='button';change.dataset.wallpaperChange='';change.setAttribute('aria-expanded','false');
+    const clear=make(document,'button','跟随酒馆全局');clear.type='button';clear.dataset.wallpaperClear='';
     const rules=make(document,'div',null,'quick-wallpaper-rules');
-    rules.append(make(document,'p','优先级：酒馆聊天壁纸＞绘境主题壁纸＞酒馆全局壁纸'),make(document,'p','绘境主题壁纸和美化主题绑定'));
+    rules.append(make(document,'p','优先级：聊天锁定壁纸 ＞ 主题壁纸 ＞ 酒馆全局壁纸'));
     const binding=make(document,'div',null,'quick-wallpaper-binding');binding.dataset.wallpaperBinding='';
-    const caption=make(document,'div'),name=make(document,'strong','绘境主题壁纸'),source=make(document,'small');
+    const caption=make(document,'div'),name=make(document,'strong','当前壁纸'),source=make(document,'small');name.dataset.wallpaperName='';
     source.dataset.wallpaperSource='';source.setAttribute('role','status');
     const thumb=make(document,'img',null,'quick-wallpaper-thumb');thumb.alt='绘境主题壁纸预览';thumb.referrerPolicy='no-referrer';thumb.hidden=true;
-    const lock=make(document,'p','当前聊天正在使用已锁定的壁纸','quick-system-message');lock.dataset.wallpaperLock='';lock.setAttribute('role','status');
-    caption.append(name,source);binding.append(caption,thumb);
+    const lock=make(document,'p','当前聊天使用锁定壁纸；更换只会修改主题壁纸。','quick-system-message');lock.dataset.wallpaperLock='';lock.setAttribute('role','status');
+    caption.append(name,source);binding.append(thumb,caption,change);
     const feedback=make(document,'p',null,'quick-feedback');feedback.setAttribute('role','status');
     const report=(text='',error=false)=>{feedback.toggleAttribute('data-error',error);feedback.textContent=text;};
     const choices=make(document,'div',null,'quick-wallpaper-choices'),setup=make(document,'div',null,'quick-wallpaper-setup');
     let generation=0;
     const from=label=>{const b=make(document,'button',label);b.type='button';choices.append(b);return b};
-    const tavern=from('酒馆背景'),local=from('本地上传'),remote=from('外部链接');
-    current.append(headline,clear);group.append(current,rules,binding,lock,choices,setup,feedback);content.append(group);
+    const tavern=from('从酒馆图库选择'),local=from('本地上传'),remote=from('外部链接');choices.append(clear);
+    const picker=make(document,'div',null,'quick-wallpaper-picker');picker.hidden=true;picker.append(make(document,'p','选择更换方式'),choices,setup);
+    current.append(headline);sectionReset(current,'恢复主题原图',()=>{closePicker();actions.wallpaperReset();wallpaperChanged();report('已恢复主题原图。');},'wallpaper');group.append(current,binding,lock,rules,picker,feedback);content.append(group);
     wallpaperChanged();
-    const open=()=>{setup.replaceChildren();report();return ++generation};
-    const active=ticket=>generation===ticket&&group.isConnected&&!panel.hidden;
+    const open=(choice)=>{setup.replaceChildren();report();for(const b of [tavern,local,remote,clear])b.setAttribute('aria-pressed',String(b===choice));return ++generation};
+    const closePicker=()=>{open();picker.hidden=true;change.textContent='更换';change.setAttribute('aria-expanded','false');};
+    change.onclick=()=>{if(!picker.hidden){closePicker();return;}picker.hidden=false;change.textContent='取消';change.setAttribute('aria-expanded','true');report();};
+    const active=ticket=>generation===ticket&&group.isConnected&&!panel.hidden&&!picker.hidden;
     const finish=(value,ticket)=>{
       if(!active(ticket)||!actions.wallpaperSelect(value))return;
-      setup.replaceChildren();wallpaperChanged();report('已设为当前主题的壁纸。');clear.disabled=false;
+      closePicker();wallpaperChanged();report('已设为当前主题的壁纸。');clear.disabled=false;
     };
-    clear.onclick=()=>{const ticket=open();if(active(ticket)&&actions.wallpaperSelect({kind:'native'})){wallpaperChanged();report('已跟随酒馆。');}};
+    clear.onclick=()=>{const ticket=open(clear);if(active(ticket)&&actions.wallpaperSelect({kind:'native'})){closePicker();wallpaperChanged();report('已跟随酒馆。');}};
     tavern.onclick=async()=>{
-      const ticket=open();report('正在读取酒馆背景…');
+      const ticket=open(tavern);report('正在读取酒馆背景…');
       try{
         const files=await actions.wallpaperBackgrounds();
         if(!active(ticket))return;
@@ -397,22 +401,22 @@ export function createThemeQuickPanel(document,_workbenchShadow,actions) {
       }catch(error){if(active(ticket))report(error.message,true);}
     };
     local.onclick=()=>{
-      const ticket=open(),file=make(document,'input');file.type='file';file.accept='image/png,image/jpeg,image/webp,image/gif';file.hidden=true;setup.append(file);
+      const ticket=open(local),file=make(document,'input');file.type='file';file.accept='image/png,image/jpeg,image/webp,image/gif';file.hidden=true;setup.append(file);
       file.onchange=async()=>{
         if(!file.files[0])return;
         report('正在上传壁纸…');
         try{
           if(await actions.wallpaperUpload(file.files[0],()=>active(ticket))&&active(ticket)){
-            setup.replaceChildren();wallpaperChanged();report('已设为当前主题的壁纸。');
+            closePicker();wallpaperChanged();report('已设为当前主题的壁纸。');
           }
         }catch(error){if(active(ticket))report(error.message,true);}
       };
       file.click();
     };
     remote.onclick=()=>{
-      const ticket=open(),form=make(document,'form'),input=make(document,'input');
+      const ticket=open(remote),form=make(document,'form'),input=make(document,'input');
       input.type='url';input.required=true;input.placeholder='粘贴 HTTPS 图片链接';input.setAttribute('aria-label','壁纸图片链接');
-      if(state.wallpaper?.kind==='remote')input.value=state.wallpaper.url;
+      if(state.wallpaper?.kind==='remote')input.value=state.wallpaper.url;else if(!state.wallpaper)input.value=actions.wallpaperStatus()?.authoredUrl||'';
       const apply=make(document,'button','设为壁纸');apply.type='submit';form.append(input,apply);setup.append(form);
       form.onsubmit=event=>{
         event.preventDefault();
@@ -436,17 +440,19 @@ export function createThemeQuickPanel(document,_workbenchShadow,actions) {
     const group=content.querySelector('[data-quick-wallpaper]');
     if(!group)return;
     const selected=actions.wallpaperStatus(),assigned=normalizeQuickWallpaper(state.wallpaper);
-    const url=assigned?.kind==='remote'?assigned.url:tavernBackgroundPath(assigned?.file);
-    const binding=group.querySelector('[data-wallpaper-binding]'),thumb=binding.querySelector('img'),source=binding.querySelector('[data-wallpaper-source]');
-    const locked=selected.kind==='locked';
-    binding.hidden=!url;
+    const assignedUrl=assigned?.kind==='remote'?assigned.url:assigned?.file?tavernBackgroundPath(assigned.file):'';
+    const binding=group.querySelector('[data-wallpaper-binding]'),thumb=binding.querySelector('img'),source=binding.querySelector('[data-wallpaper-source]'),name=binding.querySelector('[data-wallpaper-name]');
+    const locked=selected.kind==='locked',native=selected.kind==='native';
+    const url=locked||native?selected.nativeUrl||'':assignedUrl||selected.authoredUrl||'';
+    name.textContent=locked?'当前：聊天锁定壁纸':native?'当前：酒馆全局壁纸':'当前：主题壁纸';
     group.querySelector('[data-wallpaper-lock]').hidden=!locked;
-    group.querySelector('[data-wallpaper-clear]').disabled=!(url||selected.kind==='authored');
+    group.querySelector('[data-wallpaper-clear]').disabled=native;
+    const reset=group.querySelector('[data-section-reset=wallpaper]');if(reset)reset.disabled=!assigned;
+    source.textContent=locked?'聊天独立设置':native?'跟随酒馆':assigned?.kind==='local'?'本地上传':assigned?.kind==='remote'?'自定义 · 外部链接':assigned?.file?'酒馆背景':'主题原图 · '+(url?'外部链接':'未检测到原图');
     if(thumb.dataset.source===(url||''))return;
     thumb.dataset.source=url||'';
     thumb.hidden=true;
     thumb.removeAttribute('src');
-    source.textContent=assigned?.kind==='local'?'本地上传':assigned?.kind==='remote'?'外部链接':url?'酒馆背景':'';
     if(!url)return;
     // Avoid showing a broken image, and discard an older load when the choice changes.
     const probe=new view.Image();
@@ -459,10 +465,8 @@ export function createThemeQuickPanel(document,_workbenchShadow,actions) {
   function drawImages() {
     drawWallpaper();
     const fields=theme.fields.filter(f=>f.type==='image');
-    if(!fields.length){
-      content.append(make(document,'p','当前主题没有开放可替换的插图位置。','quick-empty'));
-      content.append(make(document,'p',theme.legacy?'这套旧主题未标记插图位置。用绘境导出并标记位置后，内嵌图和外链图都可以在这里替换。':'快调只替换主题已标记的独立插图，不改变其他图片。','quick-system-message'));return;
-    }
+    if(!fields.length)return;
+    content.append(make(document,'h3','其他图片','quick-editor-title'));
     for(const field of fields){
       const group=make(document,'section',null,'quick-editor-group quick-picture-group'),h=make(document,'div',null,'quick-img-title');
       const thumb=make(document,'div',null,'quick-thumb');thumb.setAttribute('aria-hidden','true');thumb.style.backgroundImage=actions.currentValue(field);
@@ -622,9 +626,23 @@ export function createThemeQuickPanel(document,_workbenchShadow,actions) {
       b.onclick=()=>{
         const colors=state.petalColors??theme.wallpaper?.weather?.colors;
         focusedEffect='weather:'+kind;
-        actions.weather({kind,...(kind==='petals'&&colors?{colors}:{})});
+        if(kind!==value.kind){
+          const authored=theme.wallpaper?.weather;
+          actions.weather(kind==='snow'&&authored?.kind==='snow'?authored:{kind,...(kind==='petals'&&colors?{colors}:{})});
+        }
         draw();content.querySelector('[data-weather-kind="'+kind+'"]')?.focus({preventScroll:true});
       };grid.append(b);
+    }
+    if(value.kind==='snow'&&focusedEffect==='weather:snow'){
+      const styles=make(document,'div',null,'quick-snow-styles');styles.setAttribute('role','group');styles.setAttribute('aria-label','雪效样式');
+      for(const [style,label] of Object.entries(SNOW_STYLES)){
+        const button=make(document,'button');button.type='button';button.dataset.snowStyle=style;
+        button.setAttribute('aria-pressed',String(style===(value.style??'A')));
+        const preview=make(document,'span',null,'quick-snow-preview');preview.style.backgroundImage=wallpaperWeatherImage({kind:'snow',density:50,speed:100,style},false);
+        button.append(preview,make(document,'span',style+' · '+label));
+        button.onclick=()=>{actions.weather({...value,style});draw();content.querySelector('[data-snow-style=+style+]')?.focus({preventScroll:true});};styles.append(button);
+      }
+      section.append(styles);
     }
     if(value.kind!=='none'&&focusedEffect==='weather:'+value.kind)for(const [key,{min,max,step}] of Object.entries(WEATHER_CONTROLS)){
       const name=key==='density'?weatherDensityLabel(value.kind):'速度';
@@ -644,6 +662,26 @@ export function createThemeQuickPanel(document,_workbenchShadow,actions) {
     }
   }
   const deck=panel.querySelector('.quick-deck');
+  function editMusicLinks(){
+    if(!theme?.music)return;
+    panel.querySelector('[data-music-links-editor]')?.remove();
+    const overlay=make(document,'section',null,'quick-music-links');overlay.dataset.musicLinksEditor='';overlay.setAttribute('role','dialog');overlay.setAttribute('aria-label','音乐链接');overlay.setAttribute('aria-modal','true');
+    const title=make(document,'div',null,'quick-music-links-title'),close=make(document,'button','×');close.type='button';close.setAttribute('aria-label','关闭音乐链接');close.onclick=()=>overlay.remove();title.append(make(document,'h3','音乐链接'),close);
+    const intro=make(document,'p','为当前主题填写自己有权使用的音频直链。只保存在当前设备，不会改写主题文件。');
+    const modes=make(document,'div',null,'quick-music-source-modes');modes.setAttribute('role','group');modes.setAttribute('aria-label','音乐来源');const direct=make(document,'button','音频直链'),playlist=make(document,'button','网易云歌单');direct.type=playlist.type='button';direct.dataset.musicSourceMode='links';playlist.dataset.musicSourceMode='playlist';modes.append(direct,playlist);
+    const list=make(document,'div',null,'quick-music-links-list');const feedback=make(document,'p');feedback.setAttribute('role','status');
+    let mode=state.musicPlaylist?'playlist':state.musicLinks!==null?'links':theme.music.audioMode==='playlist'?'playlist':'links';
+    let playlistValue=state.musicPlaylist||theme.music.audioPlaylist||'';
+    let rows=(state.musicLinks??(theme.music.audioMode==='play'&&theme.music.audioUrl?[{title:theme.music.audioTitle||'',url:theme.music.audioUrl}]:[])).map(x=>({...x}));
+    if(!rows.length&&state.musicLinks===null)rows.push({title:'',url:''});
+    const render=()=>{list.replaceChildren();direct.setAttribute('aria-pressed',String(mode==='links'));playlist.setAttribute('aria-pressed',String(mode==='playlist'));add.hidden=mode!=='links';add.style.display=add.hidden?'none':'';if(mode==='playlist'){const box=make(document,'div',null,'quick-music-link-row'),field=make(document,'label','歌单链接或编号'),input=make(document,'input');input.type='text';input.placeholder='https://music.163.com/#/playlist?id=…';input.value=playlistValue;input.dataset.musicPlaylistLink='';input.oninput=()=>{playlistValue=input.value;};field.append(input);box.append(field,make(document,'p','沿用绘境原有的公开歌单功能；保存不会自动播放。'));list.append(box);return;}rows.forEach((row,index)=>{const section=make(document,'div',null,'quick-music-link-row'),head=make(document,'div',null,'quick-music-link-head'),remove=make(document,'button','移除');remove.type='button';remove.onclick=()=>{rows.splice(index,1);render();};head.append(make(document,'strong',String(index+1).padStart(2,'0')+'　曲目'),remove);section.append(head);for(const [key,label,placeholder] of [['title','曲名','输入曲名'],['url','音频直链','https://…/audio.mp3']]){const field=make(document,'label',label),input=make(document,'input');input.type=key==='url'?'url':'text';input.maxLength=key==='url'?2048:60;input.placeholder=placeholder;input.value=row[key];input.dataset.musicLinkField=key;input.oninput=()=>{row[key]=input.value;};field.append(input);section.append(field);}list.append(section);});};
+    direct.onclick=()=>{mode='links';feedback.textContent='';render();};playlist.onclick=()=>{mode='playlist';feedback.textContent='';render();};
+    const add=make(document,'button','＋ 添加曲目', 'quick-music-add');add.type='button';add.onclick=()=>{if(rows.length<20){rows.push({title:'',url:''});render();}else feedback.textContent='最多添加 20 首曲目。';};
+    const foot=make(document,'div',null,'quick-music-links-foot'),restore=make(document,'button','恢复主题默认'),save=make(document,'button','保存');restore.type=save.type='button';save.dataset.musicLinksSave='';restore.dataset.musicLinksRestore='';
+    restore.onclick=()=>{actions.musicLinks(null);overlay.remove();refreshMusic();};save.onclick=()=>{try{if(mode==='playlist')actions.musicPlaylist(playlistValue);else actions.musicLinks(rows.filter(x=>x.title.trim()||x.url.trim()));overlay.remove();refreshMusic();}catch(e){feedback.textContent=e.message;}};
+    foot.append(restore,save);overlay.append(title,intro,modes,list,add,feedback,foot);panel.append(overlay);render();close.focus();
+  }
+
   const copy=make(document,'div',null,'quick-song'),caption=make(document,'small','音乐播放器'),song=make(document,'strong');
   const note=make(document,'small',null,'quick-music-status');note.setAttribute('role','status');
   const musicNote=svg('M9 17V5l11-2v12M9 17a3.6 3 0 1 1-7 0 3.6 3 0 1 1 7 0M20 15a3.6 3 0 1 1-7 0 3.6 3 0 1 1 7 0','quick-note');
@@ -656,6 +694,7 @@ export function createThemeQuickPanel(document,_workbenchShadow,actions) {
   const previous=deckButton('上一首','M17 5v14L7 12zM4 5h2v14H4z',()=>actions.stepTrack(-1),'previous');
   const play=deckButton('播放',playShape,()=>actions.togglePlayback(),'play');
   const next=deckButton('下一首','M7 5v14l10-7zM18 5h2v14h-2z',()=>actions.stepTrack(1),'next');
+  const links=deckButton('音乐链接','M10 13l4-4m-6 6-2 2a4 4 0 0 1-6-6l4-4a4 4 0 0 1 6 0m4 2 2-2a4 4 0 0 1 6 6l-4 4a4 4 0 0 1-6 0',editMusicLinks,'links');
   const show=deckButton('显示原播放器','M2 12Q12 1 22 12Q12 23 2 12ZM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0',()=>{actions.music(state.musicOff);refreshMusic()},'visibility');
   copy.append(caption,song,note);deck.append(musicNote,copy,transport);
   let musicState;
@@ -663,8 +702,8 @@ export function createThemeQuickPanel(document,_workbenchShadow,actions) {
     const m=theme?.music,v=musicState??{},enabled=actions.enabled();
     deck.hidden=!m;
     if(!m)return;
-    const visible=!state.musicOff, playing=visible&&v.playing, list=m.audioMode==='playlist';
-    const label=m.audioMode==='decor'?(m.audioTitle||'仅作装饰'):list?(v.track||'网易云歌单'):(m.audioTitle||'未命名音频');
+    const visible=!state.musicOff, playing=visible&&v.playing, local=Array.isArray(state.musicLinks), ownPlaylist=!!state.musicPlaylist, list=ownPlaylist|| (local?state.musicLinks.length>1:m.audioMode==='playlist');
+    const label=ownPlaylist?(v.track||'网易云歌单'):local?(v.track||state.musicLinks[0]?.title||'未设置音源'):m.audioMode==='local'?'未设置音源':m.audioMode==='decor'?(m.audioTitle||'仅作装饰'):list?(v.track||'网易云歌单'):(m.audioTitle||'未命名音频');links.disabled=!enabled;
     song.textContent=song.title=label;
     note.textContent=visible?(v.notice||''):'原播放器已隐藏';note.title=note.textContent;
     for(const b of [previous,next])b.disabled=!enabled||!visible||!v.available||v.busy||!list||v.playableCount===1;
@@ -752,8 +791,7 @@ export function createThemeQuickPanel(document,_workbenchShadow,actions) {
           });grid.append(b);
         }
       }
-      const reset=make(document,'button','恢复主题材质');reset.type='button';reset.dataset.glassReset='';
-      reset.onclick=()=>{actions.resetGlassMaterial();draw();};g.append(reset);
+      sectionReset(g.querySelector('.quick-editor-title'),'恢复主题材质',()=>{actions.resetGlassMaterial();draw();},'glass');
       g.append(make(document,'small',actions.liquidAvailable()?'D / E 使用液态折射，若卡顿可切换 A / B / C。':'当前浏览器不支持所需滤镜，D / E 保留主题的普通玻璃效果。','quick-empty'));
     }
     if(other.length){
@@ -766,21 +804,21 @@ export function createThemeQuickPanel(document,_workbenchShadow,actions) {
       detailsFor(g,other.find(e=>quickEffectKey(e)===focusedEffect));
     }
   }
+  function sectionReset(header,label,fn,key){const b=make(document,'button',null,'quick-framing-reset');b.type='button';b.title=label;b.setAttribute('aria-label',label);b.dataset.sectionReset=key;b.style.marginLeft='auto';b.append(svg('M4 11a8 8 0 1 1 2 7m-2-7V5m0 6h6'));b.onclick=fn;header.append(b);return b;}
   function drawLayout(){
     const values=actions.layoutValues();
     const miniature=(kind,count,klass='mini')=>{const icon=make(document,'span',null,klass+' '+kind);for(let i=0;i<count;i++)icon.append(make(document,'i'));return icon;};
     function section(title,key,options,selected,icon){
-      const g=make(document,'section',null,'layout-group'),h=make(document,'h3',null,'mock-title');h.append(svg(icon),make(document,'span',title));content.append(g);g.append(h);
+      const g=make(document,'section',null,'layout-group'),h=make(document,'h3',null,'mock-title');h.append(svg(icon),make(document,'span',title));content.append(g);g.append(h);sectionReset(h,'恢复'+title,()=>{actions.resetLayout(key);draw();},key);
       const grid=make(document,'div',null,key==='recent'?'recent-cards':'layout-choice');grid.dataset.choice=key;g.append(grid);
       for(const [id,label,shape,count] of options){const b=make(document,'button');b.type='button';b.dataset.layoutChoice=key+':'+id;b.setAttribute('aria-pressed',String(id===selected));b.append(miniature(shape,count,key==='recent'?'recent-mini':'mini'),make(document,'span',label));b.onclick=()=>{actions.layoutChoice(key,id);draw();};grid.append(b);}return g;
     }
-    const input=section('输入框布局','input',[['native','酒馆原生','native',2],['A','单栏','single',3],['B','双栏','double',4]],values.input??'native','M3 6h18v12H3zM7 10h10M7 14h5m4 0h1');
-    if(!actions.layoutInputAvailable())for(const b of input.querySelectorAll('button'))b.disabled=true;
+    if(actions.layoutInputAvailable())section('输入框布局','input',[['native','酒馆原生','native',2],['A','单栏','single',3],['B','双栏','double',4]],values.input??'native','M3 6h18v12H3zM7 10h10M7 14h5m4 0h1');
     if(actions.layoutAvatarAvailable())section('消息头像显示','avatar',[['A','原头像','portrait',2],['B','壁纸节选','image',2]],values.avatar,'M5 4h14v16H5zM9 8a3 3 0 1 0 6 0a3 3 0 1 0-6 0M7 18v-2c0-3 10-3 10 0v2');
     const recent=section('最近聊天','recent',[['list','目录','list',3],['cards','单列卡片','cards',2],['pair','双列卡片','pair',4],['auto','自适应','auto',3]],values.recent??'list','M4 5h16v14H4zM4 10h16M4 15h16M8 5v14');
     const row=make(document,'div',null,'recent-row'),label=make(document,'span','按角色分组'),toggle=make(document,'button',null,'group-toggle');toggle.append(make(document,'span',null,'quick-track'),make(document,'span',values.grouped?'开':'关'));toggle.type='button';toggle.dataset.layoutGroup='';toggle.setAttribute('role','switch');toggle.setAttribute('aria-label','按角色分组');toggle.setAttribute('aria-checked',String(values.grouped));toggle.onclick=()=>{actions.layoutChoice('grouped',!values.grouped);draw();};row.append(label,toggle);recent.querySelector('.recent-cards').before(row);
     recent.append(make(document,'p',values.grouped?'每个角色为一组，展开查看该角色的会话。':'不分组，按原始最近顺序展示。','layout-note'));
-    const reset=make(document,'button','恢复主题布局');reset.type='button';reset.dataset.layoutReset='';reset.onclick=()=>{actions.resetLayout();draw();};content.append(reset);
+
   }
   function draw(){
     refreshMusic();
@@ -795,7 +833,7 @@ export function createThemeQuickPanel(document,_workbenchShadow,actions) {
   }
   return {open,close,wallpaperChanged,visible:()=>!panel.hidden,present(next,nextState) {
     if(theme!==next)epoch++;
-    if(theme?.name!==next?.name){focusedEffect='';portraitRole='ai';if(theme?.external&&!next?.external)tab='text';}
+    if(theme?.name!==next?.name){panel.querySelector('[data-music-links-editor]')?.remove();focusedEffect='';portraitRole='ai';if(theme?.external&&!next?.external)tab='text';}
     theme=next;state=nextState;
     if(next?.external&&tab==='text')tab='effects';
     head.querySelector('p').textContent=next?'当前主题：'+next.name:'';

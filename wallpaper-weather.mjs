@@ -1,7 +1,9 @@
 import {originalRainSvg} from './rain-original-sample.mjs';
+import {jinghaiSnowSvg} from './snow-jinghai.mjs';
 
 export const WEATHER_KINDS = Object.freeze({none:'无特效',mist:'薄雾',snow:'飘雪',rain:'细雨'});
 export const QUICK_WEATHER_KINDS=Object.freeze({...WEATHER_KINDS,windowlight:'窗光缓慢移动',petals:'花瓣飘落'});
+export const SNOW_STYLES=Object.freeze({A:'细雪',B:'雪晶'});
 export const WEATHER_CONTROLS = Object.freeze({
   density:{min:20,max:100,step:10},
   speed:{min:40,max:160,step:10},
@@ -14,8 +16,9 @@ export const weatherDensityLabel=kind=>kind==='mist'?'浓淡':kind==='windowligh
 
 export function normalizeWallpaperWeather(value){
   if(!value||typeof value!=='object'||!Object.hasOwn(QUICK_WEATHER_KINDS,value.kind)||
-    Object.keys(value).some(k=>!['kind','density','speed','colors'].includes(k)))throw Error('壁纸特效设置无效。');
+    Object.keys(value).some(k=>!['kind','density','speed','colors','style'].includes(k)))throw Error('壁纸特效设置无效。');
   const {kind}=value;
+  if(Object.hasOwn(value,'style')&&(kind!=='snow'||!Object.hasOwn(SNOW_STYLES,value.style)))throw Error('雪效款式无效。');
   if(kind==='none')return {kind};
   const options={};
   for(const [key,{min,max}] of Object.entries(WEATHER_CONTROLS)){
@@ -29,19 +32,20 @@ export function normalizeWallpaperWeather(value){
     const colors=value.colors.map(c=>c.toLowerCase());
     if(colors.some((c,i)=>c!==DEFAULT_PETAL_COLORS[i]))options.colors=colors;
   }
+  if(kind==='snow'&&value.style==='B')options.style='B';
   return {kind,...options};
 }
 export function readWallpaperWeather(raw){
   // An authored chat image with no selected weather still owns the weather plane.
   if(raw==='"none:0:0:chat"')return {weather:{kind:'none'},layer:'chat'};
-  const m=/^"(mist|snow|rain|windowlight|petals):(\d{1,3}):(\d{1,3}):(native|chat)"$/u.exec(raw??'');
+  const m=/^"(mist|snow|rain|windowlight|petals):(\d{1,3}):(\d{1,3}):(native|chat)(?::(A|B))?"$/u.exec(raw??'');
   if(!m)return null;
-  try{return {weather:normalizeWallpaperWeather({kind:m[1],density:Number(m[2]),speed:Number(m[3])}),layer:m[4]};}catch{return null;}
+  try{return {weather:normalizeWallpaperWeather({kind:m[1],density:Number(m[2]),speed:Number(m[3]),...(m[5]?{style:m[5]}:{})}),layer:m[4]};}catch{return null;}
 }
 export function wallpaperWeatherToken(value,layer){
   if(!value||value.kind==='none')return '';
   const w=normalizeWallpaperWeather(value);
-  return ':root{'+WEATHER_TOKEN+':"'+w.kind+':'+w.density+':'+w.speed+':'+layer+'";}';
+  return ':root{'+WEATHER_TOKEN+':"'+w.kind+':'+w.density+':'+w.speed+':'+layer+(w.style==='B'?':B':'')+'";}';
 }
 
 const motion=(from,to,seconds,enabled)=>enabled?
@@ -173,10 +177,10 @@ const images=new Map();
 export function wallpaperWeatherImage(value,animate=true){
   if(!value||value.kind==='none')return 'none';
   const w=normalizeWallpaperWeather(value);
-  const key=[w.kind,w.density,w.speed,animate,...w.colors??[]].join(':');
+  const key=[w.kind,w.density,w.speed,w.style??'A',animate,...w.colors??[]].join(':');
   if(images.has(key))return images.get(key);
   const geometry=(w.kind==='petals'||w.kind==='windowlight')?'':w.kind==='rain'?' viewBox="0 0 720 900" preserveAspectRatio="xMidYMid slice"':' viewBox="0 0 620 540" preserveAspectRatio="xMidYMid slice"';
-  const svg='<svg xmlns="http://www.w3.org/2000/svg"'+geometry+'>'+
+  const svg=w.kind==='snow'&&w.style==='B'?jinghaiSnowSvg(w,animate):'<svg xmlns="http://www.w3.org/2000/svg"'+geometry+'>'+
     (({mist,windowlight,petals,rain:originalRainSvg}[w.kind]??particles)(w,animate))+'</svg>';
   const result='url("data:image/svg+xml,'+encodeURIComponent(svg)+'")';
   if(images.size>=24)images.delete(images.keys().next().value);

@@ -41,10 +41,10 @@ function studio(){
 test('authored defaults and actual locks remain, while the owned CSS switches one backdrop and never changes native settings',async()=>{
   const {api,style,metadata,events,setNative,setHostImage,setChatImage,changes}=studio();
   api.render({});
-  assert.deepEqual(api.status(),{kind:'native'});
+  assert.deepEqual(api.status(),{kind:'native',nativeUrl:'http://localhost/backgrounds/global.png'});
   assert.equal(style.textContent,'');
   setHostImage('url("https://example.com/old-theme.png")');api.render({});
-  assert.deepEqual(api.status(),{kind:'authored'});
+  assert.deepEqual(api.status(),{kind:'authored',authoredUrl:'https://example.com/old-theme.png',nativeUrl:'http://localhost/backgrounds/global.png'});
   assert.equal(style.textContent,'');
   setChatImage('url("https://example.com/old-theme-photo.png")');
   api.render({},{kind:'tavern',file:'selected.png'});
@@ -54,7 +54,7 @@ test('authored defaults and actual locks remain, while the owned CSS switches on
   metadata.custom_background='url("/backgrounds/locked.png")';
   setNative(metadata.custom_background);events.chat();await Promise.resolve();assert.equal(changes(),1);
   api.render({},{kind:'tavern',file:'selected.png'});
-  assert.deepEqual(api.status(),{kind:'locked'});
+  assert.deepEqual(api.status(),{kind:'locked',authoredUrl:'https://example.com/old-theme-photo.png',nativeUrl:'http://localhost/backgrounds/locked.png'});
   assert.match(style.textContent,/locked\.png/);assert.doesNotMatch(style.textContent,/selected\.png/);
   assert.equal(metadata.custom_background,'url("/backgrounds/locked.png")');
   delete metadata.custom_background;setNative('url("/backgrounds/global.png")');
@@ -101,12 +101,13 @@ test('wallpaper receipts, loading and correction share one line without coloring
     wallpaperUpload(){return new Promise((resolve,reject)=>Object.assign(pending,{resolve,reject}));},
   };
   runInNewContext(source.slice(source.indexOf('  function drawWallpaper(){'),source.indexOf('  function wallpaperChanged(){'))+'\ndrawWallpaper()',{
-    actions,normalizeQuickWallpaper,content,state,panel:{},wallpaperChanged(){},document:{},
+    actions,normalizeQuickWallpaper,content,state,panel:{},wallpaperChanged(){},sectionReset(){},document:{},
     make:(_document,...args)=>new Element(...args),
     view:{Image:class {constructor(){preview=this;}},setTimeout:()=>1,clearTimeout(){}},
   });
-  const [current,,,,choices,setup,feedback]=content.children[0].children;
-  const [tavern,local,remote]=choices.children;
+  const [current,binding,lock,rules,picker,feedback]=content.children[0].children;
+  const [,choices,setup]=picker.children;const [tavern,local,remote,clear]=choices.children;const change=binding.children[2];
+  assert.equal(picker.hidden,true);change.onclick();assert.equal(picker.hidden,false);
   const check=(text,error=false)=>{
     assert.equal(feedback.textContent,text);
     assert.equal(feedback.attrs.has('data-error'),error);
@@ -115,19 +116,34 @@ test('wallpaper receipts, loading and correction share one line without coloring
   const submit=form=>form.onsubmit({preventDefault(){}});
   const listing=tavern.onclick();check('正在读取酒馆背景…');pending.resolve(['test.png']);await listing;
   setup.children[0].children[0].value='test.png';
-  submit(setup.children[0]);check('已设为当前主题的壁纸。');
-  local.onclick();setup.children[0].files=[new Blob(['test'])];
+  submit(setup.children[0]);check('已设为当前主题的壁纸。');assert.equal(picker.hidden,true);
+  change.onclick();local.onclick();setup.children[0].files=[new Blob(['test'])];
   const uploading=setup.children[0].onchange();check('正在上传壁纸…');pending.resolve(true);await uploading;
   check('已设为当前主题的壁纸。');
-  remote.onclick();const form=setup.children[0],input=form.children[0];
+  change.onclick();remote.onclick();const form=setup.children[0],input=form.children[0];
   input.value='http://example.com/test.png';submit(form);check('请填写可公开访问的 HTTPS 图片链接。',true);
   input.value='https://example.com/test.png';submit(form);check('正在读取图片…');
   preview.onerror();check('图片未能读取，原壁纸保持不变。',true);
   submit(form);check('正在读取图片…');preview.naturalWidth=10;preview.naturalHeight=10;
   preview.onload();check('已设为当前主题的壁纸。');
-  current.children[1].onclick();check('已跟随酒馆。');
-  const failure=tavern.onclick();pending.reject(Error('读取失败'));await failure;check('读取失败',true);
-  const stale=tavern.onclick();current.children[1].onclick();pending.reject(Error('旧请求'));
+  change.onclick();clear.onclick();check('已跟随酒馆。');
+  change.onclick();const failure=tavern.onclick();pending.reject(Error('读取失败'));await failure;check('读取失败',true);
+  const stale=tavern.onclick();clear.onclick();pending.reject(Error('旧请求'));
   await stale;check('已跟随酒馆。');
 });
 
+
+test('current-source card reports locked image, resumes saved choice and distinguishes author reset from native',()=>{
+  const source=readFileSync(new URL('../theme-quick-panel.mjs',import.meta.url),'utf8');
+  const state={wallpaper:{kind:'remote',url:'https://example.com/personal.png'}};let selected={kind:'locked',nativeUrl:'https://example.com/locked.png',authoredUrl:'https://example.com/author.png'};
+  const name={},caption={},thumb={dataset:{},removeAttribute(){delete this.src;}},reset={},lock={},clear={};
+  const binding={querySelector:key=>key==='img'?thumb:key==='[data-wallpaper-source]'?caption:name};
+  const group={querySelector:key=>({'[data-wallpaper-binding]':binding,'[data-wallpaper-lock]':lock,'[data-wallpaper-clear]':clear,'[data-section-reset=wallpaper]':reset}[key])};
+  const actions={wallpaperStatus:()=>selected};
+  const ctx={actions,state,normalizeQuickWallpaper,tavernBackgroundPath,content:{querySelector:()=>group},view:{Image:class {set src(v){this.onload?.();}}}};
+  const update=()=>runInNewContext(source.slice(source.indexOf('  function wallpaperChanged(){'),source.indexOf('  function drawImages() {'))+'\nwallpaperChanged()',ctx);
+  update();assert.equal(thumb.src,'https://example.com/locked.png');assert.equal(name.textContent,'当前：聊天锁定壁纸');assert.equal(lock.hidden,false);assert.deepEqual(state.wallpaper,{kind:'remote',url:'https://example.com/personal.png'});
+  selected={...selected,kind:'theme'};update();assert.equal(thumb.src,'https://example.com/personal.png');assert.equal(name.textContent,'当前：主题壁纸');assert.equal(lock.hidden,true);
+  state.wallpaper=null;selected={...selected,kind:'authored'};update();assert.equal(thumb.src,'https://example.com/author.png');assert.match(caption.textContent,/主题原图/);assert.equal(reset.disabled,true);
+  state.wallpaper={kind:'native'};selected={...selected,kind:'native',nativeUrl:'https://example.com/global.png'};update();assert.equal(thumb.src,'https://example.com/global.png');assert.equal(name.textContent,'当前：酒馆全局壁纸');assert.equal(reset.disabled,false);
+});

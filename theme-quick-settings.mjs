@@ -6,6 +6,7 @@ import {readPageExtras} from './page-extra-layers.mjs';
 import {AVATAR_LAYOUT_TOKEN,readAvatarLayout} from './theme-avatar-layout.mjs';
 import {readMusic} from './theme-music.mjs';
 import {readWallpaperWeather,WEATHER_TOKEN} from './wallpaper-weather.mjs';
+import {isLegacyJinghaiSnowSource} from './snow-jinghai.mjs';
 import {FONT_LIBRARY} from './font-library.mjs';
 import {publicThemeUrl,themeCssString} from './theme-export-resources.mjs';
 import {THEME_EFFECTS_PROPERTY,readThemeEffectsToken} from './theme-export-effects.mjs';
@@ -55,17 +56,22 @@ export function themeQuickFields(sheet) {
     }
   }
   const glassPresets=readGlassPresets(roots);
-  const layoutMarkers={input:roots.get('--huijing-theme-input-layout'),recent:roots.get('--huijing-theme-recent-layout'),avatar:roots.get('--huijing-theme-avatar-mode'),decoration:roots.has('--huijing-theme-avatar-decoration-image')};
+  const input=roots.get('--huijing-theme-input-layout'),recent=roots.get('--huijing-theme-recent-layout'),avatar=roots.get('--huijing-theme-avatar-mode');
+  const decorationSource=roots.get('--huijing-theme-avatar-decoration-image');
+  const layoutMarkers={input:['原生','A','B'].includes(input)?input:undefined,recent:['list','cards','pair','auto'].includes(recent)?recent:undefined,avatar:['A','B'].includes(avatar)?avatar:undefined,decoration:typeof decorationSource==='string'&&decorationSource.trim()!==''&&decorationSource.trim()!=='none'};
+  // For old 京海 CSS only: the public declaration explicitly forwards to its private wallpaper variable.
+  if(layoutMarkers.decoration&&/var\(\s*--jh-active-wallpaper(?:\s*[,)]|\s*$)/u.test(decorationSource))layoutMarkers.legacyWallpaperBridge=true;
+  const hasLayout=!!(layoutMarkers.input||layoutMarkers.recent||(layoutMarkers.avatar&&layoutMarkers.decoration));
   if (declarations.get('format')!=='2') {
     const recognized=roots.has('--正文字体') && (roots.has('--思维入口文案')||roots.has('--思考入口文案')) && roots.has('--输入框文案字号');
-    if (!recognized) return glassPresets||layoutMarkers.avatar||layoutMarkers.input||layoutMarkers.recent?{fields:[],effects:[],glassPresets,layoutMarkers}:null;
+    if (!recognized) return glassPresets||hasLayout?{fields:[],effects:[],glassPresets,layoutMarkers}:null;
     const fields=legacyText.flatMap(([id,type,group,aliases])=>{
       const properties=aliases.filter(name=>roots.has(name));
       const authored=roots.get(properties[0]);
       if(!authored || (type==='size'&&!sizePattern.test(authored)))return [];
       return [{key:'legacy-'+id,type,group,label:type==='size'?'字号':'字体',authored,properties}];
     });
-    return fields.length||glassPresets ? {fields,effects:[],legacy:true,layoutMarkers,...(glassPresets?{glassPresets}:{})} : null;
+    return fields.length||glassPresets||hasLayout ? {fields,effects:[],legacy:true,layoutMarkers,...(glassPresets?{glassPresets}:{})} : null;
   }
   const fields = [];
   for (const [key,[type,group,label]] of Object.entries(fixed)) {
@@ -80,11 +86,14 @@ export function themeQuickFields(sheet) {
   }
   const effects=readThemeEffectsToken(declarations.get(THEME_EFFECTS_PROPERTY.slice(stem.length)))?.effects ?? [];
   const wallpaper=readWallpaperWeather(declarations.get(WEATHER_TOKEN.slice(stem.length)));
+  // The published theme predates the new marker. Identify the actual original
+  // snowfall asset, never the theme name, so its first adjustment stays B.
+  if(wallpaper?.weather.kind==='snow'&&!wallpaper.weather.style&&isLegacyJinghaiSnowSource(roots.get('--jh-snow-image')))wallpaper.weather.style='B';
   const music=readMusic(declarations.get('music'));
   const avatarLayout=readAvatarLayout(roots.get(AVATAR_LAYOUT_TOKEN));
   const pageExtras=readPageExtras(roots),chatExtras=readChatExtras(roots);
   const headRich=readHeadRich(roots),footerRich=readFooterRich(roots);
-  return fields.length||effects.length||glassPresets||layoutMarkers.avatar||layoutMarkers.recent||layoutMarkers.input||wallpaper||music||avatarLayout||pageExtras||chatExtras||headRich||footerRich ? {
+  return fields.length||effects.length||glassPresets||hasLayout||wallpaper||music||avatarLayout||pageExtras||chatExtras||headRich||footerRich ? {
     layoutMarkers,...(glassPresets?{glassPresets}:{}),...(chatExtras?{chatExtras}:{}),...(headRich?{headRich}:{}),...(footerRich?{footerRich}:{}),...(pageExtras?{pageExtras}:{}),...(music?{music}:{}),fields,effects,...(avatarLayout?{avatarLayout}:{}),...(wallpaper?{wallpaper}:{}),exportName:string(declarations.get('export-name')??'')} : null;
 }
 export function quickFontLabel(value) {

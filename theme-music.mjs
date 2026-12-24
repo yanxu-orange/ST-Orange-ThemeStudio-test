@@ -5,9 +5,11 @@ const components=globalThis.huijingComponentMusic;
 import {TAVERN_PAGES,TAVERN_WELCOME} from './tavern-page-roots.mjs';
 const pages={home:{name:'首页',root:TAVERN_WELCOME},...TAVERN_PAGES};
 const destinations=Object.fromEntries(Object.entries(pages).map(([id,p])=>['head:'+id,p.name+'顶部装饰']));
-const places={home:'首页标题下方',float:'全局悬浮',...destinations};
+const places={home:'首页标题下方',float:'全局悬浮',input:'输入框上方',...destinations};
 const alignments={left:'靠左',center:'居中',right:'靠右'};
 import {select} from './music-source.mjs';
+import {selectLocalMusic} from './theme-local-music.mjs';
+import {createComposerMusicDock} from './theme-music-dock.mjs';
 
 const skins={...globalThis.huijingMusicBuiltInSkins,snow:'雪夜歌单',orbit:'星盘留声'};
 const isLetter=skin=>skin==='snowletter-river'||skin==='snowletter-mountain';
@@ -17,7 +19,7 @@ function webURL(raw){
 }
 export function normalizeMusic(raw){
  if(!raw||typeof raw.audioSkin!=='string'||raw.audioSkin!=='custom'&&!Object.hasOwn(skins,raw.audioSkin))throw Error('未知的播放器皮肤');
- const out={audioSkin:raw.audioSkin,audioMode:['playlist','play'].includes(raw.audioMode)?raw.audioMode:'decor',place:typeof raw.place==='string'&&Object.hasOwn(places,raw.place)?raw.place:'home'};
+ const out={audioSkin:raw.audioSkin,audioMode:['playlist','play','local'].includes(raw.audioMode)?raw.audioMode:'decor',place:typeof raw.place==='string'&&Object.hasOwn(places,raw.place)?raw.place:'home'};
  if(raw.audioSkin==='custom'){
   // Export embeds a validated appearance snapshot, independent of its local library record.
   const snapshot=components.componentSkinFile(components.readComponentSkin(raw.componentSkin,Object.keys(skins)));
@@ -53,7 +55,7 @@ const field=(key,label,max=60)=>'<label class="field">'+label+'<input type="text
 export const musicMarkup='<div class="composer-fields" data-music-editor hidden><fieldset><legend>音乐播放器</legend>'+
  '<div data-song-start><p class="subtle"></p><button type="button" data-song-add style="width:100%;min-height:40px"></button></div>'+
  '<div data-song-form>'+pick('audioSkin','皮肤',{'':'移除播放器',...skins})+
- '<label class="field" style="display:grid;grid-template-columns:minmax(0,1fr);grid-column:1/-1">导入播放器皮肤<input data-component-skin-import type="file" accept=".json,application/json"></label><p role="status"></p><div data-song-settings>'+pick('audioMode','播放方式',{decor:'仅作装饰',playlist:'播放网易云歌单',play:'播放音频直链'})+
+ '<label class="field" style="display:grid;grid-template-columns:minmax(0,1fr);grid-column:1/-1">导入播放器皮肤<input data-component-skin-import type="file" accept=".json,application/json"></label><p role="status"></p><div data-song-settings>'+pick('audioMode','播放方式',{decor:'仅作装饰',playlist:'播放网易云歌单',play:'播放音频直链',local:'由用户填写音源'})+
  field('audioPlaylist','网易云歌单链接',2048)+field('audioUrl','音频 HTTPS 链接',2048)+
  pick('place','位置',places)+
  pick('headLayout','与顶部装饰的摆放',{'':'放在装饰下方',overlay:'叠放在装饰上方'})+
@@ -146,12 +148,12 @@ export function createMusicEditor(root,commit){
 }
 
 export function createThemeMusic(d,live=false){
- let key,dispose,host,observer,frame,transport;
+ let key,dispose,host,observer,frame,transport,dock;
  const listeners=new Set();
  const idle={available:false,playing:false,busy:false,notice:'',track:'',playlist:false,playableCount:null};let status=idle;
  function update(next){status=next;for(const fn of listeners)fn(next);}
  function subscribe(fn){listeners.add(fn);fn(status);return()=>listeners.delete(fn);}
- function clear(){observer?.disconnect();transport=undefined;dispose?.();host?.remove();dispose=host=observer=undefined;update(idle);}
+ function clear(){observer?.disconnect();dock?.dispose();dock=undefined;transport=undefined;dispose?.();host?.remove();dispose=host=observer=undefined;update(idle);}
  function layout(bounds){
   frame=bounds;
   if(!host||host.style.position!=='fixed'||!bounds)return;
@@ -167,7 +169,7 @@ export function createThemeMusic(d,live=false){
   if(next===key){layout(bounds);return;}
   clear();key=next;
   if(!value||value.hidden)return;
-  const floating=value.place==='float';
+  const floating=value.place==='float', composer=value.place==='input';
   const overlay=value.headLayout==='overlay';
   const page=value.place?.startsWith('head:')?value.place.slice(5):null;
   const el=(tag,text,cls)=>{const n=d.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n;};
@@ -224,6 +226,7 @@ export function createThemeMusic(d,live=false){
    return true;
   }
   function mount(){
+   if(composer){if(!dock)dock=createComposerMusicDock(d,host,wrap,btn,value.audioSkin==='jinghai',value.audioTitle,()=>transport?.handle('music-toggle'));return;}
    if(page&&mountHead())return;
    const header=!page&&!floating&&d.querySelector('#chat > .welcomePanel > .welcomeHeaderTitle');
    if(header){
@@ -235,7 +238,7 @@ export function createThemeMusic(d,live=false){
     delete host.dataset.huijingHeadMusicShared;delete host.dataset.huijingHeadMusicStatic;host.style.cssText=floatStyle;collapse(!floating);host.append(btn);surface.append(host);layout(frame);
    }else host.remove();
   }
-  if(!floating){
+  if(!floating&&!composer){
    // Ignore unrelated animation and chat mutations when a drawer owns the player.
    observer=new d.defaultView.MutationObserver(records=>{
     if(page){
@@ -250,12 +253,14 @@ export function createThemeMusic(d,live=false){
   // The welcome panel is destroyed on chat entry. Keep media outside its subtree.
   const musicPlayers=new Map();
   let musicalLayer='theme';
-  const playback={simulate:!live,liveMusic:live,pickTrack:select,orderedTracks:live,
+  const playback={simulate:!live,liveMusic:live,pickTrack:value.audioMode==='local-links'?(_id,last,direction)=>Promise.resolve(selectLocalMusic(value.localTracks,last,direction)):select,orderedTracks:live,localTracks:value.localTracks,
+   onCollapse:composer?()=>dock?.collapse():undefined,
    audioParent:!floating&&live&&value.audioMode!=='decor'?d.body:null,
    onState(active,busy,notice,info,layer){
     if(layer!==musicalLayer)return;
-    update({available:live&&value.audioMode!=='decor'&&!!info.canPlay,playing:active,busy,notice,track:info.track,playlist:value.audioMode==='playlist',playableCount:info.playableCount});
-    if(floating||started||!(active||busy))return;
+    update({available:live&&value.audioMode!=='decor'&&!!info.canPlay,playing:active,busy,notice,track:info.track,playlist:['playlist','local-links'].includes(value.audioMode),playableCount:info.playableCount});
+    dock?.setPlayback(status);
+    if(floating||composer||started||!(active||busy))return;
     started=true;mount();
    }};
   if(value.audioSkin==='custom'||['snow','orbit'].includes(value.audioSkin)){

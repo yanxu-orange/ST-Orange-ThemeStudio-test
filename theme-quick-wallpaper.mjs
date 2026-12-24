@@ -87,7 +87,9 @@ export function createQuickWallpaper(document,{change}={}) {
     const currentImage=nativeWallpaperImage(effective,document.baseURI),nativeImage=nativeWallpaperImage(base,document.baseURI);
     const authored=chatAuthored||!!currentImage&&currentImage!==nativeImage;
     const choice=normalizeQuickWallpaper(chosen);
-    selection=quickWallpaperSelection(locked,choice,authored);
+    const chatSource=[...(chatImage||'').matchAll(/url\(\s*(?:"[^"]+"|'[^']+'|[^\s()]+)\s*\)/giu)].map(x=>nativeWallpaperImage(x[0],document.baseURI)).find(Boolean);
+    const authoredUrl=chatSource||(currentImage&&currentImage!==nativeImage?currentImage:'');
+    selection={...quickWallpaperSelection(locked,choice,authored),...(authoredUrl?{authoredUrl}:{}),...(nativeImage?{nativeUrl:nativeImage}:{})};
     forced=Boolean(choice||locked);
     const source=selection.chosen;
     const url=source?(source.kind==='remote'?source.url:tavernBackgroundPath(source.file)):nativeWallpaperImage(base,document.baseURI);

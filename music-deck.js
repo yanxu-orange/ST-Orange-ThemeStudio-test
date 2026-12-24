@@ -1,8 +1,8 @@
-globalThis.huijingMusicBuiltInSkins=Object.freeze({plain:'极简横条',disc:'黑胶唱片',tape:'复古磁带',journal:'音乐手账',snowrabbit:'圣诞雪兔','snowletter-river':'雪间来信 · 河城','snowletter-mountain':'雪间来信 · 雪山'});
+globalThis.huijingMusicBuiltInSkins=Object.freeze({plain:'极简横条',disc:'黑胶唱片',tape:'复古磁带',journal:'音乐手账',snowrabbit:'圣诞雪兔','snowletter-river':'雪间来信 · 河城','snowletter-mountain':'雪间来信 · 雪山',jinghai:'京海雪夜'});
 // Self contained so a status card can include the same renderer in its offline HTML.
 globalThis.huijingMusicDeck=function musicDeck(host,l,audio,onAction,options={}){
  const doc=host.ownerDocument,skin=l.audioSkin,root=host.attachShadow({mode:'open'});
- const mode=l.audioMode||'decor',decor=mode==='decor',playlist=mode==='playlist';
+ const mode=l.audioMode||'decor',decor=mode==='decor',playlist=mode==='playlist'||mode==='local-links';
  const river=skin==='snowletter-river',letter=river||skin==='snowletter-mountain';
  const letterCaption=river?'FROM THIS CITY':'FROM A DISTANT MOUNTAIN';
 
@@ -110,6 +110,10 @@ globalThis.huijingMusicDeck=function musicDeck(host,l,audio,onAction,options={})
  .snowletter button:focus-visible{outline:2px solid #537d9d;outline-offset:2px}
  .snowletter:has(.actions[hidden]) .copy{grid-row:1/3}
  @container(max-width:230px){article.snowletter{grid-template-columns:minmax(0,.53fr) minmax(0,1fr);gap:3px 7px}.snowletter button.toggle{width:32px;height:32px}}
+ .jinghai{display:grid;grid-template-columns:42px minmax(0,1fr) auto;gap:9px;min-height:59px;padding:7px 10px 7px 8px;border:1px solid rgba(224,237,255,.70);border-radius:0;box-shadow:inset 0 0 0 1px rgba(225,236,255,.15),0 5px 15px rgba(14,23,40,.18);background:linear-gradient(110deg,rgba(52,76,115,.80),rgba(29,47,73,.68));backdrop-filter:blur(4px);color:#f2f5fa;overflow:visible}
+ .jinghai .art{width:42px;height:42px;border:1px solid rgba(234,242,255,.55)}.jinghai .sleeve{border-radius:0;background:var(--huijing-theme-avatar-decoration-image,linear-gradient(145deg,#45638c,#25364f)) 53% 56%/auto 215px}.jinghai .sleeve svg{width:16px;height:16px;position:absolute;bottom:4px;right:4px;fill:none;stroke:#edf3fd;stroke-width:1.2;filter:drop-shadow(0 1px 2px #1a2c47)}
+ .jinghai .copy{gap:0;position:relative}.jinghai .titleline{display:flex;align-items:center;justify-content:space-between;gap:5px;min-width:0;line-height:1.25}.jinghai strong{font:14px 'Noto Serif SC','SimSun',serif;letter-spacing:.06em;color:#f7f9fc;min-width:0}.jinghai small{font:9px Georgia,serif;letter-spacing:.14em;color:#d9e3ef;opacity:1;flex:none}.jinghai .notice{font:10px system-ui;color:#f1d8b9;position:absolute;bottom:100%;left:0;max-width:100%;background:#263d60;padding:2px 4px}.jinghai .notice:empty{display:none}.jinghai .rail{margin:6px 0 3px;height:2px;overflow:visible;border-radius:0;background:rgba(218,230,245,.32)}.jinghai .rail i{position:relative;background:#f0d8b0;border-radius:0}.jinghai .rail i:after{content:'';width:4px;height:4px;position:absolute;right:-2px;top:-1px;background:#f0d8b0;transform:rotate(45deg)}.jinghai .times{display:flex;justify-content:space-between;font:10px Georgia,serif;color:#dbe4f1;letter-spacing:.04em;line-height:1.2}.jinghai .actions{gap:2px}.jinghai button{border-radius:0;width:25px;height:30px;color:#ecf2fa;background:transparent;border:0}.jinghai button.toggle{width:31px;height:31px;border:1px solid rgba(240,245,255,.67)}.jinghai button.collapse{width:19px;opacity:.7}.jinghai button svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.2;stroke-linecap:round;stroke-linejoin:round}.jinghai button.toggle svg{width:17px;height:17px}.jinghai button:disabled{opacity:.45}.jinghai button:focus-visible{outline:1px solid #f0d8b0;outline-offset:2px}
+ @container(max-width:310px){.jinghai{grid-template-columns:36px minmax(0,1fr) auto;gap:6px;padding-right:5px}.jinghai .art{width:36px;height:36px}.jinghai small{font-size:8px}.jinghai .actions{gap:0}.jinghai button{width:22px}.jinghai button.toggle{width:28px}.jinghai button.collapse{width:16px}}
  </style><article><div class="art" aria-hidden="true"><div class="sleeve"></div><span class="spools"><i></i><i></i></span></div>
  <div class="copy"><strong></strong><small></small><span role="status" class="notice"></span><div class="rail"><i></i></div><input type="range" aria-label="播放进度" min="0" max="1000" value="0"></div>
  <div class="actions"><button type="button" class="toggle" aria-label="播放"><svg viewBox="0 0 20 20" aria-hidden="true"><path class="play" d="M5 2L18 10 5 18Z"/><path class="pause" d="M4 3h4v14H4zM12 3h4v14h-4z"/></svg></button>
@@ -118,9 +122,17 @@ globalThis.huijingMusicDeck=function musicDeck(host,l,audio,onAction,options={})
  card.className=skin+(letter?' snowletter':'');
  const head=get('strong'),subtitle=get('small'),notice=get('.notice');
  head.textContent=head.title=l.audioTitle||'音乐播放器';
- const rabbit=skin==='snowrabbit';
+ const rabbit=skin==='snowrabbit',jinghai=skin==='jinghai';
  let rabbitClock,elapsed,total,letterTrack;
- if(rabbit){
+ if(jinghai){
+  const titleLine=doc.createElement('div');titleLine.className='titleline';head.before(titleLine);titleLine.append(head,subtitle);subtitle.textContent='SIDE A / 01';
+  get('.sleeve').insertAdjacentHTML('beforeend','<svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13M9 18a3.5 2.5 0 1 1-7 0a3.5 2.5 0 0 1 7 0M20 16a3.5 2.5 0 1 1-7 0a3.5 2.5 0 0 1 7 0"/></svg>');
+  if(options.cover){const img=doc.createElement('img');img.alt='';img.onerror=()=>img.remove();img.src=options.cover;get('.sleeve').prepend(img);}
+  rabbitClock=doc.createElement('span');rabbitClock.className='times';elapsed=doc.createElement('span');total=doc.createElement('span');rabbitClock.append(elapsed,total);get('.copy').append(rabbitClock);
+  toggle.querySelector('.play').setAttribute('d','M6 3l11 7-11 7Z');toggle.querySelector('.pause').setAttribute('d','M6 4v12M14 4v12');next.querySelector('path').setAttribute('d','M16 4v12M4 5l10 5-10 5Z');
+  const prev=doc.createElement('button');prev.type='button';prev.className='prev';prev.setAttribute('aria-label','上一首');prev.innerHTML='<svg viewBox="0 0 20 20"><path d="M4 4v12M16 5L6 10l10 5Z"/></svg>';prev.hidden=!playlist||!options.orderedTracks;prev.onclick=()=>onAction('music-prev');toggle.before(prev);
+  if(options.onCollapse){const fold=doc.createElement('button');fold.type='button';fold.className='collapse';fold.setAttribute('aria-label','收起播放器');fold.innerHTML='<svg viewBox="0 0 20 20"><path d="m5 8 5 5 5-5"/></svg>';fold.onclick=options.onCollapse;next.after(fold);}
+ }else if(rabbit){
   // Flat white die-cut edge applied to the original asset 《熟睡兔与薄荷礼物》.
   // Keep it inside this renderer: the theme plugin and offline status export
   // both reuse the same function without needing a web asset path.
@@ -172,9 +184,10 @@ globalThis.huijingMusicDeck=function musicDeck(host,l,audio,onAction,options={})
  range.oninput=()=>{if(Number.isFinite(audio.duration))audio.currentTime=audio.duration*Number(range.value)/1000};
  for(const key of ['timeupdate','durationchange','emptied'])audio.addEventListener(key,progress);
  progress();
- function update(active,busy,title,message,resolvedTitle){
+ function update(active,busy,title,message,resolvedTitle,trackIndex){
   card.toggleAttribute('data-playing',active);
-  if(letter){
+  if(jinghai){head.textContent=head.title=resolvedTitle||l.audioTitle||'音乐播放器';subtitle.textContent='SIDE A / '+String(trackIndex??1).padStart(2,'0');}
+  else if(letter){
    // The printed letter remains a skin element; only show a song name actually supplied by the playlist or the user.
    const track=options.hideTrack?'':(resolvedTitle||l.audioTitle||'');
    letterTrack.textContent=letterTrack.title=track;
@@ -183,7 +196,7 @@ globalThis.huijingMusicDeck=function musicDeck(host,l,audio,onAction,options={})
   notice.textContent=notice.title=message||'';
   toggle.setAttribute('aria-label',active?'暂停':'播放');
   toggle.setAttribute('aria-pressed',String(active));
-  toggle.disabled=next.disabled=!!options.edit||busy;
+  toggle.disabled=!!options.edit||busy;next.disabled=!!options.edit||busy||options.localCount===1;const prev=get('.prev');if(prev)prev.disabled=!!options.edit||busy||options.localCount===1;
  }
  update(false,false,'','');return update;
 };
@@ -217,22 +230,22 @@ globalThis.huijingMusicController=function musicController({l,d,wrap,el,apply,cl
     const head=el('span',l.audioTitle||(skin==='orbit'?'月蚀留声':'雪夜歌单'),'ss-music-name');
     const track=el('span','','ss-music-track');info.append(head,track);
     const message=el('span','','ss-music-status');message.setAttribute('role','status');
-    const mode=l.audioMode||'play';
-    const audio=el('audio');audio.preload='none';audio.hidden=true;
+    const mode=l.audioMode||'play',listMode=mode==='playlist'||mode==='local-links';
+    const audio=el('audio');audio.preload='none';audio.hidden=true;audio.dataset.huijingMusicAudio='';
     const demo=playback.simulate||!playback.liveMusic&&(mode==='playlist'||!!playback.musicPose);
     const pose=playback.musicFocus===l.id?playback.musicPose:'';
     const onlyTrack='当前仅有一首可播放';
     let onlyTrackUntil=0;
-    let active=pose==='playing', busy=false, last=pose&&pose!=='idle'?1:null, currentTrack=last?'寻常歌':'', notice='', playableCount=null, mediaObjectURL=null, pendingCancel=null;
+    let active=pose==='playing', busy=false, last=pose&&pose!=='idle'?1:null, currentTrack=last?'寻常歌':'', notice='', playableCount=mode==='local-links'?playback.localTracks?.length??null:null, mediaObjectURL=null, pendingCancel=null;
     const related=other=>!other.hidden&&(other.musicTarget===l.id||other.musicNameTarget===l.id);
     const builtins=new Map();
     function sync(){
      if(disposed)return;
      if(!wrap.parentNode&&!wrap.isConnected&&active)audio.pause();
      player.toggleAttribute('data-playing',active);
-     playback.onState?.(active,busy,notice,{track:currentTrack||(mode==='play'?l.audioTitle||'':''),playableCount,canPlay:mode==='playlist'?!!musicPlaylistID(l.audioPlaylist):!!webURL(l.audioUrl)},l.id);
+     playback.onState?.(active,busy,notice,{track:currentTrack||(mode==='play'?l.audioTitle||'':''),playableCount,canPlay:mode==='local-links'?!!playback.localTracks?.length:mode==='playlist'?!!musicPlaylistID(l.audioPlaylist):!!webURL(l.audioUrl)},l.id);
      const title=currentTrack||l.audioArtist||'';
-     deck?.(active,busy,title,notice,currentTrack);track.textContent=title;track.title=title;
+     deck?.(active,busy,title,notice,currentTrack,mode==='local-links'?last:undefined);track.textContent=title;track.title=title;
      message.textContent=notice||(active?'播放中':last!==null||audio.hasAttribute('src')?'已暂停':'');
      for(const target of musicNames.filter(item=>item.id===l.id))target.label.textContent=(mode==='play'?l.audioTitle:'')||title||target.fallback;
      for(const item of [...builtins.values(),...musicButtons.filter(item=>item.id===l.id)]){
@@ -285,7 +298,7 @@ globalThis.huijingMusicController=function musicController({l,d,wrap,el,apply,cl
      node.__ssMusicDisposers.add(disposeMusic);
      d.defaultView.addEventListener('pagehide',disposeMusic,{once:true});
     }
-    async function handle(action){
+    async function handle(action,continuePlayback=false){
      if(edit||busy||mode==='decor')return;
      notice='';
      if(action==='music-toggle'&&(demo?active:!audio.paused&&!audio.ended)){audio.pause();active=false;sync();return}
@@ -294,10 +307,10 @@ globalThis.huijingMusicController=function musicController({l,d,wrap,el,apply,cl
       try{await resume()}catch{notice='无法继续播放'}
       sync();return;
      }
-     if(!demo&&mode!=='playlist'){notice='请填写可播放的音频链接';sync();return}
-     const id=musicPlaylistID(l.audioPlaylist);
+     if(!demo&&!listMode){notice='请填写可播放的音频链接';sync();return}
+     const id=mode==='local-links'?'local':musicPlaylistID(l.audioPlaylist);
      const direction=playback.orderedTracks?(action==='music-prev'?-1:1):0;
-     const shouldPlay=action==='music-toggle'||!playback.orderedTracks||active||last===null;
+     const shouldPlay=continuePlayback||action==='music-toggle'||!playback.orderedTracks||active||last===null;
      if(!demo&&!id){notice='还没填写网易云歌单链接';sync();return}
      if((action==='music-next'||action==='music-prev')&&!audio.error&&Date.now()<onlyTrackUntil){
       notice=onlyTrack;sync();return;
@@ -306,7 +319,7 @@ globalThis.huijingMusicController=function musicController({l,d,wrap,el,apply,cl
      try{
       const selected=demo
        ? (last===1?{id:2,name:'穿过黑夜'}:{id:1,name:'寻常歌'})
-       : await requestTrack(id,audio.error?null:last,direction);
+       : await requestTrack(id,audio.error?null:mode==='local-links'&&last===null&&action!=='music-toggle'?1:last,direction);
       if(disposed||!audio.isConnected)return;
       if(!Number.isSafeInteger(selected?.id)||typeof selected.name!=='string')throw Error('没有取到可播的歌曲');
       if(!demo){
@@ -335,11 +348,12 @@ globalThis.huijingMusicController=function musicController({l,d,wrap,el,apply,cl
       if(event==='playing')notice='';
       if(event==='error')notice='这首歌暂时播不了';
       sync();
+      if(event==='ended'&&mode==='local-links'&&Number.isInteger(last)&&last<playback.localTracks.length)void handle('music-next',true);
      });
     }
     if(modern){
      deck=musicDeck(player,{...l,audioSkin:skin,audioMode:mode},audio,handle,{
-      edit,cover,orderedTracks:playback.orderedTracks,customToggle:layers.some(o=>related(o)&&o.navAction==='music-toggle'),
+      edit,cover,orderedTracks:playback.orderedTracks,onCollapse:playback.onCollapse,localCount:playback.localTracks?.length,customToggle:layers.some(o=>related(o)&&o.navAction==='music-toggle'),
       customNext:layers.some(o=>related(o)&&o.navAction==='music-next'),
       hideTrack:layers.some(o=>related(o)&&o.musicText===true)
      });
@@ -362,6 +376,6 @@ globalThis.huijingMusicController=function musicController({l,d,wrap,el,apply,cl
 };
 
 globalThis.huijingMusicDeck.palette=function palette(skin){
- const colors={snow:['#f5fafc','#244558'],orbit:['#191522','#eee2fa'],plain:['#eff5f3','#254840'],disc:['#282534','#fff3de'],tape:['#f1e4cb','#443026'],journal:['#fffaf0','#504034'],snowrabbit:['#fffcfa','#375969'],'snowletter-river':['#f6fafc','#345973'],'snowletter-mountain':['#f6fafc','#345973']};
+ const colors={snow:['#f5fafc','#244558'],orbit:['#191522','#eee2fa'],plain:['#eff5f3','#254840'],disc:['#282534','#fff3de'],tape:['#f1e4cb','#443026'],journal:['#fffaf0','#504034'],snowrabbit:['#fffcfa','#375969'],'snowletter-river':['#f6fafc','#345973'],'snowletter-mountain':['#f6fafc','#345973'],jinghai:['#334d72','#f3f6fc']};
  return colors[skin]||colors.plain;
 };

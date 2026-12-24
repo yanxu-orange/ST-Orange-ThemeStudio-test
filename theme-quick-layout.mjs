@@ -54,7 +54,7 @@ export function createQuickLayout(doc,onChange){
  const avatarAvailable=()=>!!active&&usable;
  const inputAvailable=()=>!!doc.querySelector('#nonQRFormItems > #send_textarea')&&!!doc.querySelector('#nonQRFormItems > #leftSendForm')&&!!doc.querySelector('#nonQRFormItems > #rightSendForm');
  function imageCheck(){
-   const marker=active?.layoutMarkers?.avatar;const sheet=style.sheet;if(sheet)sheet.disabled=true;const raw=wallpaperOverride||prop('--jh-active-wallpaper')||prop('--huijing-theme-avatar-decoration-image');if(sheet)sheet.disabled=false;
+   const marker=active?.layoutMarkers?.avatar;const sheet=style.sheet;if(sheet)sheet.disabled=true;const raw=wallpaperOverride||prop('--huijing-theme-avatar-decoration-image');if(sheet)sheet.disabled=false;
    const valid=active?.layoutMarkers?.decoration&&['A','B'].includes(marker)&&/^url\(.*\)$/i.test(raw)&&!raw.includes('__transparent.png');
    const key=valid?raw:''; if(key===imageKey)return;imageKey=key;usable=false;
    if(key){const img=new view.Image();img.onload=()=>{if(imageKey===key){usable=img.naturalWidth>0;paint();onChange?.();}};img.onerror=()=>{if(imageKey===key){usable=false;paint();onChange?.();}};img.src=key.replace(/^url\(\s*["']?|["']?\s*\)$/gi,'');}
@@ -69,7 +69,7 @@ export function createQuickLayout(doc,onChange){
    if(settings.recent&&withRecentMarker)rules.push('html{--huijing-theme-recent-layout:'+recent+'!important}');
    if(settings.recent&&!withRecentMarker)rules.push(recentLayoutCss('html',{layout:recent}));
    if(settings.grouped){rules.push(groupCss,groupTracks);}
-   const marker=active.layoutMarkers?.avatar;if(['A','B'].includes(marker)&&active.layoutMarkers?.decoration){const choice=usable?(settings.avatar??marker):'A';root.dataset.jhAvatarMode=choice;rules.push('html{--huijing-theme-avatar-mode:'+choice+'!important'+(wallpaperOverride&&usable&&/^url\(.*\)$/i.test(wallpaperOverride)?';--jh-active-wallpaper:'+wallpaperOverride+'!important':'')+'}');}else delete root.dataset.jhAvatarMode;
+   const marker=active.layoutMarkers?.avatar;if(['A','B'].includes(marker)&&active.layoutMarkers?.decoration){const choice=usable?(settings.avatar??marker):'A';root.dataset.jhAvatarMode=choice;rules.push('html{--huijing-theme-avatar-mode:'+choice+'!important'+(wallpaperOverride&&usable&&/^url\(.*\)$/i.test(wallpaperOverride)?';--huijing-theme-avatar-decoration-image:'+wallpaperOverride+'!important'+(active.layoutMarkers.legacyWallpaperBridge?';--jh-active-wallpaper:'+wallpaperOverride+'!important':''):'')+'}');}else delete root.dataset.jhAvatarMode;
    const next=rules.join('\n');if(style.textContent!==next)style.textContent=next;
    groups??=installRecentRoleGroups(doc);groups?.apply(settings.grouped?{grouped:true,layout:recent}:null);
  }

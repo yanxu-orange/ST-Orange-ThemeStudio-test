@@ -29,3 +29,14 @@ test('recent timestamps compare latest independently of pinned ordering in Chine
  assert.equal(parseRecentTimestamp('2026年12月24日 下午2:30'),new Date(2026,11,24,14,30).getTime());
  assert.equal(parseRecentTimestamp('December 24, 2026 2:30 PM'),new Date(2026,11,24,14,30).getTime());
 });
+
+test('invalid or absent optional declarations do not advertise theme-specific layout support',()=>{
+ const sheet=(roots)=>{const style=Object.keys(roots);style.getPropertyValue=k=>roots[k];return {cssRules:[{selectorText:':root',style}]}};
+ assert.equal(themeQuickFields(sheet({'--huijing-theme-input-layout':'oops','--huijing-theme-recent-layout':'bad','--huijing-theme-avatar-mode':'B','--huijing-theme-avatar-decoration-image':'none'})),null);
+ assert.equal(themeQuickFields(sheet({'--huijing-theme-avatar-mode':'B'})),null);
+ const standalone=themeQuickFields(sheet({'--huijing-theme-avatar-mode':'A','--huijing-theme-avatar-decoration-image':'url("image.png")'}));
+ assert.equal(standalone.layoutMarkers.decoration,true);assert.equal(standalone.layoutMarkers.legacyWallpaperBridge,undefined);
+ const legacy=themeQuickFields(sheet({'--huijing-theme-avatar-mode':'B','--huijing-theme-avatar-decoration-image':'var(--jh-active-wallpaper,var(--jh-wallpaper-resource,none))'}));
+ assert.equal(legacy.layoutMarkers.legacyWallpaperBridge,true);
+ const input=themeQuickFields(sheet({'--huijing-theme-input-layout':'A'}));assert.equal(input.layoutMarkers.input,'A');
+});
