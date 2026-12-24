@@ -10,7 +10,7 @@ import {GLASS_DEFAULTS} from './glass-material.mjs';
 import {quickEffectOn} from './theme-quick-effects.mjs';
 
 const kitten=new URL('./materials/workbench/quick-kitten.webp',import.meta.url).href;
-const categories={text:'文字',image:'图片',portrait:'头像外观',effects:'特效'};
+const categories={text:'文字',image:'图片',portrait:'头像外观',layout:'布局',effects:'特效'};
 const places={'send-frame':'输入区外框','chat-card':'消息卡片','home-recent':'最近聊天',topbar:'酒馆顶栏','topbar-island':'灵动岛'};
 const roles={common:'共用头像',ai:'AI 头像',user:'用户头像'};
 const css=`
@@ -167,6 +167,15 @@ const css=`
 .quick-noparams{font-size:11px;color:#766783;padding:0 0 4px 1px}
 .quick-editor-row input:disabled{opacity:.55;cursor:default}
 .quick-params .quick-empty{margin:5px 0;color:#746286}
+
+.mock-title{display:flex;align-items:center;gap:7px;font-size:14px;color:#413653;margin:0;font-weight:650}.mock-title svg{width:19px;height:19px;stroke:#9274b6;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}.mock-title small{margin-left:auto;font-weight:400;font-size:11px;color:#796b8c}
+.layout-group{padding:10px 0 11px;border-bottom:1px solid #eee9f5}.layout-group:last-child{border:0}.layout-choice{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:9px}.layout-choice button,.recent-cards button{display:grid;place-items:center;gap:4px;min-height:54px;padding:5px 2px 5px;background:#fcf9fe;color:#665578;border:1px solid #e8e0ef;border-radius:6px;font-size:11px;line-height:1.35}
+.layout-choice button[aria-pressed=true],.recent-cards button[aria-pressed=true]{background:#eee5fa;border-color:#c9b4e4;color:#694399;font-weight:650}.layout-choice .mini{width:40px;height:22px;border:1px solid currentColor;border-radius:3px;display:flex;align-items:center;justify-content:center;gap:2px;color:#9275ae;overflow:hidden}.mini i{display:block;background:currentColor;border-radius:1px;opacity:.65}
+.native i:first-child{width:26px;height:3px}.native i:nth-child(2){width:2px;height:3px}.single i:first-child,.single i:last-child{width:3px;height:5px}.single i:nth-child(2){width:24px;height:9px;border:1px solid currentColor;background:none}.double{flex-wrap:wrap;padding:2px;align-content:center}.double i:first-child{width:32px;height:6px;border:1px solid currentColor;background:none}.double i:not(:first-child){height:3px;width:6px}.mini.auto-avatar{position:relative}.mini.auto-avatar:before{content:"A / B";font-size:9px;color:currentColor}.mini.portrait i{width:11px;height:14px;background:linear-gradient(currentColor 0 0) center/6px 3px no-repeat;border:1px solid currentColor;opacity:.8}.mini.portrait i:last-child{width:17px;height:3px;background:currentColor;border:none}.mini.image i{width:15px;height:14px;position:relative;opacity:.85;background:linear-gradient(145deg,transparent 45%,currentColor 45% 58%,transparent 58%),linear-gradient(-132deg,transparent 55%,currentColor 55% 75%,transparent 75%);border:1px solid currentColor}.mini.image i:last-child{width:16px;height:3px;border:none;background:currentColor}
+.recent-row{display:flex;align-items:center;justify-content:space-between;min-height:42px;color:#665578;font-size:13px}.group-toggle{display:flex;align-items:center;gap:5px;background:none!important;border:0!important;padding:3px 0!important;font-size:12px!important;color:#6b5684}.group-toggle .quick-track:before{transition:none}.group-toggle[aria-checked=true] .quick-track{background:#9272b9;border-color:#9272b9}.group-toggle[aria-checked=true] .quick-track:before{left:17px}.recent-cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.recent-cards button{min-height:69px;padding:6px 2px}.recent-mini{width:40px;height:34px;color:#a18bb8;display:grid;gap:3px;padding:3px;overflow:hidden;border:1px solid currentColor;border-radius:3px}.recent-mini i{display:block;border:1px solid currentColor;background:#c3b1d726;border-radius:1px}.recent-mini.list{grid-template-rows:repeat(3,1fr)}.recent-mini.cards{grid-template-rows:repeat(2,1fr);gap:3px}.recent-mini.pair{grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr}.recent-mini.auto{grid-template-columns:1fr 1fr;grid-template-rows:1.2fr .8fr}.recent-mini.auto i:first-child{grid-column:1/-1}.recent-mini.list i{background:linear-gradient(90deg,currentColor 0 16%,transparent 16% 27%,currentColor 27% 75%,transparent 75%);opacity:.58;border:0;height:3px;align-self:center}.recent-mini.cards i{background:linear-gradient(90deg,#b39ac682 0 28%,transparent 28%);border-color:currentColor}
+.layout-note{margin:8px 0 0;font-size:11px;color:#786a87;line-height:1.4}.state-message{padding-top:6px;min-height:16px;color:#6f568a;font-size:11px}.quick-corner span{font-size:20px;line-height:1}.other-tab{padding:12px 0}.other-tab p{color:#726580;font-size:12px}.other-tab h3{font-size:14px;color:#413653}.quick-theme[hidden]{display:none}.reopen{position:fixed;bottom:24px;right:18px;padding:9px;background:#fff;color:#60477a;border:1px solid #e9dff3;border-radius:8px;font:14px system-ui}
+@container(max-width:322px){.quick-tabs button{font-size:12px}.layout-choice button{min-height:49px}.recent-cards{gap:4px}.recent-cards button{font-size:10px}.recent-mini{width:35px}.layout-group{padding-block:9px}}
+.state-message{position:absolute;width:1px;height:1px;min-height:0;overflow:hidden;clip-path:inset(50%);padding:0}[data-choice=avatar]{grid-template-columns:1fr 1fr}.layout-group[hidden]{display:none!important}
 `;
 const val = (value,defaultValue='')=>value||defaultValue;
 function make(document,tag,text,cls) {
@@ -757,6 +766,22 @@ export function createThemeQuickPanel(document,_workbenchShadow,actions) {
       detailsFor(g,other.find(e=>quickEffectKey(e)===focusedEffect));
     }
   }
+  function drawLayout(){
+    const values=actions.layoutValues();
+    const miniature=(kind,count,klass='mini')=>{const icon=make(document,'span',null,klass+' '+kind);for(let i=0;i<count;i++)icon.append(make(document,'i'));return icon;};
+    function section(title,key,options,selected,icon){
+      const g=make(document,'section',null,'layout-group'),h=make(document,'h3',null,'mock-title');h.append(svg(icon),make(document,'span',title));content.append(g);g.append(h);
+      const grid=make(document,'div',null,key==='recent'?'recent-cards':'layout-choice');grid.dataset.choice=key;g.append(grid);
+      for(const [id,label,shape,count] of options){const b=make(document,'button');b.type='button';b.dataset.layoutChoice=key+':'+id;b.setAttribute('aria-pressed',String(id===selected));b.append(miniature(shape,count,key==='recent'?'recent-mini':'mini'),make(document,'span',label));b.onclick=()=>{actions.layoutChoice(key,id);draw();};grid.append(b);}return g;
+    }
+    const input=section('输入框布局','input',[['native','酒馆原生','native',2],['A','单栏','single',3],['B','双栏','double',4]],values.input??'native','M3 6h18v12H3zM7 10h10M7 14h5m4 0h1');
+    if(!actions.layoutInputAvailable())for(const b of input.querySelectorAll('button'))b.disabled=true;
+    if(actions.layoutAvatarAvailable())section('消息头像显示','avatar',[['A','原头像','portrait',2],['B','壁纸节选','image',2]],values.avatar,'M5 4h14v16H5zM9 8a3 3 0 1 0 6 0a3 3 0 1 0-6 0M7 18v-2c0-3 10-3 10 0v2');
+    const recent=section('最近聊天','recent',[['list','目录','list',3],['cards','单列卡片','cards',2],['pair','双列卡片','pair',4],['auto','自适应','auto',3]],values.recent??'list','M4 5h16v14H4zM4 10h16M4 15h16M8 5v14');
+    const row=make(document,'div',null,'recent-row'),label=make(document,'span','按角色分组'),toggle=make(document,'button',null,'group-toggle');toggle.append(make(document,'span',null,'quick-track'),make(document,'span',values.grouped?'开':'关'));toggle.type='button';toggle.dataset.layoutGroup='';toggle.setAttribute('role','switch');toggle.setAttribute('aria-label','按角色分组');toggle.setAttribute('aria-checked',String(values.grouped));toggle.onclick=()=>{actions.layoutChoice('grouped',!values.grouped);draw();};row.append(label,toggle);recent.querySelector('.recent-cards').before(row);
+    recent.append(make(document,'p',values.grouped?'每个角色为一组，展开查看该角色的会话。':'不分组，按原始最近顺序展示。','layout-note'));
+    const reset=make(document,'button','恢复主题布局');reset.type='button';reset.dataset.layoutReset='';reset.onclick=()=>{actions.resetLayout();draw();};content.append(reset);
+  }
   function draw(){
     refreshMusic();
     const enabled=actions.enabled();
@@ -765,7 +790,7 @@ export function createThemeQuickPanel(document,_workbenchShadow,actions) {
     content.replaceChildren();
     if(!theme)return;
     if(!enabled)content.append(make(document,'p','插件效果已关闭。已保存的设置会在重新开启时恢复。','quick-system-message'));
-    if(tab==='text')drawText();else if(tab==='image')drawImages();else if(tab==='portrait')drawPortrait();else drawEffects();
+    if(tab==='text')drawText();else if(tab==='image')drawImages();else if(tab==='portrait')drawPortrait();else if(tab==='layout')drawLayout();else drawEffects();
     if(!enabled)for(const control of content.querySelectorAll('input,select,button:not([data-effect-area],[data-effect-back])'))if(!control.closest('[data-quick-wallpaper]'))control.disabled=true;
   }
   return {open,close,wallpaperChanged,visible:()=>!panel.hidden,present(next,nextState) {

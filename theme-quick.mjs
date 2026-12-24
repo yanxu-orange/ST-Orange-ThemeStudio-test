@@ -1,3 +1,4 @@
+import {createQuickLayout,normalizeQuickLayout} from './theme-quick-layout.mjs';
 import {validGlassChoice,currentGlassChoice,glassPresetEffects} from './theme-glass-presets.mjs';
 import {createHeadRich} from './theme-head-rich.mjs';
 import {createFooterRich} from './theme-footer-rich.mjs';
@@ -20,7 +21,7 @@ const STORE='huijing.quick-theme.v1';
 const MASTER='huijing.quick-effects.enabled.v1';
 const prefix='--huijing-theme-';
 const nativeSurfaceEffects=new Set(['mist','windowlight','petals']);
-const empty=()=>({fields:Object.create(null),effects:Object.create(null),params:Object.create(null),portrait:Object.create(null),added:Object.create(null),musicOff:false,paused:false,weather:null,petalColors:null,wallpaper:null,glassMaterial:null});
+const empty=()=>({fields:Object.create(null),effects:Object.create(null),params:Object.create(null),portrait:Object.create(null),added:Object.create(null),musicOff:false,paused:false,weather:null,petalColors:null,wallpaper:null,glassMaterial:null,layout:normalizeQuickLayout()});
 export function createThemeQuick(document,shadow,notify) {
   const view=document.defaultView,root=document.documentElement;
   const music=createThemeMusic(document,true),footerRows=createFooterRows(document);
@@ -29,6 +30,7 @@ export function createThemeQuick(document,shadow,notify) {
   const avatarLayout=createQuickAvatarLayout(document),pageExtras=createPageExtras(document);
   const fx=createThemeQuickEffects(document),portrait=createQuickPortrait(document);
   const legacyDefault=legacyLiquidDefault(view);
+  const layout=createQuickLayout(document,()=>panel.present(workbenchActive?undefined:theme,state));
   const overrides=document.createElement('style');overrides.dataset.huijingQuickOverrides='';
   const weatherStyle=document.createElement('style');weatherStyle.dataset.huijingQuickWeather='';
   document.head.append(overrides,weatherStyle);
@@ -36,7 +38,7 @@ export function createThemeQuick(document,shadow,notify) {
     latestSheet,activeName,confirmedName='',persistTimer,foreignWallpaper=false;
   const wallpaper=createQuickWallpaper(document,{change:()=>{
     paintWallpaper();
-    paintWeather();
+    paintWeather();paintLayout();
     panel.wallpaperChanged();
   }});
   let enabled=true;
@@ -54,7 +56,7 @@ export function createThemeQuick(document,shadow,notify) {
       const value=pair[1];
       let weather=null;
       try{if(value.weather)weather=normalizeWallpaperWeather(value.weather);}catch{}
-      remembered.set(pair[0],{glassMaterial:validGlassChoice(value.glassMaterial)?value.glassMaterial:null,wallpaper:normalizeQuickWallpaper(value.wallpaper),fields:{...value.fields},effects:{...value.effects},params:{...value.params},portrait:{...value.portrait},added:{...value.added},musicOff:value.musicOff===true,paused:value.paused===true,weather,petalColors:weather?.colors??(Array.isArray(value.petalColors)&&value.petalColors.length===2&&value.petalColors.every(c=>/^#[0-9a-f]{6}$/i.test(c))?value.petalColors:null),source:typeof value.source==='string'?value.source:''});
+      remembered.set(pair[0],{layout:normalizeQuickLayout(value.layout),glassMaterial:validGlassChoice(value.glassMaterial)?value.glassMaterial:null,wallpaper:normalizeQuickWallpaper(value.wallpaper),fields:{...value.fields},effects:{...value.effects},params:{...value.params},portrait:{...value.portrait},added:{...value.added},musicOff:value.musicOff===true,paused:value.paused===true,weather,petalColors:weather?.colors??(Array.isArray(value.petalColors)&&value.petalColors.length===2&&value.petalColors.every(c=>/^#[0-9a-f]{6}$/i.test(c))?value.petalColors:null),source:typeof value.source==='string'?value.source:''});
     }
   } catch {}
   function persist() {
@@ -74,6 +76,9 @@ export function createThemeQuick(document,shadow,notify) {
     enabled:()=>enabled,
     setEnabled,
     liquidAvailable:fx.allowed,
+    layoutValues:layout.values,layoutAvatarAvailable:layout.avatarAvailable,layoutInputAvailable:layout.inputAvailable,
+    layoutChoice(key,value){if(!theme||!['input','avatar','recent','grouped'].includes(key))return;state.layout=normalizeQuickLayout({...state.layout,[key]:value});paintLayout();persist();},
+    resetLayout(){state.layout=normalizeQuickLayout();paintLayout();persist();},
     glassChoice:()=>currentGlassChoice(theme?.glassPresets,state),
     selectGlassMaterial(value){
       if(!theme?.glassPresets||!validGlassChoice(value))return;
@@ -167,7 +172,7 @@ export function createThemeQuick(document,shadow,notify) {
       const choice=normalizeQuickWallpaper(value);
       if(!choice)return false;
       state.wallpaper=choice;
-      paintWallpaper();paintWeather();persist();
+      paintWallpaper();paintWeather();paintLayout();persist();
       return true;
     },
     async wallpaperUpload(file,active){
@@ -176,7 +181,7 @@ export function createThemeQuick(document,shadow,notify) {
       const result=await wallpaper.upload(file,stillActive);
       if(!result||!stillActive())return false;
       current.wallpaper=normalizeQuickWallpaper(result);
-      paintWallpaper();paintWeather();persist();
+      paintWallpaper();paintWeather();paintLayout();persist();
       return true;
     },
     weather(value){
@@ -192,6 +197,7 @@ export function createThemeQuick(document,shadow,notify) {
     },
   });
   function effective(){return theme ? glassPresetEffects(migrationEffectDefaults(mergeQuickEffects(theme.effects,state),legacyDefault),theme.glassPresets,state) : [];}
+  function paintLayout(){layout.apply(enabled&&!workbenchActive&&!selectionBlocked?theme:undefined,state.layout,wallpaper.overridesSurface());}
   function paintFields() {
     const css=(enabled && !workbenchActive && theme && !selectionBlocked)?quickCss(theme,state):'';
     if(overrides.textContent!==css) overrides.textContent=css;
@@ -235,7 +241,7 @@ export function createThemeQuick(document,shadow,notify) {
     chatExtras(active?.chatExtras);
     footerRich(active?.footerRich);
     if(active)footerRows.refresh();else footerRows.clear();
-    music.render(enabled&&!workbenchActive&&!selectionBlocked&&!state.musicOff?theme?.music:null,undefined,theme?.name);paintFields();paintPortrait(recheck);paintEffects();paintWallpaper();paintWeather();}
+    music.render(enabled&&!workbenchActive&&!selectionBlocked&&!state.musicOff?theme?.music:null,undefined,theme?.name);paintFields();paintPortrait(recheck);paintEffects();paintWallpaper();paintWeather();paintLayout();}
   function refresh(force=false) {
     const select=document.getElementById('themes');
     const name=localized(select?.value||'');
@@ -282,7 +288,7 @@ export function createThemeQuick(document,shadow,notify) {
     const name=localized(event.target.value||'');
     if(name!==activeName){
       selectionBlocked=true;expectedName=name;confirmedName='';
-      music.render(null);avatarLayout();headRich();footerRich();footerRows.clear();pageExtras();chatExtras();fx.clear();portrait.apply();paintWallpaper();paintWeather();overrides.textContent='';panel.close(false);
+      music.render(null);avatarLayout();headRich();footerRich();footerRows.clear();pageExtras();chatExtras();fx.clear();portrait.apply();paintWallpaper();paintWeather();paintLayout();overrides.textContent='';panel.close(false);
     }
     queue();
   },true);
