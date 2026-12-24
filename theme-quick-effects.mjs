@@ -15,7 +15,21 @@ const targets={
   ...Object.fromEntries(Object.entries(TAVERN_PAGES).map(([id,page])=>['page:'+id,page.root])),
 };
 const glassFrom=settings=>({mode:'glass',source:'custom',custom:settings});
-export const quickEffectOn=(effect,state)=>typeof state.effects?.[quickEffectKey(effect)]==='boolean'
+// Migration default only: a reader whose previous release could not render
+// author-selected refraction keeps the exported frosted appearance until
+// explicitly enabling it. This is never consulted as a capability gate.
+export function legacyLiquidDefault(view) {
+  const agent=view.navigator?.userAgent??'';
+  return /\b(?:Chrome|Chromium|Edg)\//u.test(agent) &&
+    /Windows NT|Macintosh|X11|CrOS/u.test(agent) && !/Android|Mobile|iPhone|iPad|\bwv\b/u.test(agent) &&
+    (view.visualViewport?.width??view.innerWidth)>600 && view.innerWidth>600 &&
+    !!view.CSS?.supports('backdrop-filter','url("#huijing-v2-input-glass")');
+}
+export function migrationEffectDefaults(effects,legacyDefault) {
+  return legacyDefault?effects:effects.map(effect=>effect.id==='liquid-glass'&&effect.enabled&&effect.standalone==='frosted'
+    ? {...effect,enabled:false}:effect);
+}
+export const quickEffectOn=(effect,state)=>effect.preset?true:typeof state.effects?.[quickEffectKey(effect)]==='boolean'
   ? state.effects[quickEffectKey(effect)] : effect.enabled;
 export function themeQuickAvatars(effects,state) {
   const roles={};
@@ -45,7 +59,7 @@ export function createThemeQuickEffects(document) {
   const css=document.createElement('style');css.dataset.huijingQuickEffects='';
   document.head.append(css);
   const support=supportsLiquidGlass(view);
-  const allowed=()=>support && (view.visualViewport?.width ?? view.innerWidth)>600 && view.innerWidth>600;
+  const allowed=()=>support;
   function apply(effects,state,paused=false) {
     const active=paused?[]:effects.filter(e=>quickEffectOn(e,state));
     root.toggleAttribute('data-huijing-quick-on',active.length>0);

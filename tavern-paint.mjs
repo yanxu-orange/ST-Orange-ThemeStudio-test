@@ -18,7 +18,7 @@ import {composerCss, createComposerFit} from './composer-style.mjs';
 import {createToolGap, sendToolsCss} from './send-tools.mjs';
 import {sendFrameCss} from './send-frame.mjs';
 import {createSendIconPaint} from './send-icon-style.mjs';
-import {createSendGlassPaint,createSurfaceGlassPaint} from './glass-material.mjs';
+import {createSendGlassPaint,createSurfaceGlassPaint,supportsLiquidGlass} from './glass-material.mjs';
 import {createInputArtPaint} from './send-art-paint.mjs';
 import {chatLayoutCss} from './chat-layout.mjs';
 import {pcPanelLayoutCss} from './pc-panel-layout.mjs';
@@ -34,7 +34,7 @@ import {sharedFontFamily,sharedFontId,sharedTextCss} from './shared-text.mjs';
 import {pageAppearanceRegions,drawerAppearanceCss} from './page-appearance.mjs';
 import {TAVERN_PLAIN_POPUP,TAVERN_WELCOME} from './tavern-page-roots.mjs';
 import {createCardArtPaint} from './card-art-paint.mjs';
-import {allowsPageLiquidGlass,createPageSurfacesPaint,PAGE_GLASS_NARROW_WIDTH,usesPageGlass} from './page-surfaces-paint.mjs';
+import {createPageSurfacesPaint,usesPageGlass} from './page-surfaces-paint.mjs';
 import {nativeTitleFonts,pageHeadNativeCss} from './page-head-native-paint.mjs';
 import {visibleHeaderReplacement} from './page-head-native.mjs';
 import {createPageHeadContentPaint,homeHeadOverlayCss,sharedHeadMusicCss} from './page-head-content-paint.mjs';
@@ -194,7 +194,7 @@ export function createTavernPaint(document,onPreviewPaintChange,inTavern=false) 
     music.render(bounds||!inTavern?values.music:null,bounds);
     appliedMusic?.render(bounds?null:values.music);
     island.render(values.topbarIsland,values.sharedGlass);
-    pageLiquid = allowsPageLiquidGlass(view.innerWidth,frameWidth);
+    pageLiquid = supportsLiquidGlass(view);
     const sharedFont = sharedFontId(values.sharedText);
     const footerFamily = sharedFontFamily(values.sharedText);
     const pageText = pageAppearanceRegions(values,'text');
@@ -282,7 +282,7 @@ export function createTavernPaint(document,onPreviewPaintChange,inTavern=false) 
     frameWidth = width;
     frameBounds = bounds;
     island.layout(bounds);music.layout(bounds);
-    const changed = pageLiquid !== allowsPageLiquidGlass(view.innerWidth,frameWidth);
+    const changed = pageLiquid !== supportsLiquidGlass(view);
     if (changed) render(current,frameWidth,frameBounds);
     else {
       worldEntries.refresh();
@@ -304,7 +304,6 @@ export function createTavernPaint(document,onPreviewPaintChange,inTavern=false) 
     toolGap.refresh();
     return changed;
   }
-  view.matchMedia?.('(max-width:'+PAGE_GLASS_NARROW_WIDTH+'px)').addEventListener('change',()=>layout());
   return {
     art,footer,cardArt,reasoningArt,avatarDecor,avatarAttached,metadata,render,renderSide,renderAvatarArt,layout,
     pageHeadGeometryState:pageHead.geometryState,

@@ -484,7 +484,7 @@ export function createThemeQuickPanel(document,_workbenchShadow,actions) {
   }
   function parameterControls(effect,title,key,container){
     const isGlass=effect.id==='liquid-glass', disabled=isGlass&&!actions.liquidAvailable();
-    if(disabled)container.append(make(document,'p','当前显示磨砂。液态参数在支持的设备上可以调节。','quick-empty'));
+    if(isGlass)container.append(make(document,'p',disabled?'当前浏览器未声明支持所需的 SVG 背景滤镜，保留磨砂。':'液态折射可能增加设备负担，若卡顿或效果异常，可随时关闭。','quick-empty'));
     for(const [id,def] of Object.entries(quickParameterFields(effect))){
       const name=title+' · '+def.label;
       const value=effect.settings[id]??(isGlass?GLASS_DEFAULTS[id]:({motion:true,color:'#ffffff',size:100,strength:100,density:6,speed:100})[id]);
@@ -674,7 +674,7 @@ export function createThemeQuickPanel(document,_workbenchShadow,actions) {
     music:'M9 16V5l11-2v11m-11 2c0 3-6 4-6 1 0-2 4-3 6-1zm11-2c0 3-6 4-6 1 0-2 4-3 6-1z',
   };
   function drawEffects(){
-    const owned=actions.effective(), avatars=owned.filter(e=>e.target.startsWith('avatar:')), other=owned.filter(e=>!e.target.startsWith('avatar:'));
+    const owned=actions.effective(), avatars=owned.filter(e=>e.target.startsWith('avatar:')), other=owned.filter(e=>!e.target.startsWith('avatar:')&&!e.preset);
     const redrawFocus=(selector,key)=>{draw();[...content.querySelectorAll(selector)].find(el=>el.dataset.effectFocus===key)?.focus({preventScroll:true});};
     const group=(title,icon)=>{const g=make(document,'section',null,'quick-ideas');editorHeading(g,title,effectIcons[icon]);content.append(g);return g;};
     const weather=group('壁纸特效','weather');drawWeather(weather);
@@ -730,6 +730,22 @@ export function createThemeQuickPanel(document,_workbenchShadow,actions) {
       if(shared.some(e=>quickEffectOn(e,state)))g.append(make(document,'small','共用动效仍作用于双方','quick-empty'));
       for(const effect of shared){const key=quickEffectKey(effect);grid.append(tile(effectCopy(effect)[0],effectIcons.avatar,key,quickEffectOn(effect,state),()=>{focusedEffect=key;redrawFocus('[data-effect-focus]',key)}));}
       detailsFor(g,shared.find(e=>quickEffectKey(e)===focusedEffect));
+    }
+    if(theme.glassPresets){
+      const g=group('消息卡片玻璃材质','interface');
+      const current=actions.glassChoice();
+      for(const [heading,ids] of [['磨砂玻璃',['A','B','C']],['液态玻璃',['D','E']]]){
+        g.append(make(document,'small',heading,'quick-empty'));
+        const grid=make(document,'div',null,'quick-frame-grid');g.append(grid);
+        for(const id of ids){
+          const b=tile(id,effectIcons.interface,'glass-material:'+id,current===id,()=>{
+            actions.selectGlassMaterial(id);redrawFocus('[data-effect-focus]','glass-material:'+id);
+          });grid.append(b);
+        }
+      }
+      const reset=make(document,'button','恢复主题材质');reset.type='button';reset.dataset.glassReset='';
+      reset.onclick=()=>{actions.resetGlassMaterial();draw();};g.append(reset);
+      g.append(make(document,'small',actions.liquidAvailable()?'D / E 使用液态折射，若卡顿可切换 A / B / C。':'当前浏览器不支持所需滤镜，D / E 保留主题的普通玻璃效果。','quick-empty'));
     }
     if(other.length){
       const g=group('界面特效','interface'), grid=make(document,'div',null,'quick-frame-grid');g.append(grid);

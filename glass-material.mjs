@@ -42,10 +42,18 @@ export function resolveSendMaterial(settings,shared,liquidSupported = true) {
 }
 
 export function supportsLiquidGlass(view) {
-  const agent = view.navigator?.userAgent ?? '';
-  return /\b(?:Chrome|Chromium|Edg)\//u.test(agent) &&
-    /Windows NT|Macintosh|X11|CrOS/u.test(agent) && !/Android|Mobile|iPhone|iPad|\bwv\b/u.test(agent) &&
-    !!view.CSS?.supports('backdrop-filter','url("#huijing-v2-input-glass")');
+  // Feature detection only: device labels and viewport size do not establish
+  // whether the browser accepts an SVG backdrop filter.
+  const value = 'url("#huijing-v2-input-glass")';
+  const supportsUrl = view.CSS?.supports('backdrop-filter',value) ||
+    view.CSS?.supports('-webkit-backdrop-filter',value);
+  if (!supportsUrl) return false;
+  // Confirm the SVG filter primitives this renderer actually needs exist.
+  // CSS.supports checks syntax, not rendered pixels; users can turn the
+  // effect off if an engine advertises support but renders it poorly.
+  return typeof view.SVGFEDisplacementMapElement === 'function' &&
+    typeof view.SVGFETurbulenceElement === 'function' &&
+    typeof view.SVGFEGaussianBlurElement === 'function';
 }
 
 const FILTER_ID = 'huijing-v2-input-glass';

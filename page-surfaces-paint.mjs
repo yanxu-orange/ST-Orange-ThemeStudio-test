@@ -25,10 +25,6 @@ export function pageSurfaceCss(scope,owner,panel,image,url,glass,{panelBorders=f
   return css ? scope+' '+owner+'{'+css+'}' : '';
 }
 
-export const PAGE_GLASS_NARROW_WIDTH = 600;
-export const allowsPageLiquidGlass = (viewportWidth,previewWidth)=>
-  viewportWidth > PAGE_GLASS_NARROW_WIDTH && (!previewWidth || previewWidth > PAGE_GLASS_NARROW_WIDTH);
-
 export function settingsPanelsCss(scope,values,url) {
   const localPage = values.pageAppearance?.settings?.panel;
   const section = values.pageSurfaces?.pages.settings?.section;

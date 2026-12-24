@@ -1,3 +1,4 @@
+import {readGlassPresets,GLASS_PRESET_PROPERTY,validGlassChoice} from './theme-glass-presets.mjs';
 import {readHeadRich} from './theme-head-rich.mjs';
 import {readFooterRich} from './theme-footer-rich.mjs';
 import {readChatExtras} from './chat-extra-layers.mjs';
@@ -53,16 +54,17 @@ export function themeQuickFields(sheet) {
       if (name.startsWith(stem)) declarations.set(name.slice(stem.length),value);
     }
   }
+  const glassPresets=readGlassPresets(roots);
   if (declarations.get('format')!=='2') {
     const recognized=roots.has('--正文字体') && (roots.has('--思维入口文案')||roots.has('--思考入口文案')) && roots.has('--输入框文案字号');
-    if (!recognized) return null;
+    if (!recognized) return glassPresets?{fields:[],effects:[],glassPresets}:null;
     const fields=legacyText.flatMap(([id,type,group,aliases])=>{
       const properties=aliases.filter(name=>roots.has(name));
       const authored=roots.get(properties[0]);
       if(!authored || (type==='size'&&!sizePattern.test(authored)))return [];
       return [{key:'legacy-'+id,type,group,label:type==='size'?'字号':'字体',authored,properties}];
     });
-    return fields.length ? {fields,effects:[],legacy:true} : null;
+    return fields.length||glassPresets ? {fields,effects:[],legacy:true,...(glassPresets?{glassPresets}:{})} : null;
   }
   const fields = [];
   for (const [key,[type,group,label]] of Object.entries(fixed)) {
@@ -81,8 +83,8 @@ export function themeQuickFields(sheet) {
   const avatarLayout=readAvatarLayout(roots.get(AVATAR_LAYOUT_TOKEN));
   const pageExtras=readPageExtras(roots),chatExtras=readChatExtras(roots);
   const headRich=readHeadRich(roots),footerRich=readFooterRich(roots);
-  return fields.length||effects.length||wallpaper||music||avatarLayout||pageExtras||chatExtras||headRich||footerRich ? {
-    ...(chatExtras?{chatExtras}:{}),...(headRich?{headRich}:{}),...(footerRich?{footerRich}:{}),...(pageExtras?{pageExtras}:{}),...(music?{music}:{}),fields,effects,...(avatarLayout?{avatarLayout}:{}),...(wallpaper?{wallpaper}:{}),exportName:string(declarations.get('export-name')??'')} : null;
+  return fields.length||effects.length||glassPresets||wallpaper||music||avatarLayout||pageExtras||chatExtras||headRich||footerRich ? {
+    ...(glassPresets?{glassPresets}:{}),...(chatExtras?{chatExtras}:{}),...(headRich?{headRich}:{}),...(footerRich?{footerRich}:{}),...(pageExtras?{pageExtras}:{}),...(music?{music}:{}),fields,effects,...(avatarLayout?{avatarLayout}:{}),...(wallpaper?{wallpaper}:{}),exportName:string(declarations.get('export-name')??'')} : null;
 }
 export function quickFontLabel(value) {
   const face=family(value);
@@ -103,5 +105,6 @@ export function quickCss(theme,state) {
     const value=quickCssValue(field,state.fields?.[field.key]);
     return value ? (field.properties??[stem+field.key]).map(name=>name+':'+value+'!important') : [];
   });
+  if(theme.glassPresets&&validGlassChoice(state.glassMaterial))out.push(GLASS_PRESET_PROPERTY+':'+state.glassMaterial+'!important');
   return out.length?'html{'+out.join(';')+'}':'';
 }

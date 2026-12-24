@@ -1,4 +1,4 @@
-import {createSurfaceGlassPaint,normalizeSendMaterial,resolveSendMaterial,rgba} from './glass-material.mjs';
+import {createSurfaceGlassPaint,normalizeSendMaterial,resolveSendMaterial,rgba,supportsLiquidGlass} from './glass-material.mjs';
 
 export const TOPBAR_BACK = '#top-bar';
 export const TOPBAR_HOLDER = '#top-settings-holder';
@@ -106,7 +106,8 @@ export function topbarSurfaceCss(scope,settings,shared) {
 export function createTopbarAppearancePaint(document,scope,onLayout) {
   const glass = createSurfaceGlassPaint(document,scope,{target:TOPBAR_BACK,filterId:'huijing-v2-topbar-glass',detachedHighlight:true});
   const view = document.defaultView;
-  let observed, width, liquid = true;
+  let observed, width;
+  const liquid = supportsLiquidGlass(view);
   const resize = view.ResizeObserver && new view.ResizeObserver(()=>{
     if (observed && observed.clientWidth !== width) onLayout();
   });
@@ -119,11 +120,10 @@ export function createTopbarAppearancePaint(document,scope,onLayout) {
         if (holder) resize?.observe(holder);
       }
       width = holder?.clientWidth ?? 0;
-      liquid = width > 600 && view.innerWidth > 600;
       const node = holder?.querySelector(':scope > .drawer > .drawer-toggle > .drawer-icon');
       const nativeIcon = node ? parseFloat(view.getComputedStyle(node).fontSize) || 30 : 30;
       return topbarAppearanceCss(scope,settings,shared,width,nativeIcon)+glass(settings?.material,shared,liquid);
     },
-    liquidAllowed() { return (observed?.clientWidth ?? 0) > 600 && view.innerWidth > 600; },
+    liquidAllowed() { return liquid; },
   };
 }

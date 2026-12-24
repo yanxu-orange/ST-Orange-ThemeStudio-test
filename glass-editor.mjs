@@ -100,8 +100,8 @@ export function createGlassEditor(shadow,view,{current,update,cancel,region='sen
       const liquid = visible && state.type === 'liquid';
       box.hidden = !visible;
       const fallback = box.querySelector('[data-glass-fallback]');
-      fallback.hidden = !liquid || liquidAllowed;
-      if (!fallback.hidden) fallback.textContent = liquidSupported ? '当前预览较窄，以磨砂玻璃显示。' : '当前浏览器以磨砂玻璃显示液态玻璃效果。';
+      fallback.hidden = !liquid;
+      if (!fallback.hidden) fallback.textContent = liquidAllowed ? '液态折射可能增加设备负担，若卡顿或效果异常，可改回磨砂玻璃。' : '当前浏览器未声明支持所需的 SVG 背景滤镜，以磨砂玻璃显示。';
       picker.value = state?.color ?? GLASS_DEFAULTS.color;
       picker.disabled = !editable;
       for (const control of fields) {

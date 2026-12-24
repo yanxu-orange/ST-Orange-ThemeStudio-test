@@ -1,4 +1,4 @@
-import {createSurfaceGlassPaint,resolveSendMaterial,rgba} from './glass-material.mjs';
+import {createSurfaceGlassPaint,resolveSendMaterial,rgba,supportsLiquidGlass} from './glass-material.mjs';
 import {installLauncherDrag} from './island-drag.mjs';
 import {BUILTIN_ICONS} from './send-icon-assets.mjs';
 import {TOPBAR_BACK,TOPBAR_HOLDER,normalizeTopbarAppearance,topbarSurfaceCss} from './topbar-appearance.mjs';
@@ -107,7 +107,8 @@ export function createTopbarIsland(document,onToggle) {
   const view = document.defaultView;
   const glass = createSurfaceGlassPaint(document,scope,{target:TOPBAR_BACK,filterId:'huijing-v2-island-glass',detachedHighlight:true});
   let current, shared, button, glyph, style, drag, anchor, bounds, expanded = false, events, composerObserver;
-  const allowed = ()=>(bounds?.width ?? view.visualViewport?.width ?? view.innerWidth) > 600 && view.innerWidth > 600;
+  const liquid = supportsLiquidGlass(view);
+  const allowed = ()=>liquid;
   const stopEvent = event=>event.stopPropagation();
   function present() {
     if (!current || !anchor) return;
