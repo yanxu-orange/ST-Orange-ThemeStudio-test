@@ -22,8 +22,22 @@ const labels={list:'列表',cards:'独立卡片',pair:'双列',auto:'自适应'}
 function create(doc,tag,cls,text){
     const el=doc.createElement(tag);if(cls)el.className=cls;if(text!==undefined)el.textContent=text;return el;
 }
-function isVisible(card){return !card.classList.contains('hidden')&&!card.hidden;}
+function isVisible(card){return !card.hidden;} // Native .hidden only represents the ungrouped collapse limit.
 function titleOf(card){return card.querySelector('.characterName')?.textContent?.trim() || card.querySelector('.avatar img')?.alt || '聊天';}
+const pad=n=>String(n).padStart(2,'0');
+const chatTitle=card=>card.querySelector('.chatName>span:last-child')?.textContent?.trim()||card.getAttribute('data-file')||'';
+const chatDate=card=>card.querySelector('.chatDate')?.textContent?.trim()||'';
+export function parseRecentTimestamp(raw,moment){
+    const parsed=moment?.(raw,'LL LT',true);if(parsed?.isValid())return parsed.valueOf();
+    const zh=String(raw).match(/^(\d{4})年(\d{1,2})月(\d{1,2})日\s*(上午|下午|凌晨|中午|晚上|早上)?\s*(\d{1,2})[:：](\d{2})/);
+    if(zh){let h=Number(zh[5]);if(['下午','晚上','中午'].includes(zh[4])&&h<12)h+=12;if(['上午','凌晨','早上'].includes(zh[4])&&h===12)h=0;return new Date(+zh[1],+zh[2]-1,+zh[3],h,+zh[6]).getTime();}
+    return Date.parse(raw);
+}
+function latestCard(cards,doc){
+    const time=c=>parseRecentTimestamp(c.querySelector('.chatDate')?.title||'',doc.defaultView.moment);
+    const dated=cards.map(c=>[c,time(c)]).filter(([,t])=>Number.isFinite(t));
+    return dated.length===cards.length&&dated.length?dated.reduce((a,b)=>a[1]>=b[1]?a:b)[0]:cards.find(c=>!c.querySelector('.recentChatPinned'))||cards[0];
+}
 function safeAvatar(doc,card){
     const avatar=card.querySelector('.avatar');
     if(!avatar)return null;
@@ -48,7 +62,8 @@ export function installRecentRoleGroups(doc=document){
             if(card.isConnected && s.list.isConnected && s.list.contains(card))s.list.insertBefore(card,s.anchor?.parentNode===s.list?s.anchor:null);
         }
         for(const g of s.groups)g.section.remove();
-        s.groups=[];
+        for(const el of s.decorations||[])el.remove();
+        s.groups=[];s.decorations=[];s.expand=null;
     }
     function cleanup(s){
         if(!s)return;
@@ -59,13 +74,39 @@ export function installRecentRoleGroups(doc=document){
     function group(s){
         restore(s);
         if(!prefs.grouped)return;
-        for(const [key,cards] of groupNativeRecords(s.cards)) {
+        const recordsMap=groupNativeRecords(s.cards.filter(isVisible));
+        if(!recordsMap.size)return;
+        const addDecoration=el=>{s.list.insertBefore(el,s.anchor?.parentNode===s.list?s.anchor:null);s.decorations.push(el);return el;};
+        const countLine=create(doc,'div','jh-recent-count');
+        countLine.append(create(doc,'span','',pad(recordsMap.size)+' 角色 / '+pad(s.cards.filter(isVisible).length)+' 会话'),create(doc,'span','','RECENT / '+pad(s.cards.filter(isVisible).length)));
+        addDecoration(countLine);
+        const latest=latestCard(s.cards.filter(isVisible),doc);
+        if(latest){
+            const feature=create(doc,'section','jh-latest-letter');
+            const mast=create(doc,'div','jh-latest-mast');mast.append(create(doc,'span','','最新会话 / 01'),create(doc,'time','jh-latest-date',chatDate(latest)));
+            const open=create(doc,'button','jh-latest-open');open.type='button';open.addEventListener('click',()=>latest.click());
+            const avatar=safeAvatar(doc,latest);if(avatar)open.append(avatar);
+            const text=create(doc,'span','jh-latest-info');
+            text.append(create(doc,'strong','jh-latest-name',titleOf(latest)),create(doc,'span','jh-latest-chat',chatTitle(latest)),create(doc,'span','jh-latest-summary',latest.querySelector('.chatMessage')?.textContent?.trim()||''));
+            open.append(text);
+            const actions=create(doc,'div','jh-latest-actions chatActions');
+            const stats=create(doc,'span','jh-latest-stats',[latest.querySelector('.counterBlock small')?.textContent?.trim(),latest.querySelector('.fileSize')?.textContent?.trim()].filter(Boolean).join(' · '));
+            actions.append(stats);
+            for(const selector of ['.pinChat','.renameChat','.deleteChat']){
+                const native=latest.querySelector(selector);if(!native)continue;
+                const b=create(doc,'button','jh-latest-action '+selector.slice(1)+(native.classList.contains('active')?' active':''));b.type='button';b.title=native.title;b.setAttribute('aria-label',native.title);if(native.querySelector('i'))b.append(native.querySelector('i').cloneNode(true));b.addEventListener('click',()=>native.click());actions.append(b);
+            }
+            feature.append(mast,open,actions);addDecoration(feature);
+        }
+        const heading=create(doc,'div','jh-recent-index-heading');heading.append(create(doc,'strong','','角色目录'),create(doc,'small','','CORRESPONDENTS / INDEX'));addDecoration(heading);
+        let i=0;
+        for(const [key,cards] of recordsMap) {
             const section=create(doc,'section','jh-recent-role-group');
             const head=create(doc,'button','jh-recent-role-head');head.type='button';
-            const first=cards[0],imgs=safeAvatar(doc,first);
+            const first=latestCard(cards,doc),imgs=safeAvatar(doc,first);
             if(imgs)head.append(imgs);
             const copy=create(doc,'span','jh-recent-role-copy');
-            copy.append(create(doc,'small','jh-recent-role-overline','CORRESPONDENCE'),create(doc,'strong','jh-recent-role-name',titleOf(first)));
+            copy.append(create(doc,'small','jh-recent-role-overline','INDEX / '+pad(++i)),create(doc,'strong','jh-recent-role-name',titleOf(first)),create(doc,'span','jh-recent-role-detail','最近：'+chatTitle(first)+' · '+chatDate(first)));
             head.append(copy);
             const count=create(doc,'span','jh-recent-role-count');
             const num=create(doc,'b','jh-recent-role-count-number','0');
@@ -77,16 +118,20 @@ export function installRecentRoleGroups(doc=document){
             const setOpen=(on)=>{
                 head.setAttribute('aria-expanded',String(on));
                 records.hidden=!on;
-                if(on)openGroups.add(key);else openGroups.delete(key);
+                if(on)openGroups.add(key);else openGroups.delete(key);updateExpand(s);
             };
             setOpen(openGroups.has(key));
             head.addEventListener('click',()=>setOpen(head.getAttribute('aria-expanded')!=='true'));
             section.append(head,records);
             s.list.insertBefore(section,s.anchor?.parentNode===s.list?s.anchor:null);
             for(const card of cards)records.append(card); // same element and native event handlers
-            s.groups.push({section,head,num,cards,records});
+            s.groups.push({section,head,num,cards,records,setOpen});
         }
+        const expand=create(doc,'button','jh-recent-expand-all');expand.type='button';s.expand=expand;
+        expand.addEventListener('click',()=>{const open=!s.groups.every(g=>!g.records.hidden);for(const g of s.groups)g.setOpen(open);updateExpand(s);});
+        addDecoration(expand);updateExpand(s);
     }
+    function updateExpand(s){if(!s.expand)return;const all=s.groups.length>0&&s.groups.every(g=>!g.records.hidden);s.expand.textContent=all?'收起全部角色':'展开全部角色';s.expand.setAttribute('aria-expanded',String(all));}
     function updateControls(s){
         s.root.dataset.jhRecentLayout=prefs.layout;
         s.root.dataset.jhRecentGrouped=String(prefs.grouped);
@@ -94,7 +139,7 @@ export function installRecentRoleGroups(doc=document){
     function refresh(s){
         for(const g of s.groups){
             const total=g.cards.length,visible=g.cards.filter(isVisible).length;
-            if(g.num.textContent!==String(visible))g.num.textContent=String(visible);
+            if(g.num.textContent!==pad(visible))g.num.textContent=pad(visible);
             g.num.title=visible===total?String(total):visible+' / '+total;
             g.head.setAttribute('aria-label',titleOf(g.cards[0])+'，'+visible+' 条可见聊天');
             g.section.hidden=visible===0;
@@ -103,7 +148,7 @@ export function installRecentRoleGroups(doc=document){
     }
     function bind(root,list){
         const cards=[...list.querySelectorAll(':scope > .recentChat')];
-        const s={root,list,cards,groups:[],anchor:list.querySelector(':scope > .showMoreChats'),};
+        const s={root,list,cards,groups:[],decorations:[],expand:null,anchor:list.querySelector(':scope > .showMoreChats'),};
         root.dataset.jhRecentReady='true';
 
         group(s);

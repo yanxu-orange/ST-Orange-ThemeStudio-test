@@ -17,34 +17,36 @@ html[data-huijing-input-layout=double] #nonQRFormItems{grid-template-columns:min
 html[data-huijing-input-layout=double] #leftSendForm{grid-row:2!important;grid-column:1!important}
 html[data-huijing-input-layout=double] #send_textarea{grid-row:1!important;grid-column:1 / -1!important}
 html[data-huijing-input-layout=double] #rightSendForm{grid-row:2!important;grid-column:2!important}`;
-const groupCss=`#chat>.welcomePanel[data-jh-recent-ready][data-jh-recent-grouped=true] .recentChatList{display:grid!important;grid-template-columns:minmax(0,1fr);gap:8px;align-items:start}
-#chat>.welcomePanel[data-jh-recent-ready] .jh-recent-role-group{min-width:0;align-self:start;grid-column:auto!important}
-#chat>.welcomePanel[data-jh-recent-ready] .jh-recent-role-head{width:100%;display:flex;align-items:center;gap:8px;text-align:left;background:var(--SmartThemeBlurTintColor);color:var(--SmartThemeBodyColor);border:1px solid currentColor;padding:8px;min-width:0}
-#chat>.welcomePanel[data-jh-recent-ready] .jh-recent-role-avatar{width:40px;height:40px;flex:none;display:grid;overflow:hidden}#chat>.welcomePanel[data-jh-recent-ready] .jh-recent-role-avatar img{width:100%;height:100%;object-fit:cover}
-#chat>.welcomePanel[data-jh-recent-ready] .jh-recent-role-copy{display:grid;flex:1;min-width:0}#chat>.welcomePanel[data-jh-recent-ready] .jh-recent-role-name{overflow-wrap:anywhere}#chat>.welcomePanel[data-jh-recent-ready] .jh-recent-role-count{display:grid;text-align:end}
-#chat>.welcomePanel[data-jh-recent-ready] .jh-recent-records{display:grid;gap:6px;min-width:0}#chat>.welcomePanel[data-jh-recent-ready] .jh-recent-records[hidden],#chat>.welcomePanel[data-jh-recent-ready] .jh-recent-role-group[hidden]{display:none!important}
-#chat>.welcomePanel[data-jh-recent-ready] .jh-recent-records>.recentChat{min-width:0;max-width:100%;width:100%}
-#chat>.welcomePanel[data-jh-recent-ready][data-jh-recent-grouped=true]:is([data-jh-recent-layout=pair],[data-jh-recent-layout=auto]) .recentChatList{grid-template-columns:repeat(2,minmax(0,1fr))}
-@media(min-width:900px){#chat>.welcomePanel[data-jh-recent-ready][data-jh-recent-grouped=true][data-jh-recent-layout=auto] .recentChatList{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}}`;
-// Structural rules are shared even for authored styling: groups themselves occupy
-// stable tracks, expanded records stay inside that track (no grid span/reordering).
-const groupTracks=`html body #chat>.welcomePanel[data-jh-recent-ready][data-jh-recent-grouped=true] :is(.jh-recent-role-head,.jh-recent-role-copy,.jh-recent-role-name,.jh-recent-role-overline){min-width:0!important;max-width:100%!important}
-html body #chat>.welcomePanel[data-jh-recent-ready][data-jh-recent-grouped=true] .jh-recent-role-overline{overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important}
+// Generic defaults use low specificity so a declared theme can supply its own look.
+const groupCss=`:where(#chat>.welcomePanel[data-jh-recent-grouped=true]) .jh-recent-role-head{width:100%;display:flex;align-items:center;gap:8px;text-align:left;background:var(--SmartThemeBlurTintColor);color:var(--SmartThemeBodyColor);border:1px solid currentColor;padding:8px;min-width:0}
+:where(#chat>.welcomePanel[data-jh-recent-grouped=true]) .jh-recent-role-avatar{width:40px;height:40px;flex:none;display:grid;overflow:hidden}
+:where(#chat>.welcomePanel[data-jh-recent-grouped=true]) .jh-recent-role-avatar img{width:100%;height:100%;object-fit:cover}
+:where(#chat>.welcomePanel[data-jh-recent-grouped=true]) .jh-recent-group-avatar{grid-template-columns:repeat(2,minmax(0,1fr));gap:1px}
+:where(#chat>.welcomePanel[data-jh-recent-grouped=true]) .jh-recent-role-copy{display:grid;flex:1;min-width:0}
+:where(#chat>.welcomePanel[data-jh-recent-grouped=true]) .jh-recent-role-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+:where(#chat>.welcomePanel[data-jh-recent-grouped=true]) .jh-recent-role-detail{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.8em;opacity:.8}
+:where(#chat>.welcomePanel[data-jh-recent-grouped=true]) .jh-recent-role-count{display:grid;text-align:end}
+:where(#chat>.welcomePanel[data-jh-recent-grouped=true]) .jh-recent-records{display:grid;gap:8px;min-width:0}
+:where(#chat>.welcomePanel[data-jh-recent-grouped=true]) :is(.jh-recent-count,.jh-recent-index-heading){display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:.85em;border-bottom:1px solid currentColor;padding:5px 2px}
+:where(#chat>.welcomePanel[data-jh-recent-grouped=true]) .jh-latest-letter{border:1px solid currentColor;padding:8px}
+:where(#chat>.welcomePanel[data-jh-recent-grouped=true]) .jh-latest-open{display:flex;gap:10px;width:100%;text-align:left;color:inherit;background:none;border:0;padding:6px}
+:where(#chat>.welcomePanel[data-jh-recent-grouped=true]) .jh-latest-info{display:grid;min-width:0}
+:where(#chat>.welcomePanel[data-jh-recent-grouped=true]) .jh-latest-summary{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+:where(#chat>.welcomePanel[data-jh-recent-grouped=true]) .jh-latest-actions{display:flex;align-items:center;gap:5px}
+:where(#chat>.welcomePanel[data-jh-recent-grouped=true]) .jh-recent-expand-all{margin:auto;padding:6px 12px;cursor:pointer}`;
+// Group directory always spans one track. Layout is applied to the contained native records.
+export const groupTracks=`html body #chat>.welcomePanel[data-jh-recent-ready][data-jh-recent-grouped=true] .recentChatList{display:grid!important;align-items:start!important;grid-template-columns:minmax(0,1fr)!important}
+html body #chat>.welcomePanel[data-jh-recent-ready][data-jh-recent-grouped=true] .jh-recent-role-group{grid-column:1/-1!important;align-self:start!important;min-width:0!important}
+html body #chat>.welcomePanel[data-jh-recent-ready][data-jh-recent-grouped=true] .jh-recent-records{grid-template-columns:minmax(0,1fr);min-width:0!important;container-type:inline-size}
+html body #chat>.welcomePanel[data-jh-recent-ready][data-jh-recent-grouped=true] .jh-recent-role-group{container-type:inline-size}
+html body #chat>.welcomePanel[data-jh-recent-ready][data-jh-recent-grouped=true] :is(.jh-recent-role-group,.jh-recent-records,.jh-latest-letter,.jh-recent-count,.jh-recent-index-heading,.jh-recent-expand-all)[hidden]{display:none!important}
+html body #chat>.welcomePanel[data-jh-recent-ready][data-jh-recent-grouped=true] .jh-recent-records>.recentChat:not([hidden]){display:flex!important;min-width:0;max-width:100%;width:100%}
+html body #chat>.welcomePanel[data-jh-recent-ready][data-jh-recent-grouped=true] .recentChatList>.showMoreChats{display:none!important}
 body.hideChatAvatars #chat>.welcomePanel[data-jh-recent-ready] .jh-recent-role-avatar{display:none!important}
-html body #chat>.welcomePanel[data-jh-recent-ready][data-jh-recent-grouped=true] .recentChatList{display:grid!important;align-items:start!important;grid-template-columns:minmax(0,1fr)!important}
-html body #chat>.welcomePanel[data-jh-recent-ready][data-jh-recent-grouped=true]:is([data-jh-recent-layout=pair],[data-jh-recent-layout=auto]) .recentChatList{grid-template-columns:repeat(2,minmax(0,1fr))!important}
-html body #chat>.welcomePanel[data-jh-recent-ready][data-jh-recent-grouped=true] .jh-recent-role-group{grid-column:auto!important;align-self:start!important;min-width:0!important}
-html body #chat>.welcomePanel[data-jh-recent-ready][data-jh-recent-grouped=true] .jh-recent-records{grid-template-columns:minmax(0,1fr)!important;min-width:0!important}
-html body #chat>.welcomePanel[data-jh-recent-ready][data-jh-recent-grouped=true] :is(.jh-recent-role-group,.jh-recent-records)[hidden]{display:none!important}
-@media(min-width:900px){html body #chat>.welcomePanel[data-jh-recent-ready][data-jh-recent-grouped=true][data-jh-recent-layout=auto] .recentChatList{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))!important}}
-@media(max-width:600px){html body #chat>.welcomePanel[data-jh-recent-ready][data-jh-recent-grouped=true]:is([data-jh-recent-layout=pair],[data-jh-recent-layout=auto]) .jh-recent-role-head{display:grid!important;grid-template-columns:32px minmax(0,1fr)!important;grid-template-rows:auto auto!important;gap:6px!important;padding:8px!important;min-height:0!important;align-items:center!important}
-html body #chat>.welcomePanel[data-jh-recent-ready][data-jh-recent-grouped=true]:is([data-jh-recent-layout=pair],[data-jh-recent-layout=auto]) .jh-recent-role-avatar{grid-column:1!important;grid-row:1!important;width:32px!important;height:32px!important}
-html body #chat>.welcomePanel[data-jh-recent-ready][data-jh-recent-grouped=true]:is([data-jh-recent-layout=pair],[data-jh-recent-layout=auto]) .jh-recent-role-copy{grid-column:2!important;grid-row:1!important;display:block!important;overflow:hidden!important}
-html body #chat>.welcomePanel[data-jh-recent-ready][data-jh-recent-grouped=true]:is([data-jh-recent-layout=pair],[data-jh-recent-layout=auto]) .jh-recent-role-name{display:block!important;font-size:13px!important;letter-spacing:normal!important;line-height:1.3!important;white-space:nowrap!important;text-overflow:ellipsis!important;overflow:hidden!important;word-break:normal!important}
-html body #chat>.welcomePanel[data-jh-recent-ready][data-jh-recent-grouped=true]:is([data-jh-recent-layout=pair],[data-jh-recent-layout=auto]) .jh-recent-role-overline{display:none!important}
-html body #chat>.welcomePanel[data-jh-recent-ready][data-jh-recent-grouped=true]:is([data-jh-recent-layout=pair],[data-jh-recent-layout=auto]) .jh-recent-role-count{grid-column:1/-1!important;grid-row:2!important;display:flex!important;align-items:center!important;justify-content:flex-start!important;gap:5px!important;border:0!important;padding:0!important;min-width:0!important}
-html body #chat>.welcomePanel[data-jh-recent-ready][data-jh-recent-grouped=true]:is([data-jh-recent-layout=pair],[data-jh-recent-layout=auto]) .jh-recent-role-count-number{font-size:14px!important;line-height:1!important}
-body.hideChatAvatars #chat>.welcomePanel[data-jh-recent-ready] .jh-recent-role-copy{grid-column:1/-1!important}}`;
+@container (min-width:338px){html body #chat>.welcomePanel[data-jh-recent-ready][data-jh-recent-grouped=true][data-jh-recent-layout=pair] .jh-recent-records{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+@container (min-width:480px){html body #chat>.welcomePanel[data-jh-recent-ready][data-jh-recent-grouped=true][data-jh-recent-layout=auto] .jh-recent-records{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+@container (min-width:650px){html body #chat>.welcomePanel[data-jh-recent-ready][data-jh-recent-grouped=true][data-jh-recent-layout=auto] .jh-recent-records{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
+html body #chat>.welcomePanel[data-jh-recent-ready][data-jh-recent-grouped=true] :is(.jh-recent-role-copy,.jh-recent-role-detail,.jh-recent-role-overline){min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}`;
 export function createQuickLayout(doc,onChange){
  const view=doc.defaultView,root=doc.documentElement,style=doc.createElement('style');style.dataset.huijingQuickLayout='';doc.head.append(style);
  let groups=null,active,settings=normalizeQuickLayout(),imageKey='',usable=false,wallpaperOverride='';
@@ -66,7 +68,7 @@ export function createQuickLayout(doc,onChange){
    if(input&&withInputMarker)rules.push('html{--huijing-theme-input-layout:'+(input==='native'?'原生':input)+'!important}');
    if(settings.recent&&withRecentMarker)rules.push('html{--huijing-theme-recent-layout:'+recent+'!important}');
    if(settings.recent&&!withRecentMarker)rules.push(recentLayoutCss('html',{layout:recent}));
-   if(settings.grouped){if(!withRecentMarker)rules.push(groupCss);rules.push(groupTracks);}
+   if(settings.grouped){rules.push(groupCss,groupTracks);}
    const marker=active.layoutMarkers?.avatar;if(['A','B'].includes(marker)&&active.layoutMarkers?.decoration){const choice=usable?(settings.avatar??marker):'A';root.dataset.jhAvatarMode=choice;rules.push('html{--huijing-theme-avatar-mode:'+choice+'!important'+(wallpaperOverride&&usable&&/^url\(.*\)$/i.test(wallpaperOverride)?';--jh-active-wallpaper:'+wallpaperOverride+'!important':'')+'}');}else delete root.dataset.jhAvatarMode;
    const next=rules.join('\n');if(style.textContent!==next)style.textContent=next;
    groups??=installRecentRoleGroups(doc);groups?.apply(settings.grouped?{grouped:true,layout:recent}:null);
