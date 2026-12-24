@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {normalizeLocalMusicTracks,normalizePersonalPlaylist,effectiveLocalMusic,selectLocalMusic} from '../theme-local-music.mjs';
+import {normalizeLocalMusicTracks,normalizePersonalPlaylist,effectiveLocalMusic,selectLocalMusic,localMusicSource} from '../theme-local-music.mjs';
 import {normalizeMusic,musicCss,readMusic} from '../theme-music.mjs';
 const tracks=[{title:'自定义 A',url:'https://example.invalid/a.mp3'},{title:'自定义 B',url:'https://example.invalid/b.mp3'}];
 test('local sources validate strictly, preserve ordering and do not alter author data',()=>{
@@ -24,4 +24,18 @@ test('custom skin interactions remain bound for local-only playlists',()=>{
 test('personal playlist stores the validated existing provider ID without network calls or exporting it',()=>{
  const id=normalizePersonalPlaylist('https://music.163.com/#/playlist?id=12345');assert.equal(id,'12345');assert.throws(()=>normalizePersonalPlaylist('https://unrelated.invalid/playlist?id=12345'));
  const author={audioSkin:'jinghai',audioMode:'local',place:'input'};const effective=effectiveLocalMusic(author,null,id);assert.equal(effective.audioMode,'playlist');assert.equal(effective.audioPlaylist,'12345');assert.doesNotMatch(musicCss(author),/12345/);assert.equal(author.audioMode,'local');
+});
+
+test('switching between independently saved music sources is reversible and migrates old stores',()=>{
+ const author={audioSkin:'jinghai',audioMode:'local',place:'input'}, playlist='12345';
+ const state={musicLinks:tracks,musicPlaylist:playlist,musicSource:'links'};
+ assert.equal(effectiveLocalMusic(author,state.musicLinks,state.musicPlaylist,state.musicSource).audioMode,'local-links');
+ state.musicSource='playlist';
+ const restored=JSON.parse(JSON.stringify(state));
+ assert.equal(effectiveLocalMusic(author,restored.musicLinks,restored.musicPlaylist,restored.musicSource).audioPlaylist,playlist);
+ restored.musicSource='links';
+ assert.deepEqual(effectiveLocalMusic(author,restored.musicLinks,restored.musicPlaylist,restored.musicSource).localTracks,tracks);
+ assert.equal(localMusicSource(undefined,null,playlist),'playlist');assert.equal(localMusicSource(undefined,tracks,null),'links');
+ assert.equal(effectiveLocalMusic(author,[],playlist,'links'),null);
+ assert.equal(effectiveLocalMusic(author,null,null,null),null);
 });

@@ -112,7 +112,7 @@ globalThis.huijingMusicDeck=function musicDeck(host,l,audio,onAction,options={})
  @container(max-width:230px){article.snowletter{grid-template-columns:minmax(0,.53fr) minmax(0,1fr);gap:3px 7px}.snowletter button.toggle{width:32px;height:32px}}
  .jinghai{display:grid;grid-template-columns:42px minmax(0,1fr) auto;gap:9px;min-height:59px;padding:7px 10px 7px 8px;border:1px solid rgba(224,237,255,.70);border-radius:0;box-shadow:inset 0 0 0 1px rgba(225,236,255,.15),0 5px 15px rgba(14,23,40,.18);background:linear-gradient(110deg,rgba(52,76,115,.80),rgba(29,47,73,.68));backdrop-filter:blur(4px);color:#f2f5fa;overflow:visible}
  .jinghai .art{width:42px;height:42px;border:1px solid rgba(234,242,255,.55)}.jinghai .sleeve{border-radius:0;background:var(--huijing-theme-avatar-decoration-image,linear-gradient(145deg,#45638c,#25364f)) 53% 56%/auto 215px}.jinghai .sleeve svg{width:16px;height:16px;position:absolute;bottom:4px;right:4px;fill:none;stroke:#edf3fd;stroke-width:1.2;filter:drop-shadow(0 1px 2px #1a2c47)}
- .jinghai .copy{gap:0;position:relative}.jinghai .titleline{display:flex;align-items:center;justify-content:space-between;gap:5px;min-width:0;line-height:1.25}.jinghai strong{font:14px 'Noto Serif SC','SimSun',serif;letter-spacing:.06em;color:#f7f9fc;min-width:0}.jinghai small{font:9px Georgia,serif;letter-spacing:.14em;color:#d9e3ef;opacity:1;flex:none}.jinghai .notice{font:10px system-ui;color:#f1d8b9;position:absolute;bottom:100%;left:0;max-width:100%;background:#263d60;padding:2px 4px}.jinghai .notice:empty{display:none}.jinghai .rail{margin:6px 0 3px;height:2px;overflow:visible;border-radius:0;background:rgba(218,230,245,.32)}.jinghai .rail i{position:relative;background:#f0d8b0;border-radius:0}.jinghai .rail i:after{content:'';width:4px;height:4px;position:absolute;right:-2px;top:-1px;background:#f0d8b0;transform:rotate(45deg)}.jinghai .times{display:flex;justify-content:space-between;font:10px Georgia,serif;color:#dbe4f1;letter-spacing:.04em;line-height:1.2}.jinghai .actions{gap:2px}.jinghai button{border-radius:0;width:25px;height:30px;color:#ecf2fa;background:transparent;border:0}.jinghai button.toggle{width:31px;height:31px;border:1px solid rgba(240,245,255,.67)}.jinghai button.collapse{width:19px;opacity:.7}.jinghai button svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.2;stroke-linecap:round;stroke-linejoin:round}.jinghai button.toggle svg{width:17px;height:17px}.jinghai button:disabled{opacity:.45}.jinghai button:focus-visible{outline:1px solid #f0d8b0;outline-offset:2px}
+ .jinghai .copy{gap:0;position:relative}.jinghai .titleline{display:flex;align-items:center;justify-content:space-between;gap:5px;min-width:0;line-height:1.25}.jinghai strong{font:14px 'Noto Serif SC','SimSun',serif;letter-spacing:.06em;color:#f7f9fc;min-width:0}.jinghai small{font:9px Georgia,serif;letter-spacing:.14em;color:#d9e3ef;opacity:1;flex:none}.jinghai .notice{font:10px system-ui;color:#f1d8b9;position:absolute;bottom:100%;left:0;max-width:100%;background:#263d60;padding:2px 4px;white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;pointer-events:none}.jinghai .notice:empty{display:none}.jinghai .rail{margin:6px 0 3px;height:2px;overflow:visible;border-radius:0;background:rgba(218,230,245,.32)}.jinghai .rail i{position:relative;background:#f0d8b0;border-radius:0}.jinghai .rail i:after{content:'';width:4px;height:4px;position:absolute;right:-2px;top:-1px;background:#f0d8b0;transform:rotate(45deg)}.jinghai .times{display:flex;justify-content:space-between;font:10px Georgia,serif;color:#dbe4f1;letter-spacing:.04em;line-height:1.2}.jinghai .actions{gap:2px}.jinghai button{border-radius:0;width:25px;height:30px;color:#ecf2fa;background:transparent;border:0}.jinghai button.toggle{width:31px;height:31px;border:1px solid rgba(240,245,255,.67)}.jinghai button.collapse{width:19px;opacity:.7}.jinghai button svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.2;stroke-linecap:round;stroke-linejoin:round}.jinghai button.toggle svg{width:17px;height:17px}.jinghai button:disabled{opacity:.45}.jinghai button:focus-visible{outline:1px solid #f0d8b0;outline-offset:2px}
  @container(max-width:310px){.jinghai{grid-template-columns:36px minmax(0,1fr) auto;gap:6px;padding-right:5px}.jinghai .art{width:36px;height:36px}.jinghai small{font-size:8px}.jinghai .actions{gap:0}.jinghai button{width:22px}.jinghai button.toggle{width:28px}.jinghai button.collapse{width:16px}}
  </style><article><div class="art" aria-hidden="true"><div class="sleeve"></div><span class="spools"><i></i><i></i></span></div>
  <div class="copy"><strong></strong><small></small><span role="status" class="notice"></span><div class="rail"><i></i></div><input type="range" aria-label="播放进度" min="0" max="1000" value="0"></div>
@@ -239,8 +239,10 @@ globalThis.huijingMusicController=function musicController({l,d,wrap,el,apply,cl
     let active=pose==='playing', busy=false, last=pose&&pose!=='idle'?1:null, currentTrack=last?'寻常歌':'', notice='', playableCount=mode==='local-links'?playback.localTracks?.length??null:null, mediaObjectURL=null, pendingCancel=null;
     const related=other=>!other.hidden&&(other.musicTarget===l.id||other.musicNameTarget===l.id);
     const builtins=new Map();
+    function emitPosition(){if(!disposed)playback.onPosition?.({index:last,time:audio.currentTime,ended:audio.ended,error:!!audio.error});}
     function sync(){
      if(disposed)return;
+     emitPosition();
      if(!wrap.parentNode&&!wrap.isConnected&&active)audio.pause();
      player.toggleAttribute('data-playing',active);
      playback.onState?.(active,busy,notice,{track:currentTrack||(mode==='play'?l.audioTitle||'':''),playableCount,canPlay:mode==='local-links'?!!playback.localTracks?.length:mode==='playlist'?!!musicPlaylistID(l.audioPlaylist):!!webURL(l.audioUrl)},l.id);
@@ -342,13 +344,14 @@ globalThis.huijingMusicController=function musicController({l,d,wrap,el,apply,cl
      }
      finally{busy=false;sync()}
     }
+    for(const event of ['timeupdate','seeking','seeked','emptied'])audio.addEventListener(event,emitPosition);
     for(const event of ['playing','pause','ended','error']){
      audio.addEventListener(event,()=>{
       active=event==='playing';
       if(event==='playing')notice='';
       if(event==='error')notice='这首歌暂时播不了';
       sync();
-      if(event==='ended'&&mode==='local-links'&&Number.isInteger(last)&&last<playback.localTracks.length)void handle('music-next',true);
+      if(event==='ended'&&mode==='local-links'&&(playback.canAdvance?.(last)??(Number.isInteger(last)&&last<playback.localTracks.length)))void handle('music-next',true);
      });
     }
     if(modern){

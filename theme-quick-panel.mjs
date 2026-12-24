@@ -1,3 +1,4 @@
+import {localMusicSource} from './theme-local-music.mjs';
 import {normalizeQuickWallpaper,tavernBackgroundPath} from './theme-quick-wallpaper.mjs';
 import {normalizeWallpaperWeather,weatherDensityLabel,WEATHER_CONTROLS,QUICK_WEATHER_KINDS,DEFAULT_PETAL_COLORS,SNOW_STYLES,wallpaperWeatherImage} from './wallpaper-weather.mjs';
 import {portraitFields,portraitFrames,frameArt,framingFields,framingStyle,nativeAvatarOriginal} from './theme-quick-portrait.mjs';
@@ -89,9 +90,12 @@ const css=`
 
 .quick-theme{box-sizing:border-box;min-height:0;max-height:calc(100dvh - 18px);width:min(394px,calc(100vw - 32px));height:min(585px,calc(100dvh - 18px));container-type:inline-size;text-shadow:none;border-color:#e9e4f4;color:#38334c}
 .quick-theme :is(button,input,select){text-shadow:none}.quick-head,.quick-tabs,.quick-deck{background:linear-gradient(110deg,#f6f2ff,#fff7fb)}
-.quick-head{position:relative;grid-template-columns:40px minmax(0,1fr) 40px;gap:11px;padding:16px 10px 9px 16px;min-height:67px}
+.quick-head{position:relative;grid-template-columns:40px minmax(0,1fr) 34px 40px;gap:9px;padding:16px 10px 9px 16px;min-height:67px}
 .quick-head h2{font-size:18px;color:#3c3054}.quick-head p{font-size:12px;color:#6d6482}.quick-cat{background:none;border:0;width:40px;height:40px;padding:0}
-.quick-head .quick-close{background:none;border:0!important;width:40px;height:42px;font-size:24px!important}
+.quick-head .quick-settings,.quick-head .quick-close{background:none;border:0!important;width:40px;height:42px;font-size:24px!important}
+.quick-head .quick-settings{display:grid;place-items:center;width:34px;height:42px;color:#695779;padding:0!important;font-size:19px!important}
+.quick-theme nav[hidden],.quick-theme footer[hidden],.quick-theme aside[hidden],.quick-head button[hidden]{display:none!important}
+.quick-plugin-settings{padding-block:14px}.quick-plugin-settings h3{font-size:16px;margin:0 0 16px}.quick-plugin-settings label{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-block:12px;border-bottom:1px solid #ece8f4}.quick-plugin-settings p{color:#675b76;font-size:12px}.quick-plugin-settings button{padding:6px 12px}.quick-plugin-settings [role=status]{min-height:1em}.quick-plugin-settings input[role=switch]{appearance:none;width:38px;height:21px;flex:none;border:1px solid #c8bdd7;border-radius:12px;background:#dcd5e7;position:relative;cursor:pointer;margin:0}.quick-plugin-settings input[role=switch]:before{content:"";position:absolute;left:2px;top:2px;width:15px;height:15px;border-radius:50%;background:white}.quick-plugin-settings input[role=switch]:checked{background:#916cbe;border-color:#916cbe}.quick-plugin-settings input[role=switch]:checked:before{left:19px}.quick-plugin-settings input[role=switch]:focus-visible{outline:2px solid #916cbe;outline-offset:3px}
 .quick-handle-mark{width:30px;height:12px;position:absolute;top:3px;left:calc(50% - 15px);background:radial-gradient(circle,#ad9cc5 1px,transparent 1.5px) left top/6px 6px;pointer-events:none}
 .quick-tabs{gap:0;padding:0 5px}.quick-tabs button{font-size:14px;position:relative;min-height:44px;border:0;border-radius:0;background:none}.quick-tabs button[aria-selected=true]{color:#6f4a9e;background:none;border:0}
 .quick-tabs button[aria-selected=true]:after{content:'';position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:32px;height:3px;background:#916cbe;border-radius:4px}
@@ -117,7 +121,7 @@ const css=`
 .quick-swatches input::-webkit-color-swatch{border:1px solid #d8c6e7;border-radius:50%;box-shadow:0 0 0 2px #f7f1fc}
 .quick-swatches input::-webkit-color-swatch-wrapper{padding:0}
 .quick-swatches input::-moz-color-swatch{border:1px solid #d8c6e7;border-radius:50%}
-.quick-music-links{position:absolute;inset:10px;z-index:10;display:flex;flex-direction:column;gap:8px;padding:15px;background:#fbf9ff;color:#403452;border:1px solid #d8cbe8;border-radius:9px;box-shadow:0 10px 45px #121d3a40;max-height:calc(100% - 20px);overflow:auto}.quick-music-source-modes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.quick-theme .quick-music-source-modes button{border:1px solid #ded3eb;background:#fff;border-radius:5px;color:#7955a6}.quick-theme .quick-music-source-modes button[aria-pressed=true]{background:#eee6fb;border-color:#bca5d4;font-weight:650}.quick-music-links-title,.quick-music-link-head,.quick-music-links-foot{display:flex;justify-content:space-between;align-items:center;gap:8px}.quick-music-links h3{font-size:19px;margin:0}.quick-music-links p{font-size:12px;color:#796d88;margin:0;line-height:1.5}.quick-theme .quick-music-links button{background:transparent;color:#7955a6;border:0;padding:6px;min-height:30px}.quick-music-links-title button{font-size:20px}.quick-music-links-list{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;min-height:0;min-width:0}.quick-music-link-row{display:grid;grid-template-columns:minmax(0,1fr);min-width:0;box-sizing:border-box;gap:7px;border:1px solid #e4dced;background:#fff;padding:10px;border-radius:7px}.quick-music-link-row label{display:grid;grid-template-columns:minmax(0,1fr);min-width:0;gap:4px;color:#61566e;font-size:12px}.quick-theme .quick-music-link-row input{width:100%;max-width:100%;min-width:0;box-sizing:border-box;margin:0;height:34px;padding:6px;border:1px solid #e5ddea;background:#fcfaff;color:#433850;border-radius:4px}.quick-theme .quick-music-links .quick-music-add{border:1px dashed #ccb9e0;border-radius:5px}.quick-theme .quick-music-links [data-music-links-save]{background:#8665b0;color:#fff;padding:8px 22px;border-radius:5px}.quick-deck[hidden]{display:none}.quick-deck{display:flex;min-height:55px;flex:none;align-items:center;gap:8px;padding:4px 10px 4px 16px;border-bottom:1px solid #ece8f4}
+.quick-music-links{position:absolute;inset:10px;z-index:10;display:flex;flex-direction:column;gap:8px;padding:15px;background:#fbf9ff;color:#403452;border:1px solid #d8cbe8;border-radius:9px;box-shadow:0 10px 45px #121d3a40;max-height:calc(100% - 20px);overflow:auto}.quick-music-source-modes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.quick-theme .quick-music-source-modes button{border:1px solid #ded3eb;background:#fff;border-radius:5px;color:#7955a6}.quick-theme .quick-music-source-modes button[aria-pressed=true]{background:#eee6fb;border-color:#bca5d4;font-weight:650}.quick-music-links-title,.quick-music-link-head,.quick-music-links-foot{display:flex;justify-content:space-between;align-items:center;gap:8px}.quick-music-links h3{font-size:19px;margin:0}.quick-music-links p{font-size:12px;color:#796d88;margin:0;line-height:1.5}.quick-theme .quick-music-links button{background:transparent;color:#7955a6;border:0;padding:6px;min-height:30px}.quick-music-links-title button{font-size:20px}.quick-music-links-list{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;min-height:0;min-width:0}.quick-music-link-row{display:grid;grid-template-columns:minmax(0,1fr);min-width:0;box-sizing:border-box;gap:7px;border:1px solid #e4dced;background:#fff;padding:10px;border-radius:7px}.quick-music-link-row label{display:grid;grid-template-columns:minmax(0,1fr);min-width:0;gap:4px;color:#61566e;font-size:12px}.quick-theme .quick-music-link-row textarea{width:100%;max-width:100%;min-width:0;min-height:52px;resize:vertical;box-sizing:border-box;padding:6px;border:1px solid #e5ddea;background:#fcfaff;color:#433850;border-radius:4px;font:inherit}.quick-theme .quick-music-link-row input{width:100%;max-width:100%;min-width:0;box-sizing:border-box;margin:0;height:34px;padding:6px;border:1px solid #e5ddea;background:#fcfaff;color:#433850;border-radius:4px}.quick-theme .quick-music-links .quick-music-add{border:1px dashed #ccb9e0;border-radius:5px}.quick-theme .quick-music-links [data-music-links-save]{background:#8665b0;color:#fff;padding:8px 22px;border-radius:5px}.quick-deck[hidden]{display:none}.quick-deck{display:flex;min-height:55px;flex:none;align-items:center;gap:8px;padding:4px 10px 4px 16px;border-bottom:1px solid #ece8f4}
 .quick-note{width:19px;height:19px;flex:none;fill:none;stroke:#987cbb;stroke-width:1.4}.quick-song{flex:1;min-width:0;color:#4f3d70;line-height:1.32}
 .quick-song strong,.quick-song small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.quick-song strong{font-size:14px}
 .quick-song small{color:#695c80;font-size:11px}.quick-song .quick-music-status:empty{display:none}
@@ -204,7 +208,7 @@ export function createThemeQuickPanel(document,_workbenchShadow,actions) {
   const style=make(document,'style',css);
   const panel=make(document,'aside',null,'quick-theme');
   panel.hidden=true;panel.dataset.themeQuickPanel='';panel.setAttribute('aria-label','主题快调');
-  panel.innerHTML=`<header class="quick-head" title="拖标题栏移动面板"><b class="quick-handle-mark" aria-hidden="true"></b><img alt="" class="quick-cat"><div><h2>主题快调</h2><p></p></div><button type="button" class="quick-close" aria-label="关闭主题快调">×</button></header><aside class="quick-deck" aria-label="音乐播放器" hidden></aside><nav class="quick-tabs" role="tablist" aria-label="快调分类"></nav><div class="quick-content" role="tabpanel"></div><footer class="quick-bottom"><label class="quick-master">插件效果<button type="button" data-quick-master class="quick-switch" role="switch" aria-label="插件效果"><span class="quick-track" aria-hidden="true"></span><span></span></button></label><button type="button" data-quick-reset>恢复主题默认</button><button type="button" class="quick-corner" aria-label="拖动窗角调整大小" title="拖动窗角调整大小"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 20L20 4M11 20L20 11M18 20L20 18"/></svg></button></footer><div data-quick-live aria-live="polite" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></div>`;
+  panel.innerHTML=`<header class="quick-head" title="拖标题栏移动面板"><b class="quick-handle-mark" aria-hidden="true"></b><img alt="" class="quick-cat"><div><h2>主题快调</h2><p></p></div><button type="button" class="quick-settings" aria-label="插件设置" title="插件设置">⚙</button><button type="button" class="quick-close" aria-label="关闭主题快调">×</button></header><aside class="quick-deck" aria-label="音乐播放器" hidden></aside><nav class="quick-tabs" role="tablist" aria-label="快调分类"></nav><div class="quick-content" role="tabpanel"></div><footer class="quick-bottom"><label class="quick-master">插件效果<button type="button" data-quick-master class="quick-switch" role="switch" aria-label="插件效果"><span class="quick-track" aria-hidden="true"></span><span></span></button></label><button type="button" data-quick-reset>恢复主题默认</button><button type="button" class="quick-corner" aria-label="拖动窗角调整大小" title="拖动窗角调整大小"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 20L20 4M11 20L20 11M18 20L20 18"/></svg></button></footer><div data-quick-live aria-live="polite" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></div>`;
   panel.querySelector('img').src=kitten;
   // Tavern's editor launcher can live under a transformed, zero-height container.
   // Keep the fixed-size panel in a document-level portal so it tracks the viewport.
@@ -214,10 +218,16 @@ export function createThemeQuickPanel(document,_workbenchShadow,actions) {
   const content=panel.querySelector('.quick-content'),nav=panel.querySelector('nav'),head=panel.querySelector('header');
   const master=panel.querySelector('[data-quick-master]'),reset=panel.querySelector('[data-quick-reset]');
   const status=panel.querySelector('[data-quick-live]'),buttons=new Map(),closeButton=panel.querySelector('.quick-close');
-  let tab='text',theme,state,trigger,epoch=0,drag;
+  let tab='text',theme,state,trigger,epoch=0,drag,settingsOpen=false;
+  const settingsButton=panel.querySelector('.quick-settings'),footer=panel.querySelector('.quick-bottom');
+  settingsButton.hidden=!actions.pluginSettings?.setEditorEnabled;
   let focusedEffect='',portraitRole='ai';
   const visibleTabs=()=>[...buttons.keys()].filter(id=>!(theme?.external&&id==='text')&&(id!=='portrait'||actions.portraitAvailable));
   const syncTab=()=>{
+    if(settingsOpen){drawPluginSettings();return;}
+    nav.hidden=footer.hidden=!theme;
+    head.querySelector('h2').textContent='主题快调';
+    settingsButton.setAttribute('aria-expanded','false');
     const shown=visibleTabs();
     if(!shown.includes(tab))tab=theme?.external?'effects':'text';
     for(const [id,button] of buttons){button.hidden=!shown.includes(id);button.setAttribute('aria-selected',String(id===tab));button.tabIndex=id===tab?0:-1;}
@@ -233,14 +243,26 @@ export function createThemeQuickPanel(document,_workbenchShadow,actions) {
     };
   }
   const open=control=>{
-    if (!theme || !panel.hidden) return;
-    trigger=control;panel.hidden=false;status.textContent='改动仅用于当前主题';syncTab();restorePosition();(theme.external?closeButton:buttons.get(tab)).focus({preventScroll:true});
+    if (!panel.hidden) return;
+    trigger=control;settingsOpen=false;panel.hidden=false;status.textContent=theme?'改动仅用于当前主题':'';syncTab();restorePosition();(theme&&!theme.external?buttons.get(tab):settingsButton.hidden?closeButton:settingsButton).focus({preventScroll:true});
   };
   const close=(restore=true)=>{if(panel.hidden)return;panel.querySelector('[data-music-links-editor]')?.remove();panel.hidden=true;epoch++;drag=undefined;panel.removeAttribute('data-dragging');
     if(restore)trigger?.focus({preventScroll:true});
   };
+  function drawPluginSettings(){
+    nav.hidden=footer.hidden=true;panel.querySelector('.quick-deck').hidden=true;
+    head.querySelector('h2').textContent='插件设置';head.querySelector('p').textContent='全局设置';settingsButton.setAttribute('aria-expanded','true');
+    content.replaceChildren();content.setAttribute('aria-label','插件设置');
+    const section=make(document,'section',null,'quick-plugin-settings');
+    const label=make(document,'label'),text=make(document,'span','启用工作台编辑器'),control=make(document,'input');control.type='checkbox';control.setAttribute('role','switch');control.setAttribute('aria-label','启用工作台编辑器');control.checked=actions.pluginSettings?.editorEnabled()===true;
+    const result=make(document,'p');result.setAttribute('role','status');
+    control.onchange=()=>{if(!actions.pluginSettings?.setEditorEnabled(control.checked)){control.checked=actions.pluginSettings?.editorEnabled()===true;result.textContent='未能保存插件设置。';}else{result.textContent='已保存设置。';}};
+    label.append(text,control);section.append(label,make(document,'p','打开后显示工作台编辑器入口。关闭不影响主题快调和已保存的作品。'),result);
+    const back=make(document,'button','返回主题快调');back.type='button';back.onclick=()=>{settingsOpen=false;syncTab();settingsButton.focus({preventScroll:true});};section.append(back);content.append(section);
+  }
+  settingsButton.onclick=()=>{settingsOpen=!settingsOpen;panel.querySelector('[data-music-links-editor]')?.remove();syncTab();};
   closeButton.onclick=()=>close();
-  panel.onkeydown=e=>{if(e.key==='Escape'&&!e.isComposing){e.preventDefault();e.stopPropagation();const editor=panel.querySelector('[data-music-links-editor]');if(editor)editor.remove();else close();}};
+  panel.onkeydown=e=>{if(e.key==='Escape'&&!e.isComposing){e.preventDefault();e.stopPropagation();const editor=panel.querySelector('[data-music-links-editor]');if(editor)editor.remove();else if(settingsOpen){settingsOpen=false;syncTab();settingsButton.focus();}else close();}};
   for(const type of ['mousedown','touchstart'])panel.addEventListener(type,e=>e.stopPropagation());
   master.onclick=()=>{
     const on=!actions.enabled();
@@ -670,15 +692,16 @@ export function createThemeQuickPanel(document,_workbenchShadow,actions) {
     const intro=make(document,'p','为当前主题填写自己有权使用的音频直链。只保存在当前设备，不会改写主题文件。');
     const modes=make(document,'div',null,'quick-music-source-modes');modes.setAttribute('role','group');modes.setAttribute('aria-label','音乐来源');const direct=make(document,'button','音频直链'),playlist=make(document,'button','网易云歌单');direct.type=playlist.type='button';direct.dataset.musicSourceMode='links';playlist.dataset.musicSourceMode='playlist';modes.append(direct,playlist);
     const list=make(document,'div',null,'quick-music-links-list');const feedback=make(document,'p');feedback.setAttribute('role','status');
-    let mode=state.musicPlaylist?'playlist':state.musicLinks!==null?'links':theme.music.audioMode==='playlist'?'playlist':'links';
+    let mode=localMusicSource(state.musicSource,state.musicLinks,state.musicPlaylist)??(theme.music.audioMode==='playlist'?'playlist':'links');
+    let order=state.musicOrder==='shuffle'?'shuffle':'sequence';
     let playlistValue=state.musicPlaylist||theme.music.audioPlaylist||'';
     let rows=(state.musicLinks??(theme.music.audioMode==='play'&&theme.music.audioUrl?[{title:theme.music.audioTitle||'',url:theme.music.audioUrl}]:[])).map(x=>({...x}));
     if(!rows.length&&state.musicLinks===null)rows.push({title:'',url:''});
-    const render=()=>{list.replaceChildren();direct.setAttribute('aria-pressed',String(mode==='links'));playlist.setAttribute('aria-pressed',String(mode==='playlist'));add.hidden=mode!=='links';add.style.display=add.hidden?'none':'';if(mode==='playlist'){const box=make(document,'div',null,'quick-music-link-row'),field=make(document,'label','歌单链接或编号'),input=make(document,'input');input.type='text';input.placeholder='https://music.163.com/#/playlist?id=…';input.value=playlistValue;input.dataset.musicPlaylistLink='';input.oninput=()=>{playlistValue=input.value;};field.append(input);box.append(field,make(document,'p','沿用绘境原有的公开歌单功能；保存不会自动播放。'));list.append(box);return;}rows.forEach((row,index)=>{const section=make(document,'div',null,'quick-music-link-row'),head=make(document,'div',null,'quick-music-link-head'),remove=make(document,'button','移除');remove.type='button';remove.onclick=()=>{rows.splice(index,1);render();};head.append(make(document,'strong',String(index+1).padStart(2,'0')+'　曲目'),remove);section.append(head);for(const [key,label,placeholder] of [['title','曲名','输入曲名'],['url','音频直链','https://…/audio.mp3']]){const field=make(document,'label',label),input=make(document,'input');input.type=key==='url'?'url':'text';input.maxLength=key==='url'?2048:60;input.placeholder=placeholder;input.value=row[key];input.dataset.musicLinkField=key;input.oninput=()=>{row[key]=input.value;};field.append(input);section.append(field);}list.append(section);});};
+    const render=()=>{list.replaceChildren();direct.setAttribute('aria-pressed',String(mode==='links'));playlist.setAttribute('aria-pressed',String(mode==='playlist'));add.hidden=mode!=='links';add.style.display=add.hidden?'none':'';if(mode==='playlist'){const box=make(document,'div',null,'quick-music-link-row'),field=make(document,'label','歌单链接或编号'),input=make(document,'input');input.type='text';input.placeholder='https://music.163.com/#/playlist?id=…';input.value=playlistValue;input.dataset.musicPlaylistLink='';input.oninput=()=>{playlistValue=input.value;};field.append(input);box.append(field,make(document,'p','沿用绘境原有的公开歌单功能；保存不会自动播放。'));list.append(box);return;}const ordering=make(document,'div',null,'quick-music-source-modes');for(const [id,label] of [['sequence','顺序播放'],['shuffle','随机播放']]){const b=make(document,'button',label);b.type='button';b.dataset.localMusicOrder=id;b.setAttribute('aria-pressed',String(order===id));b.onclick=()=>{order=id;for(const child of ordering.children)child.setAttribute('aria-pressed',String(child.dataset.localMusicOrder===order));};ordering.append(b);}list.append(ordering);rows.forEach((row,index)=>{const section=make(document,'div',null,'quick-music-link-row'),head=make(document,'div',null,'quick-music-link-head'),remove=make(document,'button','移除');remove.type='button';remove.onclick=()=>{rows.splice(index,1);render();};head.append(make(document,'strong',String(index+1).padStart(2,'0')+'　曲目'),remove);section.append(head);for(const [key,label,placeholder] of [['title','曲名','输入曲名'],['url','音频直链','https://…/audio.mp3']]){const field=make(document,'label',label),input=make(document,'input');input.type=key==='url'?'url':'text';input.maxLength=key==='url'?2048:60;input.placeholder=placeholder;input.value=row[key];input.dataset.musicLinkField=key;input.oninput=()=>{row[key]=input.value;};field.append(input);section.append(field);}const label=make(document,'label','时间戳歌词（可选，自己提供）'),lyrics=make(document,'textarea');lyrics.maxLength=20000;lyrics.placeholder='[00:05.00] 文本';lyrics.value=row.lyrics??'';lyrics.dataset.musicLyrics='';lyrics.oninput=()=>{row.lyrics=lyrics.value;};label.append(lyrics);section.append(label);list.append(section);});};
     direct.onclick=()=>{mode='links';feedback.textContent='';render();};playlist.onclick=()=>{mode='playlist';feedback.textContent='';render();};
     const add=make(document,'button','＋ 添加曲目', 'quick-music-add');add.type='button';add.onclick=()=>{if(rows.length<20){rows.push({title:'',url:''});render();}else feedback.textContent='最多添加 20 首曲目。';};
     const foot=make(document,'div',null,'quick-music-links-foot'),restore=make(document,'button','恢复主题默认'),save=make(document,'button','保存');restore.type=save.type='button';save.dataset.musicLinksSave='';restore.dataset.musicLinksRestore='';
-    restore.onclick=()=>{actions.musicLinks(null);overlay.remove();refreshMusic();};save.onclick=()=>{try{if(mode==='playlist')actions.musicPlaylist(playlistValue);else actions.musicLinks(rows.filter(x=>x.title.trim()||x.url.trim()));overlay.remove();refreshMusic();}catch(e){feedback.textContent=e.message;}};
+    restore.onclick=()=>{actions.musicReset();overlay.remove();refreshMusic();};save.onclick=()=>{try{if(mode==='playlist')actions.musicPlaylist(playlistValue);else actions.musicLinks(rows.filter(x=>x.title.trim()||x.url.trim()),order);overlay.remove();refreshMusic();}catch(e){feedback.textContent=e.message;}};
     foot.append(restore,save);overlay.append(title,intro,modes,list,add,feedback,foot);panel.append(overlay);render();close.focus();
   }
 
@@ -702,7 +725,7 @@ export function createThemeQuickPanel(document,_workbenchShadow,actions) {
     const m=theme?.music,v=musicState??{},enabled=actions.enabled();
     deck.hidden=!m;
     if(!m)return;
-    const visible=!state.musicOff, playing=visible&&v.playing, local=Array.isArray(state.musicLinks), ownPlaylist=!!state.musicPlaylist, list=ownPlaylist|| (local?state.musicLinks.length>1:m.audioMode==='playlist');
+    const visible=!state.musicOff, playing=visible&&v.playing, source=localMusicSource(state.musicSource,state.musicLinks,state.musicPlaylist), local=source==='links', ownPlaylist=source==='playlist', list=ownPlaylist|| (local?state.musicLinks.length>1:m.audioMode==='playlist');
     const label=ownPlaylist?(v.track||'网易云歌单'):local?(v.track||state.musicLinks[0]?.title||'未设置音源'):m.audioMode==='local'?'未设置音源':m.audioMode==='decor'?(m.audioTitle||'仅作装饰'):list?(v.track||'网易云歌单'):(m.audioTitle||'未命名音频');links.disabled=!enabled;
     song.textContent=song.title=label;
     note.textContent=visible?(v.notice||''):'原播放器已隐藏';note.title=note.textContent;
@@ -826,7 +849,8 @@ export function createThemeQuickPanel(document,_workbenchShadow,actions) {
     master.setAttribute('aria-checked',String(enabled));master.lastElementChild.textContent=enabled?'开':'关';
     reset.disabled=!enabled;
     content.replaceChildren();
-    if(!theme)return;
+    if(!theme){head.querySelector('p').textContent='';content.append(make(document,'p','当前主题没有可快调项目。','quick-system-message'));return;}
+    head.querySelector('p').textContent='当前主题：'+theme.name;
     if(!enabled)content.append(make(document,'p','插件效果已关闭。已保存的设置会在重新开启时恢复。','quick-system-message'));
     if(tab==='text')drawText();else if(tab==='image')drawImages();else if(tab==='portrait')drawPortrait();else if(tab==='layout')drawLayout();else drawEffects();
     if(!enabled)for(const control of content.querySelectorAll('input,select,button:not([data-effect-area],[data-effect-back])'))if(!control.closest('[data-quick-wallpaper]'))control.disabled=true;
@@ -837,7 +861,6 @@ export function createThemeQuickPanel(document,_workbenchShadow,actions) {
     theme=next;state=nextState;
     if(next?.external&&tab==='text')tab='effects';
     head.querySelector('p').textContent=next?'当前主题：'+next.name:'';
-    if(!next)close(false);
-    else if(!panel.hidden)syncTab();
+    if(!panel.hidden)syncTab();
   }};
 }

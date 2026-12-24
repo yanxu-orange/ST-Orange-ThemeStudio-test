@@ -7,7 +7,9 @@ export function normalizeLocalMusicTracks(value){
   let u;try{u=new URL(row.url.trim());}catch{throw Error('请填写有效的 HTTPS 音频直链。');}
   if(u.protocol!=='https:'||u.username||u.password)throw Error('请填写有效的 HTTPS 音频直链（无需账号密码）。');
   const title=typeof row.title==='string'?row.title.trim().slice(0,60):'';
-  return {title:title||'曲目 '+(i+1),url:u.href};
+  const lyrics=typeof row.lyrics==='string'?row.lyrics.trim():'';
+  if(lyrics)parseLocalLyrics(lyrics);
+  return {title:title||'曲目 '+(i+1),url:u.href,...(lyrics?{lyrics}:{})};
  });
 }
 export function normalizePersonalPlaylist(value){
@@ -15,12 +17,19 @@ export function normalizePersonalPlaylist(value){
  if(typeof value!=='string'||!globalThis.huijingPlaylistID?.(value))throw Error('请填写网易云公开歌单链接或编号。');
  return globalThis.huijingPlaylistID(value);
 }
-export function effectiveLocalMusic(author,tracks,playlist){
+// Keep independent saved sources. Older stores contained only one source and can infer its mode.
+export function localMusicSource(mode,tracks,playlist){
+ if(mode==='links'&&Array.isArray(tracks))return 'links';
+ if(mode==='playlist'&&playlist)return 'playlist';
+ return playlist?'playlist':Array.isArray(tracks)?'links':null;
+}
+export function effectiveLocalMusic(author,tracks,playlist,mode,order){
  if(!author)return null;
- if(playlist)return {...author,audioMode:'playlist',audioTitle:'网易云歌单',audioArtist:'',audioPlaylist:playlist};
- if(tracks!==null&&tracks!==undefined){
+ const source=localMusicSource(mode,tracks,playlist);
+ if(source==='playlist')return {...author,audioMode:'playlist',audioTitle:'网易云歌单',audioArtist:'',audioPlaylist:playlist};
+ if(source==='links'){
   if(!tracks.length)return null;
-  return {...author,audioMode:'local-links',audioTitle:tracks[0].title,audioArtist:'',localTracks:tracks};
+  return {...author,audioMode:'local-links',audioTitle:tracks[0].title,audioArtist:'',localTracks:tracks,localOrder:normalizeMusicOrder(order)};
  }
  return author.audioMode==='local'?null:author;
 }
@@ -28,4 +37,32 @@ export function selectLocalMusic(tracks,last,direction=1){
  if(!tracks?.length)throw Error('请先添加音频直链。');
  const index=last==null?(direction===-1?tracks.length-1:0):((last-1+(direction===-1?-1:1)+tracks.length)%tracks.length);
  return {id:index+1,name:tracks[index].title,url:tracks[index].url,playable:tracks.length};
+}
+
+export const normalizeMusicOrder=value=>value==='shuffle'?'shuffle':'sequence';
+export function parseLocalLyrics(text){
+ if(typeof text!=='string'||text.length>20000)throw Error('时间戳歌词过长。');
+ const entries=[];
+ for(const row of text.split(/\r?\n/)){
+  const tags=[...row.matchAll(/\[(\d{1,3}):(\d{2})(?:[.:](\d{1,3}))?\]/g)];if(!tags.length)continue;
+  const line=row.slice(tags.at(-1).index+tags.at(-1)[0].length).trim();
+  for(const tag of tags){const seconds=Number(tag[2]);if(seconds>59)continue;const time=Number(tag[1])*60+seconds+Number('0.'+(tag[3]??'0'));entries.push({time,text:line.slice(0,300)});}
+ }
+ if(text.trim()&&!entries.length)throw Error('请填写带时间戳的歌词，例如 [00:05.00] 文本。');
+ return entries.sort((a,b)=>a.time-b.time);
+}
+export function lyricAt(entries,time){
+ if(!Number.isFinite(time)||time<0)return '';
+ let lo=0,hi=entries.length;while(lo<hi){const mid=(lo+hi)>>1;if(entries[mid].time<=time)lo=mid+1;else hi=mid;}return lo?entries[lo-1].text:'';
+}
+export function createLocalMusicQueue(tracks,order='sequence',rng=Math.random){
+ const count=tracks.length;let history=[],bag=[];
+ function select(last,direction=1){
+  if(order!=='shuffle'||count<=1||last==null)return selectLocalMusic(tracks,last,direction);
+  if(direction<0&&history.length){const prev=history.pop();return selectLocalMusic(tracks,prev===1?count:prev-1,1);}
+  if(direction<0)return selectLocalMusic(tracks,last,-1);
+  bag=bag.filter(id=>id!==last);if(!bag.length)bag=tracks.map((_,i)=>i+1).filter(id=>id!==last);
+  const chosen=bag.splice(Math.min(bag.length-1,Math.max(0,Math.floor(rng()*bag.length))),1)[0];history.push(last);if(history.length>1000)history.shift();return selectLocalMusic(tracks,chosen===1?count:chosen-1,1);
+ }
+ return {select,canAdvance:last=>Number.isInteger(last)&&count>1&&(order==='shuffle'||last<count)};
 }

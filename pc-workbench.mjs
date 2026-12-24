@@ -120,6 +120,7 @@ import {birdWorkbenchStyles} from './workbench-bird.mjs';
 import {createMobileWorkbench,mobileHeaderMarkup,mobileWorkbenchMarkup,mobileWorkbenchStyles} from './workbench-mobile.mjs';
 import {layoutSettings} from './layout-search.mjs';
 import {attachDirectorySearch,birdMark,createWorkbenchEnvironment,workbenchSettingsMarkup} from './workbench-environment.mjs';
+import {editorEnabled,saveEditorEnabled} from './workbench-editor-opt-in.mjs';
 import {layerGroups,decorationGroup,createLayerPanel,editLayerGroup,homeLayerChoice,layerGroupFor,layerMoveTargets,layerPanelMarkup,layerRows,moveLayerToGroup} from './workbench-layers.mjs';
 import {cropStyles,artCropMarkup,createArtCrop} from './send-art-crop.mjs';
 import {blobToDataUrl,dataUrlToBlob,inspectImageBlob} from './image-processing.mjs';
@@ -455,6 +456,11 @@ export function installPcWorkbench(document,{mobilePreview,siteImages,sharedAsse
   const shadow = host.attachShadow({mode:'open'});
   // The website contains a preview. Only the tavern host can apply a theme.
   const inTavern = !webSite;
+  let editorOn = !inTavern || editorEnabled(view.localStorage);
+  function updateEditorEnabled(on){
+    if(!inTavern || opened || !saveEditorEnabled(view.localStorage,on))return false;
+    editorOn=on===true;syncEnvironment();return true;
+  }
   const desktopTheme = webSite ? `<button type="button" data-pc-theme data-hj-pc-tool="theme" popovertarget="pc-theme-choices" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor" stroke="none"/></svg>主题</button>
   <div id="pc-theme-choices" data-hj-palette-menu popover role="group" aria-label="工坊界面主题"></div>` : '';
   const fileControl = `<div class="workbench-file-control" data-pc-file-control>
@@ -5213,6 +5219,8 @@ const avatarBackdropEditor = createAvatarBackdropEditor(shadow,{
   }
   const environment = createWorkbenchEnvironment(document,shadow,{
     materialScopes:!!webSite,
+    editorEnabled:()=>editorOn,
+    quickOpen:inTavern?control=>quick?.open(control):null,
     open:openWorkbench,
     stop:()=>write('stop'),
     onBackgroundChange:syncWallpaperOpening,
@@ -5900,7 +5908,7 @@ const avatarBackdropEditor = createAvatarBackdropEditor(shadow,{
   }
 
   function openWorkbench() {
-    if (busy || opened) return;
+    if (!editorOn || busy || opened) return;
     const capped = works.applied?.overrides.chatWidth?.mode === 'shared';
     const nativeWidth = document.querySelector(capped ? '#sheld' : '#chat')?.getBoundingClientRect().width;
     slot.style.setProperty('--desktop-preview-width',desktopPreviewWidth(nativeWidth)+'px');
@@ -6425,7 +6433,7 @@ const avatarBackdropEditor = createAvatarBackdropEditor(shadow,{
   const floatToggle = find('[data-float-toggle]');
   const floatRoot = launcher.closest('.launcher');
   const floatQuick = find('[data-float-quick]');
-  const quick = inTavern ? createThemeQuick(document,shadow,syncFloatingMenu) : null;
+  const quick = inTavern ? createThemeQuick(document,shadow,syncFloatingMenu,{editorEnabled:()=>editorOn,setEditorEnabled:updateEditorEnabled}) : null;
   const mobileFloating = ()=>!responsive.matches && !floatRoot.hidden;
   let floatDrag, floatComposerObserver;
   function syncFloatingDrag() {
@@ -6474,8 +6482,11 @@ const avatarBackdropEditor = createAvatarBackdropEditor(shadow,{
   }
   function syncFloatingMenu() {
     syncFloatingDrag();
-    const available=!floatRoot.hidden && (quick?.available() || (mobileFloating() && !!(works.applied || works.canEnable)));
-    floatQuick.hidden=!quick?.available();
+    const editorHere=editorOn && environment.floating;
+    const available=!floatRoot.hidden && (quick || (mobileFloating() && !!(works.applied || works.canEnable)));
+    floatOpen.hidden=!editorHere;
+    find('[data-open-work-library]').hidden=!editorHere;
+    floatQuick.hidden=!quick;
     floatToggle.hidden=!(works.applied || works.canEnable || quick?.available() && quick?.canPause());
     if (!available || opened || busy) closeFloatingMenu();
     if (available) {
@@ -6485,17 +6496,18 @@ const avatarBackdropEditor = createAvatarBackdropEditor(shadow,{
       launcher.removeAttribute('aria-controls');
       launcher.removeAttribute('aria-expanded');
     }
-    launcher.setAttribute('aria-label',available ? '绘境快捷菜单' : '打开绘境 2.0');
+    launcher.setAttribute('aria-label',quick && !editorHere ? '主题快调' : available ? '绘境快捷菜单' : '打开绘境 2.0');
     const label=works.applied ? '停用美化' : works.canEnable ? '启用上次美化' :
       quick?.isPaused() ? '启用配套特效' : '暂停配套特效';
     if (floatToggle.textContent!==label) floatToggle.textContent=label;
   }
   launcher.addEventListener('click',()=>{
-    if (!quick?.available() && (!mobileFloating() || !(works.applied || works.canEnable))) { openWorkbench();return; }
+    if (quick && (!editorOn || !environment.floating)) { quick.open(launcher);return; }
+    if (!quick && (!mobileFloating() || !(works.applied || works.canEnable))) { openWorkbench();return; }
     if (!floatMenu.hidden) { closeFloatingMenu(true);return; }
     floatMenu.hidden=false;
     launcher.setAttribute('aria-expanded','true');
-    floatOpen.focus({preventScroll:true});
+    (floatOpen.hidden?floatQuick:floatOpen).focus({preventScroll:true});
   });
   floatOpen.addEventListener('click',()=>{ closeFloatingMenu();openWorkbench(); });
   floatQuick.addEventListener('click',()=>{ closeFloatingMenu();quick?.open(launcher); });

@@ -8,7 +8,7 @@ const destinations=Object.fromEntries(Object.entries(pages).map(([id,p])=>['head
 const places={home:'首页标题下方',float:'全局悬浮',input:'输入框上方',...destinations};
 const alignments={left:'靠左',center:'居中',right:'靠右'};
 import {select} from './music-source.mjs';
-import {selectLocalMusic} from './theme-local-music.mjs';
+import {createLocalMusicQueue,parseLocalLyrics,lyricAt} from './theme-local-music.mjs';
 import {createComposerMusicDock} from './theme-music-dock.mjs';
 
 const skins={...globalThis.huijingMusicBuiltInSkins,snow:'雪夜歌单',orbit:'星盘留声'};
@@ -253,7 +253,11 @@ export function createThemeMusic(d,live=false){
   // The welcome panel is destroyed on chat entry. Keep media outside its subtree.
   const musicPlayers=new Map();
   let musicalLayer='theme';
-  const playback={simulate:!live,liveMusic:live,pickTrack:value.audioMode==='local-links'?(_id,last,direction)=>Promise.resolve(selectLocalMusic(value.localTracks,last,direction)):select,orderedTracks:live,localTracks:value.localTracks,
+  const queue=value.audioMode==='local-links'?createLocalMusicQueue(value.localTracks,value.localOrder):null;
+   const lyrics=value.audioMode==='local-links'?value.localTracks.map(track=>parseLocalLyrics(track.lyrics??'')):[];
+   const playback={simulate:!live,liveMusic:live,pickTrack:queue?(_id,last,direction)=>Promise.resolve(queue.select(last,direction)):select,orderedTracks:live,localTracks:value.localTracks,
+    canAdvance:queue?last=>queue.canAdvance(last):undefined,
+    onPosition:queue?({index,time,ended,error})=>dock?.setLyric(!ended&&!error&&Number.isInteger(index)?lyricAt(lyrics[index-1]??[],time):''):undefined,
    onCollapse:composer?()=>dock?.collapse():undefined,
    audioParent:!floating&&live&&value.audioMode!=='decor'?d.body:null,
    onState(active,busy,notice,info,layer){

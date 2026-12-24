@@ -4,7 +4,8 @@ import {mobileLayoutShare} from './workbench-mobile.mjs';
 
 export const WORKBENCH_PREFERENCES_KEY = 'huijing.workbench.v2.environment';
 export const defaultPreferences = {scrollbars:true,floating:true,wand:false,extensions:false,mobileShare:54,snap:true,showTavernBackground:false};
-const entryTargets = {wand:'#extensionsMenu',extensions:'#extensions_settings'};
+// Keep the editor action inside our own native extension card, not as a sibling.
+const entryTargets = {wand:'#extensionsMenu',extensions:'#huijing-extension-workbench-actions'};
 const entryOpeners = {wand:'#extensionsMenuButton',extensions:'#extensions-settings-button > .drawer-toggle'};
 const entries = ['floating',...Object.keys(entryTargets)];
 const entryLabels = {floating:'悬浮入口',wand:'魔棒菜单',extensions:'扩展页面'};
@@ -41,7 +42,7 @@ export const workbenchSettingsMarkup = `<section class="workbench-settings" data
   <p role="status" data-workbench-preference-status></p>
 </section>`;
 
-export function createWorkbenchEnvironment(document,root,{materialScopes=false,open,stop,onClose,onBackgroundChange,onSnapChange,onScrollbarStyle,settingsAnchor=button=>button}={}) {
+export function createWorkbenchEnvironment(document,root,{materialScopes=false,editorEnabled=()=>true,quickOpen,open,stop,onClose,onBackgroundChange,onSnapChange,onScrollbarStyle,settingsAnchor=button=>button}={}) {
   const view = document.defaultView;
   const workbench = root.querySelector('.workbench'), launcher = root.querySelector('.launcher');
   const settings = root.querySelector('[data-workbench-settings]');
@@ -63,7 +64,7 @@ export function createWorkbenchEnvironment(document,root,{materialScopes=false,o
 
   function entry(key) {
     const previous = installed.get(key), target = document.querySelector(entryTargets[key]);
-    if (!target || !value[key]) {
+    if (!target || !(editorEnabled() && value[key] || key==='wand' && quickOpen)) {
       previous?.node.remove();
       installed.delete(key);
       return;
@@ -83,7 +84,7 @@ export function createWorkbenchEnvironment(document,root,{materialScopes=false,o
           event.preventDefault();
           return;
         }
-        action?.();
+        action?.(row);
       });
       row.addEventListener('keydown',event=>{
         if (event.key === ' ' && !event.repeat) {
@@ -93,6 +94,12 @@ export function createWorkbenchEnvironment(document,root,{materialScopes=false,o
       });
       node.append(row);
       return row;
+    }
+    let quickButton;
+    if(key==='wand' && quickOpen){
+      quickButton=control(quickOpen);
+      const icon=document.createElement('i');icon.className='fa-solid fa-sliders extensionsMenuExtensionButton';icon.setAttribute('aria-hidden','true');
+      const label=document.createElement('span');label.textContent='绘境快调';quickButton.append(icon,label);
     }
     const openButton = control(open), stopButton = control(stop);
     if (key === 'wand') {
@@ -120,7 +127,7 @@ export function createWorkbenchEnvironment(document,root,{materialScopes=false,o
     stopLabel.textContent = '停用美化';
     stopButton.append(stopLabel);
     target.append(node);
-    installed.set(key,{node,openButton,stopButton});
+    installed.set(key,{node,openButton,stopButton,quickButton,key});
   }
 
   function available(key) {
@@ -134,14 +141,18 @@ export function createWorkbenchEnvironment(document,root,{materialScopes=false,o
     if (next) ({opened,applied,ready,busy} = next);
     for (const key of Object.keys(entryTargets)) entry(key);
     const canHideFloat = entries.some(key=>key !== 'floating' && value[key] && available(key));
-    launcher.hidden = opened || !value.floating && canHideFloat;
-    for (const {openButton,stopButton} of installed.values()) {
-      for (const [row,disabled] of [[openButton,!ready],[stopButton,busy]]) {
+    launcher.hidden = opened || !quickOpen && (!editorEnabled() || !value.floating && canHideFloat);
+    for (const {openButton,stopButton,quickButton,key} of installed.values()) {
+      const showEditor=editorEnabled() && value[key];
+      openButton.hidden=!showEditor;
+      openButton.style.display=showEditor?'':'none';
+      if(quickButton){quickButton.hidden=opened;quickButton.style.display=opened?'none':'';}
+      for (const [row,disabled] of [[openButton,!ready || !showEditor],[stopButton,busy || !showEditor]]) {
         row.classList.toggle('disabled',disabled);
         row.setAttribute('aria-disabled',String(disabled));
         row.tabIndex = disabled ? -1 : 0;
       }
-      stopButton.hidden = !applied || opened;
+      stopButton.hidden = !applied || opened || !showEditor;
       stopButton.style.display = stopButton.hidden ? 'none' : '';
     }
     workbench.toggleAttribute('data-workbench-hide-scrollbars',value.scrollbars);
@@ -212,6 +223,7 @@ export function createWorkbenchEnvironment(document,root,{materialScopes=false,o
   return {
     sync,
     get active() { return !settings.hidden; },
+    get floating(){return value.floating || !entries.some(key=>key!=='floating' && value[key] && available(key));},
     get mobileShare() { return value.mobileShare; },
     get snap() { return value.snap; },
     setSnap(snap) { return save({...value,snap}); },
