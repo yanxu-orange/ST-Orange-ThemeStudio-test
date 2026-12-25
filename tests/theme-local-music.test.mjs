@@ -39,3 +39,14 @@ test('switching between independently saved music sources is reversible and migr
  assert.equal(effectiveLocalMusic(author,[],playlist,'links'),null);
  assert.equal(effectiveLocalMusic(author,null,null,null),null);
 });
+
+test('multi-platform meting playlist URLs normalize and round-trip through theme CSS',()=>{
+ assert.equal(normalizePersonalPlaylist('https://y.qq.com/n/ryqq/playlist/889900'),'tencent:889900');
+ assert.equal(normalizePersonalPlaylist('https://i.y.qq.com/n2/m/share/details/taoge.html?id=889900'),'tencent:889900');
+ assert.equal(normalizePersonalPlaylist('https://www.kugou.com/yy/special/single/123456.html'),'kugou:123456');
+ assert.equal(normalizePersonalPlaylist('https://www.kuwo.cn/playlist_detail/654321'),'kuwo:654321');
+ assert.equal(normalizePersonalPlaylist('netease:12345'),'12345');
+ const css=musicCss({audioSkin:'plain',audioMode:'playlist',place:'home',audioPlaylist:'https://y.qq.com/n/ryqq/playlist/889900'});
+ const token=css.match(/--huijing-theme-music:("[^"]+")/)[1];
+ assert.equal(readMusic(token).audioPlaylist,'https://y.qq.com/n/ryqq/playlist/889900');
+});

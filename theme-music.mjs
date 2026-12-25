@@ -55,8 +55,8 @@ const field=(key,label,max=60)=>'<label class="field">'+label+'<input type="text
 export const musicMarkup='<div class="composer-fields" data-music-editor hidden><fieldset><legend>音乐播放器</legend>'+
  '<div data-song-start><p class="subtle"></p><button type="button" data-song-add style="width:100%;min-height:40px"></button></div>'+
  '<div data-song-form>'+pick('audioSkin','皮肤',{'':'移除播放器',...skins})+
- '<label class="field" style="display:grid;grid-template-columns:minmax(0,1fr);grid-column:1/-1">导入播放器皮肤<input data-component-skin-import type="file" accept=".json,application/json"></label><p role="status"></p><div data-song-settings>'+pick('audioMode','播放方式',{decor:'仅作装饰',playlist:'播放网易云歌单',play:'播放音频直链',local:'由用户填写音源'})+
- field('audioPlaylist','网易云歌单链接',2048)+field('audioUrl','音频 HTTPS 链接',2048)+
+ '<label class="field" style="display:grid;grid-template-columns:minmax(0,1fr);grid-column:1/-1">导入播放器皮肤<input data-component-skin-import type="file" accept=".json,application/json"></label><p role="status"></p><div data-song-settings>'+pick('audioMode','播放方式',{decor:'仅作装饰',playlist:'播放在线歌单',play:'播放音频直链',local:'由用户填写音源'})+
+ field('audioPlaylist','歌单链接或平台:编号',2048)+field('audioUrl','音频 HTTPS 链接',2048)+
  pick('place','位置',places)+
  pick('headLayout','与顶部装饰的摆放',{'':'放在装饰下方',overlay:'叠放在装饰上方'})+
  pick('width','宽度',{'100':'铺满 · 最宽 480 px','85':'85%','70':'70%','50':'50%'})+
@@ -142,7 +142,7 @@ export function createMusicEditor(root,commit){
    if(key==='width'||key==='align'||key==='headLayout'){el.parentElement.hidden=!current.place?.startsWith('head:');continue;}
    el.parentElement.hidden=key==='audioPlaylist'?current.audioMode!=='playlist':key==='audioUrl'?current.audioMode!=='play':key==='audioCover'&&(current.audioSkin==='custom'||current.audioSkin==='tape'||isLetter(current.audioSkin));
   }
-  panel.querySelector('[role=status]').textContent=current.audioMode==='playlist'&&!globalThis.huijingPlaylistID(current.audioPlaylist)?'请填入网易云公开歌单链接或编号。':
+  panel.querySelector('[role=status]').textContent=current.audioMode==='playlist'&&!globalThis.huijingPlaylistID(current.audioPlaylist)?'请填入公开歌单链接（支持网易云 / QQ / 酷狗 / 酷我）。':
    current.audioMode==='play'&&!webURL(current.audioUrl)?'请填入 HTTPS 音频直链。':current.audioSkin!=='custom'&&current.audioSkin!=='tape'&&!isLetter(current.audioSkin)&&current.audioCover&&!webURL(current.audioCover)?'请检查封面链接。':'';
  };
 }

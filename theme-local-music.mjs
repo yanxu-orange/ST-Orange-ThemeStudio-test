@@ -14,7 +14,7 @@ export function normalizeLocalMusicTracks(value){
 }
 export function normalizePersonalPlaylist(value){
  if(value===null||value===undefined)return null;
- if(typeof value!=='string'||!globalThis.huijingPlaylistID?.(value))throw Error('请填写网易云公开歌单链接或编号。');
+ if(typeof value!=='string'||!globalThis.huijingPlaylistID?.(value))throw Error('请填写公开歌单链接（支持网易云 / QQ / 酷狗 / 酷我）。');
  return globalThis.huijingPlaylistID(value);
 }
 // Keep independent saved sources. Older stores contained only one source and can infer its mode.
@@ -26,7 +26,7 @@ export function localMusicSource(mode,tracks,playlist){
 export function effectiveLocalMusic(author,tracks,playlist,mode,order){
  if(!author)return null;
  const source=localMusicSource(mode,tracks,playlist);
- if(source==='playlist')return {...author,audioMode:'playlist',audioTitle:'网易云歌单',audioArtist:'',audioPlaylist:playlist};
+ if(source==='playlist')return {...author,audioMode:'playlist',audioTitle:'在线歌单',audioArtist:'',audioPlaylist:playlist};
  if(source==='links'){
   if(!tracks.length)return null;
   return {...author,audioMode:'local-links',audioTitle:tracks[0].title,audioArtist:'',localTracks:tracks,localOrder:normalizeMusicOrder(order)};

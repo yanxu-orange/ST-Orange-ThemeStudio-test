@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {select} from '../music-source.mjs';
+import {select,clearPlaylistCache} from '../music-source.mjs';
 import {normalizeWallpaperWeather,wallpaperWeatherImage,DEFAULT_PETAL_COLORS} from '../wallpaper-weather.mjs';
 
 test('only falling petals accept two safe colors and the SVG cache separates color pairs',()=>{
@@ -16,25 +16,39 @@ test('only falling petals accept two safe colors and the SVG cache separates col
   assert.throws(()=>normalizeWallpaperWeather({kind:'rain',colors:[...DEFAULT_PETAL_COLORS]}));
 });
 
-test('ordered theme playback ignores trials/unavailable songs and wraps both ways; default remains compatible',async()=>{
+test('ordered meting playback ignores unplayable songs, excludes failed VIP tracks, falls back across mirrors and wraps both ways',async()=>{
   const initialFetch=globalThis.fetch;
+  clearPlaylistCache();
+  let calls=0;
   try {
     globalThis.fetch=async url=>{
-      const list=new URL(url).pathname==='/api/playlist/detail';
-      return {ok:true,json:async()=>list?{result:{tracks:[{id:7,name:'第一首'},{id:1,name:'试看'},{id:2,name:'次序不是 ID'},{id:3,name:'缺失'}]}}:{data:[
-        {id:2,code:200,url:'http://m1.music.126.net/b.mp3'},
-        {id:7,code:200,url:'https://m1.music.126.net/a.mp3'},
-        {id:1,code:200,url:'https://m1.music.126.net/c.mp3',freeTrialInfo:{start:0,end:30}},
-        {id:3,code:404,url:null},
-      ]}};
+      calls++;
+      const u=new URL(url);
+      assert.equal(u.searchParams.get('type'),'playlist');
+      assert.equal(u.searchParams.get('server'),'netease');
+      assert.equal(u.searchParams.get('id'),'42');
+      if(calls===1)return {ok:false,status:502,json:async()=>([])};
+      return {ok:true,json:async()=>[
+        {name:'第一首',artist:'A',url:'https://cdn.example.invalid/a.mp3'},
+        {name:'试看或无音源',artist:'B',url:''},
+        {name:'第二首',artist:'C',url:'http://cdn.example.invalid/b.mp3'},
+        {name:'缺失',artist:'D',url:null},
+      ]};
     };
-    assert.equal((await select(42,null,1)).id,7);
-    assert.equal((await select(42,null,-1)).id,2);
-    assert.equal((await select(42,7,1)).name,'次序不是 ID');
-    assert.equal((await select(42,7,-1)).id,2);
-    assert.equal((await select(42,2,-1)).id,7);
-    assert.equal((await select(42,2,1)).id,7);
-    assert.equal((await select(42,7)).id,2);
-    assert.equal((await select(42,3,1)).playable,2);
-  } finally {globalThis.fetch=initialFetch;}
+    assert.equal((await select(42,null,1)).id,1);
+    assert.equal((await select(42,null,-1)).id,3);
+    assert.equal((await select(42,1,1)).name,'第二首');
+    assert.equal((await select(42,1,-1)).id,3);
+    assert.equal((await select(42,3,-1)).id,1);
+    assert.equal((await select(42,3,1)).id,1);
+    assert.equal((await select(42,1)).id,3);
+    assert.equal((await select(42,2,1)).playable,2);
+    assert.equal((await select(42,2,1)).id,3);
+    assert.equal((await select(42,2,-1)).id,1);
+    assert.equal(calls,2);
+    await assert.rejects(()=>select(42,null,1,{exclude:new Set([1,3])}),/没有可播/);
+  } finally {
+    clearPlaylistCache();
+    globalThis.fetch=initialFetch;
+  }
 });

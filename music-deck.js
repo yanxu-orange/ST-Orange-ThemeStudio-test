@@ -205,12 +205,42 @@ globalThis.huijingPlaylistID=function musicPlaylistID(value){
  if(typeof value!=='string')return '';
  const input=value.trim();
  if(/^\d{1,24}$/.test(input))return input;
+ const tagged=input.match(/^(netease|tencent|kugou|kuwo):([a-z0-9_-]{1,64})$/i);
+ if(tagged){
+  const server=tagged[1].toLowerCase(),id=tagged[2];
+  if(server==='netease')return /^\d{1,24}$/.test(id)?id:'';
+  if(server==='tencent'||server==='kuwo')return /^\d{1,24}$/.test(id)?server+':'+id:'';
+  return server+':'+id;
+ }
  try{
   const url=new URL(input);
-  if(url.protocol!=='https:'||url.host!=='music.163.com'||url.username||url.password)return '';
-  const page=url.hash.startsWith('#/')?new URL(url.hash.slice(1),url.origin):url;
-  const id=page.searchParams.get('id')||'';
-  return /^\/(?:m\/)?playlist\/?$/.test(page.pathname)&&/^\d{1,24}$/.test(id)?id:'';
+  if(url.protocol!=='https:'&&url.protocol!=='http:'||url.username||url.password)return '';
+  const host=url.host.toLowerCase();
+  if(host==='music.163.com'||host==='y.music.163.com'){
+   const page=url.hash.startsWith('#/')?new URL(url.hash.slice(1),url.origin):url;
+   const id=page.searchParams.get('id')||'';
+   return /^\/(?:m\/)?playlist\/?$/.test(page.pathname)&&/^\d{1,24}$/.test(id)?id:'';
+  }
+  if(host==='y.qq.com'||host==='i.y.qq.com'){
+   const m=url.pathname.match(/^\/n\/ryqq(?:_v2)?\/playlist\/(\d{1,24})\/?$/);
+   if(m)return 'tencent:'+m[1];
+   const id=url.searchParams.get('id')||'';
+   if(/^\d{1,24}$/.test(id)&&/playlist|taoge/.test(url.pathname))return 'tencent:'+id;
+   return '';
+  }
+  if(host==='www.kugou.com'||host==='m.kugou.com'){
+   const m=url.pathname.match(/^\/yy\/special\/single\/([a-z0-9_-]{1,64})\.html$/i);
+   if(m)return 'kugou:'+m[1];
+   const id=url.searchParams.get('specialid')||url.searchParams.get('id')||'';
+   return /^[a-z0-9_-]{1,64}$/i.test(id)?'kugou:'+id:'';
+  }
+  if(host==='www.kuwo.cn'||host==='m.kuwo.cn'){
+   const m=url.pathname.match(/^\/(?:newh5app\/)?playlist_detail\/(\d{1,24})\/?$/);
+   if(m)return 'kuwo:'+m[1];
+   const id=url.searchParams.get('pid')||url.searchParams.get('id')||'';
+   return /^\/playlist/.test(url.pathname)&&/^\d{1,24}$/.test(id)?'kuwo:'+id:'';
+  }
+  return '';
  }catch{return ''}
 }
 ;
@@ -234,8 +264,10 @@ globalThis.huijingMusicController=function musicController({l,d,wrap,el,apply,cl
     const audio=el('audio');audio.preload='none';audio.hidden=true;audio.dataset.huijingMusicAudio='';
     const demo=playback.simulate||!playback.liveMusic&&(mode==='playlist'||!!playback.musicPose);
     const pose=playback.musicFocus===l.id?playback.musicPose:'';
-    const onlyTrack='当前仅有一首可播放';
+    const onlyTrack='当前仅有一首可播放',maxSkipAttempts=8;
     let onlyTrackUntil=0;
+    const failedTracks=new Set();
+    let skipDepth=0;
     let active=pose==='playing', busy=false, last=pose&&pose!=='idle'?1:null, currentTrack=last?'寻常歌':'', notice='', playableCount=mode==='local-links'?playback.localTracks?.length??null:null, mediaObjectURL=null, pendingCancel=null;
     const related=other=>!other.hidden&&(other.musicTarget===l.id||other.musicNameTarget===l.id);
     const builtins=new Map();
@@ -271,8 +303,8 @@ globalThis.huijingMusicController=function musicController({l,d,wrap,el,apply,cl
      if(demo){active=true;return Promise.resolve()}
      return audio.play();
     }
-    function requestTrack(playlistID,last,direction){
-     if(playback.pickTrack)return playback.pickTrack(playlistID,last,direction);
+    function requestTrack(playlistID,last,direction,options){
+     if(playback.pickTrack)return playback.pickTrack(playlistID,last,direction,options);
      return new Promise((resolve,reject)=>{
       const settle=(done,value)=>{clearTimeout(timer);pendingCancel=null;done(value)};
       const timer=setTimeout(()=>settle(reject,Error('取歌超时，请再试一次')),65000);
@@ -300,12 +332,12 @@ globalThis.huijingMusicController=function musicController({l,d,wrap,el,apply,cl
      node.__ssMusicDisposers.add(disposeMusic);
      d.defaultView.addEventListener('pagehide',disposeMusic,{once:true});
     }
-    async function handle(action,continuePlayback=false){
-     if(edit||busy||mode==='decor')return;
+    async function handle(action,continuePlayback=false,skipCount=0){
+     if(disposed||edit||busy||mode==='decor')return;
      notice='';
      if(action==='music-toggle'&&(demo?active:!audio.paused&&!audio.ended)){audio.pause();active=false;sync();return}
      if(demo&&mode==='play'){active=true;sync();return}
-     if(action==='music-toggle'&&(last!==null||audio.hasAttribute('src'))){
+     if(action==='music-toggle'&&!audio.error&&(last!==null||audio.hasAttribute('src'))){
       try{await resume()}catch{notice='无法继续播放'}
       sync();return;
      }
@@ -313,15 +345,15 @@ globalThis.huijingMusicController=function musicController({l,d,wrap,el,apply,cl
      const id=mode==='local-links'?'local':musicPlaylistID(l.audioPlaylist);
      const direction=playback.orderedTracks?(action==='music-prev'?-1:1):0;
      const shouldPlay=continuePlayback||action==='music-toggle'||!playback.orderedTracks||active||last===null;
-     if(!demo&&!id){notice='还没填写网易云歌单链接';sync();return}
+     if(!demo&&!id){notice='还没填写歌单链接';sync();return}
      if((action==='music-next'||action==='music-prev')&&!audio.error&&Date.now()<onlyTrackUntil){
       notice=onlyTrack;sync();return;
      }
-     busy=true;notice='正在读取歌单…';sync();
+     busy=true;notice=skipCount?'跳过不可播曲目…':'正在读取歌单…';sync();
      try{
       const selected=demo
        ? (last===1?{id:2,name:'穿过黑夜'}:{id:1,name:'寻常歌'})
-       : await requestTrack(id,audio.error?null:mode==='local-links'&&last===null&&action!=='music-toggle'?1:last,direction);
+       : await requestTrack(id,audio.error&&mode!=='playlist'?null:mode==='local-links'&&last===null&&action!=='music-toggle'?1:last,direction,mode==='playlist'&&failedTracks.size?{exclude:failedTracks}:undefined);
       if(disposed||!audio.isConnected)return;
       if(!Number.isSafeInteger(selected?.id)||typeof selected.name!=='string')throw Error('没有取到可播的歌曲');
       if(!demo){
@@ -336,7 +368,15 @@ globalThis.huijingMusicController=function musicController({l,d,wrap,el,apply,cl
       last=selected.id;currentTrack=selected.name;notice='';
       onlyTrackUntil=selected.playable===1?Date.now()+30000:0;
       playableCount=Number.isInteger(selected.playable)?selected.playable:null;
-      try{if(shouldPlay)await resume()}catch(err){throw Error(err.name==='NotAllowedError'?'已选曲，再点一次播放':'这首歌暂时播不了')}
+      try{if(shouldPlay)await resume()}catch(err){
+       if(err.name==='NotAllowedError')throw Error('已选曲，再点一次播放');
+       if(!demo&&mode==='playlist'&&skipCount<maxSkipAttempts){
+        failedTracks.add(last);
+        busy=false;
+        return await handle(action==='music-prev'?'music-prev':'music-next',shouldPlay,skipCount+1);
+       }
+       throw Error('这首歌暂时播不了');
+      }
       if(demo)notice='模拟演示，不播放声音';
      }catch(err){
       notice=err?.message||'暂时取不到歌';
@@ -348,9 +388,20 @@ globalThis.huijingMusicController=function musicController({l,d,wrap,el,apply,cl
     for(const event of ['playing','pause','ended','error']){
      audio.addEventListener(event,()=>{
       active=event==='playing';
-      if(event==='playing')notice='';
-      if(event==='error')notice='这首歌暂时播不了';
+      if(event==='playing'){notice='';skipDepth=0;}
+      if(event==='error'){
+       if(!demo&&mode==='playlist'&&last!==null&&skipDepth<maxSkipAttempts&&!busy){
+        skipDepth++;
+        failedTracks.add(last);
+        void handle('music-next',true,skipDepth);
+        return;
+       }
+       notice='这首歌暂时播不了';
+      }
       sync();
+      if(event==='ended'&&!demo&&mode==='playlist'&&playback.orderedTracks&&playableCount>1){
+       void handle('music-next',true);
+      }
       if(event==='ended'&&mode==='local-links'&&(playback.canAdvance?.(last)??(Number.isInteger(last)&&last<playback.localTracks.length)))void handle('music-next',true);
      });
     }

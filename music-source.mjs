@@ -1,82 +1,162 @@
-  const provider = 'https://music.163.com';
+export const DEFAULT_METING_APIS = [
+  'https://api.i-meto.com/meting/api',
+  'https://api.injahow.cn/meting/',
+  'https://meting.qjqq.cn/',
+];
 
-  const cap = 12 * 1024 * 1024;
+const CACHE_TTL_MS = 5 * 60 * 1000;
+const playlistCache = new Map();
 
-  const proxyPath = url => '/proxy/' + encodeURIComponent(url.href);
-  const get = (url, mode) => fetch(mode === 'tavern' ? proxyPath(url) : url.href, {
+export function clearPlaylistCache() {
+  playlistCache.clear();
+}
+
+export function parsePlaylistTarget(raw) {
+  if (Number.isSafeInteger(raw) && raw > 0) {
+    return { server: 'netease', id: String(raw), key: String(raw) };
+  }
+  if (typeof raw !== 'string') return null;
+  const input = raw.trim();
+  if (!input) return null;
+  if (/^\d{1,24}$/.test(input)) {
+    return { server: 'netease', id: input, key: input };
+  }
+  const tagged = input.match(/^(netease|tencent|kugou|kuwo):([a-z0-9_-]{1,64})$/i);
+  if (tagged) {
+    const server = tagged[1].toLowerCase();
+    const id = tagged[2];
+    if (server === 'netease') return /^\d{1,24}$/.test(id) ? { server, id, key: id } : null;
+    if ((server === 'tencent' || server === 'kuwo') && !/^\d{1,24}$/.test(id)) return null;
+    return { server, id, key: `${server}:${id}` };
+  }
+  if (typeof globalThis.huijingPlaylistID === 'function') {
+    const normalized = globalThis.huijingPlaylistID(input);
+    if (normalized && normalized !== input) return parsePlaylistTarget(normalized);
+  }
+  return null;
+}
+
+function mediaURL(raw) {
+  if (typeof raw !== 'string' || !raw.trim()) return null;
+  try {
+    const u = new URL(raw.trim());
+    if (!['http:', 'https:'].includes(u.protocol) || u.username || u.password) return null;
+    u.protocol = 'https:';
+    return u;
+  } catch {
+    return null;
+  }
+}
+
+async function fetchFromMeting(endpoint, server, id) {
+  const target = new URL(endpoint);
+  target.searchParams.set('server', server);
+  target.searchParams.set('type', 'playlist');
+  target.searchParams.set('id', id);
+  const response = await fetch(target.href, {
     method: 'GET',
-    credentials: mode === 'tavern' ? 'same-origin' : 'omit',
+    credentials: 'omit',
     cache: 'no-store',
-    redirect: 'error',
-    signal: AbortSignal.timeout(20000),
+    redirect: 'follow',
+    signal: AbortSignal.timeout(15000),
   });
-  const json = async (path, args, mode) => {
-    const target = new URL(path, provider);
-    target.search = new URLSearchParams(args);
-    const response = await get(target, mode);
-    if (response.status === 404 && mode === 'tavern') throw Error('请在本地酒馆开启内置取址功能，再重启酒馆');
-    if (!response.ok) throw Error('网易云接口返回 ' + response.status);
-    return response.json();
-  };
+  if (!response.ok) throw Error(`Meting 接口返回 ${response.status}`);
+  const payload = await response.json();
+  const list = Array.isArray(payload) ? payload : Array.isArray(payload?.data) ? payload.data : null;
+  if (!list) throw Error('Meting 接口返回格式无效');
+  return list;
+}
 
-  function mediaURL(raw) {
-    try {
-      const u = new URL(raw);
-      if (!['http:', 'https:'].includes(u.protocol) || !/^m[0-9]+\.music\.126\.net$/.test(u.host)
-          || u.username || u.password || u.hash || !/\.mp3$/i.test(u.pathname)) return null;
-      u.protocol = 'https:';
-      return u;
-    } catch { return null; }
+async function loadPlaylistTracks(target, apis = DEFAULT_METING_APIS) {
+  const cacheKey = `${target.key}|${apis.join(',')}`;
+  const cached = playlistCache.get(cacheKey);
+  if (cached && cached.expiresAt > Date.now()) {
+    return cached.tracks;
   }
 
-  export async function select(playlistID,last,direction=0) {
-    let list, via;
+  let rawTracks = null;
+  let sawEmpty = false;
+  let lastError = null;
+
+  for (const endpoint of apis) {
     try {
-      via = 'direct';
-      list = await json('/api/playlist/detail', {id: playlistID}, via);
-    } catch {
-      via = 'tavern';
-      list = await json('/api/playlist/detail', {id: playlistID}, via);
-    }
-    const tracks = Array.isArray(list.result?.tracks)
-      ? list.result.tracks.filter(x => Number.isSafeInteger(x.id) && x.id > 0 && typeof x.name === 'string').slice(0, 100)
-      : [];
-    if (!tracks.length) throw Error('没有读到公开歌单的曲目');
-    const result = await json('/api/song/enhance/player/url', {
-      ids: JSON.stringify(tracks.map(t => t.id)), br: '128000',
-    }, via);
-    const urls = new Map((Array.isArray(result.data) ? result.data : [])
-      .filter(x => x.code === 200 && !x.freeTrialInfo)
-      .map(x => [x.id, mediaURL(x.url)]).filter(([, url]) => url));
-    const ready = tracks.filter(x => urls.has(x.id));
-    if (!ready.length) throw Error('歌单目前没有可播的音频');
-    const order = ready.filter(x => x.id !== last);
-    if(!order.length)throw Error('当前仅有一首可播放');
-    const choices = order;
-    const index=ready.findIndex(x=>x.id===last);
-    const song=direction===-1||direction===1
-      ? ready[index<0?(direction<0?ready.length-1:0):(index+direction+ready.length)%ready.length]
-      : choices[Math.floor(Math.random() * choices.length)];
-    const url = urls.get(song.id);
-    if (via === 'direct') return {id: song.id, name: song.name, url: url.href, via, tracks: tracks.length, playable: ready.length};
-    // ST's built-in proxy does not forward the upstream audio type or Range headers.
-    // Fetch one whole song into a short-lived Blob and never persist it.
-    const response = await get(url, via);
-    if (!response.ok || !response.body) throw Error('取不到这首歌的音频');
-    const reader = response.body.getReader();
-    const chunks = [];
-    let bytes = 0;
-    try {
-      while (true) {
-        const {done, value} = await reader.read();
-        if (done) break;
-        bytes += value.byteLength;
-        if (bytes > cap) throw Error('这首歌超出试播大小限制');
-        chunks.push(value);
+      const list = await fetchFromMeting(endpoint, target.server, target.id);
+      if (!list.length) {
+        sawEmpty = true;
+        continue;
       }
-    } finally { await reader.cancel().catch(() => {}); }
-    const first = chunks[0];
-    if (!first || !(first[0]===73 && first[1]===68 && first[2]===51 || first[0]===255 && (first[1] & 224)===224))
-      throw Error('网易云没有返回可播放的音频');
-    return {id: song.id, name: song.name, blob: new Blob(chunks,{type:'audio/mpeg'}), via, tracks: tracks.length, playable: ready.length};
+      rawTracks = list.slice(0, 100);
+      break;
+    } catch (err) {
+      lastError = err;
+    }
   }
+
+  if (!rawTracks) {
+    if (sawEmpty) throw Error('没有读到公开歌单的曲目');
+    throw Error(lastError ? '歌单接口暂时不可用，请稍后再试' : '没有读到公开歌单的曲目');
+  }
+
+  const tracks = rawTracks
+    .map((item, index) => {
+      const name = typeof (item?.name ?? item?.title) === 'string'
+        ? (item.name ?? item.title).trim()
+        : '';
+      const artist = typeof (item?.artist ?? item?.author) === 'string'
+        ? (item.artist ?? item.author).trim()
+        : '';
+      const url = mediaURL(item?.url);
+      return {
+        id: index + 1,
+        name,
+        artist,
+        url: url ? url.href : '',
+        playable: Boolean(name && url),
+      };
+    })
+    .filter(track => track.name);
+
+  if (!tracks.length) throw Error('没有读到公开歌单的曲目');
+
+  playlistCache.set(cacheKey, { tracks, expiresAt: Date.now() + CACHE_TTL_MS });
+  return tracks;
+}
+
+export async function select(playlistID, last, direction = 0, options = {}) {
+  const target = parsePlaylistTarget(playlistID);
+  if (!target) throw Error('请填写有效的公开歌单链接');
+
+  const apis = Array.isArray(options?.apis) && options.apis.length ? options.apis : DEFAULT_METING_APIS;
+  const tracks = await loadPlaylistTracks(target, apis);
+  const exclude = options?.exclude;
+  const ready = tracks.filter(x => x.playable && !(exclude?.has?.(x.id)));
+  if (!ready.length) throw Error('歌单目前没有可播的音频');
+
+  const order = ready.filter(x => x.id !== last);
+  if (!order.length) throw Error('当前仅有一首可播放');
+
+  // Keep the cursor in the original queue even if the current item failed.
+  let song;
+  if (direction === -1 || direction === 1) {
+    const cursor = tracks.findIndex(track => track.id === last);
+    const start = cursor < 0 ? (direction === 1 ? -1 : tracks.length) : cursor;
+    const eligible = new Set(order.map(track => track.id));
+    for (let step = 1; step <= tracks.length; step++) {
+      const candidate = tracks[(start + direction * step + tracks.length) % tracks.length];
+      if (eligible.has(candidate.id)) { song = candidate; break; }
+    }
+  } else {
+    song = order[Math.floor(Math.random() * order.length)];
+  }
+
+  return {
+    id: song.id,
+    name: song.name,
+    artist: song.artist,
+    url: song.url,
+    via: 'meting',
+    server: target.server,
+    tracks: tracks.length,
+    playable: ready.length,
+  };
+}
