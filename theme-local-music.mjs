@@ -23,15 +23,16 @@ export function localMusicSource(mode,tracks,playlist){
  if(mode==='playlist'&&playlist)return 'playlist';
  return playlist?'playlist':Array.isArray(tracks)?'links':null;
 }
-export function effectiveLocalMusic(author,tracks,playlist,mode,order){
+export function effectiveLocalMusic(author,tracks,playlist,mode,order,showEmpty=false,playlistOrder){
  if(!author)return null;
  const source=localMusicSource(mode,tracks,playlist);
- if(source==='playlist')return {...author,audioMode:'playlist',audioTitle:'在线歌单',audioArtist:'',audioPlaylist:playlist};
+ if(source==='playlist')return {...author,audioMode:'playlist',audioTitle:'在线歌单',audioArtist:'',audioPlaylist:playlist,playlistOrder:normalizePlaylistOrder(playlistOrder)};
  if(source==='links'){
-  if(!tracks.length)return null;
-  return {...author,audioMode:'local-links',audioTitle:tracks[0].title,audioArtist:'',localTracks:tracks,localOrder:normalizeMusicOrder(order)};
+  if(!tracks.length&&!showEmpty)return null;
+  return {...author,audioMode:'local-links',audioTitle:tracks[0]?.title||author.audioTitle||'',audioArtist:'',localTracks:tracks,localOrder:normalizeMusicOrder(order)};
  }
- return author.audioMode==='local'?null:author;
+ if(author.audioMode==='local')return showEmpty?{...author,audioMode:'local-links',localTracks:[],localOrder:normalizeMusicOrder(order)}:null;
+ return author.audioMode==='playlist'?{...author,playlistOrder:normalizePlaylistOrder(playlistOrder)}:author;
 }
 export function selectLocalMusic(tracks,last,direction=1){
  if(!tracks?.length)throw Error('请先添加音频直链。');
@@ -40,6 +41,7 @@ export function selectLocalMusic(tracks,last,direction=1){
 }
 
 export const normalizeMusicOrder=value=>value==='shuffle'?'shuffle':'sequence';
+export const normalizePlaylistOrder=value=>['random','list','single'].includes(value)?value:'list';
 export function parseLocalLyrics(text){
  if(typeof text!=='string'||text.length>20000)throw Error('时间戳歌词过长。');
  const entries=[];

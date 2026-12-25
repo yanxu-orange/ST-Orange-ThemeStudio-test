@@ -50,3 +50,13 @@ test('multi-platform meting playlist URLs normalize and round-trip through theme
  const token=css.match(/--huijing-theme-music:("[^"]+")/)[1];
  assert.equal(readMusic(token).audioPlaylist,'https://y.qq.com/n/ryqq/playlist/889900');
 });
+
+ test('explicitly showing an unconfigured player creates a disabled empty transport without supplying songs',()=>{
+ const author={audioSkin:'jinghai',audioMode:'local',place:'input'};
+ assert.equal(effectiveLocalMusic(author,null),null);
+ const empty=effectiveLocalMusic(author,null,null,null,'sequence',true);
+ assert.equal(empty.audioMode,'local-links');assert.deepEqual(empty.localTracks,[]);
+ assert.equal(effectiveLocalMusic(author,tracks,null,'links','shuffle',true).localOrder,'shuffle');
+ for(const order of ['random','list','single'])assert.equal(effectiveLocalMusic(author,null,'12345','playlist','sequence',true,order).playlistOrder,order);
+ assert.equal(effectiveLocalMusic(author,null,'12345','playlist','sequence',true,'invalid').playlistOrder,'list');
+});

@@ -1,0 +1,61 @@
+<!doctype html><meta charset="utf-8"><style>
+html,body{margin:0;width:100%;height:100%;font-family:sans-serif}
+#sheld{position:absolute;z-index:30;inset:45px 0 0;display:flex;flex-direction:column}#chat{flex:1;overflow:auto}#send_form{height:65px;background:white}
+</style><pre id="report">RUNNING</pre><div id="sheld"><div id="chat"><div class="mes">Test chat</div></div><div id="send_form">Test composer</div></div>
+<script type="module">
+import {createThemeQuickPanel} from '../theme-quick-panel.mjs';
+import {createThemeMusic,musicCss} from '../theme-music.mjs';
+import {themeQuickFields} from '../theme-quick-settings.mjs';
+import {effectiveLocalMusic} from '../theme-local-music.mjs';
+const assert=(v,m)=>{if(!v)throw Error(m)};
+const wait=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+try{
+ const report=[];
+ const fake=new WeakMap(),proto=HTMLMediaElement.prototype,st=a=>fake.get(a)||{paused:true,src:''};
+ Object.defineProperty(proto,'src',{configurable:true,get(){return st(this).src},set(v){fake.set(this,{...st(this),src:v})}});
+ Object.defineProperty(proto,'paused',{configurable:true,get(){return st(this).paused}});
+ Object.defineProperty(proto,'ended',{configurable:true,get(){return false}});
+ proto.play=function(){fake.set(this,{...st(this),paused:false});this.dispatchEvent(new Event('playing'));return Promise.resolve()};
+ proto.pause=function(){fake.set(this,{...st(this),paused:true});this.dispatchEvent(new Event('pause'))};
+ 
+ for(const skin of ['jinghai','snowrabbit']){
+  const sheet=new CSSStyleSheet();sheet.replaceSync(':root{--huijing-theme-format:2;--huijing-theme-quick-skin:'+skin+';}'+musicCss({audioSkin:skin,audioMode:'local',place:'input'}));
+  const info=themeQuickFields(sheet),state={musicOff:true,musicOrder:'sequence',playlistOrder:'list',musicLinks:null,musicPlaylist:null,musicSource:null};
+  const player=createThemeMusic(document,true);let current;
+  player.subscribe(s=>{current=s;if(s.sourceMode==='playlist'&&s.order)state.playlistOrder=s.order});
+  const paint=()=>player.render(effectiveLocalMusic(info.music,state.musicLinks,state.musicPlaylist,state.musicSource,state.musicOrder,true,state.playlistOrder),undefined,skin,!state.musicOff);
+  const actions={enabled:()=>true,playback:player.subscribe,music(on){state.musicOff=!on;paint()},musicPlaylist(v,o){state.musicPlaylist=v;state.musicSource='playlist';state.playlistOrder=o;paint()},musicReset(){state.musicPlaylist=null;state.musicSource=null;paint()},musicLinks(v,o){state.musicLinks=v;state.musicOrder=o;state.musicSource='links';paint()},togglePlayback:player.togglePlayback,stepTrack:player.stepTrack};
+  const p=createThemeQuickPanel(document,null,actions);
+  const hosts=document.querySelectorAll('[data-huijing-quick-portal]'),h=hosts[hosts.length-1],panel=h.shadowRoot.querySelector('.quick-theme');
+  p.present({...info,name:skin,fields:[]},state);p.open();paint();await wait();
+  const sw=panel.querySelector('[data-transport=visibility]'),play=panel.querySelector('[data-transport=play]'),links=panel.querySelector('[data-transport=links]');
+  assert(panel.querySelector('.quick-deck').scrollWidth<=panel.querySelector('.quick-deck').clientWidth+1,'quick music area horizontal overflow');
+  assert(sw.getAttribute('role')==='switch'&&sw.getAttribute('aria-checked')==='false','not default off');
+  const dock=document.querySelector('[data-huijing-music-dock]');
+  assert(dock.style.display==='none'&&play.disabled,'empty off not disabled');
+  sw.click();await wait();assert(sw.getAttribute('aria-checked')==='true'&&dock.style.display!=='none'&&play.disabled,'empty visible should not play');
+  sw.click();await wait();assert(dock.style.display==='none','hide not applied');
+  links.click();let dialog=panel.querySelector('[data-music-links-editor]');
+  assert(dialog.querySelector('h4').textContent==='音源类型','source heading absent');
+  assert(dialog.querySelectorAll('[data-play-order]').length===2,'direct order count');
+  dialog.querySelector('[data-music-source-mode=playlist]').click();
+  assert(dialog.querySelectorAll('[data-play-order]').length===3,'playlist order count');
+  dialog.querySelector('[data-play-order=random]').click();
+  const input=dialog.querySelector('[data-music-playlist-link]');input.value='123456789';input.dispatchEvent(new Event('input'));
+  dialog.querySelector('[data-music-links-save]').click();await wait();
+  const populated=document.querySelector('[data-huijing-music-dock]');
+  assert(populated.style.display==='none'&&state.musicOff&&current.order==='random'&&!play.disabled,'configured source should be playable without showing');
+  sw.click();await wait();assert(document.querySelector('[data-huijing-music-dock]')===populated&&populated.style.display!=='none'&&sw.getAttribute('aria-checked')==='true','visibility should not recreate playback transport');
+  links.click();dialog=panel.querySelector('[data-music-links-editor]');assert(dialog.querySelector('[data-play-order=random]').getAttribute('aria-pressed')==='true','saved online order not restored');
+  dialog.querySelector('[data-play-order=single]').click();dialog.querySelector('[data-music-links-save]').click();await wait();
+  assert(current.order==='single'&&document.querySelector('[data-huijing-music-dock]')===populated,'changing order recreated transport');
+  links.click();dialog=panel.querySelector('[data-music-links-editor]');dialog.querySelector('[data-music-source-mode=links]').click();
+  const title=dialog.querySelector('[data-music-link-field=title]'),url=dialog.querySelector('[data-music-link-field=url]');title.value='Synthetic song A';url.value='https://example.invalid/a.wav';title.dispatchEvent(new Event('input'));url.dispatchEvent(new Event('input'));dialog.querySelector('[data-music-links-save]').click();await wait();
+  play.click();await wait();assert(current.playing,'mock local playback did not start');const localDock=document.querySelector('[data-huijing-music-dock]');const activeAudio=document.querySelector('[data-huijing-music-audio]');sw.click();await wait();
+  assert(current.playing&&localDock.style.display==='none'&&document.querySelector('[data-huijing-music-audio]')===activeAudio,'hiding interrupted playback');
+  sw.click();await wait();assert(current.playing&&localDock.style.display!=='none','show interrupted playback');
+  p.close(false);h.remove();player.render(null);await wait();report.push({skin,switch:'pass',empty:'pass',source:'pass',order:'pass',reused:true});
+ }
+ document.querySelector('#report').textContent=JSON.stringify({status:'PASS',report});
+}catch(e){document.querySelector('#report').textContent=JSON.stringify({status:'FAIL',error:String(e),stack:e.stack});}
+</script>

@@ -127,8 +127,8 @@ const css=`
 .quick-song strong,.quick-song small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.quick-song strong{font-size:14px}
 .quick-song small{color:#695c80;font-size:11px}.quick-song .quick-music-status:empty{display:none}
 .quick-transport{display:flex;align-items:center;gap:1px}.quick-transport button{border:0;background:none;width:clamp(32px,10.8cqi,43px);height:44px;color:#73539d;display:grid;place-items:center;padding:0}
-.quick-transport svg{width:19px;height:19px;fill:currentColor}.quick-transport [data-transport=play]{background:#ede0fc}
-.quick-transport [data-transport=links] svg,.quick-transport [data-transport=visibility] svg{fill:none;stroke:currentColor;stroke-width:1.45;width:17px}.quick-transport [data-transport=visibility][aria-pressed=false]{opacity:.65}
+.quick-transport .quick-player-switch{width:clamp(42px,12cqi,50px);height:44px;display:flex;flex-direction:column;justify-content:center;gap:2px;font-size:10px!important;padding:1px!important;background:transparent!important;border:0!important}.quick-player-switch .quick-track{flex:none}.quick-music-setting-label{font-size:12px;margin:3px 0 0;font-weight:600;color:inherit}.quick-theme .quick-music-source-modes button[aria-pressed=true]{box-shadow:inset 0 -2px currentColor;outline:1px solid currentColor;outline-offset:-1px}.quick-play-order{margin-bottom:4px}.quick-transport svg{width:19px;height:19px;fill:currentColor}.quick-transport [data-transport=play]{background:#ede0fc}
+.quick-transport [data-transport=links] svg{fill:none;stroke:currentColor;stroke-width:1.45;width:17px}
 .quick-bottom{padding:0 0 0 14px;min-height:48px;gap:3px}.quick-bottom button:not(.quick-switch){border:0;background:none}
 .quick-bottom .quick-corner{width:44px;height:46px;flex:none;position:relative;display:grid;place-items:end;padding:0 5px 5px 0;color:#8b73b7;touch-action:none;cursor:nwse-resize}
 .quick-theme :is(button,input,select):focus-visible{outline:2px solid #8662b0;outline-offset:-2px}
@@ -716,25 +716,29 @@ export function createThemeQuickPanel(document,_workbenchShadow,actions) {
     musicReturnFocus=panel.querySelector('[data-transport="links"]');
     const overlay=make(document,'section',null,'quick-music-links');overlay.dataset.musicLinksEditor='';overlay.setAttribute('role','dialog');overlay.setAttribute('aria-label','音乐链接');overlay.setAttribute('aria-modal','true');
     const title=make(document,'div',null,'quick-music-links-title'),close=make(document,'button','×');close.type='button';close.setAttribute('aria-label','关闭音乐链接');close.onclick=()=>closeMusicLinks(true);title.append(make(document,'h3','音乐链接'),close);
-    const intro=make(document,'p','为当前主题填写自己有权使用的音频直链。只保存在当前设备，不会改写主题文件。');
+    const intro=make(document,'p','为当前主题选择音乐来源和播放方式。只保存在当前设备，不会改写主题文件。');
     const modes=make(document,'div',null,'quick-music-source-modes');modes.setAttribute('role','group');modes.setAttribute('aria-label','音乐来源');const direct=make(document,'button','音频直链'),playlist=make(document,'button','在线歌单');direct.type=playlist.type='button';direct.dataset.musicSourceMode='links';playlist.dataset.musicSourceMode='playlist';modes.append(direct,playlist);
     const list=make(document,'div',null,'quick-music-links-list');const feedback=make(document,'p');feedback.setAttribute('role','status');
     let mode=localMusicSource(state.musicSource,state.musicLinks,state.musicPlaylist)??(theme.music.audioMode==='playlist'?'playlist':'links');
     let order=state.musicOrder==='shuffle'?'shuffle':'sequence';
+    let playlistOrder=musicState?.sourceMode==='playlist'&&musicState.order?musicState.order:(state.playlistOrder||'list');
     let playlistValue=state.musicPlaylist||theme.music.audioPlaylist||'';
     let rows=(state.musicLinks??(theme.music.audioMode==='play'&&theme.music.audioUrl?[{title:theme.music.audioTitle||'',url:theme.music.audioUrl}]:[])).map(x=>({...x}));
     if(!rows.length)rows.push({title:'',url:''});
-    const render=()=>{list.replaceChildren();direct.setAttribute('aria-pressed',String(mode==='links'));playlist.setAttribute('aria-pressed',String(mode==='playlist'));add.hidden=mode!=='links';add.style.display=add.hidden?'none':'';if(mode==='playlist'){const box=make(document,'div',null,'quick-music-link-row'),field=make(document,'label','歌单链接或平台:编号'),input=make(document,'input');input.type='text';input.placeholder='粘贴网易云 / QQ / 酷狗 / 酷我歌单链接';input.value=playlistValue;input.dataset.musicPlaylistLink='';input.oninput=()=>{playlistValue=input.value;};field.append(input);box.append(field,make(document,'p','支持网易云、QQ、酷狗、酷我公开歌单，无需修改酒馆配置；保存不会自动播放。'));list.append(box);return;}const ordering=make(document,'div',null,'quick-music-source-modes');for(const [id,label] of [['sequence','顺序播放'],['shuffle','随机播放']]){const b=make(document,'button',label);b.type='button';b.dataset.localMusicOrder=id;b.setAttribute('aria-pressed',String(order===id));b.onclick=()=>{order=id;for(const child of ordering.children)child.setAttribute('aria-pressed',String(child.dataset.localMusicOrder===order));};ordering.append(b);}list.append(ordering);rows.forEach((row,index)=>{const section=make(document,'div',null,'quick-music-link-row'),head=make(document,'div',null,'quick-music-link-head'),remove=make(document,'button','移除');remove.type='button';remove.onclick=()=>{rows.splice(index,1);render();};head.append(make(document,'strong',String(index+1).padStart(2,'0')+'　曲目'),remove);section.append(head);for(const [key,label,placeholder] of [['title','曲名','输入曲名'],['url','音频直链','https://…/audio.mp3']]){const field=make(document,'label',label),input=make(document,'input');input.type=key==='url'?'url':'text';input.maxLength=key==='url'?2048:60;input.placeholder=placeholder;input.value=row[key];input.dataset.musicLinkField=key;input.oninput=()=>{row[key]=input.value;};field.append(input);section.append(field);}const label=make(document,'label','时间戳歌词（可选，自己提供）'),lyrics=make(document,'textarea');lyrics.maxLength=20000;lyrics.placeholder='[00:05.00] 文本';lyrics.value=row.lyrics??'';lyrics.dataset.musicLyrics='';lyrics.oninput=()=>{row.lyrics=lyrics.value;};label.append(lyrics);section.append(label);list.append(section);});};
+    const typeHeading=make(document,'h4','音源类型','quick-music-setting-label');
+    const orderHeading=()=>make(document,'h4','播放方式','quick-music-setting-label');
+    function ordering(options,selected,onChange){const g=make(document,'div',null,'quick-music-source-modes quick-play-order');g.style.gridTemplateColumns='repeat('+options.length+',minmax(0,1fr))';g.setAttribute('role','group');g.setAttribute('aria-label','播放方式');for(const [id,label] of options){const b=make(document,'button',label);b.type='button';b.dataset.playOrder=id;b.setAttribute('aria-pressed',String(selected===id));b.onclick=()=>{onChange(id);for(const child of g.children)child.setAttribute('aria-pressed',String(child.dataset.playOrder===id));};g.append(b);}return g;}
+    const render=()=>{list.replaceChildren();direct.setAttribute('aria-pressed',String(mode==='links'));playlist.setAttribute('aria-pressed',String(mode==='playlist'));add.hidden=mode!=='links';add.style.display=add.hidden?'none':'';if(mode==='playlist'){list.append(orderHeading(),ordering([['random','随机播放'],['list','列表循环'],['single','单曲循环']],playlistOrder,v=>playlistOrder=v));const box=make(document,'div',null,'quick-music-link-row'),field=make(document,'label','歌单链接或平台:编号'),input=make(document,'input');input.type='text';input.placeholder='粘贴网易云 / QQ / 酷狗 / 酷我歌单链接';input.value=playlistValue;input.dataset.musicPlaylistLink='';input.oninput=()=>{playlistValue=input.value;};field.append(input);box.append(field,make(document,'p','支持网易云、QQ、酷狗、酷我公开歌单，无需修改酒馆配置；保存不会自动播放。'));list.append(box);return;}list.append(orderHeading(),ordering([['sequence','顺序播放'],['shuffle','随机播放']],order,v=>order=v));rows.forEach((row,index)=>{const section=make(document,'div',null,'quick-music-link-row'),head=make(document,'div',null,'quick-music-link-head'),remove=make(document,'button','移除');remove.type='button';remove.onclick=()=>{rows.splice(index,1);render();};head.append(make(document,'strong',String(index+1).padStart(2,'0')+'　曲目'),remove);section.append(head);for(const [key,label,placeholder] of [['title','曲名','输入曲名'],['url','音频直链','https://…/audio.mp3']]){const field=make(document,'label',label),input=make(document,'input');input.type=key==='url'?'url':'text';input.maxLength=key==='url'?2048:60;input.placeholder=placeholder;input.value=row[key];input.dataset.musicLinkField=key;input.oninput=()=>{row[key]=input.value;};field.append(input);section.append(field);}const label=make(document,'label','时间戳歌词（可选，自己提供）'),lyrics=make(document,'textarea');lyrics.maxLength=20000;lyrics.placeholder='[00:05.00] 文本';lyrics.value=row.lyrics??'';lyrics.dataset.musicLyrics='';lyrics.oninput=()=>{row.lyrics=lyrics.value;};label.append(lyrics);section.append(label);list.append(section);});};
     direct.onclick=()=>{mode='links';feedback.textContent='';render();};playlist.onclick=()=>{mode='playlist';feedback.textContent='';render();};
     const add=make(document,'button','＋ 添加曲目', 'quick-music-add');add.type='button';add.onclick=()=>{if(rows.length<20){rows.push({title:'',url:''});render();}else feedback.textContent='最多添加 20 首曲目。';};
     const foot=make(document,'div',null,'quick-music-links-foot'),restore=make(document,'button','恢复主题默认'),save=make(document,'button','保存');restore.type=save.type='button';save.dataset.musicLinksSave='';restore.dataset.musicLinksRestore='';
-    restore.onclick=()=>{actions.musicReset();closeMusicLinks(true);refreshMusic();};save.onclick=()=>{try{if(mode==='playlist')actions.musicPlaylist(playlistValue);else {
+    restore.onclick=()=>{actions.musicReset();closeMusicLinks(true);refreshMusic();};save.onclick=()=>{try{if(mode==='playlist')actions.musicPlaylist(playlistValue,playlistOrder);else {
       const filled=rows.filter(x=>x.title.trim()||x.url.trim()||x.lyrics?.trim());
       if(!filled.length)throw Error('请填写音频直链。');
       actions.musicLinks(filled,order);
     }
     closeMusicLinks(true);refreshMusic();}catch(e){feedback.textContent=e.message;}};
-    foot.append(restore,save);overlay.append(title,intro,modes,list,add,feedback,foot);panel.append(overlay);for(const child of panel.children)if(child!==overlay){musicModalInert.set(child,child.inert);child.inert=true;}render();close.focus();
+    foot.append(restore,save);overlay.append(title,intro,typeHeading,modes,list,add,feedback,foot);panel.append(overlay);for(const child of panel.children)if(child!==overlay){musicModalInert.set(child,child.inert);child.inert=true;}render();close.focus();
   }
 
   const copy=make(document,'div',null,'quick-song'),caption=make(document,'small','音乐播放器'),song=make(document,'strong');
@@ -750,23 +754,23 @@ export function createThemeQuickPanel(document,_workbenchShadow,actions) {
   const play=deckButton('播放',playShape,()=>actions.togglePlayback(),'play');
   const next=deckButton('下一首','M7 5v14l10-7zM18 5h2v14h-2z',()=>actions.stepTrack(1),'next');
   const links=deckButton('音乐链接','M10 13l4-4m-6 6-2 2a4 4 0 0 1-6-6l4-4a4 4 0 0 1 6 0m4 2 2-2a4 4 0 0 1 6 6l-4 4a4 4 0 0 1-6 0',editMusicLinks,'links');
-  const show=deckButton('显示原播放器','M2 12Q12 1 22 12Q12 23 2 12ZM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0',()=>{actions.music(state.musicOff);refreshMusic()},'visibility');
+  const show=make(document,'button',null,'quick-switch quick-player-switch');show.type='button';show.dataset.transport='visibility';show.setAttribute('role','switch');show.setAttribute('aria-label','显示播放器');show.append(make(document,'span',null,'quick-track'),make(document,'span','显示'));show.onclick=()=>{actions.music(state.musicOff!==false);refreshMusic()};transport.append(show);
   copy.append(caption,song,note);deck.append(musicNote,copy,transport);
   let musicState;
   function refreshMusic(){
     const m=theme?.music,v=musicState??{},enabled=actions.enabled();
     deck.hidden=!m;
     if(!m)return;
-    const visible=!state.musicOff, playing=visible&&v.playing, source=localMusicSource(state.musicSource,state.musicLinks,state.musicPlaylist), local=source==='links', ownPlaylist=source==='playlist', list=ownPlaylist|| (local?state.musicLinks.length>1:m.audioMode==='playlist');
+    const visible=state.musicOff===false, playing=!!v.playing, source=localMusicSource(state.musicSource,state.musicLinks,state.musicPlaylist), local=source==='links', ownPlaylist=source==='playlist', list=ownPlaylist|| (local?state.musicLinks.length>1:m.audioMode==='playlist');
     const label=ownPlaylist?(v.track||'在线歌单'):local?(v.track||state.musicLinks[0]?.title||'未设置音源'):m.audioMode==='local'?'未设置音源':m.audioMode==='decor'?(m.audioTitle||'仅作装饰'):list?(v.track||'在线歌单'):(m.audioTitle||'未命名音频');links.disabled=!enabled;
     song.textContent=song.title=label;
-    note.textContent=visible?(v.notice||''):'原播放器已隐藏';note.title=note.textContent;
-    for(const b of [previous,next])b.disabled=!enabled||!visible||!v.available||v.busy||!list||v.playableCount===1;
-    play.disabled=!enabled||!visible||!v.available||v.busy;
+    note.textContent=v.notice||(visible?'':'播放器已隐藏');note.title=note.textContent;
+    for(const b of [previous,next])b.disabled=!enabled||!v.available||v.busy||!list||v.playableCount===1;
+    play.disabled=!enabled||!v.available||v.busy;
     play.setAttribute('aria-label',playing?'暂停':'播放');play.title=play.getAttribute('aria-label');
     play.querySelector('path').setAttribute('d',playing?pauseShape:playShape);show.disabled=!enabled;
-    show.title=visible?'隐藏原播放器':'显示原播放器';
-    show.setAttribute('aria-label',show.title);show.setAttribute('aria-pressed',String(visible));
+    show.title=visible?'关闭播放器显示':'打开播放器显示';
+     show.setAttribute('aria-checked',String(visible));
   }
   actions.playback(v=>{musicState=v;refreshMusic();});
   const effectIcons={

@@ -111,7 +111,7 @@ svg{width:19px;height:19px;display:block}.aux{gap:1px}.aux button{width:34px;hei
  const update=(active,busy,name,msg,current)=>{
   const changed=active!==playing;playing=active;track=current||name||l.audioArtist||'';notice=msg;
   if(changed){play.innerHTML=svg(active?'pause':'play');label(play,active?'暂停':'播放')}
-  for(const b of root.querySelectorAll('button'))b.disabled=!!(options.edit||busy);
+  for(const b of root.querySelectorAll('button'))b.disabled=!!(options.edit||busy||options.canPlay===false&&['play','toggle','previous','prev','next'].some(k=>b.classList.contains(k)));
   node.toggleAttribute('data-playing',playing);position();paint(changed);
  };
  update.setLyric=value=>{verse=value||'';paint()};
@@ -312,7 +312,7 @@ svg{width:19px;height:19px;display:block}.aux{gap:1px}.aux button{width:34px;hei
   notice.textContent=notice.title=message||'';
   toggle.setAttribute('aria-label',active?'暂停':'播放');
   toggle.setAttribute('aria-pressed',String(active));
-  toggle.disabled=!!options.edit||busy;next.disabled=!!options.edit||busy||options.localCount===1;const prev=get('.prev');if(prev)prev.disabled=!!options.edit||busy||options.localCount===1;
+  toggle.disabled=!!options.edit||busy||options.canPlay===false;next.disabled=!!options.edit||busy||options.canPlay===false||options.localCount===1;const prev=get('.prev');if(prev)prev.disabled=!!options.edit||busy||options.canPlay===false||options.localCount===1;
  }
  update(false,false,'','');return update;
 };
@@ -377,6 +377,7 @@ globalThis.huijingMusicController=function musicController({l,d,wrap,el,apply,cl
     const track=el('span','','ss-music-track');info.append(head,track);
     const message=el('span','','ss-music-status');message.setAttribute('role','status');
     const mode=l.audioMode||'play',listMode=mode==='playlist'||mode==='local-links';
+     const canPlay=mode==='local-links'?!!playback.localTracks?.length:mode==='playlist'?!!musicPlaylistID(l.audioPlaylist):mode==='play'?!!webURL(l.audioUrl):false;
     const audio=el('audio');audio.preload='none';audio.hidden=true;audio.dataset.huijingMusicAudio='';
     const demo=playback.simulate||!playback.liveMusic&&(mode==='playlist'||!!playback.musicPose);
     const pose=playback.musicFocus===l.id?playback.musicPose:'';
@@ -387,12 +388,12 @@ globalThis.huijingMusicController=function musicController({l,d,wrap,el,apply,cl
     let active=pose==='playing', busy=false, last=pose&&pose!=='idle'?1:null, currentTrack=last?'寻常歌':'', notice='', playableCount=mode==='local-links'?playback.localTracks?.length??null:null, mediaObjectURL=null, pendingCancel=null;
     const related=other=>!other.hidden&&(other.musicTarget===l.id||other.musicNameTarget===l.id);
     const builtins=new Map();
-    let order=mode==='local-links'?(playback.localOrder==='shuffle'?'random':'list'):(playback.orderedTracks?'list':'random'),playingEntry,pendingEntry;
+    let order=mode==='local-links'?(playback.localOrder==='shuffle'?'random':'list'):(['random','list','single'].includes(playback.playlistOrder)?playback.playlistOrder:(playback.orderedTracks?'list':'random')),playingEntry,pendingEntry;
      const customLyrics=layers.some(o=>related(o)&&o.navAction==='music-lyrics');
      const customOrder=layers.some(o=>related(o)&&o.navAction==='music-order');
      let lyricsEnabled=!customLyrics;
      const orderLabels={random:'随机播放',list:'列表循环',single:'单曲循环'};
-     function changeOrder(value){order=value;history.length=0;playback.changeOrder?.(value);deck?.setOrder?.(value)}
+     function changeOrder(value){if(value===order)return;order=value;history.length=0;playback.changeOrder?.(value);deck?.setOrder?.(value);sync()}
     const history=[];
     let currentLyrics='', lyricRevision=0;
     function bindLyrics(selected){
@@ -419,7 +420,7 @@ globalThis.huijingMusicController=function musicController({l,d,wrap,el,apply,cl
      emitPosition();
      if(!wrap.parentNode&&!wrap.isConnected&&active)audio.pause();
      player.toggleAttribute('data-playing',active);
-     playback.onState?.(active,busy,notice,{track:currentTrack||(mode==='play'?l.audioTitle||'':''),playableCount,canPlay:mode==='local-links'?!!playback.localTracks?.length:mode==='playlist'?!!musicPlaylistID(l.audioPlaylist):!!webURL(l.audioUrl)},l.id);
+     playback.onState?.(active,busy,notice,{track:currentTrack||(mode==='play'?l.audioTitle||'':''),playableCount,canPlay,order},l.id);
      const title=currentTrack||l.audioArtist||'';
      deck?.(active,busy,title,notice,currentTrack,mode==='local-links'?last:undefined);track.textContent=title;track.title=title;
      message.textContent=notice||(active?'播放中':last!==null||audio.hasAttribute('src')?'已暂停':'');
@@ -427,7 +428,7 @@ globalThis.huijingMusicController=function musicController({l,d,wrap,el,apply,cl
       const label=({'music-toggle':active?'暂停':'播放','music-prev':'上一首','music-next':order==='random'?'随机换一首':'下一首','music-order':orderLabels[order],'music-lyrics':lyricsEnabled?'关闭歌词':'开启歌词'})[item.action];
       item.button.setAttribute('aria-label',label);
       item.button.title=label;
-      item.button.disabled=mode==='decor'||(busy&&!['music-order','music-lyrics'].includes(item.action));
+      item.button.disabled=mode==='decor'||(!['music-order','music-lyrics'].includes(item.action)&&(!canPlay||busy));
        if(item.action==='music-order')item.button.dataset.musicOrder=order;
        if(item.action==='music-lyrics')item.button.setAttribute('aria-pressed',String(lyricsEnabled));
       if(item.action==='music-toggle'){
@@ -477,9 +478,9 @@ globalThis.huijingMusicController=function musicController({l,d,wrap,el,apply,cl
     }
     async function handle(action,continuePlayback=false,skipCount=0){
      if(disposed||edit||mode==='decor')return;
-      if(action==='music-order'){changeOrder(({random:'list',list:'single',single:'random'})[order]);sync();return}
+      if(action==='music-order'){changeOrder(({random:'list',list:'single',single:'random'})[order]);return}
       if(action==='music-lyrics'){lyricsEnabled=!lyricsEnabled;sync();return}
-      if(busy)return;
+      if(busy||!canPlay)return;
       notice='';
      if(action==='music-toggle'&&(demo?active:!audio.paused&&!audio.ended)){audio.pause();active=false;sync();return}
      if(demo&&mode==='play'){active=true;sync();return}
@@ -566,7 +567,7 @@ globalThis.huijingMusicController=function musicController({l,d,wrap,el,apply,cl
     }
     if(modern){
      deck=musicDeck(player,{...l,audioSkin:skin,audioMode:mode},audio,handle,{
-      edit,cover,order,changeOrder,orderedTracks:playback.orderedTracks,onCollapse:playback.onCollapse,localCount:playback.localTracks?.length,customToggle:layers.some(o=>related(o)&&o.navAction==='music-toggle'),customPrev:layers.some(o=>related(o)&&o.navAction==='music-prev'),customOrder,customLyrics,
+      edit,cover,order,changeOrder,canPlay,orderedTracks:playback.orderedTracks,onCollapse:playback.onCollapse,localCount:playback.localTracks?.length,customToggle:layers.some(o=>related(o)&&o.navAction==='music-toggle'),customPrev:layers.some(o=>related(o)&&o.navAction==='music-prev'),customOrder,customLyrics,
        customNext:layers.some(o=>related(o)&&o.navAction==='music-next'),
       hideTrack:layers.some(o=>related(o)&&o.musicText===true)
      });
@@ -583,7 +584,7 @@ globalThis.huijingMusicController=function musicController({l,d,wrap,el,apply,cl
     if(!modern&&mode!=='decor')player.append(message);
     (playback.audioParent||player).append(audio);wrap.append(player);
     if(mode==='play'){const src=webURL(l.audioUrl);if(src&&!edit&&!demo)audio.src=src}
-    musicPlayers.set(l.id,{handle,sync,stop:()=>{active=false;audio.pause();sync()}});
+    musicPlayers.set(l.id,{handle,sync,setOrder:value=>{if(['random','list','single'].includes(value)&&value!==order){changeOrder(value)}},stop:()=>{active=false;audio.pause();sync()}});
     sync();
     return disposeMusic;
 };

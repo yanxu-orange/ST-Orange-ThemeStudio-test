@@ -4,7 +4,7 @@ export function createComposerMusicDock(d,host,wrap,button,compactSkin,initialTi
  const rabbit=appearance==='snowrabbit'||appearance==='illustrated';
  const win=d.defaultView,spacer=d.createElement('div');spacer.dataset.huijingComposerMusicSpace='';spacer.setAttribute('aria-hidden','true');
  spacer.style.cssText='display:block;flex:none;width:1px;pointer-events:none;opacity:0;';
- let collapsed=false,finished=false,form,observer,resize,queued=false,lastRabbitTop=null;
+ let collapsed=false,finished=false,form,observer,resize,queued=false,lastRabbitTop=null,visible=true;
  function reportRabbitTop(top){if(!rabbit||lastRabbitTop===top)return;lastRabbitTop=top;d.dispatchEvent(new win.CustomEvent("huijing:snowrabbit-dock-geometry"));}
  host.dataset.huijingMusicDock='';if(authored)host.dataset.huijingMusicLayout=appearance;else if(rabbit)host.dataset.huijingMusicAppearance='snowrabbit';host.style.cssText='position:fixed;z-index:31;width:100%;display:grid;grid-template-columns:1fr;justify-items:end;gap:3px;pointer-events:none;margin:0;';
  const lyric=d.createElement('div');lyric.dataset.huijingMusicLyric='';lyric.hidden=true;lyric.style.cssText='position:absolute;bottom:calc(100% + 5px);left:0;right:0;box-sizing:border-box;padding:0 8px;text-align:center;height:20px;line-height:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#f2f5fa;text-shadow:0 1px 3px #18253c;font:13px/20px SimSun,serif;pointer-events:none;';host.append(lyric);
@@ -71,7 +71,7 @@ export function createComposerMusicDock(d,host,wrap,button,compactSkin,initialTi
   queued=false;if(finished)return;
   const input=d.getElementById('send_form')||d.getElementById('form_sheld'),chat=d.getElementById('chat');
   if(input!==form){resize?.disconnect();form=input;if(form)resize?.observe(form);resize?.observe(host);}
-  const rect=input?.getBoundingClientRect();const shown=!!rect&&rect.width>0&&rect.height>0&&chat&&!chat.querySelector('.welcomePanel')&&chat.getClientRects().length>0;
+  const rect=input?.getBoundingClientRect();const shown=visible&&!!rect&&rect.width>0&&rect.height>0&&chat&&!chat.querySelector('.welcomePanel')&&chat.getClientRects().length>0;
   host.style.display=shown?'grid':'none';if(rabbit)host.toggleAttribute('data-huijing-music-visible',shown);
   if(!shown){spacer.remove();host.style.visibility='';host.inert=false;reportRabbitTop(null);return;}
   if(host.parentNode!==d.documentElement)d.documentElement.append(host);
@@ -99,5 +99,5 @@ export function createComposerMusicDock(d,host,wrap,button,compactSkin,initialTi
  for(const event of signalEvents)d.addEventListener(event,schedule,true);
  win.addEventListener('resize',schedule);win.visualViewport?.addEventListener('resize',schedule);win.visualViewport?.addEventListener('scroll',schedule);
  collapse(rabbit);position();
- return {collapse:()=>collapse(true),position,setLyric(text){const value=String(text??'');if(lyric.textContent!==value){lyric.textContent=value;lyric.title=value;lyric.hidden=!value||!separateLine();schedule();}},setPlayback({track,playing,available,busy}){title.textContent=track||initialTitle||'音乐播放器';play.disabled=!available||busy;play.textContent=playing?'Ⅱ':'▷';play.title=playing?'暂停':'播放';play.setAttribute('aria-label',play.title);},dispose(){finished=true;if(rabbit)host.removeAttribute("data-huijing-music-visible");reportRabbitTop(null);observer.disconnect();for(const event of signalEvents)d.removeEventListener(event,schedule,true);resize?.disconnect();win.removeEventListener('resize',schedule);win.visualViewport?.removeEventListener('resize',schedule);win.visualViewport?.removeEventListener('scroll',schedule);spacer.remove();}};
+ return {collapse:()=>collapse(true),position,setVisible(value){visible=!!value;position();},setLyric(text){const value=String(text??'');if(lyric.textContent!==value){lyric.textContent=value;lyric.title=value;lyric.hidden=!value||!separateLine();schedule();}},setPlayback({track,playing,available,busy}){title.textContent=track||initialTitle||'音乐播放器';play.disabled=!available||busy;play.textContent=playing?'Ⅱ':'▷';play.title=playing?'暂停':'播放';play.setAttribute('aria-label',play.title);},dispose(){finished=true;if(rabbit)host.removeAttribute("data-huijing-music-visible");reportRabbitTop(null);observer.disconnect();for(const event of signalEvents)d.removeEventListener(event,schedule,true);resize?.disconnect();win.removeEventListener('resize',schedule);win.visualViewport?.removeEventListener('resize',schedule);win.visualViewport?.removeEventListener('scroll',schedule);spacer.remove();}};
 }

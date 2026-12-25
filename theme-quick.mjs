@@ -7,7 +7,7 @@ import {createPageExtras} from './page-extra-layers.mjs';
 import {createQuickAvatarLayout} from './theme-quick-avatar-layout.mjs';
 import {createFooterRows} from './footer-rows.mjs';
 import {createThemeMusic} from './theme-music.mjs';
-import {normalizeMusicOrder,normalizeLocalMusicTracks,normalizePersonalPlaylist,effectiveLocalMusic,localMusicSource} from './theme-local-music.mjs';
+import {normalizeMusicOrder,normalizePlaylistOrder,normalizeLocalMusicTracks,normalizePersonalPlaylist,effectiveLocalMusic,localMusicSource} from './theme-local-music.mjs';
 import {makeLocalAvatarEffect,mergeQuickEffects,openAvatarEffectRoles,validQuickParameter} from './theme-quick-effect-settings.mjs';
 import {createThemeQuickPanel} from './theme-quick-panel.mjs';
 import {createThemeQuickEffects,legacyLiquidDefault,migrationEffectDefaults} from './theme-quick-effects.mjs';
@@ -22,7 +22,7 @@ const STORE='huijing.quick-theme.v1';
 const MASTER='huijing.quick-effects.enabled.v1';
 const prefix='--huijing-theme-';
 const nativeSurfaceEffects=new Set(['mist','windowlight','petals']);
-const empty=()=>({fields:Object.create(null),effects:Object.create(null),params:Object.create(null),portrait:Object.create(null),added:Object.create(null),musicOff:false,musicLinks:null,musicPlaylist:null,musicSource:null,musicOrder:"sequence",paused:false,weather:null,petalColors:null,wallpaper:null,glassMaterial:null,layout:normalizeQuickLayout()});
+const empty=()=>({fields:Object.create(null),effects:Object.create(null),params:Object.create(null),portrait:Object.create(null),added:Object.create(null),musicOff:true,musicVisibilitySet:false,musicLinks:null,musicPlaylist:null,musicSource:null,musicOrder:"sequence",playlistOrder:"list",paused:false,weather:null,petalColors:null,wallpaper:null,glassMaterial:null,layout:normalizeQuickLayout()});
 export function createThemeQuick(document,shadow,notify,pluginSettings={}) {
   const view=document.defaultView,root=document.documentElement;
   const music=createThemeMusic(document,true),footerRows=createFooterRows(document);
@@ -58,7 +58,7 @@ export function createThemeQuick(document,shadow,notify,pluginSettings={}) {
       let weather=null;
       try{if(value.weather)weather=normalizeWallpaperWeather(value.weather);}catch{}
       let musicLinks=null,musicPlaylist=null;try{musicLinks=normalizeLocalMusicTracks(value.musicLinks);}catch{}try{musicPlaylist=normalizePersonalPlaylist(value.musicPlaylist);}catch{}
-      remembered.set(pair[0],{musicLinks,musicPlaylist,musicSource:localMusicSource(value.musicSource,musicLinks,musicPlaylist),musicOrder:normalizeMusicOrder(value.musicOrder),layout:normalizeQuickLayout(value.layout),glassMaterial:validGlassChoice(value.glassMaterial)?value.glassMaterial:null,wallpaper:normalizeQuickWallpaper(value.wallpaper),fields:{...value.fields},effects:{...value.effects},params:{...value.params},portrait:{...value.portrait},added:{...value.added},musicOff:value.musicOff===true,paused:value.paused===true,weather,petalColors:weather?.colors??(Array.isArray(value.petalColors)&&value.petalColors.length===2&&value.petalColors.every(c=>/^#[0-9a-f]{6}$/i.test(c))?value.petalColors:null),source:typeof value.source==='string'?value.source:''});
+      remembered.set(pair[0],{musicLinks,musicPlaylist,musicSource:localMusicSource(value.musicSource,musicLinks,musicPlaylist),musicOrder:normalizeMusicOrder(value.musicOrder),playlistOrder:normalizePlaylistOrder(value.playlistOrder),layout:normalizeQuickLayout(value.layout),glassMaterial:validGlassChoice(value.glassMaterial)?value.glassMaterial:null,wallpaper:normalizeQuickWallpaper(value.wallpaper),fields:{...value.fields},effects:{...value.effects},params:{...value.params},portrait:{...value.portrait},added:{...value.added},musicOff:value.musicVisibilitySet===true?value.musicOff!==false:(value.musicOff===true||(!musicPlaylist&&!musicLinks?.length)),musicVisibilitySet:value.musicVisibilitySet===true,paused:value.paused===true,weather,petalColors:weather?.colors??(Array.isArray(value.petalColors)&&value.petalColors.length===2&&value.petalColors.every(c=>/^#[0-9a-f]{6}$/i.test(c))?value.petalColors:null),source:typeof value.source==='string'?value.source:''});
     }
   } catch {}
   function persist() {
@@ -167,10 +167,10 @@ export function createThemeQuick(document,shadow,notify,pluginSettings={}) {
       delete state.added[e.target.slice(7)];delete state.effects[key];delete state.params[key];
       paintEffects();persist();
     },
-    music(on){state.musicOff=!on;paint();persist();},
-    musicLinks(value,order){if(!theme?.music)return false;state.musicLinks=normalizeLocalMusicTracks(value);state.musicOrder=normalizeMusicOrder(order);state.musicSource=localMusicSource('links',state.musicLinks,state.musicPlaylist);state.musicOff=false;paint();persist();return true;},
-    musicPlaylist(value){if(!theme?.music)return false;state.musicPlaylist=normalizePersonalPlaylist(value);state.musicSource=localMusicSource('playlist',state.musicLinks,state.musicPlaylist);state.musicOff=false;paint();persist();return true;},
-    musicReset(){if(!theme?.music)return false;state.musicLinks=null;state.musicPlaylist=null;state.musicSource=null;state.musicOrder="sequence";state.musicOff=false;paint();persist();return true;},
+    music(on){state.musicOff=!on;state.musicVisibilitySet=true;paint();persist();},
+    musicLinks(value,order){if(!theme?.music)return false;state.musicLinks=normalizeLocalMusicTracks(value);state.musicOrder=normalizeMusicOrder(order);state.musicSource=localMusicSource('links',state.musicLinks,state.musicPlaylist);paint();persist();return true;},
+    musicPlaylist(value,order){if(!theme?.music)return false;state.musicPlaylist=normalizePersonalPlaylist(value);state.playlistOrder=normalizePlaylistOrder(order);state.musicSource=localMusicSource('playlist',state.musicLinks,state.musicPlaylist);paint();persist();return true;},
+    musicReset(){if(!theme?.music)return false;state.musicLinks=null;state.musicPlaylist=null;state.musicSource=null;state.musicOrder="sequence";state.playlistOrder="list";paint();persist();return true;},
     wallpaperReset(){if(!theme)return false;state.wallpaper=null;paintWallpaper();paintWeather();paintLayout();persist();return true;},
     wallpaperStatus:wallpaper.status,
     wallpaperBackgrounds:wallpaper.backgrounds,
@@ -203,6 +203,7 @@ export function createThemeQuick(document,shadow,notify,pluginSettings={}) {
       paint();persist();
     },
   });
+  music.subscribe(v=>{if(v.sourceMode==='playlist'&&v.order&&state.playlistOrder!==v.order){state.playlistOrder=normalizePlaylistOrder(v.order);persist();}});
   function effective(){return theme ? glassPresetEffects(migrationEffectDefaults(mergeQuickEffects(theme.effects,state),legacyDefault),theme.glassPresets,state) : [];}
   function paintLayout(){layout.apply(enabled&&!workbenchActive&&!selectionBlocked?theme:undefined,state.layout,wallpaper.overridesSurface());}
   function paintFields() {
@@ -248,7 +249,7 @@ export function createThemeQuick(document,shadow,notify,pluginSettings={}) {
     chatExtras(active?.chatExtras);
     footerRich(active?.footerRich);
     if(active)footerRows.refresh();else footerRows.clear();
-    music.render(enabled&&!workbenchActive&&!selectionBlocked&&!state.musicOff?effectiveLocalMusic(theme?.music,state.musicLinks,state.musicPlaylist,state.musicSource,state.musicOrder):null,undefined,theme?.name);paintFields();paintPortrait(recheck);paintEffects();paintWallpaper();paintWeather();paintLayout();}
+    music.render(enabled&&!workbenchActive&&!selectionBlocked?effectiveLocalMusic(theme?.music,state.musicLinks,state.musicPlaylist,state.musicSource,state.musicOrder,true,state.playlistOrder):null,undefined,theme?.name,state.musicOff===false);paintFields();paintPortrait(recheck);paintEffects();paintWallpaper();paintWeather();paintLayout();}
   function refresh(force=false) {
     const select=document.getElementById('themes');
     const name=localized(select?.value||'');

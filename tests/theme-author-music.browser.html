@@ -36,7 +36,7 @@ try{
  const lyric=await click('开启歌词');assert(lyric.getAttribute('aria-pressed')==='true','lyrics on failed');
  await click('关闭歌词');assert(lyric.getAttribute('aria-pressed')==='false','lyrics off failed');
  const toggle=await click('播放');assert(toggle.getAttribute('aria-pressed')==='true','play failed');
- await click('随机换一首');await click('上一首');await click('暂停');assert(toggle.getAttribute('aria-pressed')==='false','pause failed');
+ await click(find('随机换一首')?'随机换一首':'下一首');await click('上一首');await click('暂停');assert(toggle.getAttribute('aria-pressed')==='false','pause failed');
  player.render(null);await wait();
  const local=effectiveLocalMusic(data.music,[{title:'Test A',url:'https://example.invalid/a.wav',lyrics:'[00:00] Original line A\n[00:02] Original line B'},{title:'Test B',url:'https://example.invalid/b.wav',lyrics:'[00:00] Test line C'}],null,'links','sequence');
  const fake=new WeakMap(),proto=HTMLMediaElement.prototype,st=a=>fake.get(a)||{paused:true,src:''};
