@@ -4,8 +4,9 @@ import {normalizeQuickLayout, groupTracks} from '../theme-quick-layout.mjs';
 import {stableRoleKey,groupNativeRecords,parseRecentTimestamp} from '../theme-quick-recent-groups.mjs';
 import {themeQuickFields} from '../theme-quick-settings.mjs';
 test('layout preferences validate separate input, avatar, recent and grouping without changing theme default',()=>{
- assert.deepEqual(normalizeQuickLayout(),{input:null,avatar:null,recent:null,grouped:false});
+ assert.deepEqual(normalizeQuickLayout(),{input:null,avatar:null,recent:null,grouped:true});
  assert.deepEqual(normalizeQuickLayout({input:'native',avatar:'B',recent:'auto',grouped:true}),{input:'native',avatar:'B',recent:'auto',grouped:true});
+ assert.equal(normalizeQuickLayout({grouped:false}).grouped,false);
  assert.deepEqual(normalizeQuickLayout({input:'oops',avatar:'auto',recent:'bad',grouped:'true'}),normalizeQuickLayout());
 });
 test('role grouping uses native stable avatar or group key, not matching display name',()=>{

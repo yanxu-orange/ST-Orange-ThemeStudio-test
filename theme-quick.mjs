@@ -81,7 +81,7 @@ export function createThemeQuick(document,shadow,notify,pluginSettings={}) {
     liquidAvailable:fx.allowed,
     layoutValues:layout.values,layoutAvatarAvailable:layout.avatarAvailable,layoutInputAvailable:layout.inputAvailable,
     layoutChoice(key,value){if(!theme||!['input','avatar','recent','grouped'].includes(key))return;state.layout=normalizeQuickLayout({...state.layout,[key]:value});paintLayout();persist();},
-    resetLayout(key){const next={...state.layout};if(key==='input')next.input=null;else if(key==='avatar')next.avatar=null;else if(key==='recent'){next.recent=null;next.grouped=false;}else return;state.layout=normalizeQuickLayout(next);paintLayout();persist();},
+    resetLayout(key){const next={...state.layout};if(key==='input')next.input=null;else if(key==='avatar')next.avatar=null;else if(key==='recent'){next.recent=null;next.grouped=normalizeQuickLayout().grouped;}else return;state.layout=normalizeQuickLayout(next);paintLayout();persist();},
     glassChoice:()=>currentGlassChoice(theme?.glassPresets,state),
     selectGlassMaterial(value){
       if(!theme?.glassPresets||!validGlassChoice(value))return;

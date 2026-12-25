@@ -1,0 +1,30 @@
+<!doctype html><meta charset="utf-8"><pre id="report">RUNNING</pre>
+<div id="chat"><div class="welcomePanel"><div class="welcomeRecent"><div class="recentChatList">
+<div class="recentChat" data-avatar="a" data-file="first"><span class="characterName">A</span></div>
+<div class="recentChat" data-avatar="b" data-file="second"><span class="characterName">B</span></div>
+<div class="recentChat" data-avatar="a" data-file="third"><span class="characterName">A</span></div>
+</div></div></div></div>
+<script type="module">
+import {createQuickLayout,normalizeQuickLayout} from '../theme-quick-layout.mjs';
+const assert=(x,m)=>{if(!x)throw Error(m)};
+const wait=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+try{
+ const list=document.querySelector('.recentChatList'),root=document.querySelector('.welcomePanel'),cards=[...list.children];
+ const layout=createQuickLayout(document);
+ const theme={layoutMarkers:{recent:'pair'}};
+ layout.apply(theme,undefined);await wait();
+ assert(layout.values().grouped && root.dataset.jhRecentGrouped==='true','default group off');
+ assert(list.querySelectorAll('.jh-recent-role-group').length===2,'role count');
+ assert(list.querySelectorAll('.jh-recent-role-group')[0].querySelectorAll('.recentChat').length===2,'same role not grouped');
+ list.querySelector('.jh-recent-role-head').click();
+ assert(!list.querySelector('.jh-recent-records').hidden,'expand broken');
+ layout.apply(theme,{grouped:false});await wait();
+ assert(!layout.values().grouped&&!root.hasAttribute('data-jh-recent-grouped'),'manual off failed');
+ assert(cards.every((n,i)=>list.children[i]===n),'native records not restored');
+ layout.apply(theme,normalizeQuickLayout());await wait();
+ assert(root.dataset.jhRecentGrouped==='true','reset failed');
+ layout.apply(undefined,normalizeQuickLayout());await wait();
+ assert(cards.every((n,i)=>list.children[i]===n),'disabled plugin not restored');
+ document.querySelector('#report').textContent='PASS: default enabled, manual disable, original node restoration, reset and plugin off';
+}catch(e){document.querySelector('#report').textContent='FAIL: '+e.stack}
+</script>

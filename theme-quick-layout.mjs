@@ -2,7 +2,7 @@ import {installRecentRoleGroups} from './theme-quick-recent-groups.mjs';
 import {recentLayoutCss} from './recent-layout.mjs';
 export const inputModes=['native','A','B'];
 export const recentModes=['list','cards','pair','auto'];
-export function normalizeQuickLayout(raw){return {input:inputModes.includes(raw?.input)?raw.input:null,avatar:['A','B'].includes(raw?.avatar)?raw.avatar:null,recent:recentModes.includes(raw?.recent)?raw.recent:null,grouped:raw?.grouped===true};}
+export function normalizeQuickLayout(raw){return {input:inputModes.includes(raw?.input)?raw.input:null,avatar:['A','B'].includes(raw?.avatar)?raw.avatar:null,recent:recentModes.includes(raw?.recent)?raw.recent:null,grouped:raw?.grouped!==false};}
 const inputCss=`
 html[data-huijing-input-layout] #form_sheld > #send_form > #nonQRFormItems{display:grid!important;grid-auto-flow:row!important;align-items:center!important;min-width:0!important;grid-template-rows:auto!important}
 html[data-huijing-input-layout] #nonQRFormItems > :is(#leftSendForm,#rightSendForm){order:0!important;width:auto!important;min-width:0!important;align-self:center!important}
