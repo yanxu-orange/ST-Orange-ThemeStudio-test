@@ -255,9 +255,23 @@ export function createThemeMusic(d,live=false){
   let musicalLayer='theme';
   const queue=value.audioMode==='local-links'?createLocalMusicQueue(value.localTracks,value.localOrder):null;
    const lyrics=value.audioMode==='local-links'?value.localTracks.map(track=>parseLocalLyrics(track.lyrics??'')):[];
+   let lastLyrics='', timedLines=[];
+   function updateLyric({index,time,ended,error,lyrics:raw=''}){
+    if(!dock&&queue)return;
+    if(ended||error){dock?.setLyric('');return ''}
+    if(queue){
+     dock.setLyric(Number.isInteger(index)?lyricAt(lyrics[index-1]??[],time):'');
+     return;
+    }
+    if(raw!==lastLyrics){
+     lastLyrics=raw;
+     try{timedLines=parseLocalLyrics(raw)}catch{timedLines=[]}
+    }
+    const line=lyricAt(timedLines,time);dock?.setLyric(line);return line;
+   }
    const playback={simulate:!live,liveMusic:live,pickTrack:queue?(_id,last,direction)=>Promise.resolve(queue.select(last,direction)):select,orderedTracks:live,localTracks:value.localTracks,
     canAdvance:queue?last=>queue.canAdvance(last):undefined,
-    onPosition:queue?({index,time,ended,error})=>dock?.setLyric(!ended&&!error&&Number.isInteger(index)?lyricAt(lyrics[index-1]??[],time):''):undefined,
+    onPosition:updateLyric,
    onCollapse:composer?()=>dock?.collapse():undefined,
    audioParent:!floating&&live&&value.audioMode!=='decor'?d.body:null,
    onState(active,busy,notice,info,layer){
@@ -267,7 +281,7 @@ export function createThemeMusic(d,live=false){
     if(floating||composer||started||!(active||busy))return;
     started=true;mount();
    }};
-  if(value.audioSkin==='custom'||['snow','orbit'].includes(value.audioSkin)){
+  if(value.audioSkin==='custom'||value.audioMode!=='playlist'&&['snow','orbit'].includes(value.audioSkin)){
    playback.onMusicPlayers=players=>{transport=players.get(musicalLayer);};
    const custom=value.audioSkin==='custom';
    const skin=custom?components.readComponentSkin(value.componentSkin,Object.keys(skins)):{

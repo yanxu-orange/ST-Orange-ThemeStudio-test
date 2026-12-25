@@ -67,6 +67,47 @@ async function fetchFromMeting(endpoint, server, id) {
   return list;
 }
 
+async function fetchLyricText(lrc) {
+  if (typeof lrc !== 'string' || !lrc.trim()) return '';
+  const trimmed = lrc.trim();
+  if (!/^https?:\/\//i.test(trimmed)) return trimmed.slice(0, 20000);
+  const u = mediaURL(trimmed);
+  if (!u) return '';
+  try {
+    const response = await fetch(u.href, {
+      method: 'GET',
+      credentials: 'omit',
+      cache: 'no-store',
+      redirect: 'follow',
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!response.ok) return '';
+    const text = await response.text();
+    if (text.trimStart().startsWith('{')) {
+      try {
+        const json = JSON.parse(text);
+        const extracted = json?.lyric ?? json?.lrc ?? '';
+        return typeof extracted === 'string' ? extracted.trim().slice(0, 20000) : '';
+      } catch {}
+    }
+    return text.trim().slice(0, 20000);
+  } catch {
+    return '';
+  }
+}
+
+// Reuse one pending request per cached track. A transient failure can retry later.
+function lyricFields(song) {
+  if (!song.lrc || !/^https?:\/\//i.test(song.lrc)) return { lyrics: song.lrc || '' };
+  if (!song.lyrics && !song.lyricsReady) {
+    song.lyricsReady = fetchLyricText(song.lrc).then(text => {
+      song.lyrics = text;
+      return text;
+    }).catch(() => '').finally(() => { song.lyricsReady = null; });
+  }
+  return { lyrics: song.lyrics || '', lyricsReady: song.lyricsReady };
+}
+
 async function loadPlaylistTracks(target, apis = DEFAULT_METING_APIS) {
   const cacheKey = `${target.key}|${apis.join(',')}`;
   const cached = playlistCache.get(cacheKey);
@@ -111,6 +152,7 @@ async function loadPlaylistTracks(target, apis = DEFAULT_METING_APIS) {
         name,
         artist,
         url: url ? url.href : '',
+        lrc: typeof item?.lrc === 'string' ? item.lrc.trim().slice(0, 20000) : '',
         playable: Boolean(name && url),
       };
     })
@@ -154,6 +196,7 @@ export async function select(playlistID, last, direction = 0, options = {}) {
     name: song.name,
     artist: song.artist,
     url: song.url,
+    ...lyricFields(song),
     via: 'meting',
     server: target.server,
     tracks: tracks.length,
