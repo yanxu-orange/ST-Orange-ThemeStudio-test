@@ -1,0 +1,70 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>
+html,body{margin:0;width:100%;height:100%;font-family:sans-serif;}
+#sheld{position:absolute;z-index:30;inset:45px 0 0;display:flex;flex-direction:column}
+#chat{flex:1;overflow:auto;background:#e8f3f4;display:flex;flex-direction:column}#chat .mes{flex:1}
+#send_form{flex:none;height:70px;background:white}
+.drawer-content{display:none;position:fixed;inset:40px 8px 48px;z-index:3000;background:#e4e9ef}
+.drawer-content.openDrawer{display:block}
+#options,#extensionsMenu{display:none;position:fixed;bottom:45px;left:20px;width:200px;height:180px;background:white;z-index:10000}
+.cover{position:fixed;inset:20px 8px 18px;z-index:9999;background:#fff;display:none}
+.cover.active{display:block}
+.small-floating{position:fixed;right:6px;bottom:71px;width:25px;height:25px;background:orange;z-index:9999}
+</style><pre id="report" style="position:fixed;top:0;left:0;pointer-events:none;font-size:9px">RUNNING</pre>
+<div id="sheld"><div id="chat"><div class="mes">Demo chat</div></div><div id="form_sheld"><div id="send_form">Demo composer</div></div></div>
+<div id="preset" class="drawer-content"><button>Preset controls</button></div>
+<div id="options"><button>Native option</button></div><div id="extensionsMenu"><button>Native extension</button></div>
+<div class="cover" id="arbitrary-plugin"><div>External full screen panel</div><button style="position:absolute;bottom:110px;left:40%">Panel action</button></div>
+<dialog id="dialog"><button>Dialog action</button></dialog>
+<script type="module">
+import {createComposerMusicDock as newDock} from '../theme-music-dock.mjs';
+const wait=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+const assert=(v,m)=>{if(!v)throw Error(m)};
+const report=[];
+const $=s=>document.querySelector(s);
+function fixture(fn,skin){
+ const host=document.createElement('div'),wrap=document.createElement('div'),button=document.createElement('button');
+ wrap.style.cssText='height:116px;width:100%;background:white;pointer-events:auto';wrap.textContent='Player';
+ host.append(wrap);
+ let toggles=0;
+ const dock=fn(document,host,wrap,button,skin==='jinghai','Demo',()=>toggles++,skin);
+ dock.setLyric('Example original test line');
+ dock.setPlayback({track:'Example track',playing:true,available:true,busy:false});
+ return {host,dock,wrap,button,toggles:()=>toggles,dispose(){dock.dispose();host.remove();}};
+}
+const hidden=h=>getComputedStyle(h).visibility==='hidden';
+const space=()=>document.querySelector('[data-huijing-composer-music-space]')?.getBoundingClientRect().height;
+try{
+ for(const skin of ['snowrabbit','jinghai']){
+  let f=fixture(newDock,skin);await wait();
+  for(const compact of [true,false]){
+   if(compact)f.dock.collapse();
+   else f.host.querySelector('[data-huijing-music-strip] button:last-child').click();
+   await wait();
+   assert(!hidden(f.host)&&!f.host.inert,skin+' initial visibility');
+   const g=f.host.getBoundingClientRect(),beforeSpace=space(),formTop=$('#send_form').getBoundingClientRect().top;
+   const lyric=f.host.querySelector('[data-huijing-music-lyric]');
+   assert(!lyric.hidden,'lyric visible');
+   for(const [name,show,hide] of [
+    ['preset',()=>$('#preset').classList.add('openDrawer'),()=>$('#preset').classList.remove('openDrawer')],
+    ['options',()=>$('#options').style.display='block',()=>$('#options').style.display='none'],
+    ['extensionsMenu',()=>$('#extensionsMenu').style.display='block',()=>$('#extensionsMenu').style.display='none'],
+    ['thirdParty',()=>$('#arbitrary-plugin').classList.add('active'),()=>$('#arbitrary-plugin').classList.remove('active')],
+    ['lantaiShadowDialog',()=>{const el=document.createElement('lantai-benmo-host');el.id='lantai-benmo-panel';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.style.cssText='position:fixed;inset:0;z-index:10000';el.attachShadow({mode:'open'}).innerHTML='<div style="position:absolute;inset:0;background:white"><button>Panel action</button></div>';document.body.append(el);},()=>$('#lantai-benmo-panel').remove()],
+    ['dialog',()=>$('#dialog').showModal(),()=>$('#dialog').close()]
+   ]){
+    show();await wait();assert(hidden(f.host)&&f.host.inert,skin+' '+name+' not hidden');
+    assert(getComputedStyle(lyric).visibility==='hidden',skin+' lyric still shows');
+    assert(space()===beforeSpace&&$('#send_form').getBoundingClientRect().top===formTop,'layout jumped');
+    hide();await wait();assert(!hidden(f.host)&&!f.host.inert,skin+' '+name+' did not restore');
+    assert(f.host.getBoundingClientRect().top===g.top&&space()===beforeSpace,'dock moved');
+    assert(f.host.querySelector('[data-music-strip-title]').textContent==='Example track','track lost');
+    report.push({skin,compact,overlay:name,passed:true});
+   }
+   const small=document.createElement('div');small.className='small-floating';document.body.append(small);await wait();assert(!hidden(f.host),'small floating tool hid dock');small.remove();await wait();
+   if(compact){f.host.querySelector('[data-huijing-music-strip] button:first-of-type').click();assert(f.toggles()===1,'play control not responsive');}
+  }
+  f.dispose();await wait();
+ }
+ document.querySelector('#report').textContent=JSON.stringify({status:'PASS',width:innerWidth,report});
+}catch(e){document.querySelector('#report').textContent=JSON.stringify({status:'FAIL',error:String(e),stack:e.stack,report});}
+</script>
