@@ -1,3 +1,4 @@
+import {quickSkinCss,quickPanelSkin,QUICK_SKIN_PREFERENCE} from './theme-quick-skin.mjs';
 import {localMusicSource} from './theme-local-music.mjs';
 import {normalizeQuickWallpaper,tavernBackgroundPath} from './theme-quick-wallpaper.mjs';
 import {normalizeWallpaperWeather,weatherDensityLabel,WEATHER_CONTROLS,QUICK_WEATHER_KINDS,DEFAULT_PETAL_COLORS,SNOW_STYLES,wallpaperWeatherImage} from './wallpaper-weather.mjs';
@@ -205,7 +206,7 @@ const colorHex=value=>{
 };
 export function createThemeQuickPanel(document,_workbenchShadow,actions) {
   const view=document.defaultView;
-  const style=make(document,'style',css);
+  const style=make(document,'style',css+'\n'+quickSkinCss);
   const panel=make(document,'aside',null,'quick-theme');
   panel.hidden=true;panel.dataset.themeQuickPanel='';panel.setAttribute('aria-label','主题快调');
   panel.innerHTML=`<header class="quick-head" title="拖标题栏移动面板"><b class="quick-handle-mark" aria-hidden="true"></b><img alt="" class="quick-cat"><div><h2>主题快调</h2><p></p></div><button type="button" class="quick-settings" aria-label="插件设置" title="插件设置">⚙</button><button type="button" class="quick-close" aria-label="关闭主题快调">×</button></header><aside class="quick-deck" aria-label="音乐播放器" hidden></aside><nav class="quick-tabs" role="tablist" aria-label="快调分类"></nav><div class="quick-content" role="tabpanel"></div><footer class="quick-bottom"><label class="quick-master">插件效果<button type="button" data-quick-master class="quick-switch" role="switch" aria-label="插件效果"><span class="quick-track" aria-hidden="true"></span><span></span></button></label><button type="button" data-quick-reset>恢复主题默认</button><button type="button" class="quick-corner" aria-label="拖动窗角调整大小" title="拖动窗角调整大小"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 20L20 4M11 20L20 11M18 20L20 18"/></svg></button></footer><div data-quick-live aria-live="polite" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></div>`;
@@ -220,7 +221,10 @@ export function createThemeQuickPanel(document,_workbenchShadow,actions) {
   const status=panel.querySelector('[data-quick-live]'),buttons=new Map(),closeButton=panel.querySelector('.quick-close');
   let tab='text',theme,state,trigger,epoch=0,drag,settingsOpen=false;
   const settingsButton=panel.querySelector('.quick-settings'),footer=panel.querySelector('.quick-bottom');
-  settingsButton.hidden=!actions.pluginSettings?.setEditorEnabled;
+  let skinPreference='follow';
+  try{if(view.localStorage.getItem(QUICK_SKIN_PREFERENCE)==='original')skinPreference='original';}catch{}
+  function applySkin(){const skin=quickPanelSkin(theme,skinPreference);if(skin)panel.dataset.quickSkin=skin;else delete panel.dataset.quickSkin;}
+  settingsButton.hidden=false;
   let focusedEffect='',portraitRole='ai';
   const visibleTabs=()=>[...buttons.keys()].filter(id=>!(theme?.external&&id==='text')&&(id!=='portrait'||actions.portraitAvailable));
   const syncTab=()=>{
@@ -254,10 +258,21 @@ export function createThemeQuickPanel(document,_workbenchShadow,actions) {
     head.querySelector('h2').textContent='插件设置';head.querySelector('p').textContent='全局设置';settingsButton.setAttribute('aria-expanded','true');
     content.replaceChildren();content.setAttribute('aria-label','插件设置');
     const section=make(document,'section',null,'quick-plugin-settings');
-    const label=make(document,'label'),text=make(document,'span','启用工作台编辑器'),control=make(document,'input');control.type='checkbox';control.setAttribute('role','switch');control.setAttribute('aria-label','启用工作台编辑器');control.checked=actions.pluginSettings?.editorEnabled()===true;
+    const label=make(document,'label'),text=make(document,'span','启用工作台编辑器'),control=make(document,'input');control.type='checkbox';control.setAttribute('role','switch');control.setAttribute('aria-label','启用工作台编辑器');control.checked=actions.pluginSettings?.editorEnabled?.()===true;
     const result=make(document,'p');result.setAttribute('role','status');
-    control.onchange=()=>{if(!actions.pluginSettings?.setEditorEnabled(control.checked)){control.checked=actions.pluginSettings?.editorEnabled()===true;result.textContent='未能保存插件设置。';}else{result.textContent='已保存设置。';}};
-    label.append(text,control);section.append(label,make(document,'p','打开后显示工作台编辑器入口。关闭不影响主题快调和已保存的作品。'),result);
+    control.onchange=()=>{if(!actions.pluginSettings?.setEditorEnabled(control.checked)){control.checked=actions.pluginSettings?.editorEnabled?.()===true;result.textContent='未能保存插件设置。';}else{result.textContent='已保存设置。';}};
+    if(actions.pluginSettings?.setEditorEnabled){
+      label.append(text,control);section.append(label,make(document,'p','打开后显示工作台编辑器入口。关闭不影响主题快调和已保存的作品。'));
+    }
+    const skinLabel=make(document,'label'),skinName=make(document,'span','快调外观'),skinSelect=make(document,'select');
+    skinSelect.setAttribute('aria-label','快调外观');skinSelect.dataset.quickSkinPreference='';
+    for(const [value,name] of [['follow','跟随主题'],['original','绘境原版']]){
+      const option=make(document,'option',name);option.value=value;skinSelect.append(option);
+    }
+    skinSelect.value=skinPreference;
+    skinSelect.onchange=()=>{const chosen=skinSelect.value==='original'?'original':'follow';try{view.localStorage.setItem(QUICK_SKIN_PREFERENCE,chosen);}catch{skinSelect.value=skinPreference;result.textContent='未能保存快调外观。';return;}skinPreference=chosen;applySkin();result.textContent='已保存快调外观。';};
+    skinLabel.append(skinName,skinSelect);
+    section.append(skinLabel,make(document,'p','主题提供专属皮肤时自动切换；未提供时显示绘境原版。'),result);
     const back=make(document,'button','返回主题快调');back.type='button';back.onclick=()=>{settingsOpen=false;syncTab();settingsButton.focus({preventScroll:true});};section.append(back);content.append(section);
   }
   settingsButton.onclick=()=>{settingsOpen=!settingsOpen;panel.querySelector('[data-music-links-editor]')?.remove();syncTab();};
@@ -863,7 +878,7 @@ export function createThemeQuickPanel(document,_workbenchShadow,actions) {
   return {open,close,wallpaperChanged,visible:()=>!panel.hidden,present(next,nextState) {
     if(theme!==next)epoch++;
     if(theme?.name!==next?.name){panel.querySelector('[data-music-links-editor]')?.remove();focusedEffect='';portraitRole='ai';if(theme?.external&&!next?.external)tab='text';}
-    theme=next;state=nextState;
+    theme=next;state=nextState;applySkin();
     if(next?.external&&tab==='text')tab='effects';
     head.querySelector('p').textContent=next?'当前主题：'+next.name:'';
     if(!panel.hidden)syncTab();

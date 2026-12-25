@@ -9,6 +9,7 @@
 ## 当前快调接口
 
 - `--huijing-theme-format: 2` 位于根元素。
+- 可选的 `--huijing-theme-quick-skin: jinghai` 位于根元素，声明快调专属皮肤。绘境在插件设置中提供「跟随主题／绘境原版」。没有声明、未知值或非当前主题时使用原版；不会改变纯 CSS 主题内容或编辑器启用状态。
 - `--huijing-theme-body-{font,size,ink}`、`--huijing-theme-dialogue-ink` 与 `--huijing-theme-input-{font,size,ink}` 仅在导出中存在对应设定时生成；没配的设置继续沿用酒馆。字号值包含 px，酒馆全局缩放继续生效。
 - `--huijing-theme-art-body-{corner,top,top-left,top-right}` 是正文背景板已用的图片位置。值使用 CSS 图片值（如 `url("…")`）。位置独立，即使两处用了同一张图片，也可单独替换其中一处。内部 `asset-N` 仍只用于资源复用，不作快调接口。预绘制复杂图层暂不承诺逐件可替换。
 - 未来插件作用于当前主题自己的变量，只读取它支持的格式版本。特效参数附在同一主题 JSON 的版本化配套清单里，详见下节；本轮只输出并验证清单，仍未实现快调插件。

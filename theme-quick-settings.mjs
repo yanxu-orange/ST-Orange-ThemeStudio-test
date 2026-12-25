@@ -1,3 +1,4 @@
+import {readQuickSkin} from './theme-quick-skin.mjs';
 import {readGlassPresets,GLASS_PRESET_PROPERTY,validGlassChoice} from './theme-glass-presets.mjs';
 import {readHeadRich} from './theme-head-rich.mjs';
 import {readFooterRich} from './theme-footer-rich.mjs';
@@ -73,6 +74,7 @@ export function themeQuickFields(sheet) {
     });
     return fields.length||glassPresets||hasLayout ? {fields,effects:[],legacy:true,layoutMarkers,...(glassPresets?{glassPresets}:{})} : null;
   }
+  const quickSkin=readQuickSkin(declarations.get('quick-skin'));
   const fields = [];
   for (const [key,[type,group,label]] of Object.entries(fixed)) {
     if (!declarations.has(key)) continue;
@@ -93,8 +95,8 @@ export function themeQuickFields(sheet) {
   const avatarLayout=readAvatarLayout(roots.get(AVATAR_LAYOUT_TOKEN));
   const pageExtras=readPageExtras(roots),chatExtras=readChatExtras(roots);
   const headRich=readHeadRich(roots),footerRich=readFooterRich(roots);
-  return fields.length||effects.length||glassPresets||hasLayout||wallpaper||music||avatarLayout||pageExtras||chatExtras||headRich||footerRich ? {
-    layoutMarkers,...(glassPresets?{glassPresets}:{}),...(chatExtras?{chatExtras}:{}),...(headRich?{headRich}:{}),...(footerRich?{footerRich}:{}),...(pageExtras?{pageExtras}:{}),...(music?{music}:{}),fields,effects,...(avatarLayout?{avatarLayout}:{}),...(wallpaper?{wallpaper}:{}),exportName:string(declarations.get('export-name')??'')} : null;
+  return quickSkin||fields.length||effects.length||glassPresets||hasLayout||wallpaper||music||avatarLayout||pageExtras||chatExtras||headRich||footerRich ? {
+    ...(quickSkin?{quickSkin}:{}),layoutMarkers,...(glassPresets?{glassPresets}:{}),...(chatExtras?{chatExtras}:{}),...(headRich?{headRich}:{}),...(footerRich?{footerRich}:{}),...(pageExtras?{pageExtras}:{}),...(music?{music}:{}),fields,effects,...(avatarLayout?{avatarLayout}:{}),...(wallpaper?{wallpaper}:{}),exportName:string(declarations.get('export-name')??'')} : null;
 }
 export function quickFontLabel(value) {
   const face=family(value);
