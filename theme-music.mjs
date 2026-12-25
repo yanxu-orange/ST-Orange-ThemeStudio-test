@@ -226,7 +226,7 @@ export function createThemeMusic(d,live=false){
    return true;
   }
   function mount(){
-   if(composer){if(!dock)dock=createComposerMusicDock(d,host,wrap,btn,value.audioSkin==='jinghai',value.audioTitle,()=>transport?.handle('music-toggle'));return;}
+   if(composer){if(!dock)dock=createComposerMusicDock(d,host,wrap,btn,value.audioSkin==='jinghai',value.audioTitle,()=>transport?.handle('music-toggle'),value.audioSkin);return;}
    if(page&&mountHead())return;
    const header=!page&&!floating&&d.querySelector('#chat > .welcomePanel > .welcomeHeaderTitle');
    if(header){

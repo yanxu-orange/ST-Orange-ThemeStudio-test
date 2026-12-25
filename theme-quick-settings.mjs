@@ -43,6 +43,14 @@ const string = value=>{
 };
 const family = value=>/^"([^"]+)"/u.exec(value)?.[1] ?? value.slice(0,80);
 export const quickEffectKey = effect=>(effect.local?'local:':'')+effect.id+':'+effect.target;
+function legacyFields(roots){
+  return legacyText.flatMap(([id,type,group,aliases])=>{
+      const properties=aliases.filter(name=>roots.has(name));
+      const authored=roots.get(properties[0]);
+      if(!authored || (type==='size'&&!sizePattern.test(authored)))return [];
+      return [{key:'legacy-'+id,type,group,label:type==='size'?'字号':'字体',authored,properties}];
+    });
+}
 export function themeQuickFields(sheet) {
   const declarations = new Map(), roots = new Map();
   // Only inspect exported root declarations. Existing @font-face and message rules
@@ -66,12 +74,7 @@ export function themeQuickFields(sheet) {
   if (declarations.get('format')!=='2') {
     const recognized=roots.has('--正文字体') && (roots.has('--思维入口文案')||roots.has('--思考入口文案')) && roots.has('--输入框文案字号');
     if (!recognized) return glassPresets||hasLayout?{fields:[],effects:[],glassPresets,layoutMarkers}:null;
-    const fields=legacyText.flatMap(([id,type,group,aliases])=>{
-      const properties=aliases.filter(name=>roots.has(name));
-      const authored=roots.get(properties[0]);
-      if(!authored || (type==='size'&&!sizePattern.test(authored)))return [];
-      return [{key:'legacy-'+id,type,group,label:type==='size'?'字号':'字体',authored,properties}];
-    });
+    const fields=legacyFields(roots);
     return fields.length||glassPresets||hasLayout ? {fields,effects:[],legacy:true,layoutMarkers,...(glassPresets?{glassPresets}:{})} : null;
   }
   const quickSkin=readQuickSkin(declarations.get('quick-skin'));
@@ -79,6 +82,10 @@ export function themeQuickFields(sheet) {
   for (const [key,[type,group,label]] of Object.entries(fixed)) {
     if (!declarations.has(key)) continue;
     fields.push({key,type,group,label,authored:declarations.get(key)});
+  }
+  if(quickSkin&&roots.has('--正文字体')&&(roots.has('--思维入口文案')||roots.has('--思考入口文案'))&&roots.has('--输入框文案字号')){
+    const declared=new Set(fields.map(field=>field.key));
+    fields.push(...legacyFields(roots).filter(field=>!declared.has(field.key.slice('legacy-'.length))));
   }
   for (const [id,value] of declarations) {
     if (!slotPattern.test(id) || id.startsWith('slot-name-') || fields.length>=160) continue;

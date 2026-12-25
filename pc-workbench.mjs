@@ -6436,10 +6436,12 @@ const avatarBackdropEditor = createAvatarBackdropEditor(shadow,{
   const quick = inTavern ? createThemeQuick(document,shadow,syncFloatingMenu,{editorEnabled:()=>editorOn,setEditorEnabled:updateEditorEnabled}) : null;
   const mobileFloating = ()=>!responsive.matches && !floatRoot.hidden;
   let floatDrag, floatComposerObserver;
+  const syncRabbitDock=()=>floatDrag?.sync();
   function syncFloatingDrag() {
     if (!mobileFloating()) {
       if (!floatDrag) return;
       floatComposerObserver?.disconnect();
+      document.removeEventListener("huijing:snowrabbit-dock-geometry",syncRabbitDock);
       floatComposerObserver = null;
       floatDrag.destroy();
       floatDrag = null;
@@ -6455,7 +6457,9 @@ const avatarBackdropEditor = createAvatarBackdropEditor(shadow,{
         const viewport = view.visualViewport, top = viewport?.offsetTop ?? 0;
         const bottom = top+(viewport?.height || view.innerHeight);
         const box = composer?.getBoundingClientRect();
-        return {bottom:box?.height && box.top > top+60 && box.top < bottom ? box.top : bottom};
+        const composerEdge=box?.height && box.top > top+60 && box.top < bottom ? box.top : bottom;
+        const rabbitDock=document.querySelector('html > [data-huijing-music-appearance="snowrabbit"][data-huijing-music-visible]')?.getBoundingClientRect();
+        return {bottom:rabbitDock?.height && rabbitDock.top>top+60 && rabbitDock.top<composerEdge ? rabbitDock.top : composerEdge};
       },
       defaultTop({top,height}) {
         const viewport = view.visualViewport;
@@ -6469,6 +6473,7 @@ const avatarBackdropEditor = createAvatarBackdropEditor(shadow,{
         floatRoot.toggleAttribute('data-floating-below',top-(viewport?.offsetTop ?? 0) < 108);
       },
     });
+    document.addEventListener("huijing:snowrabbit-dock-geometry",syncRabbitDock);
     if (composer && view.ResizeObserver) {
       floatComposerObserver = new view.ResizeObserver(()=>floatDrag?.sync());
       floatComposerObserver.observe(composer);
