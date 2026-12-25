@@ -63,7 +63,8 @@ globalThis.huijingMusicDeck=function musicDeck(host,l,audio,onAction,options={})
  .snowrabbit .rabbit-clock{margin-top:1px;display:flex;justify-content:space-between;font-size:10px;font-variant-numeric:tabular-nums;line-height:1.1}
  .snowrabbit .actions{grid-area:2 / 1;justify-content:center;gap:4px;padding:3px 7px 6px}
  .snowrabbit button{width:40px;height:40px;color:#fffefa;box-shadow:inset 0 0 0 3px var(--ink),inset 0 0 0 4px #a4bbc4}
- .snowrabbit button.next{color:var(--ink);box-shadow:none;border:0;background:none}
+ .snowrabbit button:is(.prev,.next){color:var(--ink);box-shadow:none;border:0;background:none}
+ .snowrabbit button:is(.prev,.next):disabled{opacity:.42}
  .snowrabbit button:focus-visible{outline:2px solid var(--rabbit-pink);outline-offset:1px}
  article.snowrabbit .art{grid-area:1 / 2 / 3;display:grid;width:auto;height:auto;min-height:100%;min-width:0;
   margin:2px;padding:var(--art-pad);border-inline-start:1px solid #e0edf0;
@@ -133,6 +134,7 @@ globalThis.huijingMusicDeck=function musicDeck(host,l,audio,onAction,options={})
   const prev=doc.createElement('button');prev.type='button';prev.className='prev';prev.setAttribute('aria-label','上一首');prev.innerHTML='<svg viewBox="0 0 20 20"><path d="M4 4v12M16 5L6 10l10 5Z"/></svg>';prev.hidden=!playlist||!options.orderedTracks;prev.onclick=()=>onAction('music-prev');toggle.before(prev);
   if(options.onCollapse){const fold=doc.createElement('button');fold.type='button';fold.className='collapse';fold.setAttribute('aria-label','收起播放器');fold.innerHTML='<svg viewBox="0 0 20 20"><path d="m5 8 5 5 5-5"/></svg>';fold.onclick=options.onCollapse;next.after(fold);}
  }else if(rabbit){
+  const prev=doc.createElement('button');prev.type='button';prev.className='prev';prev.setAttribute('aria-label','上一首');prev.innerHTML='<svg viewBox="0 0 20 20"><path d="M17 3L6 10 17 17Z M3 3h3v14H3z"/></svg>';prev.hidden=!playlist||!options.orderedTracks;prev.onclick=()=>onAction('music-prev');toggle.before(prev);
   // Flat white die-cut edge applied to the original asset 《熟睡兔与薄荷礼物》.
   // Keep it inside this renderer: the theme plugin and offline status export
   // both reuse the same function without needing a web asset path.
