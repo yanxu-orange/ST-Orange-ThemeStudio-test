@@ -29,3 +29,26 @@ test('explicit skin declarations keep legacy theme typography controls without d
  const x=themeQuickFields({cssRules:[{selectorText:':root',style:{*[Symbol.iterator](){yield*Object.keys(map)},getPropertyValue:key=>map[key]}}]});
  assert.equal(x.quickSkin,'snowrabbit');assert.equal(x.fields.filter(f=>f.key==='body-size').length,1);assert.ok(!x.fields.some(f=>f.key==='legacy-body-size'));assert.ok(x.fields.some(f=>f.key==='legacy-reasoning-size'));
 });
+
+test('an authored layer opts into a generic skin without registering a theme name',()=>{
+  const token=sheet('custom');
+  const css='.quick-theme[data-quick-skin="custom"]{color:#51331d}';
+  token.cssRules.push({name:'huijing-quick-skin',cssText:'@layer huijing-quick-skin { '+css+' }',cssRules:[{cssText:css}]});
+  const info=themeQuickFields(token);
+  assert.equal(info.quickSkin,'custom');
+  assert.equal(info.quickSkinCss,css);
+  assert.equal(quickPanelSkin(info,'follow'),'custom');
+  assert.equal(quickPanelSkin(info,'original'),null);
+  assert.equal(quickPanelSkin({quickSkin:'custom'},'follow'),null);
+  assert.equal(themeQuickFields(sheet('custom')),null);
+  const foreign=sheet('custom');
+  foreign.cssRules.push({name:'not-huijing',cssText:'@layer not-huijing { '+css+' }',cssRules:[{cssText:css}]});
+  assert.equal(themeQuickFields(foreign),null);
+});
+
+test('migrated legacy declarations prefer the author payload while old themes stay compatible',()=>{
+  const token=sheet('snowrabbit');
+  token.cssRules.push({name:'huijing-quick-skin',cssText:'@layer huijing-quick-skin { a{} }',cssRules:[{cssText:'a{}'}]});
+  assert.equal(themeQuickFields(token).quickSkin,'custom');
+  assert.equal(themeQuickFields(sheet('snowrabbit')).quickSkin,'snowrabbit');
+});

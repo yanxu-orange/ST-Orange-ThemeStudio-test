@@ -1,4 +1,4 @@
-import {readQuickSkin} from './theme-quick-skin.mjs';
+import {readQuickSkin,readAuthoredQuickSkin} from './theme-quick-skin.mjs';
 import {readGlassPresets,GLASS_PRESET_PROPERTY,validGlassChoice} from './theme-glass-presets.mjs';
 import {readHeadRich} from './theme-head-rich.mjs';
 import {readFooterRich} from './theme-footer-rich.mjs';
@@ -6,6 +6,7 @@ import {readChatExtras} from './chat-extra-layers.mjs';
 import {readPageExtras} from './page-extra-layers.mjs';
 import {AVATAR_LAYOUT_TOKEN,readAvatarLayout} from './theme-avatar-layout.mjs';
 import {readMusic} from './theme-music.mjs';
+import {readAuthoredMusicAppearance} from './theme-music-appearance.mjs';
 import {readWallpaperWeather,WEATHER_TOKEN} from './wallpaper-weather.mjs';
 import {isLegacyJinghaiSnowSource} from './snow-jinghai.mjs';
 import {FONT_LIBRARY} from './font-library.mjs';
@@ -77,7 +78,8 @@ export function themeQuickFields(sheet) {
     const fields=legacyFields(roots);
     return fields.length||glassPresets||hasLayout ? {fields,effects:[],legacy:true,layoutMarkers,...(glassPresets?{glassPresets}:{})} : null;
   }
-  const quickSkin=readQuickSkin(declarations.get('quick-skin'));
+  const quickSkinCss=readAuthoredQuickSkin(sheet);
+  const quickSkin=readQuickSkin(declarations.get('quick-skin'),quickSkinCss);
   const fields = [];
   for (const [key,[type,group,label]] of Object.entries(fixed)) {
     if (!declarations.has(key)) continue;
@@ -99,11 +101,13 @@ export function themeQuickFields(sheet) {
   // snowfall asset, never the theme name, so its first adjustment stays B.
   if(wallpaper?.weather.kind==='snow'&&!wallpaper.weather.style&&isLegacyJinghaiSnowSource(roots.get('--jh-snow-image')))wallpaper.weather.style='B';
   const music=readMusic(declarations.get('music'));
+  const appearance=music&&music.audioSkin!=='custom'?readAuthoredMusicAppearance(sheet,declarations.get('music-layout'),declarations.get('music-art')):null;
+  if(appearance)music.authoredMusic=appearance;
   const avatarLayout=readAvatarLayout(roots.get(AVATAR_LAYOUT_TOKEN));
   const pageExtras=readPageExtras(roots),chatExtras=readChatExtras(roots);
   const headRich=readHeadRich(roots),footerRich=readFooterRich(roots);
   return quickSkin||fields.length||effects.length||glassPresets||hasLayout||wallpaper||music||avatarLayout||pageExtras||chatExtras||headRich||footerRich ? {
-    ...(quickSkin?{quickSkin}:{}),layoutMarkers,...(glassPresets?{glassPresets}:{}),...(chatExtras?{chatExtras}:{}),...(headRich?{headRich}:{}),...(footerRich?{footerRich}:{}),...(pageExtras?{pageExtras}:{}),...(music?{music}:{}),fields,effects,...(avatarLayout?{avatarLayout}:{}),...(wallpaper?{wallpaper}:{}),exportName:string(declarations.get('export-name')??'')} : null;
+    ...(quickSkin?{quickSkin,...(quickSkin==='custom'?{quickSkinCss}:{})}:{}),layoutMarkers,...(glassPresets?{glassPresets}:{}),...(chatExtras?{chatExtras}:{}),...(headRich?{headRich}:{}),...(footerRich?{footerRich}:{}),...(pageExtras?{pageExtras}:{}),...(music?{music}:{}),fields,effects,...(avatarLayout?{avatarLayout}:{}),...(wallpaper?{wallpaper}:{}),exportName:string(declarations.get('export-name')??'')} : null;
 }
 export function quickFontLabel(value) {
   const face=family(value);

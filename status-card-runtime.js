@@ -198,7 +198,7 @@ function renderCard(node,p,data,initial,edit,onPick,looks=new Map(),route=[],pla
   const options=[{id:'',name:q.baseName||'默认造型',layers:q.layers},...(q.looks||[])];
   const look=options.find(x=>x.id===looks.get(q.id))||options[0], layers=look.layers;
   const pageMusicId='@page-music';
-  const pageMusic=q.music&&layers.some(l=>!l.hidden&&(l.musicTarget===pageMusicId&&['music-toggle','music-next'].includes(l.navAction)||l.musicNameTarget===pageMusicId&&l.musicText===true))
+  const pageMusic=q.music&&layers.some(l=>!l.hidden&&(l.musicTarget===pageMusicId&&['music-prev','music-toggle','music-next','music-order','music-lyrics'].includes(l.navAction)||l.musicNameTarget===pageMusicId&&l.musicText===true))
    ?{...q.music,id:pageMusicId,kind:'audio',audioMode:'playlist',audioSkin:'snow',audioUseArtwork:true}:null;
   const musicSource=id=>id===pageMusicId?pageMusic:layers.find(l=>l.id===id&&l.kind==='audio'&&!l.hidden);
   node.__ssFoldObserver?.disconnect();
@@ -673,15 +673,15 @@ function renderCard(node,p,data,initial,edit,onPick,looks=new Map(),route=[],pla
     const label=wrap.querySelector('.ss-text,.ss-textbox');
     if(label)musicNames.push({id:musicNameTarget.id,label,fallback:label.textContent});
    }
-   if(musicTarget&&['music-toggle','music-next'].includes(action)&&['text','textbox','image','shape'].includes(l.kind)){
-    if(edit){const tip=el('span',action==='music-toggle'?'播放／暂停':'随机换一首','editor-action-badge');wrap.append(tip)}
+   if(musicTarget&&['music-prev','music-toggle','music-next','music-order','music-lyrics'].includes(action)&&['text','textbox','image','shape'].includes(l.kind)){
+    if(edit){const tip=el('span',({'music-prev':'上一首','music-toggle':'播放／暂停','music-next':'下一首','music-order':'播放模式','music-lyrics':'歌词'})[action],'editor-action-badge');wrap.append(tip)}
     else{
      wrap.classList.add('ss-clickable');
      const button=cssButton('',()=>void musicPlayers.get(musicTarget.id)?.handle(action));
      button.className='ss-asset-action';
      if((l.kind==='shape'&&l.form==='ellipse')||(l.kind==='image'&&l.mask==='circle'))button.style.clipPath='ellipse(50% 50%)';
      else if(l.kind==='shape'&&l.form==='triangle')button.style.clipPath=triangleClip;
-     button.setAttribute('aria-label',action==='music-toggle'?'播放':'随机换一首');
+     button.setAttribute('aria-label',({'music-prev':'上一首','music-toggle':'播放','music-next':'下一首','music-order':'播放模式','music-lyrics':'歌词'})[action]);
      musicButtons.push({id:musicTarget.id,action,button});
      wrap.append(button);
     }

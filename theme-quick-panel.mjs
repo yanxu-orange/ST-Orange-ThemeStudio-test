@@ -122,7 +122,7 @@ const css=`
 .quick-swatches input::-webkit-color-swatch{border:1px solid #d8c6e7;border-radius:50%;box-shadow:0 0 0 2px #f7f1fc}
 .quick-swatches input::-webkit-color-swatch-wrapper{padding:0}
 .quick-swatches input::-moz-color-swatch{border:1px solid #d8c6e7;border-radius:50%}
-.quick-music-links{position:absolute;inset:10px;z-index:10;display:flex;flex-direction:column;gap:8px;padding:15px;background:#fbf9ff;color:#403452;border:1px solid #d8cbe8;border-radius:9px;box-shadow:0 10px 45px #121d3a40;max-height:calc(100% - 20px);overflow:auto}.quick-music-source-modes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.quick-theme .quick-music-source-modes button{border:1px solid #ded3eb;background:#fff;border-radius:5px;color:#7955a6}.quick-theme .quick-music-source-modes button[aria-pressed=true]{background:#eee6fb;border-color:#bca5d4;font-weight:650}.quick-music-links-title,.quick-music-link-head,.quick-music-links-foot{display:flex;justify-content:space-between;align-items:center;gap:8px}.quick-music-links h3{font-size:19px;margin:0}.quick-music-links p{font-size:12px;color:#796d88;margin:0;line-height:1.5}.quick-theme .quick-music-links button{background:transparent;color:#7955a6;border:0;padding:6px;min-height:30px}.quick-music-links-title button{font-size:20px}.quick-music-links-list{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;min-height:0;min-width:0}.quick-music-link-row{display:grid;grid-template-columns:minmax(0,1fr);min-width:0;box-sizing:border-box;gap:7px;border:1px solid #e4dced;background:#fff;padding:10px;border-radius:7px}.quick-music-link-row label{display:grid;grid-template-columns:minmax(0,1fr);min-width:0;gap:4px;color:#61566e;font-size:12px}.quick-theme .quick-music-link-row textarea{width:100%;max-width:100%;min-width:0;min-height:52px;resize:vertical;box-sizing:border-box;padding:6px;border:1px solid #e5ddea;background:#fcfaff;color:#433850;border-radius:4px;font:inherit}.quick-theme .quick-music-link-row input{width:100%;max-width:100%;min-width:0;box-sizing:border-box;margin:0;height:34px;padding:6px;border:1px solid #e5ddea;background:#fcfaff;color:#433850;border-radius:4px}.quick-theme .quick-music-links .quick-music-add{border:1px dashed #ccb9e0;border-radius:5px}.quick-theme .quick-music-links [data-music-links-save]{background:#8665b0;color:#fff;padding:8px 22px;border-radius:5px}.quick-deck[hidden]{display:none}.quick-deck{display:flex;min-height:55px;flex:none;align-items:center;gap:8px;padding:4px 10px 4px 16px;border-bottom:1px solid #ece8f4}
+.quick-theme:has(>[data-music-links-editor])>:not([data-music-links-editor]){visibility:hidden!important;pointer-events:none!important}.quick-music-links{position:absolute;inset:10px;z-index:10;display:flex;flex-direction:column;gap:8px;padding:15px;background:#fbf9ff;color:#403452;border:1px solid #d8cbe8;border-radius:9px;box-shadow:0 10px 45px #121d3a40;max-height:calc(100% - 20px);overflow:auto}.quick-music-source-modes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.quick-theme .quick-music-source-modes button{border:1px solid #ded3eb;background:#fff;border-radius:5px;color:#7955a6}.quick-theme .quick-music-source-modes button[aria-pressed=true]{background:#eee6fb;border-color:#bca5d4;font-weight:650}.quick-music-links-title,.quick-music-link-head,.quick-music-links-foot{display:flex;justify-content:space-between;align-items:center;gap:8px}.quick-music-links h3{font-size:19px;margin:0}.quick-music-links p{font-size:12px;color:#796d88;margin:0;line-height:1.5}.quick-theme .quick-music-links button{background:transparent;color:#7955a6;border:0;padding:6px;min-height:30px}.quick-music-links-title button{font-size:20px}.quick-music-links-list{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;min-height:0;min-width:0}.quick-music-link-row{display:grid;grid-template-columns:minmax(0,1fr);min-width:0;box-sizing:border-box;gap:7px;border:1px solid #e4dced;background:#fff;padding:10px;border-radius:7px}.quick-music-link-row label{display:grid;grid-template-columns:minmax(0,1fr);min-width:0;gap:4px;color:#61566e;font-size:12px}.quick-theme .quick-music-link-row textarea{width:100%;max-width:100%;min-width:0;min-height:52px;resize:vertical;box-sizing:border-box;padding:6px;border:1px solid #e5ddea;background:#fcfaff;color:#433850;border-radius:4px;font:inherit}.quick-theme .quick-music-link-row input{width:100%;max-width:100%;min-width:0;box-sizing:border-box;margin:0;height:34px;padding:6px;border:1px solid #e5ddea;background:#fcfaff;color:#433850;border-radius:4px}.quick-theme .quick-music-links .quick-music-add{border:1px dashed #ccb9e0;border-radius:5px}.quick-theme .quick-music-links [data-music-links-save]{background:#8665b0;color:#fff;padding:8px 22px;border-radius:5px}.quick-deck[hidden]{display:none}.quick-deck{display:flex;min-height:55px;flex:none;align-items:center;gap:8px;padding:4px 10px 4px 16px;border-bottom:1px solid #ece8f4}
 .quick-note{width:19px;height:19px;flex:none;fill:none;stroke:#987cbb;stroke-width:1.4}.quick-song{flex:1;min-width:0;color:#4f3d70;line-height:1.32}
 .quick-song strong,.quick-song small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.quick-song strong{font-size:14px}
 .quick-song small{color:#695c80;font-size:11px}.quick-song .quick-music-status:empty{display:none}
@@ -206,7 +206,7 @@ const colorHex=value=>{
 };
 export function createThemeQuickPanel(document,_workbenchShadow,actions) {
   const view=document.defaultView;
-  const style=make(document,'style',css+'\n'+quickSkinCss);
+  const style=make(document,'style',css+'\n'+quickSkinCss),authoredStyle=make(document,'style');
   const panel=make(document,'aside',null,'quick-theme');
   panel.hidden=true;panel.dataset.themeQuickPanel='';panel.setAttribute('aria-label','主题快调');
   panel.innerHTML=`<header class="quick-head" title="拖标题栏移动面板"><b class="quick-handle-mark" aria-hidden="true"></b><img alt="" class="quick-cat"><div><h2>主题快调</h2><p></p></div><button type="button" class="quick-settings" aria-label="插件设置" title="插件设置">⚙</button><button type="button" class="quick-close" aria-label="关闭主题快调">×</button></header><aside class="quick-deck" aria-label="音乐播放器" hidden></aside><nav class="quick-tabs" role="tablist" aria-label="快调分类"></nav><div class="quick-content" role="tabpanel"></div><footer class="quick-bottom"><label class="quick-master">插件效果<button type="button" data-quick-master class="quick-switch" role="switch" aria-label="插件效果"><span class="quick-track" aria-hidden="true"></span><span></span></button></label><button type="button" data-quick-reset>恢复主题默认</button><button type="button" class="quick-corner" aria-label="拖动窗角调整大小" title="拖动窗角调整大小"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 20L20 4M11 20L20 11M18 20L20 18"/></svg></button></footer><div data-quick-live aria-live="polite" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></div>`;
@@ -214,7 +214,7 @@ export function createThemeQuickPanel(document,_workbenchShadow,actions) {
   // Tavern's editor launcher can live under a transformed, zero-height container.
   // Keep the fixed-size panel in a document-level portal so it tracks the viewport.
   const host=make(document,'div');host.dataset.huijingQuickPortal='';host.style.display='contents';
-  host.attachShadow({mode:'open'}).append(style,panel);
+  host.attachShadow({mode:'open'}).append(style,authoredStyle,panel);
   document.documentElement.append(host);
   const content=panel.querySelector('.quick-content'),nav=panel.querySelector('nav'),head=panel.querySelector('header');
   const master=panel.querySelector('[data-quick-master]'),reset=panel.querySelector('[data-quick-reset]');
@@ -223,7 +223,7 @@ export function createThemeQuickPanel(document,_workbenchShadow,actions) {
   const settingsButton=panel.querySelector('.quick-settings'),footer=panel.querySelector('.quick-bottom');
   let skinPreference='follow';
   try{if(view.localStorage.getItem(QUICK_SKIN_PREFERENCE)==='original')skinPreference='original';}catch{}
-  function applySkin(){const skin=quickPanelSkin(theme,skinPreference);if(skin)panel.dataset.quickSkin=skin;else delete panel.dataset.quickSkin;}
+  function applySkin(){const skin=quickPanelSkin(theme,skinPreference);if(skin)panel.dataset.quickSkin=skin;else delete panel.dataset.quickSkin;const css=skin==='custom'?theme.quickSkinCss:'';if(authoredStyle.textContent!==css)authoredStyle.textContent=css;}
   settingsButton.hidden=false;
   let focusedEffect='',portraitRole='ai';
   const visibleTabs=()=>[...buttons.keys()].filter(id=>!(theme?.external&&id==='text')&&(id!=='portrait'||actions.portraitAvailable));
@@ -250,7 +250,7 @@ export function createThemeQuickPanel(document,_workbenchShadow,actions) {
     if (!panel.hidden) return;
     trigger=control;settingsOpen=false;panel.hidden=false;status.textContent=theme?'改动仅用于当前主题':'';syncTab();restorePosition();(theme&&!theme.external?buttons.get(tab):settingsButton.hidden?closeButton:settingsButton).focus({preventScroll:true});
   };
-  const close=(restore=true)=>{if(panel.hidden)return;panel.querySelector('[data-music-links-editor]')?.remove();panel.hidden=true;epoch++;drag=undefined;panel.removeAttribute('data-dragging');
+  const close=(restore=true)=>{if(panel.hidden)return;closeMusicLinks();panel.hidden=true;epoch++;drag=undefined;panel.removeAttribute('data-dragging');
     if(restore)trigger?.focus({preventScroll:true});
   };
   function drawPluginSettings(){
@@ -275,9 +275,9 @@ export function createThemeQuickPanel(document,_workbenchShadow,actions) {
     section.append(skinLabel,make(document,'p','主题提供专属皮肤时自动切换；未提供时显示绘境原版。'),result);
     const back=make(document,'button','返回主题快调');back.type='button';back.onclick=()=>{settingsOpen=false;syncTab();settingsButton.focus({preventScroll:true});};section.append(back);content.append(section);
   }
-  settingsButton.onclick=()=>{settingsOpen=!settingsOpen;panel.querySelector('[data-music-links-editor]')?.remove();syncTab();};
+  settingsButton.onclick=()=>{settingsOpen=!settingsOpen;closeMusicLinks();syncTab();};
   closeButton.onclick=()=>close();
-  panel.onkeydown=e=>{if(e.key==='Escape'&&!e.isComposing){e.preventDefault();e.stopPropagation();const editor=panel.querySelector('[data-music-links-editor]');if(editor)editor.remove();else if(settingsOpen){settingsOpen=false;syncTab();settingsButton.focus();}else close();}};
+  panel.onkeydown=e=>{if(e.key==='Escape'&&!e.isComposing){e.preventDefault();e.stopPropagation();const editor=panel.querySelector('[data-music-links-editor]');if(editor)closeMusicLinks(true);else if(settingsOpen){settingsOpen=false;syncTab();settingsButton.focus();}else close();}};
   for(const type of ['mousedown','touchstart'])panel.addEventListener(type,e=>e.stopPropagation());
   master.onclick=()=>{
     const on=!actions.enabled();
@@ -699,11 +699,23 @@ export function createThemeQuickPanel(document,_workbenchShadow,actions) {
     }
   }
   const deck=panel.querySelector('.quick-deck');
+  const musicModalInert=new Map();
+  let musicReturnFocus;
+  function closeMusicLinks(restore=false){
+    const editor=panel.querySelector('[data-music-links-editor]');
+    if(!editor)return;
+    editor.remove();
+    for(const [node,was] of musicModalInert)node.inert=was;
+    musicModalInert.clear();
+    const target=musicReturnFocus;musicReturnFocus=undefined;
+    if(restore&&target?.isConnected)target.focus({preventScroll:true});
+  }
   function editMusicLinks(){
     if(!theme?.music)return;
-    panel.querySelector('[data-music-links-editor]')?.remove();
+    closeMusicLinks();
+    musicReturnFocus=panel.querySelector('[data-transport="links"]');
     const overlay=make(document,'section',null,'quick-music-links');overlay.dataset.musicLinksEditor='';overlay.setAttribute('role','dialog');overlay.setAttribute('aria-label','音乐链接');overlay.setAttribute('aria-modal','true');
-    const title=make(document,'div',null,'quick-music-links-title'),close=make(document,'button','×');close.type='button';close.setAttribute('aria-label','关闭音乐链接');close.onclick=()=>overlay.remove();title.append(make(document,'h3','音乐链接'),close);
+    const title=make(document,'div',null,'quick-music-links-title'),close=make(document,'button','×');close.type='button';close.setAttribute('aria-label','关闭音乐链接');close.onclick=()=>closeMusicLinks(true);title.append(make(document,'h3','音乐链接'),close);
     const intro=make(document,'p','为当前主题填写自己有权使用的音频直链。只保存在当前设备，不会改写主题文件。');
     const modes=make(document,'div',null,'quick-music-source-modes');modes.setAttribute('role','group');modes.setAttribute('aria-label','音乐来源');const direct=make(document,'button','音频直链'),playlist=make(document,'button','在线歌单');direct.type=playlist.type='button';direct.dataset.musicSourceMode='links';playlist.dataset.musicSourceMode='playlist';modes.append(direct,playlist);
     const list=make(document,'div',null,'quick-music-links-list');const feedback=make(document,'p');feedback.setAttribute('role','status');
@@ -716,13 +728,13 @@ export function createThemeQuickPanel(document,_workbenchShadow,actions) {
     direct.onclick=()=>{mode='links';feedback.textContent='';render();};playlist.onclick=()=>{mode='playlist';feedback.textContent='';render();};
     const add=make(document,'button','＋ 添加曲目', 'quick-music-add');add.type='button';add.onclick=()=>{if(rows.length<20){rows.push({title:'',url:''});render();}else feedback.textContent='最多添加 20 首曲目。';};
     const foot=make(document,'div',null,'quick-music-links-foot'),restore=make(document,'button','恢复主题默认'),save=make(document,'button','保存');restore.type=save.type='button';save.dataset.musicLinksSave='';restore.dataset.musicLinksRestore='';
-    restore.onclick=()=>{actions.musicReset();overlay.remove();refreshMusic();};save.onclick=()=>{try{if(mode==='playlist')actions.musicPlaylist(playlistValue);else {
+    restore.onclick=()=>{actions.musicReset();closeMusicLinks(true);refreshMusic();};save.onclick=()=>{try{if(mode==='playlist')actions.musicPlaylist(playlistValue);else {
       const filled=rows.filter(x=>x.title.trim()||x.url.trim()||x.lyrics?.trim());
       if(!filled.length)throw Error('请填写音频直链。');
       actions.musicLinks(filled,order);
     }
-    overlay.remove();refreshMusic();}catch(e){feedback.textContent=e.message;}};
-    foot.append(restore,save);overlay.append(title,intro,modes,list,add,feedback,foot);panel.append(overlay);render();close.focus();
+    closeMusicLinks(true);refreshMusic();}catch(e){feedback.textContent=e.message;}};
+    foot.append(restore,save);overlay.append(title,intro,modes,list,add,feedback,foot);panel.append(overlay);for(const child of panel.children)if(child!==overlay){musicModalInert.set(child,child.inert);child.inert=true;}render();close.focus();
   }
 
   const copy=make(document,'div',null,'quick-song'),caption=make(document,'small','音乐播放器'),song=make(document,'strong');
@@ -877,7 +889,7 @@ export function createThemeQuickPanel(document,_workbenchShadow,actions) {
   }
   return {open,close,wallpaperChanged,visible:()=>!panel.hidden,present(next,nextState) {
     if(theme!==next)epoch++;
-    if(theme?.name!==next?.name){panel.querySelector('[data-music-links-editor]')?.remove();focusedEffect='';portraitRole='ai';if(theme?.external&&!next?.external)tab='text';}
+    if(theme?.name!==next?.name){closeMusicLinks();focusedEffect='';portraitRole='ai';if(theme?.external&&!next?.external)tab='text';}
     theme=next;state=nextState;applySkin();
     if(next?.external&&tab==='text')tab='effects';
     head.querySelector('p').textContent=next?'当前主题：'+next.name:'';

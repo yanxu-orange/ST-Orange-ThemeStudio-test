@@ -1,10 +1,19 @@
 export const QUICK_SKIN_PROPERTY='--huijing-theme-quick-skin';
 export const QUICK_SKIN_PREFERENCE='huijing.quick-panel.skin.v1';
-export function readQuickSkin(value){
+export const QUICK_SKIN_LAYER='huijing-quick-skin';
+export function readAuthoredQuickSkin(sheet){
+  // A theme's reserved CSS layer is copied into only the quick panel's shadow
+  // root, not evaluated as HTML or script. Keep media/container conditions.
+  const layers=Array.from(sheet?.cssRules??[]).filter(rule=>rule.name===QUICK_SKIN_LAYER&&rule.cssRules&&/^@layer\b/.test(rule.cssText||''));
+  const css=layers.flatMap(layer=>Array.from(layer.cssRules,rule=>rule.cssText)).join('\n').trim();
+  return css&&css.length<=100000?css:'';
+}
+export function readQuickSkin(value,authoredCss=''){
+  if(authoredCss&&(value==='custom'||value==='jinghai'||value==='snowrabbit'))return 'custom';
   return value==='jinghai'||value==='snowrabbit'?value:null;
 }
 export function quickPanelSkin(theme,preference){
-  return preference==='original'?null:readQuickSkin(theme?.quickSkin);
+  return preference==='original'?null:readQuickSkin(theme?.quickSkin,theme?.quickSkinCss);
 }
 export const quickSkinCss=String.raw`
  .quick-theme[data-quick-skin="jinghai"]{--ink:#edf3fb;--muted:#b6c5d9;--accent:#edd0a1;--edge:#b5cbe24a;--surface:#28425e;--control:#324c68;--active:#bca27226;color:var(--ink);background:linear-gradient(150deg,rgba(34,55,82,.96),rgba(21,37,60,.95));border-color:rgba(224,237,255,.66);border-radius:0;box-shadow:inset 0 0 0 1px #c6d9ee21,0 12px 40px #101c344a;backdrop-filter:blur(16px);scrollbar-color:#94acc080 #253d57;}
@@ -57,6 +66,14 @@ export const quickSkinCss=String.raw`
 .quick-theme[data-quick-skin="jinghai"] .quick-tabs button{white-space:nowrap}
 @container(max-width:322px){.quick-theme[data-quick-skin="jinghai"] .quick-tabs button{font-size:11px;padding-inline:2px}}
 .quick-theme[data-quick-skin="jinghai"] .quick-group h3:before{background:var(--accent);border-radius:0}
+
+.quick-theme[data-quick-skin="jinghai"] .quick-music-links{background:#243b58!important;color:var(--ink)!important;border:1px solid #a7c0db!important;}
+.quick-theme[data-quick-skin="jinghai"] .quick-music-links :is(p,label){color:#c0d0e1!important;}
+.quick-theme[data-quick-skin="jinghai"] .quick-music-links :is(input,textarea){color:#edf3fb!important;background:#142741!important;border:1px solid #8ca6c0!important;border-radius:0!important;}
+.quick-theme[data-quick-skin="jinghai"] .quick-music-links :is(input,textarea)::placeholder{color:#9db0c6;opacity:1;}
+.quick-theme[data-quick-skin="jinghai"] .quick-music-links .quick-music-source-modes button[aria-pressed=true]{background:#5a5248!important;border-color:#edd0a1!important;color:#f6dfb9!important;}
+.quick-theme[data-quick-skin="jinghai"] .quick-music-links [data-music-links-save]{background:#edd0a1!important;color:#243448!important;border-color:#edd0a1!important;}
+.quick-theme[data-quick-skin="jinghai"] .quick-music-links .quick-music-add{border-color:#9db0c6!important;}
 
 /* Snow Rabbit Post: the same frozen-blue paper, coral marks and straight edges as the theme. */
 .quick-theme[data-quick-skin="snowrabbit"]{--ink:#2d4048;--muted:#5d7781;--accent:#b45c57;--edge:#bfd6dd;--surface:#f7fcfd;--control:#edf6f8;--active:#fff1ee;--blue:#486f7d;color:var(--ink);color-scheme:light;background:#fff;border:2px solid white;outline:1px solid var(--edge);border-radius:0;box-shadow:0 8px 28px #56798536;scrollbar-color:#9ab8c4 #f4fafb;}

@@ -6458,7 +6458,7 @@ const avatarBackdropEditor = createAvatarBackdropEditor(shadow,{
         const bottom = top+(viewport?.height || view.innerHeight);
         const box = composer?.getBoundingClientRect();
         const composerEdge=box?.height && box.top > top+60 && box.top < bottom ? box.top : bottom;
-        const rabbitDock=document.querySelector('html > [data-huijing-music-appearance="snowrabbit"][data-huijing-music-visible]')?.getBoundingClientRect();
+        const rabbitDock=document.querySelector('html > :is([data-huijing-music-appearance="snowrabbit"],[data-huijing-music-layout="illustrated"])[data-huijing-music-visible]')?.getBoundingClientRect();
         return {bottom:rabbitDock?.height && rabbitDock.top>top+60 && rabbitDock.top<composerEdge ? rabbitDock.top : composerEdge};
       },
       defaultTop({top,height}) {

@@ -226,7 +226,7 @@ export function createThemeMusic(d,live=false){
    return true;
   }
   function mount(){
-   if(composer){if(!dock)dock=createComposerMusicDock(d,host,wrap,btn,value.audioSkin==='jinghai',value.audioTitle,()=>transport?.handle('music-toggle'),value.audioSkin);return;}
+   if(composer){if(!dock)dock=createComposerMusicDock(d,host,wrap,btn,(value.authoredMusic?value.authoredMusic.layout==='compact':value.audioSkin==='jinghai'),value.audioTitle,()=>transport?.handle('music-toggle'),(value.authoredMusic?.layout||value.audioSkin),!!(value.componentSkin?.layers?.some(l=>!l.hidden&&l.musicText)&&value.componentSkin?.layers?.some(l=>!l.hidden&&l.navAction==='music-lyrics')));return;}
    if(page&&mountHead())return;
    const header=!page&&!floating&&d.querySelector('#chat > .welcomePanel > .welcomeHeaderTitle');
    if(header){
@@ -256,12 +256,11 @@ export function createThemeMusic(d,live=false){
   const queue=value.audioMode==='local-links'?createLocalMusicQueue(value.localTracks,value.localOrder):null;
    const lyrics=value.audioMode==='local-links'?value.localTracks.map(track=>parseLocalLyrics(track.lyrics??'')):[];
    let lastLyrics='', timedLines=[];
-   function updateLyric({index,time,ended,error,lyrics:raw=''}){
-    if(!dock&&queue)return;
-    if(ended||error){dock?.setLyric('');return ''}
+   function updateLyric({index,time,ended,error,lyrics:raw='',lyricsEnabled=true}){
+     if(!lyricsEnabled||ended||error){dock?.setLyric('');return ''}
     if(queue){
-     dock.setLyric(Number.isInteger(index)?lyricAt(lyrics[index-1]??[],time):'');
-     return;
+     const line=Number.isInteger(index)?lyricAt(lyrics[index-1]??[],time):'';dock?.setLyric(line);
+      return line;
     }
     if(raw!==lastLyrics){
      lastLyrics=raw;
@@ -269,7 +268,7 @@ export function createThemeMusic(d,live=false){
     }
     const line=lyricAt(timedLines,time);dock?.setLyric(line);return line;
    }
-   const playback={simulate:!live,liveMusic:live,pickTrack:queue?(_id,last,direction)=>Promise.resolve(queue.select(last,direction)):select,orderedTracks:live,localTracks:value.localTracks,
+   const playback={simulate:!live,liveMusic:live,pickTrack:queue?(_id,last,direction)=>Promise.resolve(queue.select(last,direction)):select,orderedTracks:live||!!queue,localTracks:value.localTracks,localOrder:value.localOrder,changeOrder:queue?mode=>queue.setOrder(mode==='random'?'shuffle':'sequence'):undefined,
     canAdvance:queue?last=>queue.canAdvance(last):undefined,
     onPosition:updateLyric,
    onCollapse:composer?()=>dock?.collapse():undefined,
@@ -281,7 +280,7 @@ export function createThemeMusic(d,live=false){
     if(floating||composer||started||!(active||busy))return;
     started=true;mount();
    }};
-  if(value.audioSkin==='custom'||value.audioMode!=='playlist'&&['snow','orbit'].includes(value.audioSkin)){
+  if(value.audioSkin==='custom'||!value.authoredMusic&&value.audioMode!=='playlist'&&['snow','orbit'].includes(value.audioSkin)){
    playback.onMusicPlayers=players=>{transport=players.get(musicalLayer);};
    const custom=value.audioSkin==='custom';
    const skin=custom?components.readComponentSkin(value.componentSkin,Object.keys(skins)):{

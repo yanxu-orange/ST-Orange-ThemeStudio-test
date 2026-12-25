@@ -1,0 +1,62 @@
+<!doctype html><meta charset="utf-8"><style>
+html,body{margin:0;width:100%;height:100%;font-family:sans-serif}
+#sheld{position:absolute;z-index:30;inset:45px 0 0;display:flex;flex-direction:column}
+#chat{flex:1;overflow:auto;background:#dcebee;display:flex;flex-direction:column}#chat .mes{flex:1}#send_form{flex:none;height:65px;background:white}
+</style><pre id="report">RUNNING</pre><div id="sheld"><div id="chat"><div class="mes">Test chat</div></div><div id="send_form">Test composer</div></div>
+<script type="module">
+import {createThemeMusic,musicCss} from '../theme-music.mjs';
+import {themeQuickFields} from '../theme-quick-settings.mjs';
+import {effectiveLocalMusic} from '../theme-local-music.mjs';
+const wait=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+const assert=(v,m)=>{if(!v)throw Error(m)};
+const walk=root=>[...root.querySelectorAll('*')].flatMap(el=>[el,...(el.shadowRoot?walk(el.shadowRoot):[])]);
+try{
+ const actionIds=['music-prev','music-toggle','music-next','music-order','music-lyrics'];
+ const skin={format:'huijing-component-skin',version:1,component:'audio',name:'Unregistered author skin',width:360,height:100,playable:true,assets:[],layers:[
+ ...actionIds.map((navAction,i)=>({kind:'text',name:'Control '+i,x:i*20,y:40,w:20,h:50,size:15,navAction,text:'Control'})),
+ {kind:'text',name:'Track',x:0,y:0,w:100,h:35,size:15,text:'Track',musicText:true}]};
+ const sheet=new CSSStyleSheet();sheet.replaceSync(':root{--huijing-theme-format:2;}'+musicCss({audioSkin:'custom',componentSkin:skin,audioMode:'playlist',audioPlaylist:'123456789',place:'input'}));
+ const data=themeQuickFields(sheet);
+ assert(data.music.audioSkin==='custom'&&data.music.place==='input','website export not recognized');
+ const layerNames=data.music.componentSkin.layers.filter(x=>x.navAction).map(x=>x.navAction);
+ assert(layerNames.length===5,'five actions not retained '+JSON.stringify(layerNames));
+ const player=createThemeMusic(document,false);
+ const replaced=effectiveLocalMusic(data.music,null,'234567890','playlist');
+ assert(replaced.componentSkin===data.music.componentSkin,'override discarded skin');
+ player.render(replaced,undefined,'v259');await wait();
+ const dock=document.querySelector('[data-huijing-music-dock]');
+ assert(dock&&!dock.inert,'composer mount failed');
+ const actions=walk(dock).filter(n=>n.matches('button.ss-asset-action'));
+ assert(actions.length===5,'expected five author actions, got '+actions.length);
+ const find=label=>actions.find(n=>n.getAttribute('aria-label')===label);
+ const click=async label=>{const b=find(label);assert(b&&!b.disabled,'button not active: '+label);b.click();await wait();return b};
+ const order=actions.find(n=>n.dataset.musicOrder);assert(order,'mode missing');
+ const seen=[];for(let i=0;i<3;i++){seen.push(order.dataset.musicOrder);order.click();await wait()}
+ assert(new Set(seen).size===3,'mode cycle invalid '+seen);
+ const lyric=await click('开启歌词');assert(lyric.getAttribute('aria-pressed')==='true','lyrics on failed');
+ await click('关闭歌词');assert(lyric.getAttribute('aria-pressed')==='false','lyrics off failed');
+ const toggle=await click('播放');assert(toggle.getAttribute('aria-pressed')==='true','play failed');
+ await click('随机换一首');await click('上一首');await click('暂停');assert(toggle.getAttribute('aria-pressed')==='false','pause failed');
+ player.render(null);await wait();
+ const local=effectiveLocalMusic(data.music,[{title:'Test A',url:'https://example.invalid/a.wav',lyrics:'[00:00] Original line A\n[00:02] Original line B'},{title:'Test B',url:'https://example.invalid/b.wav',lyrics:'[00:00] Test line C'}],null,'links','sequence');
+ const fake=new WeakMap(),proto=HTMLMediaElement.prototype,st=a=>fake.get(a)||{paused:true,src:''};
+ Object.defineProperty(proto,'src',{configurable:true,get(){return st(this).src},set(v){fake.set(this,{...st(this),src:v})}});
+ Object.defineProperty(proto,'paused',{configurable:true,get(){return st(this).paused}});
+ Object.defineProperty(proto,'ended',{configurable:true,get(){return false}});
+ proto.play=function(){fake.set(this,{...st(this),paused:false});this.dispatchEvent(new Event('playing'));return Promise.resolve()};
+ proto.pause=function(){fake.set(this,{...st(this),paused:true});this.dispatchEvent(new Event('pause'))};
+ const livePlayer=createThemeMusic(document,true);livePlayer.render(local,undefined,'local');await wait();
+ const lDock=document.querySelector('[data-huijing-music-dock]');
+ const lActions=walk(lDock).filter(n=>n.matches('button.ss-asset-action'));
+ const lc=async name=>{const b=lActions.find(n=>n.getAttribute('aria-label')===name);assert(b,'local missing '+name);b.click();await wait()};
+ const contains=t=>walk(lDock).some(n=>n.textContent===t);
+ await lc('播放');assert(contains('Test A'),'local title not shown');await lc('开启歌词');assert(contains('Original line A'),'lyric not shown in author text');assert(lDock.querySelector('[data-huijing-music-lyric]').hidden,'duplicate expanded lyric');
+ const audio=document.querySelector('[data-huijing-music-audio]');audio.currentTime=2;audio.dispatchEvent(new Event('timeupdate'));await wait();assert(contains('Original line B'),'timestamp lyrics failed');
+ await lc('关闭歌词');assert(contains('Test A'),'lyrics off did not restore title');await lc('下一首');assert(contains('Test B'),'next local failed');await lc('上一首');assert(contains('Test A'),'previous local failed');
+ livePlayer.render(null);await wait();
+ player.render({audioSkin:'jinghai',audioMode:'playlist',audioPlaylist:'123456789',place:'input'},undefined,'legacy');await wait();
+ assert(!walk(document.querySelector('[data-huijing-music-dock]')).some(n=>n.matches('button.ss-asset-action')),'custom artwork not cleared');
+ player.render(null);await wait();assert(!document.querySelector('[data-huijing-music-dock]'),'dock not removed');
+ document.querySelector('#report').textContent=JSON.stringify({status:'PASS',actions:layerNames,modes:seen,replacePlaylist:true,localLyrics:true,legacyTheme:true,removed:true,simulated:true});
+}catch(e){document.querySelector('#report').textContent=JSON.stringify({status:'FAIL',error:String(e),stack:e.stack})}
+</script>

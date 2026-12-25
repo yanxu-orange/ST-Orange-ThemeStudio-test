@@ -2,7 +2,7 @@
 globalThis.huijingComponentMusic=(()=>{
 const componentPartBounds=(n,min,max)=>Math.max(min,Math.min(max,n));
 const canBindMusic=l=>['text','textbox','shape','image'].includes(l.kind);
-const isMusicAction=action=>['music-toggle','music-next'].includes(action);
+const isMusicAction=action=>['music-prev','music-toggle','music-next','music-order','music-lyrics'].includes(action);
 const layerTypes={text:'固定文字',textbox:'文本框',shape:'图形',line:'线条',image:'图像',audio:'音乐播放器'};
 const paperChoice=(v,items,f)=>items.some(i=>i[0]===v)?v:f;
 const paperNum=(v,a,b,f)=>v!=null&&Number.isFinite(Number(v))?Math.max(a,Math.min(b,Number(v))):f;
@@ -148,7 +148,7 @@ function playableComponent(skin,config){
  const source=base||{id:'@shared-player',kind:'audio',name:skin.name,x:0,y:0,w:100,h:100,audioSkin:'plain',audioUseArtwork:true};
  for(const l of layers){
   if(isMusicAction(l.navAction)){
-   if(mode==='playlist'||mode==='local-links'||mode==='play'&&l.navAction==='music-toggle')l.musicTarget=source.id;else delete l.navAction;
+   if(mode==='playlist'||mode==='local-links'||mode==='play'&&['music-toggle','music-lyrics'].includes(l.navAction))l.musicTarget=source.id;else delete l.navAction;
   }
   if(l.musicText&&mode!=='decor')l.musicNameTarget=source.id;
   if(l.skinTextSlot)l.text='';

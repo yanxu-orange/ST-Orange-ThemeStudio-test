@@ -1,0 +1,38 @@
+<!doctype html><meta charset="utf-8"><pre id="report">RUNNING</pre>
+<script type="module">
+import {themeQuickFields} from '../theme-quick-settings.mjs';
+import {createThemeQuickPanel} from '../theme-quick-panel.mjs';
+import {quickSkinCss} from '../theme-quick-skin.mjs';
+import {musicCss} from '../theme-music.mjs';
+const assert=(v,m)=>{if(!v)throw Error(m)};
+let report=[];
+try{
+ const actions={enabled:()=>true,playback:cb=>cb({available:false,playing:false,busy:false}),musicReset:()=>{},musicLinks:()=>{},musicPlaylist:()=>{}};
+ const p=createThemeQuickPanel(document,null,actions);
+ const host=document.querySelector('[data-huijing-quick-portal]'),shadow=host.shadowRoot,panel=shadow.querySelector('.quick-theme');
+ for(const name of ['jinghai','snowrabbit']){
+  const sections=quickSkinCss.split('/* Snow Rabbit Post:');
+  const rules=(name==='jinghai'?sections[0]:'/* Snow Rabbit Post:'+sections[1]).replaceAll('[data-quick-skin="'+name+'"]','[data-quick-skin="custom"]');
+  const txt=':root{--huijing-theme-format:2;--huijing-theme-quick-skin:'+name+';}'+musicCss({audioSkin:name,audioMode:'local',place:'input'})+'/* 绘境通用快调皮肤接口试验 */ @layer huijing-quick-skin{'+rules+'}';
+  for(const custom of [false,true]){
+   const sheet=new CSSStyleSheet();sheet.replaceSync(custom?txt:txt.split('/* 绘境通用快调皮肤接口试验 */')[0]);
+   const info=themeQuickFields(sheet);
+   p.present({...info,name,fields:[]},{musicLinks:[],musicOrder:'sequence'});p.open();
+   const entry=panel.querySelector('[data-transport="links"]');
+   entry.click();
+   let modal=panel.querySelector('[data-music-links-editor]');assert(modal,'dialog open failed');
+   const behind=Array.from(panel.children).filter(x=>x!==modal);
+   assert(behind.every(x=>x.inert&&getComputedStyle(x).visibility==='hidden'),'underlay overlaps '+name);
+   assert(modal.scrollWidth<=modal.clientWidth+1,'modal horizontal overflow');const bg=getComputedStyle(modal).backgroundColor,caption=getComputedStyle(modal.querySelector('p')).color,textarea=getComputedStyle(modal.querySelector('textarea')).backgroundColor;
+   if(name==='jinghai'){assert(bg==='rgb(36, 59, 88)','jinghai opaque background '+bg);assert(textarea==='rgb(20, 39, 65)','textarea mismatched '+textarea);assert(caption==='rgb(192, 208, 225)','caption contrast '+caption);}
+   modal.querySelector('[data-music-source-mode="playlist"]').click();assert(modal.querySelector('[data-music-playlist-link]'),'playlist mode not available');
+   modal.querySelector('[data-music-source-mode="links"]').click();assert(modal.querySelector('textarea'),'direct mode not available');
+   modal.querySelector('[aria-label="关闭音乐链接"]').click();
+   assert(!panel.querySelector('[data-music-links-editor]')&&behind.every(x=>!x.inert),'underlay not restored');
+   entry.click();panel.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));assert(!panel.querySelector('[data-music-links-editor]')&&behind.every(x=>!x.inert),'escape failed');
+   p.close(false);report.push({name,custom,bg,caption,textarea,underlay:'pass',sourceSwitch:'pass'});
+  }
+ }
+ document.querySelector('#report').textContent=JSON.stringify({status:'PASS',width:innerWidth,report});
+}catch(e){document.querySelector('#report').textContent=JSON.stringify({status:'FAIL',error:String(e),stack:e.stack,report});}
+</script>

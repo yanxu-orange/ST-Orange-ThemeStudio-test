@@ -64,5 +64,5 @@ export function createLocalMusicQueue(tracks,order='sequence',rng=Math.random){
   bag=bag.filter(id=>id!==last);if(!bag.length)bag=tracks.map((_,i)=>i+1).filter(id=>id!==last);
   const chosen=bag.splice(Math.min(bag.length-1,Math.max(0,Math.floor(rng()*bag.length))),1)[0];history.push(last);if(history.length>1000)history.shift();return selectLocalMusic(tracks,chosen===1?count:chosen-1,1);
  }
- return {select,canAdvance:last=>Number.isInteger(last)&&count>1&&(order==='shuffle'||last<count)};
+ return {select,setOrder(value){order=normalizeMusicOrder(value);history=[];bag=[];},canAdvance:last=>Number.isInteger(last)&&count>1&&(order==='shuffle'||last<count)};
 }
