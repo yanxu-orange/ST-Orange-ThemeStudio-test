@@ -1,6 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {installedPluginVersion} from '../theme-quick-panel.mjs';
 import {EDITOR_ENABLED_KEY,editorEnabled,saveEditorEnabled} from '../workbench-editor-opt-in.mjs';
 const storage=()=>({value:new Map(),getItem(k){return this.value.get(k)??null},setItem(k,v){this.value.set(k,v)}});
 test('editor opt-in is global, explicitly persisted, off by default and not a theme reset',()=>{
@@ -28,4 +29,20 @@ test('extensions editor entry belongs to our own native drawer card',()=>{
  assert.match(read('workbench-environment.mjs'),/extensions:'#huijing-extension-workbench-actions'/);
  assert.match(read('extension-drawer.mjs'),/actions.id = 'huijing-extension-workbench-actions'/);
  assert.match(read('extension-drawer.mjs'),/content.append\(titleRow,actions\)/);
+});
+
+test('wand opens 绘境, optional editor is distinctly named',()=>{
+ const source=readFileSync(new URL('../workbench-environment.mjs',import.meta.url),'utf8');
+ assert.match(source,/label.textContent='绘境';quickButton/);
+ assert.match(source,/label.textContent = key === 'wand' \? '绘境工作台' : '打开绘境工作台'/);
+});
+test('settings gets installed version from the manifest, not a baked string',async()=>{
+ const calls=[];
+ const good=await installedPluginVersion(async(url,opts)=>{calls.push([url,opts]);return {ok:true,json:async()=>({version:'9.8.7-test.42'})}});
+ assert.equal(good,'9.8.7-test.42');
+ assert.match(calls[0][0],/manifest\.json$/);
+ assert.equal(calls[0][1].cache,'no-cache');
+ assert.equal(await installedPluginVersion(async()=>({ok:false})),null);
+ assert.equal(await installedPluginVersion(async()=>({ok:true,json:async()=>({version:'bad'})})),null);
+ assert.equal(await installedPluginVersion(async()=>{throw Error('network')}),null);
 });

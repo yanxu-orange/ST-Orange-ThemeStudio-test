@@ -99,7 +99,7 @@ export function createWorkbenchEnvironment(document,root,{materialScopes=false,e
     if(key==='wand' && quickOpen){
       quickButton=control(quickOpen);
       const icon=document.createElement('i');icon.className='fa-solid fa-sliders extensionsMenuExtensionButton';icon.setAttribute('aria-hidden','true');
-      const label=document.createElement('span');label.textContent='绘境快调';quickButton.append(icon,label);
+      const label=document.createElement('span');label.textContent='绘境';quickButton.append(icon,label);
     }
     const openButton = control(open), stopButton = control(stop);
     if (key === 'wand') {
@@ -115,7 +115,7 @@ export function createWorkbenchEnvironment(document,root,{materialScopes=false,e
       openButton.append(icon);
     }
     const label = document.createElement('span');
-    label.textContent = key === 'wand' ? '绘境' : '打开绘境';
+    label.textContent = key === 'wand' ? '绘境工作台' : '打开绘境工作台';
     openButton.append(label);
     if (key === 'wand') {
       const icon = document.createElement('i');

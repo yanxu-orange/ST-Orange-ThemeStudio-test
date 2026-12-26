@@ -11,6 +11,16 @@ import {quickEffectKey,quickFontLabel} from './theme-quick-settings.mjs';
 import {GLASS_DEFAULTS} from './glass-material.mjs';
 import {quickEffectOn} from './theme-quick-effects.mjs';
 
+// Read the same installed manifest that SillyTavern uses, never a copied version constant.
+export async function installedPluginVersion(fetcher) {
+  try {
+    const response=await fetcher(new URL('./manifest.json',import.meta.url).href,{cache:'no-cache'});
+    if(!response.ok)return null;
+    const {version}=await response.json();
+    return typeof version==='string'&&/^\d+\.\d+\.\d+(?:[-+][0-9a-z.-]+)?$/iu.test(version)?version:null;
+  }catch{return null;}
+}
+
 const kitten=new URL('./materials/workbench/quick-kitten.webp',import.meta.url).href;
 const categories={text:'文字',image:'图片',portrait:'头像外观',layout:'布局',effects:'特效'};
 const places={'send-frame':'输入区外框','chat-card':'消息卡片','home-recent':'最近聊天',topbar:'酒馆顶栏','topbar-island':'灵动岛'};
@@ -96,7 +106,7 @@ const css=`
 .quick-head .quick-settings,.quick-head .quick-close{background:none;border:0!important;width:40px;height:42px;font-size:24px!important}
 .quick-head .quick-settings{display:grid;place-items:center;width:34px;height:42px;color:#695779;padding:0!important;font-size:19px!important}
 .quick-theme nav[hidden],.quick-theme footer[hidden],.quick-theme aside[hidden],.quick-head button[hidden]{display:none!important}
-.quick-plugin-settings{padding-block:14px}.quick-plugin-settings h3{font-size:16px;margin:0 0 16px}.quick-plugin-settings label{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-block:12px;border-bottom:1px solid #ece8f4}.quick-plugin-settings p{color:#675b76;font-size:12px}.quick-workbench-intro{display:grid;gap:5px;padding:9px 0}.quick-workbench-intro p{margin:0;line-height:1.5}.quick-workbench-intro a{color:inherit;text-decoration:underline;text-underline-offset:2px}.quick-workbench-intro a:focus-visible{outline:2px solid currentColor;outline-offset:2px}.quick-head .quick-settings svg{width:19px;height:19px;display:block;stroke:currentColor;stroke-width:1.7;fill:none;stroke-linecap:round;stroke-linejoin:round}.quick-plugin-settings button{padding:6px 12px}.quick-plugin-settings [role=status]{min-height:1em}.quick-plugin-settings input[role=switch]{appearance:none;width:38px;height:21px;flex:none;border:1px solid #c8bdd7;border-radius:12px;background:#dcd5e7;position:relative;cursor:pointer;margin:0}.quick-plugin-settings input[role=switch]:before{content:"";position:absolute;left:2px;top:2px;width:15px;height:15px;border-radius:50%;background:white}.quick-plugin-settings input[role=switch]:checked{background:#916cbe;border-color:#916cbe}.quick-plugin-settings input[role=switch]:checked:before{left:19px}.quick-plugin-settings input[role=switch]:focus-visible{outline:2px solid #916cbe;outline-offset:3px}
+.quick-plugin-settings{padding-block:14px}.quick-plugin-settings h3{font-size:16px;margin:0 0 16px}.quick-plugin-settings label{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-block:12px;border-bottom:1px solid #ece8f4}.quick-plugin-settings p{color:#675b76;font-size:12px}.quick-workbench-intro{display:grid;gap:5px;padding:9px 0}.quick-workbench-intro p{margin:0;line-height:1.5}.quick-workbench-intro a{color:inherit;text-decoration:underline;text-underline-offset:2px}.quick-workbench-intro a:focus-visible{outline:2px solid currentColor;outline-offset:2px}.quick-head .quick-settings svg{width:19px;height:19px;display:block;stroke:currentColor;stroke-width:1.7;fill:none;stroke-linecap:round;stroke-linejoin:round}.quick-plugin-settings button{padding:6px 12px}.quick-plugin-settings [role=status]{min-height:1em}.quick-plugin-version{margin:16px 0 0!important;padding-top:10px;border-top:1px solid #ece8f4;font-size:11px!important;opacity:.85;text-align:center;font-variant-numeric:tabular-nums}.quick-plugin-settings input[role=switch]{appearance:none;width:38px;height:21px;flex:none;border:1px solid #c8bdd7;border-radius:12px;background:#dcd5e7;position:relative;cursor:pointer;margin:0}.quick-plugin-settings input[role=switch]:before{content:"";position:absolute;left:2px;top:2px;width:15px;height:15px;border-radius:50%;background:white}.quick-plugin-settings input[role=switch]:checked{background:#916cbe;border-color:#916cbe}.quick-plugin-settings input[role=switch]:checked:before{left:19px}.quick-plugin-settings input[role=switch]:focus-visible{outline:2px solid #916cbe;outline-offset:3px}
 .quick-handle-mark{width:30px;height:12px;position:absolute;top:3px;left:calc(50% - 15px);background:radial-gradient(circle,#ad9cc5 1px,transparent 1.5px) left top/6px 6px;pointer-events:none}
 .quick-tabs{gap:0;padding:0 5px}.quick-tabs button{font-size:14px;position:relative;min-height:44px;border:0;border-radius:0;background:none}.quick-tabs button[aria-selected=true]{color:#6f4a9e;background:none;border:0}
 .quick-tabs button[aria-selected=true]:after{content:'';position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:32px;height:3px;background:#916cbe;border-radius:4px}
@@ -221,7 +231,7 @@ export function createThemeQuickPanel(document,_workbenchShadow,actions) {
   const status=panel.querySelector('[data-quick-live]'),buttons=new Map(),closeButton=panel.querySelector('.quick-close');
   let tab='text',theme,state,trigger,epoch=0,drag,settingsOpen=false;
   const settingsButton=panel.querySelector('.quick-settings'),footer=panel.querySelector('.quick-bottom');
-  let skinPreference='follow';
+  let skinPreference='follow',versionRequest;
   try{if(view.localStorage.getItem(QUICK_SKIN_PREFERENCE)==='original')skinPreference='original';}catch{}
   function applySkin(){const skin=quickPanelSkin(theme,skinPreference);if(skin)panel.dataset.quickSkin=skin;else delete panel.dataset.quickSkin;const css=skin==='custom'?theme.quickSkinCss:'';if(authoredStyle.textContent!==css)authoredStyle.textContent=css;}
   settingsButton.hidden=false;
@@ -281,7 +291,14 @@ export function createThemeQuickPanel(document,_workbenchShadow,actions) {
     skinSelect.onchange=()=>{const chosen=skinSelect.value==='original'?'original':'follow';try{view.localStorage.setItem(QUICK_SKIN_PREFERENCE,chosen);}catch{skinSelect.value=skinPreference;result.textContent='未能保存快调外观。';return;}skinPreference=chosen;applySkin();result.textContent='已保存快调外观。';};
     skinLabel.append(skinName,skinSelect);
     section.append(skinLabel,make(document,'p','主题提供专属皮肤时自动切换；未提供时显示绘境原版。'),result);
+    const version=make(document,'p','版本读取中…','quick-plugin-version');version.dataset.pluginVersion='';
+    section.append(version);
     content.append(section);
+    if(!versionRequest)versionRequest=installedPluginVersion((...args)=>view.fetch(...args));
+    void versionRequest.then(value=>{
+      if(!value)versionRequest=null;
+      if(version.isConnected)version.textContent=value?'绘境 · v'+value:'版本暂不可用';
+    });
   }
   settingsButton.onclick=()=>{settingsOpen=!settingsOpen;closeMusicLinks();syncTab();};
   closeButton.onclick=()=>close();
