@@ -18,6 +18,8 @@ function webURL(raw){
  return '';
 }
 export function normalizeMusic(raw){
+ // Retired private-test identifier: the author CSS layer supplies the actual skin.
+ if(raw?.audioSkin==='jinghai')raw={...raw,audioSkin:'plain',audioTitle:raw.audioTitle||'京海雪夜'};
  if(!raw||typeof raw.audioSkin!=='string'||raw.audioSkin!=='custom'&&!Object.hasOwn(skins,raw.audioSkin))throw Error('未知的播放器皮肤');
  const out={audioSkin:raw.audioSkin,audioMode:['playlist','play','local'].includes(raw.audioMode)?raw.audioMode:'decor',place:typeof raw.place==='string'&&Object.hasOwn(places,raw.place)?raw.place:'home'};
  if(raw.audioSkin==='custom'){
@@ -230,7 +232,7 @@ export function createThemeMusic(d,live=false){
    return true;
   }
   function mount(){
-   if(composer){if(!dock)dock=createComposerMusicDock(d,host,wrap,btn,(value.authoredMusic?value.authoredMusic.layout==='compact':value.audioSkin==='jinghai'),value.audioTitle,()=>transport?.handle('music-toggle'),(value.authoredMusic?.layout||value.audioSkin),!!(value.componentSkin?.layers?.some(l=>!l.hidden&&l.musicText)&&value.componentSkin?.layers?.some(l=>!l.hidden&&l.navAction==='music-lyrics')));dock?.setVisible?.(visible);return;}
+   if(composer){if(!dock)dock=createComposerMusicDock(d,host,wrap,btn,(value.authoredMusic?.layout==='compact'),value.audioTitle,()=>transport?.handle('music-toggle'),(value.authoredMusic?.layout||value.audioSkin),!!(value.componentSkin?.layers?.some(l=>!l.hidden&&l.musicText)&&value.componentSkin?.layers?.some(l=>!l.hidden&&l.navAction==='music-lyrics')));dock?.setVisible?.(visible);return;}
    if(page&&mountHead())return;
    const header=!page&&!floating&&d.querySelector('#chat > .welcomePanel > .welcomeHeaderTitle');
    if(header){

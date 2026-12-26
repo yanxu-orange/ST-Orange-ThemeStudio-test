@@ -1,4 +1,4 @@
-globalThis.huijingMusicBuiltInSkins=Object.freeze({plain:'极简横条',disc:'黑胶唱片',tape:'复古磁带',journal:'音乐手账',snowrabbit:'圣诞雪兔','snowletter-river':'雪间来信 · 河城','snowletter-mountain':'雪间来信 · 雪山',jinghai:'京海雪夜'});
+globalThis.huijingMusicBuiltInSkins=Object.freeze({plain:'极简横条',disc:'黑胶唱片',tape:'复古磁带',journal:'音乐手账',snowrabbit:'圣诞雪兔','snowletter-river':'雪间来信 · 河城','snowletter-mountain':'雪间来信 · 雪山'});
 // Self contained so a status card can include the same renderer in its offline HTML.
 globalThis.huijingMusicDeck=function musicDeck(host,l,audio,onAction,options={}){
  const doc=host.ownerDocument,authored=l.authoredMusic,skin=authored?'plain':l.audioSkin,root=host.attachShadow({mode:'open'});
@@ -224,10 +224,6 @@ svg{width:19px;height:19px;display:block}.aux{gap:1px}.aux button{width:34px;hei
  .snowletter button:focus-visible{outline:2px solid #537d9d;outline-offset:2px}
  .snowletter:has(.actions[hidden]) .copy{grid-row:1/3}
  @container(max-width:230px){article.snowletter{grid-template-columns:minmax(0,.53fr) minmax(0,1fr);gap:3px 7px}.snowletter button.toggle{width:32px;height:32px}}
- .jinghai{display:grid;grid-template-columns:42px minmax(0,1fr) auto;gap:9px;min-height:59px;padding:7px 10px 7px 8px;border:1px solid rgba(224,237,255,.70);border-radius:0;box-shadow:inset 0 0 0 1px rgba(225,236,255,.15),0 5px 15px rgba(14,23,40,.18);background:linear-gradient(110deg,rgba(52,76,115,.80),rgba(29,47,73,.68));backdrop-filter:blur(4px);color:#f2f5fa;overflow:visible}
- .jinghai .art{width:42px;height:42px;border:1px solid rgba(234,242,255,.55)}.jinghai .sleeve{border-radius:0;background:var(--huijing-theme-avatar-decoration-image,linear-gradient(145deg,#45638c,#25364f)) 53% 56%/auto 215px}.jinghai .sleeve svg{width:16px;height:16px;position:absolute;bottom:4px;right:4px;fill:none;stroke:#edf3fd;stroke-width:1.2;filter:drop-shadow(0 1px 2px #1a2c47)}
- .jinghai .copy{gap:0;position:relative}.jinghai .titleline{display:flex;align-items:center;justify-content:space-between;gap:5px;min-width:0;line-height:1.25}.jinghai strong{font:14px 'Noto Serif SC','SimSun',serif;letter-spacing:.06em;color:#f7f9fc;min-width:0}.jinghai small{font:9px Georgia,serif;letter-spacing:.14em;color:#d9e3ef;opacity:1;flex:none}.jinghai .notice{font:10px system-ui;color:#f1d8b9;position:absolute;bottom:100%;left:0;max-width:100%;background:#263d60;padding:2px 4px;white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;pointer-events:none}.jinghai .notice:empty{display:none}.jinghai .rail{margin:6px 0 3px;height:2px;overflow:visible;border-radius:0;background:rgba(218,230,245,.32)}.jinghai .rail i{position:relative;background:#f0d8b0;border-radius:0}.jinghai .rail i:after{content:'';width:4px;height:4px;position:absolute;right:-2px;top:-1px;background:#f0d8b0;transform:rotate(45deg)}.jinghai .times{display:flex;justify-content:space-between;font:10px Georgia,serif;color:#dbe4f1;letter-spacing:.04em;line-height:1.2}.jinghai .actions{gap:2px}.jinghai button{border-radius:0;width:25px;height:30px;color:#ecf2fa;background:transparent;border:0}.jinghai button.toggle{width:31px;height:31px;border:1px solid rgba(240,245,255,.67)}.jinghai button.collapse{width:19px;opacity:.7}.jinghai button svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.2;stroke-linecap:round;stroke-linejoin:round}.jinghai button.toggle svg{width:17px;height:17px}.jinghai button:disabled{opacity:.45}.jinghai button:focus-visible{outline:1px solid #f0d8b0;outline-offset:2px}
- @container(max-width:310px){.jinghai{grid-template-columns:36px minmax(0,1fr) auto;gap:6px;padding-right:5px}.jinghai .art{width:36px;height:36px}.jinghai small{font-size:8px}.jinghai .actions{gap:0}.jinghai button{width:22px}.jinghai button.toggle{width:28px}.jinghai button.collapse{width:16px}}
  </style><article><div class="art" aria-hidden="true"><div class="sleeve"></div><span class="spools"><i></i><i></i></span></div>
  <div class="copy"><strong></strong><small></small><span role="status" class="notice"></span><div class="rail"><i></i></div><input type="range" aria-label="播放进度" min="0" max="1000" value="0"></div>
  <div class="actions"><button type="button" class="toggle" aria-label="播放"><svg viewBox="0 0 20 20" aria-hidden="true"><path class="play" d="M5 2L18 10 5 18Z"/><path class="pause" d="M4 3h4v14H4zM12 3h4v14h-4z"/></svg></button>
@@ -237,9 +233,9 @@ svg{width:19px;height:19px;display:block}.aux{gap:1px}.aux button{width:34px;hei
   if(authored){card.dataset.deckVariant='direct';applyAuthored()}
  const head=get('strong'),subtitle=get('small'),notice=get('.notice');
  head.textContent=head.title=l.audioTitle||'音乐播放器';
- const rabbit=authored?authored.layout==='illustrated':skin==='snowrabbit',jinghai=authored?authored.layout==='compact':skin==='jinghai';
+ const rabbit=authored?authored.layout==='illustrated':skin==='snowrabbit',compact=authored?.layout==='compact';
  let rabbitClock,elapsed,total,letterTrack;
- if(jinghai){
+ if(compact){
   const titleLine=doc.createElement('div');titleLine.className='titleline';head.before(titleLine);titleLine.append(head,subtitle);subtitle.textContent='SIDE A / 01';
   get('.sleeve').insertAdjacentHTML('beforeend','<svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13M9 18a3.5 2.5 0 1 1-7 0a3.5 2.5 0 0 1 7 0M20 16a3.5 2.5 0 1 1-7 0a3.5 2.5 0 0 1 7 0"/></svg>');
   if(options.cover){const img=doc.createElement('img');img.alt='';img.onerror=()=>img.remove();img.src=options.cover;get('.sleeve').prepend(img);}
@@ -302,7 +298,7 @@ svg{width:19px;height:19px;display:block}.aux{gap:1px}.aux button{width:34px;hei
  progress();
  function update(active,busy,title,message,resolvedTitle,trackIndex){
   card.toggleAttribute('data-playing',active);
-  if(jinghai){head.textContent=head.title=resolvedTitle||l.audioTitle||'音乐播放器';subtitle.textContent='SIDE A / '+String(trackIndex??1).padStart(2,'0');}
+  if(compact){head.textContent=head.title=resolvedTitle||l.audioTitle||'音乐播放器';subtitle.textContent='SIDE A / '+String(trackIndex??1).padStart(2,'0');}
   else if(letter){
    // The printed letter remains a skin element; only show a song name actually supplied by the playlist or the user.
    const track=options.hideTrack?'':(resolvedTitle||l.audioTitle||'');
@@ -590,6 +586,6 @@ globalThis.huijingMusicController=function musicController({l,d,wrap,el,apply,cl
 };
 
 globalThis.huijingMusicDeck.palette=function palette(skin){
- const colors={snow:['#f5fafc','#244558'],orbit:['#191522','#eee2fa'],plain:['#eff5f3','#254840'],disc:['#282534','#fff3de'],tape:['#f1e4cb','#443026'],journal:['#fffaf0','#504034'],snowrabbit:['#fffcfa','#375969'],'snowletter-river':['#f6fafc','#345973'],'snowletter-mountain':['#f6fafc','#345973'],jinghai:['#334d72','#f3f6fc']};
+ const colors={snow:['#f5fafc','#244558'],orbit:['#191522','#eee2fa'],plain:['#eff5f3','#254840'],disc:['#282534','#fff3de'],tape:['#f1e4cb','#443026'],journal:['#fffaf0','#504034'],snowrabbit:['#fffcfa','#375969'],'snowletter-river':['#f6fafc','#345973'],'snowletter-mountain':['#f6fafc','#345973']};
  return colors[skin]||colors.plain;
 };

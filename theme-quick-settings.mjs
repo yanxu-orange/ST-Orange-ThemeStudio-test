@@ -85,7 +85,7 @@ export function themeQuickFields(sheet) {
     if (!declarations.has(key)) continue;
     fields.push({key,type,group,label,authored:declarations.get(key)});
   }
-  if(quickSkin&&roots.has('--正文字体')&&(roots.has('--思维入口文案')||roots.has('--思考入口文案'))&&roots.has('--输入框文案字号')){
+  if(roots.has('--正文字体')&&(roots.has('--思维入口文案')||roots.has('--思考入口文案'))&&roots.has('--输入框文案字号')){
     const declared=new Set(fields.map(field=>field.key));
     fields.push(...legacyFields(roots).filter(field=>!declared.has(field.key.slice('legacy-'.length))));
   }

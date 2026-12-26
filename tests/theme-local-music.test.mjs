@@ -12,7 +12,7 @@ test('local sources validate strictly, preserve ordering and do not alter author
 });
 test('input placement and local-only declaration round trip without exporting private URLs',()=>{
  const m=normalizeMusic({audioSkin:'jinghai',audioMode:'local',place:'input',audioUrl:tracks[0].url});assert.equal(m.place,'input');assert.equal(m.audioMode,'local');
- const css=musicCss(m);assert.doesNotMatch(css,/example\.invalid/);const token=css.match(/--huijing-theme-music:("[^"]+")/)[1];assert.deepEqual(readMusic(token),{audioSkin:'jinghai',audioMode:'local',place:'input'});
+ const css=musicCss(m);assert.doesNotMatch(css,/example\.invalid/);const token=css.match(/--huijing-theme-music:("[^"]+")/)[1];assert.deepEqual(readMusic(token),{audioSkin:'plain',audioMode:'local',place:'input',audioTitle:'京海雪夜'});
  assert.equal(normalizeMusic({audioSkin:'plain',audioMode:'decor',place:'home'}).place,'home');
 });
 
@@ -59,4 +59,14 @@ test('multi-platform meting playlist URLs normalize and round-trip through theme
  assert.equal(effectiveLocalMusic(author,tracks,null,'links','shuffle',true).localOrder,'shuffle');
  for(const order of ['random','list','single'])assert.equal(effectiveLocalMusic(author,null,'12345','playlist','sequence',true,order).playlistOrder,order);
  assert.equal(effectiveLocalMusic(author,null,'12345','playlist','sequence',true,'invalid').playlistOrder,'list');
+});
+
+
+test('retired Jinghai name reads as a generic deck while workshop Snow Rabbit remains available',()=>{
+ const legacy=normalizeMusic({audioSkin:'jinghai',audioMode:'local',place:'input'});
+ assert.equal(legacy.audioSkin,'plain');
+ assert.equal(legacy.audioTitle,'京海雪夜');
+ assert.equal(normalizeMusic({audioSkin:'snowrabbit',audioMode:'local',place:'input'}).audioSkin,'snowrabbit');
+ assert.ok(Object.hasOwn(globalThis.huijingMusicBuiltInSkins,'snowrabbit'));
+ assert.ok(!Object.hasOwn(globalThis.huijingMusicBuiltInSkins,'jinghai'));
 });

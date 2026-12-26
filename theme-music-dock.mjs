@@ -10,7 +10,7 @@ export function createComposerMusicDock(d,host,wrap,button,compactSkin,initialTi
  const lyric=d.createElement('div');lyric.dataset.huijingMusicLyric='';lyric.hidden=true;lyric.style.cssText='position:absolute;bottom:calc(100% + 5px);left:0;right:0;box-sizing:border-box;padding:0 8px;text-align:center;height:20px;line-height:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#f2f5fa;text-shadow:0 1px 3px #18253c;font:13px/20px SimSun,serif;pointer-events:none;';host.append(lyric);
  const strip=d.createElement('div'),title=d.createElement('span'),play=d.createElement('button'),expand=d.createElement('button');strip.dataset.huijingMusicStrip='';title.dataset.musicStripTitle='';
  strip.style.cssText='display:none;box-sizing:border-box;width:100%;min-width:0;height:28px;align-items:center;gap:8px;padding:0 8px 0 10px;border:1px solid rgba(224,237,255,.70);background:linear-gradient(110deg,rgba(52,76,115,.80),rgba(29,47,73,.68));backdrop-filter:blur(4px);color:#f2f5fa;pointer-events:auto;font:12px Georgia,serif;';
- // 京海折叠条与输入框共用接缝，避免两条边框相邻。
+ // Compact and illustrated layouts share the composer seam.
  if(compactSkin||rabbit)strip.style.borderBottomWidth='0';
  if(authored){strip.style.background='#fff';strip.style.backdropFilter='none';strip.style.borderColor='transparent';strip.style.color='#333';lyric.style.color='#333';lyric.style.textShadow='none';}
  if(rabbit&&!authored){strip.style.background='#f7fcfd';strip.style.backdropFilter='none';strip.style.borderColor='#bfd6dd';strip.style.color='#486f7d';lyric.style.color='#486f7d';lyric.style.textShadow='0 1px 0 white';}

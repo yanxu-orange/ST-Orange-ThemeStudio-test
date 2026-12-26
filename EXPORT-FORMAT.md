@@ -9,7 +9,7 @@
 ## 当前快调接口
 
 - `--huijing-theme-format: 2` 位于根元素。
-- 可选的 `--huijing-theme-quick-skin: jinghai` 或 `snowrabbit` 位于根元素，声明快调专属皮肤。绘境在插件设置中提供「跟随主题／绘境原版」。没有声明、未知值或非当前主题时使用原版；不会改变纯 CSS 主题内容或编辑器启用状态。
+- 可选的 `--huijing-theme-quick-skin: custom` 位于根元素，同时使用 `@layer huijing-quick-skin` 提供快调专属 CSS；私测旧名称仅在存在作者层时继续识别。绘境在插件设置中提供「跟随主题／绘境原版」。没有声明、未知值或非当前主题时使用原版；不会改变纯 CSS 主题内容或编辑器启用状态。
 - `--huijing-theme-body-{font,size,ink}`、`--huijing-theme-dialogue-ink` 与 `--huijing-theme-input-{font,size,ink}` 仅在导出中存在对应设定时生成；没配的设置继续沿用酒馆。字号值包含 px，酒馆全局缩放继续生效。
 - `--huijing-theme-art-body-{corner,top,top-left,top-right}` 是正文背景板已用的图片位置。值使用 CSS 图片值（如 `url("…")`）。位置独立，即使两处用了同一张图片，也可单独替换其中一处。内部 `asset-N` 仍只用于资源复用，不作快调接口。预绘制复杂图层暂不承诺逐件可替换。
 - 未来插件作用于当前主题自己的变量，只读取它支持的格式版本。特效参数附在同一主题 JSON 的版本化配套清单里，详见下节；本轮只输出并验证清单，仍未实现快调插件。
@@ -134,6 +134,6 @@
 飘雪入口内提供 A（细雪，原有默认）与 B（雪晶，京海雪夜 v0.4.2 的原版素材），密度和速度共用。数据 `weather: {kind:"snow",density:50,speed:100,style:"B"}`；A 可省略 style。导出声明 `--huijing-theme-wallpaper-weather: "snow:50:100:chat:B"`（native 层同理），旧四段格式默认 A。已发布京海原版通过实际雪效资源识别 B，无需重发主题；只在用户修改时接管，恢复默认清除本地覆盖。B 支持静态 reduced-motion，不叠加旧雪。
 
 ### 音乐播放器：输入框上方与用户音源
-通用位置 `place: "input"`，仅聊天页固定在输入框上方；旧位置不变。`audioSkin: "jinghai"` 为京海雪夜直角玻璃皮肤；`audioSkin: "snowrabbit"` 为圣诞雪兔白色贴纸皮肤，输入框上方折叠条随皮肤使用灰青蓝。`audioMode: "local"` 由用户通过主题快调填写自己有权使用的 HTTPS 音频直链，主题不携带音源；没有曲目时收起，不自动播放。每主题的本地音源列表独立保存，恢复主题默认后清除覆盖，不写入主题导出。
+通用位置 `place: "input"`，仅聊天页固定在输入框上方；旧位置不变。手写主题可使用 `audioSkin: "plain"`，以 `--huijing-theme-music-layout: compact` 或 `illustrated` 声明通用布局，配合 `@layer huijing-music-skin` 和 `@layer huijing-music-dock` 提供外观；工坊内置 `snowrabbit` 仍作为共享皮肤。`audioMode: "local"` 由用户通过主题快调填写自己有权使用的 HTTPS 音频直链，主题不携带音源；播放器默认关闭；主动开启可先展示空播放器，未配置曲目不会自动播放。每主题的本地音源列表独立保存，恢复主题默认后清除覆盖，不写入主题导出。
 
 快调音乐入口区分直链列表和网易云歌单（沿用已有歌单接口）；二者为每主题本机覆盖，不随导出公开。直链列表按顺序播放，最后一首结束后停止。输入框播放器展开、收起都与输入框等宽，收起保留曲名、播放／暂停和展开。

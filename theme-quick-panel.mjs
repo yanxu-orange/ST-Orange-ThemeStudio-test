@@ -1,4 +1,4 @@
-import {quickSkinCss,quickPanelSkin,QUICK_SKIN_PREFERENCE} from './theme-quick-skin.mjs';
+import {quickPanelSkin,QUICK_SKIN_PREFERENCE} from './theme-quick-skin.mjs';
 import {localMusicSource} from './theme-local-music.mjs';
 import {normalizeQuickWallpaper,tavernBackgroundPath} from './theme-quick-wallpaper.mjs';
 import {normalizeWallpaperWeather,weatherDensityLabel,WEATHER_CONTROLS,QUICK_WEATHER_KINDS,DEFAULT_PETAL_COLORS,SNOW_STYLES,wallpaperWeatherImage} from './wallpaper-weather.mjs';
@@ -206,7 +206,7 @@ const colorHex=value=>{
 };
 export function createThemeQuickPanel(document,_workbenchShadow,actions) {
   const view=document.defaultView;
-  const style=make(document,'style',css+'\n'+quickSkinCss),authoredStyle=make(document,'style');
+  const style=make(document,'style',css),authoredStyle=make(document,'style');
   const panel=make(document,'aside',null,'quick-theme');
   panel.hidden=true;panel.dataset.themeQuickPanel='';panel.setAttribute('aria-label','主题快调');
   panel.innerHTML=`<header class="quick-head" title="拖标题栏移动面板"><b class="quick-handle-mark" aria-hidden="true"></b><img alt="" class="quick-cat"><div><h2>主题快调</h2><p></p></div><button type="button" class="quick-settings" aria-label="插件设置" title="插件设置">⚙</button><button type="button" class="quick-close" aria-label="关闭主题快调">×</button></header><aside class="quick-deck" aria-label="音乐播放器" hidden></aside><nav class="quick-tabs" role="tablist" aria-label="快调分类"></nav><div class="quick-content" role="tabpanel"></div><footer class="quick-bottom"><label class="quick-master">插件效果<button type="button" data-quick-master class="quick-switch" role="switch" aria-label="插件效果"><span class="quick-track" aria-hidden="true"></span><span></span></button></label><button type="button" data-quick-reset>恢复主题默认</button><button type="button" class="quick-corner" aria-label="拖动窗角调整大小" title="拖动窗角调整大小"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 20L20 4M11 20L20 11M18 20L20 18"/></svg></button></footer><div data-quick-live aria-live="polite" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></div>`;

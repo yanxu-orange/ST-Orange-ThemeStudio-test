@@ -18,7 +18,7 @@ The theme declares a dedicated CSS layer in its existing companion-plugin sectio
 }
 ```
 
-The layer is copied into the quick panel's shadow root on theme selection. The existing “follow theme / original” preference controls the layer. Clear the layer when switching themes. Old declarations `jinghai` and `snowrabbit` without a layer retain their existing appearance. A migrated theme may retain its old declaration for older plugins; a recognized authored layer takes precedence in this candidate.
+The layer is copied into the quick panel's shadow root on theme selection. The existing “follow theme / original” preference controls the layer. Clear the layer when switching themes. New themes use `custom`. The retired private-test names `jinghai` and `snowrabbit` are accepted only with a valid author layer; otherwise the default quick panel is used.
 
 ## Music player
 
@@ -46,6 +46,6 @@ For CSS themes which need a responsive transport layout with a real seek bar and
 }
 \`\`\`
 
-The layout is optional and only active with a nonempty music-skin layer and a recognized normal music declaration. A new theme may specify audioSkin plain; it does not register its theme name in the plugin. An older named declaration remains a compatibility fallback. The CSS rules are copied into the music deck's shadow root; the dock layer is normal scoped theme CSS. The illustrated layout supports --huijing-theme-music-art as HTTPS or bounded PNG/WebP/JPEG data URL. Legacy and authored CSS decks expose the same controls, and the author can target .theme-inline or .theme-illustrated[data-deck-variant="direct" or "playlist"]. Use the exact attribute values in separate selectors.
+The layout is optional and only active with a nonempty music-skin layer and a recognized normal music declaration. A new theme may specify audioSkin plain; it does not register its theme name in the plugin. The retired private-test player name jinghai reads as plain; the authored layer supplies its design. The CSS rules are copied into the music deck's shadow root; the dock layer is normal scoped theme CSS. The illustrated layout supports --huijing-theme-music-art as HTTPS or bounded PNG/WebP/JPEG data URL. Legacy and authored CSS decks expose the same controls, and the author can target .theme-inline or .theme-illustrated[data-deck-variant="direct" or "playlist"]. Use the exact attribute values in separate selectors.
 
-Migrated Jinghai and Snow Rabbit candidate themes keep the existing artwork, colors, compact strip, geometry and collapse placement. Authored decks were tested without the legacy skin name, with 320/390 px composer widths in link-list and playlist modes. Legacy implementations remain temporarily for existing user themes; do not remove them merely because a migrated sample works. New player artwork is stored by the theme, not added to the plugin.
+Migrated Jinghai and Snow Rabbit candidate themes keep the existing artwork, colors, compact strip, geometry and collapse placement. Authored decks were tested without the legacy skin name, with 320/390 px composer widths in link-list and playlist modes. Private-test duplicated quick skins and the Jinghai music deck CSS have been retired. The shared workshop snowrabbit preset remains available because v259 exports may reference it. New player artwork is stored by the theme, not added to the plugin.
