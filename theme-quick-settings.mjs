@@ -1,3 +1,4 @@
+import {readDeviceCalendar} from './theme-device-calendar.mjs';
 import {readQuickSkin,readAuthoredQuickSkin} from './theme-quick-skin.mjs';
 import {readGlassPresets,GLASS_PRESET_PROPERTY,validGlassChoice} from './theme-glass-presets.mjs';
 import {readHeadRich} from './theme-head-rich.mjs';
@@ -100,14 +101,15 @@ export function themeQuickFields(sheet) {
   // The published theme predates the new marker. Identify the actual original
   // snowfall asset, never the theme name, so its first adjustment stays B.
   if(wallpaper?.weather.kind==='snow'&&!wallpaper.weather.style&&isLegacyJinghaiSnowSource(roots.get('--jh-snow-image')))wallpaper.weather.style='B';
+  const deviceCalendar=readDeviceCalendar(roots);
   const music=readMusic(declarations.get('music'));
   const appearance=music&&music.audioSkin!=='custom'?readAuthoredMusicAppearance(sheet,declarations.get('music-layout'),declarations.get('music-art')):null;
   if(appearance)music.authoredMusic=appearance;
   const avatarLayout=readAvatarLayout(roots.get(AVATAR_LAYOUT_TOKEN));
   const pageExtras=readPageExtras(roots),chatExtras=readChatExtras(roots);
   const headRich=readHeadRich(roots),footerRich=readFooterRich(roots);
-  return quickSkin||fields.length||effects.length||glassPresets||hasLayout||wallpaper||music||avatarLayout||pageExtras||chatExtras||headRich||footerRich ? {
-    ...(quickSkin?{quickSkin,...(quickSkin==='custom'?{quickSkinCss}:{})}:{}),layoutMarkers,...(glassPresets?{glassPresets}:{}),...(chatExtras?{chatExtras}:{}),...(headRich?{headRich}:{}),...(footerRich?{footerRich}:{}),...(pageExtras?{pageExtras}:{}),...(music?{music}:{}),fields,effects,...(avatarLayout?{avatarLayout}:{}),...(wallpaper?{wallpaper}:{}),exportName:string(declarations.get('export-name')??'')} : null;
+  return quickSkin||fields.length||effects.length||glassPresets||hasLayout||wallpaper||music||avatarLayout||pageExtras||chatExtras||headRich||footerRich||deviceCalendar ? {
+    ...(quickSkin?{quickSkin,...(quickSkin==='custom'?{quickSkinCss}:{})}:{}),layoutMarkers,...(glassPresets?{glassPresets}:{}),...(chatExtras?{chatExtras}:{}),...(headRich?{headRich}:{}),...(footerRich?{footerRich}:{}),...(pageExtras?{pageExtras}:{}),...(music?{music}:{}),...(deviceCalendar?{deviceCalendar}:{}),fields,effects,...(avatarLayout?{avatarLayout}:{}),...(wallpaper?{wallpaper}:{}),exportName:string(declarations.get('export-name')??'')} : null;
 }
 export function quickFontLabel(value) {
   const face=family(value);

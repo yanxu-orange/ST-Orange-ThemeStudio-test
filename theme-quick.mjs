@@ -1,3 +1,4 @@
+import {createDeviceCalendar} from './theme-device-calendar.mjs';
 import {createQuickLayout,normalizeQuickLayout} from './theme-quick-layout.mjs';
 import {validGlassChoice,currentGlassChoice,glassPresetEffects} from './theme-glass-presets.mjs';
 import {createHeadRich} from './theme-head-rich.mjs';
@@ -26,6 +27,7 @@ const empty=()=>({fields:Object.create(null),effects:Object.create(null),params:
 export function createThemeQuick(document,shadow,notify,pluginSettings={}) {
   const view=document.defaultView,root=document.documentElement;
   const music=createThemeMusic(document,true),footerRows=createFooterRows(document);
+  const deviceCalendar=createDeviceCalendar(document);
   const headRich=createHeadRich(document),footerRich=createFooterRich(document);
   const chatExtras=createChatExtras(document);
   const avatarLayout=createQuickAvatarLayout(document),pageExtras=createPageExtras(document);
@@ -245,6 +247,7 @@ export function createThemeQuick(document,shadow,notify,pluginSettings={}) {
   }
   function paint(recheck=false){
     const active=!workbenchActive&&!selectionBlocked?theme:undefined;
+    deviceCalendar.render(active?.deviceCalendar);
     pageExtras(active?.pageExtras);
     chatExtras(active?.chatExtras);
     footerRich(active?.footerRich);
@@ -296,7 +299,7 @@ export function createThemeQuick(document,shadow,notify,pluginSettings={}) {
     const name=localized(event.target.value||'');
     if(name!==activeName){
       selectionBlocked=true;expectedName=name;confirmedName='';
-      music.render(null);avatarLayout();headRich();footerRich();footerRows.clear();pageExtras();chatExtras();fx.clear();portrait.apply();paintWallpaper();paintWeather();paintLayout();overrides.textContent='';panel.present(undefined,empty());
+      deviceCalendar.render(null);music.render(null);avatarLayout();headRich();footerRich();footerRows.clear();pageExtras();chatExtras();fx.clear();portrait.apply();paintWallpaper();paintWeather();paintLayout();overrides.textContent='';panel.present(undefined,empty());
     }
     queue();
   },true);

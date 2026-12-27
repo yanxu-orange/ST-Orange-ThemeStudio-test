@@ -1,0 +1,65 @@
+<!doctype html><meta charset="utf-8"><title>Device calendar regression</title>
+<style id="custom-style">:root{--huijing-theme-format:2;--huijing-theme-export-name:"Calendar";--huijing-theme-device-calendar:month;--huijing-theme-device-calendar-language:en;--huijing-device-calendar-ink:#314655;--huijing-device-calendar-width:210px;}</style>
+<style>
+html,body{margin:0;width:100%;height:100%;font-family:system-ui,sans-serif;color:#313f49}body{background:#e8f0f3}
+#sheld{width:min(100%,700px);margin:auto}.welcomePanel{display:flex;flex-direction:column;padding:16px}.welcomeHeaderTitle{font-size:24px}.welcomeHeader{font-size:16px;border-top:1px solid #b3c3cd}
+#report{white-space:pre-wrap;font-size:11px;word-break:break-word}
+</style>
+<select id="themes"><option selected>Calendar</option><option>Native</option></select><pre id="report">RUNNING</pre>
+<div id="sheld"><div id="chat"><div class="welcomePanel"><div class="welcomeHeaderTitle">SNOW VEIL</div><div class="welcomeHeader">Recent chats</div></div></div></div>
+<div id="story-calendar"><div class="ss-cal">AI 剧情日历：2031-04-05</div></div>
+<script type="module">
+import {createThemeQuick} from '../theme-quick.mjs';
+import {createDeviceCalendar} from '../theme-device-calendar.mjs';
+const wait=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+const assert=(v,m)=>{if(!v)throw Error(m)};
+const calendar=()=>document.querySelector('[data-huijing-device-calendar]');
+const chat=()=>document.querySelector('#chat');
+const style=document.querySelector('#custom-style');
+const original=style.textContent;
+const theme=document.querySelector('#themes');
+const story=document.querySelector('#story-calendar');
+const unchanged=story.outerHTML;
+const welcomeHTML='<div class="welcomePanel"><div class="welcomeHeaderTitle">SNOW VEIL</div><div class="welcomeHeader">Recent chats</div></div>';
+let results=[];
+try{
+ const q=createThemeQuick(document,null,()=>{});
+ await wait();assert(calendar()?.dataset.mode==='month','real theme declaration not mounted');assert(calendar().querySelectorAll('[aria-current=date]').length===1,'today missing');
+ assert(calendar().lang==='en','language');
+ assert(getComputedStyle(calendar()).color==='rgb(49, 70, 85)','theme CSS variables not applied');
+ assert(calendar().getBoundingClientRect().width<=210,'theme width');
+ results.push('theme quick mount / CSS');
+ chat().classList.add('chat_opened');chat().innerHTML='<div class="mes"><span>Native chat</span></div>';
+ await wait();assert(!calendar(),'calendar leaked into chat');
+ chat().classList.remove('chat_opened');chat().innerHTML=welcomeHTML;
+ await wait();assert(calendar(),'calendar not restored to home');
+ document.querySelector('#sheld').innerHTML='<div id="chat">'+welcomeHTML+'</div>';await wait();
+ assert(document.querySelectorAll('[data-huijing-device-calendar]').length===1,'host replacement / duplicate');
+ results.push('chat switching / recreated home');
+ q.setWorkbenchActive(true);await wait();assert(!calendar(),'workbench overlap');
+ q.setWorkbenchActive(false);await wait();assert(calendar(),'calendar not restored after workbench');
+ results.push('workbench lifecycle');
+ theme.value='Native';theme.dispatchEvent(new Event('change',{bubbles:true}));await wait();assert(!calendar(),'stale old calendar after switch');
+ style.textContent=':root{--huijing-theme-format:2}';await wait();assert(!calendar(),'old/native theme injected calendar');
+ theme.value='Calendar';theme.dispatchEvent(new Event('change',{bubbles:true}));
+ style.textContent=original.replace('device-calendar:month','device-calendar:date');await wait();
+ assert(calendar()?.dataset.mode==='date','return/theme format change not mounted');
+ assert(!calendar().querySelector('[data-calendar-part=month-grid]'),'date style not compact');
+ results.push('theme switch / date mode');
+ theme.value='Native';theme.dispatchEvent(new Event('change',{bubbles:true}));style.textContent='';await wait();
+ assert(!calendar(),'calendar not removed');assert(!document.querySelector('[data-huijing-device-calendar-style]'),'style not removed');
+ const date=new Date(2024,1,29,23,59),controller=createDeviceCalendar(document,{now:()=>date});
+ controller.render({mode:'month',language:'zh'});
+ assert(calendar().querySelector('time').dateTime==='2024-02-29','local leap date');
+ assert(calendar().querySelector('[aria-current=date]').textContent==='29','leap date not selected');
+ date.setDate(1);date.setMonth(2);date.setHours(0,0,1);
+ window.dispatchEvent(new Event('focus'));await wait();
+ assert(calendar().querySelector('time').dateTime==='2024-03-01','midnight refresh');
+ assert(calendar().querySelector('[aria-current=date]').textContent==='1','month refresh today');
+ controller.destroy();assert(!calendar(),'cleanup');assert(story.outerHTML===unchanged,'AI story calendar mutated');
+ results.push('local midnight / AI calendar untouched / cleanup');
+ // Keep an independent live compact date example on the page for visual review.
+ const demo=createDeviceCalendar(document);demo.render({mode:'date',language:'en'});
+ document.querySelector('#report').textContent=JSON.stringify({status:'PASS',results});
+}catch(err){document.querySelector('#report').textContent=JSON.stringify({status:'FAIL',error:String(err),stack:err.stack,results})}
+</script>

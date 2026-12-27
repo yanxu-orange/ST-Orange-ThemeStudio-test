@@ -5,8 +5,11 @@
   "optional": [],
   "js": "index.js",
   "author": "yanxuorange",
-  "version": "2.0.0-test.73",
+  "version": "2.0.0-test.74",
   "minimum_client_version": "1.19.0",
-  "hooks": { "enable": "enableNavigation", "disable": "disableNavigation" },
+  "hooks": {
+    "enable": "enableNavigation",
+    "disable": "disableNavigation"
+  },
   "auto_update": false
 }
