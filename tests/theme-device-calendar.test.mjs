@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {localCalendarDate,monthCells,readDeviceCalendar} from '../theme-device-calendar.mjs';
+import {localCalendarDate,monthCells,weekCells,readDeviceCalendar} from '../theme-device-calendar.mjs';
 import {themeQuickFields} from '../theme-quick-settings.mjs';
 const rule=(selector,values)=>({selectorText:selector,style:{*[Symbol.iterator](){yield*Object.keys(values)},getPropertyValue:k=>values[k]}});
 
@@ -30,4 +30,14 @@ test('calendar-only theme is recognized under existing version 2 contract, old t
  assert.deepEqual(read({'--huijing-theme-format':'2','--huijing-theme-device-calendar':'month','--huijing-theme-device-calendar-language':'en'}).deviceCalendar,{mode:'month',language:'en'});
  assert.equal(read({'--huijing-theme-format':'2','--huijing-theme-body-size':'15px'}).deviceCalendar,undefined);
  assert.equal(themeQuickFields({cssRules:[rule(':root',{'--huijing-theme-format':'2'}),rule('.mes',{'--huijing-theme-device-calendar':'month'})]}),null);
+});
+
+test('week has seven local dates, handles month/year boundaries and highlights only today',()=>{
+ const cells=weekCells(new Date(2027,0,1,23,59));
+ assert.equal(cells.length,7);
+ assert.deepEqual(cells.map(c=>c.iso),['2026-12-28','2026-12-29','2026-12-30','2026-12-31','2027-01-01','2027-01-02','2027-01-03']);
+ assert.equal(cells.filter(c=>c.today).length,1);
+ assert.equal(cells.find(c=>c.today).day,1);
+ assert.equal(weekCells(new Date(2026,11,27))[0].iso,'2026-12-21');
+ assert.deepEqual(readDeviceCalendar(new Map([['--huijing-theme-device-calendar','week']])),{mode:'week',language:'zh'});
 });

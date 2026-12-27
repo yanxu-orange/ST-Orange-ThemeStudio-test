@@ -45,7 +45,12 @@ try{
  style.textContent=original.replace('device-calendar:month','device-calendar:date');await wait();
  assert(calendar()?.dataset.mode==='date','return/theme format change not mounted');
  assert(!calendar().querySelector('[data-calendar-part=month-grid]'),'date style not compact');
- results.push('theme switch / date mode');
+ style.textContent=original.replace('device-calendar:month','device-calendar:week');await wait();
+ assert(calendar()?.dataset.mode==='week','week mode not mounted');
+ assert(calendar().querySelectorAll('[data-calendar-part=week-item]').length===7,'weekly dates missing');
+ assert(calendar().querySelectorAll('[aria-current=date]').length===1,'week today missing');
+ assert(!calendar().querySelector('[data-calendar-part=month-grid]'),'month grid leaked');
+ results.push('theme switch / date and week modes');
  theme.value='Native';theme.dispatchEvent(new Event('change',{bubbles:true}));style.textContent='';await wait();
  assert(!calendar(),'calendar not removed');assert(!document.querySelector('[data-huijing-device-calendar-style]'),'style not removed');
  const date=new Date(2024,1,29,23,59),controller=createDeviceCalendar(document,{now:()=>date});
@@ -56,7 +61,7 @@ try{
  window.dispatchEvent(new Event('focus'));await wait();
  assert(calendar().querySelector('time').dateTime==='2024-03-01','midnight refresh');
  assert(calendar().querySelector('[aria-current=date]').textContent==='1','month refresh today');
- controller.destroy();assert(!calendar(),'cleanup');assert(story.outerHTML===unchanged,'AI story calendar mutated');
+ controller.render({mode:'week',language:'zh'});assert(calendar().querySelectorAll('[data-calendar-part=week-item]').length===7,'week after date change');assert(calendar().querySelector('[aria-current=date]').dateTime==='2024-03-01','week today wrong');controller.destroy();assert(!calendar(),'cleanup');assert(story.outerHTML===unchanged,'AI story calendar mutated');
  results.push('local midnight / AI calendar untouched / cleanup');
  // Keep an independent live compact date example on the page for visual review.
  const demo=createDeviceCalendar(document);demo.render({mode:'date',language:'en'});

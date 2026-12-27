@@ -6,7 +6,7 @@ export const DEVICE_CALENDAR_LANGUAGE = '--huijing-theme-device-calendar-languag
 
 export function readDeviceCalendar(roots) {
   const mode = roots?.get(DEVICE_CALENDAR_PROPERTY);
-  if (!['date', 'month'].includes(mode)) return undefined;
+  if (!['date', 'week', 'month'].includes(mode)) return undefined;
   return {mode, language: roots.get(DEVICE_CALENDAR_LANGUAGE) === 'en' ? 'en' : 'zh'};
 }
 
@@ -21,6 +21,15 @@ export function localCalendarDate(date) {
   const year = date.getFullYear(), month = date.getMonth() + 1, day = date.getDate();
   return {year, month, day, weekday: (date.getDay() + 6) % 7,
     iso: year + '-' + pad2(month) + '-' + pad2(day)};
+}
+
+export function weekCells(date) {
+  const {year, month, day, weekday, iso} = localCalendarDate(date);
+  return Array.from({length:7}, (_, index) => {
+    // Calendar arithmetic in local time, rather than adding 24h across DST.
+    const value = localCalendarDate(new Date(year, month-1, day-weekday+index, 12));
+    return {...value, today:value.iso===iso};
+  });
 }
 
 export function monthCells(date) {
@@ -49,7 +58,9 @@ const STYLE = `
 }
 [data-huijing-device-calendar] [data-calendar-part="date"]{display:flex;align-items:baseline;flex-wrap:wrap;gap:.45em}
 [data-huijing-device-calendar] [data-calendar-part="day"]{font-size:var(--huijing-device-calendar-day-size,2.3em);font-variant-numeric:tabular-nums;line-height:1}
-[data-huijing-device-calendar] [data-calendar-part="month-grid"]{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:.2em;text-align:center;font-variant-numeric:tabular-nums}
+[data-huijing-device-calendar] :is([data-calendar-part="month-grid"],[data-calendar-part="week-grid"]){display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:.2em;text-align:center;font-variant-numeric:tabular-nums}
+[data-huijing-device-calendar] [data-calendar-part="week-item"]{display:grid;gap:.25em;place-items:center;padding:.4em .1em;min-height:2.8em}
+[data-huijing-device-calendar] [data-calendar-part="week-day"]{font-size:1.45em;line-height:1.1}
 [data-huijing-device-calendar] [data-calendar-part="weekday-label"]{opacity:.7;font-size:.9em}
 [data-huijing-device-calendar] [data-calendar-part="cell"]{display:grid;place-items:center;min-height:1.65em}
 [data-huijing-device-calendar] [aria-current="date"]{color:var(--huijing-device-calendar-today-ink,inherit);background:var(--huijing-device-calendar-today-bg,transparent);outline:1px solid currentColor;outline-offset:-1px}
@@ -87,6 +98,19 @@ export function createDeviceCalendar(doc, {now = () => new Date()} = {}) {
       part('span','day',pad2(data.day)),
       part('span','weekday',weekdays[lang][data.weekday]));
     const content = [title];
+    if (config.mode === 'week') {
+      const grid = part('div','week-grid');
+      grid.setAttribute('aria-label',lang==='zh'?'本周日期':'Current week');
+      for(const cell of weekCells(date)){
+        const item=part('time','week-item');
+        item.dateTime=cell.iso;
+        item.setAttribute('aria-label',cell.iso+' '+weekdays[lang][cell.weekday]);
+        item.append(part('span','weekday-label',lang==='zh'?'周'+short[lang][cell.weekday]:short[lang][cell.weekday]),part('span','week-day',pad2(cell.day)));
+        if(cell.today)item.setAttribute('aria-current','date');
+        grid.append(item);
+      }
+      content.push(grid);
+    }
     if (config.mode === 'month') {
       const grid = part('div','month-grid');
       grid.setAttribute('aria-label', lang==='zh' ? data.year+'年'+data.month+'月' : data.year+'-'+pad2(data.month));
@@ -158,7 +182,7 @@ export function createDeviceCalendar(doc, {now = () => new Date()} = {}) {
     element?.remove();style?.remove();element=style=signature=undefined;
   }
   function render(value) {
-    if (!value || !['date','month'].includes(value.mode)) { stop(); return; }
+    if (!value || !['date','week','month'].includes(value.mode)) { stop(); return; }
     config={mode:value.mode,language:value.language==='en'?'en':'zh'};
     if (!active) {
       active=true;
