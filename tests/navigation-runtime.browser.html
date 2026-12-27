@@ -60,6 +60,12 @@ try {
     chat.innerHTML = '<div class="welcomePanel"></div>'; await wait(); expect('open');
     setTheme(); await wait(); expect('off');
   }
+  const editor = installNavigation(document,{isChat:()=>chat.dataset.hjPage==='chat'});
+  setTheme('right','auto'); await wait(); expect('open');
+  chat.dataset.hjPage='chat'; await wait(); expect('collapsed');
+  handle().click(); chat.dataset.hjPage='chat'; await wait(); expect('open');
+  chat.dataset.hjPage='home'; await wait(); expect('open');
+  editor.destroy();
   const events = new Map();
   let chatId;
   const eventSource = {on:(name,fn)=>events.set(name,fn),removeListener:name=>events.delete(name)};

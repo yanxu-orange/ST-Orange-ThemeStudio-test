@@ -58,7 +58,7 @@ export function installNavigation(doc, {isChat} = {}) {
     if (chat !== watchedChat) {
       chatObserver.disconnect();
       watchedChat = chat;
-      if (chat) chatObserver.observe(chat, {childList:true, attributes:true, attributeFilter:['class']});
+      if (chat) chatObserver.observe(chat, {childList:true, attributes:true, attributeFilter:['class','data-hj-page']});
     }
     const next = [side, mode, read('expand'), themeName()].join('|');
     const nextScene = mode === 'auto' && currentScene(chat);
