@@ -1,0 +1,61 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>绘境导航播放器停靠</title>
+<style>
+#top-settings-holder{display:flex;height:44px}
+.drawer{flex:1}
+.drawer-toggle{width:32px}
+</style>
+<div id="top-bar"></div>
+<div id="top-settings-holder"></div>
+<pre id="report"></pre>
+<script type="module">
+import {createThemeMusic} from '../theme-music.mjs';
+import {themeQuickFields} from '../theme-quick-settings.mjs';
+const report = document.querySelector('#report');
+const wait = () => new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)));
+const slot = () => document.querySelector('#top-settings-holder > [data-huijing-topbar-player]');
+const root = document.documentElement;
+let count = 0;
+function check(value,label) {
+  if (!value) throw Error(label);
+  count++;
+}
+try {
+  const holder = document.querySelector('#top-settings-holder');
+  holder.innerHTML = '<div class="drawer"><button class="drawer-toggle">A</button><div class="drawer-content"></div></div>'.repeat(9);
+  const sheet = new CSSStyleSheet();
+  const value = {audioSkin:'plain',audioTitle:'Test',audioMode:'decor',place:'float'};
+  function read(dock) {
+    sheet.replaceSync(':root{--huijing-theme-format:2;--huijing-theme-music:"'+encodeURIComponent(JSON.stringify({...value,dock}))+'";}');
+    return themeQuickFields(sheet).music;
+  }
+  const player = createThemeMusic(document,true);
+  const theme = read('topbar');
+  check(theme.place==='float' && theme.dock==='topbar','export dock');
+  player.render(theme,undefined,'test',false);
+  await wait();
+  check(slot()?.hidden,'preserve hidden preference');
+  player.render(theme,undefined,'test',true);
+  await wait();
+  check(!slot().hidden,'show in toolbar');
+  const button = slot().querySelector(':scope > button');
+  button.click();
+  check(button.getAttribute('aria-expanded')==='true','open');
+  root.toggleAttribute('data-hj-nav-collapsed',true);
+  await wait();
+  check(button.getAttribute('aria-expanded')==='false','close with sidebar');
+  root.removeAttribute('data-hj-nav-collapsed');
+  holder.querySelector('.drawer-content').classList.add('openDrawer');
+  await wait();
+  check(holder.querySelectorAll('.drawer').length===9,'native drawers retained');
+  player.render(read('unknown'));
+  check(!slot() && document.querySelectorAll('body > [data-huijing-player]').length===1,'legacy float fallback');
+  player.render(null);
+  check(!document.querySelector('[data-huijing-player]'),'cleanup');
+  report.textContent=JSON.stringify({status:'PASS',width:innerWidth,count});
+} catch (error) {
+  report.textContent=JSON.stringify({status:'FAIL',width:innerWidth,count,error:String(error),stack:error.stack});
+}
+</script>
