@@ -1,0 +1,90 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>绘境导航运行时测试</title>
+<style id="custom-style"></style>
+<body>
+<select id="themes"><option>A<option>B</select>
+<div id="top-settings-holder"></div>
+<div id="chat"><div class="welcomePanel"></div></div>
+<pre id="report"></pre>
+<script type="module">
+import {installNavigation} from '../navigation-runtime.mjs';
+const report = document.querySelector('#report');
+const root = document.documentElement, style = document.querySelector('#custom-style');
+const holder = document.querySelector('#top-settings-holder'), chat = document.querySelector('#chat');
+const wait = () => new Promise(resolve => setTimeout(resolve,0));
+let count = 0;
+function check(value,label) {
+  if (!value) throw Error(label);
+  count++;
+}
+const setTheme = (side,mode,expand='push') => {
+  style.textContent = side ? ':root{--hj-nav-position:'+side+';--hj-nav-mode:'+mode+';--hj-nav-expand:'+expand+'}' : '';
+};
+const handle = () => document.querySelector('body>#hj-nav-toggle');
+function expect(state) {
+  const active = state !== 'off', folded = state === 'collapsed';
+  check(root.hasAttribute('data-hj-nav-active') === active,'active '+state);
+  check(root.hasAttribute('data-hj-nav-collapsed') === folded,'folded '+state);
+  check(document.querySelectorAll('#hj-nav-toggle').length === +active, 'handle count '+state);
+  if (active) {
+    check(handle().getAttribute('aria-expanded') === String(!folded), 'ARIA state '+state);
+    check(handle().getAttribute('aria-controls') === holder.id && !handle().textContent, 'ARIA target');
+    check(handle().getAttribute('aria-label') === (folded?'展开导航栏':'收起导航栏'), 'ARIA name');
+  }
+}
+try {
+  // No CSS declarations, or declarative-only layouts.
+  const preview = installNavigation(document);
+  expect('off');
+  for (const position of ['left','right','top','bottom']) {
+    setTheme(position,'fixed'); await wait(); expect('off');
+    if (['top','bottom'].includes(position)) {
+      setTheme(position,'manual'); await wait(); expect('off');
+    }
+  }
+  for (const side of ['left','right']) for (const expand of ['push','overlay']) {
+    setTheme(side,'manual',expand); await wait(); expect('open');
+    handle().click(); expect('collapsed');
+    chat.innerHTML = '<div class="mes"></div>'; await wait(); expect('collapsed');
+    handle().click(); expect('open');
+    chat.innerHTML = '<div class="welcomePanel"></div>'; await wait(); expect('open');
+    setTheme(side,'auto',expand); await wait(); expect('open');
+    chat.innerHTML = '<div class="mes"></div>'; await wait(); expect('collapsed');
+    handle().click(); expect('open');
+    chat.insertAdjacentHTML('beforeend','<div class="mes">text</div>'); await wait(); expect('open');
+    setTheme(side,'auto',expand); await wait(); expect('open');
+    chat.innerHTML = '<div class="welcomePanel"></div>'; await wait(); expect('open');
+    chat.innerHTML = '<div class="mes"></div>'; await wait(); expect('collapsed');
+    chat.innerHTML = '<div class="welcomePanel"></div>'; await wait(); expect('open');
+    setTheme(); await wait(); expect('off');
+  }
+  const events = new Map();
+  let chatId;
+  const eventSource = {on:(name,fn)=>events.set(name,fn),removeListener:name=>events.delete(name)};
+  window.SillyTavern = {getContext:()=>({getCurrentChatId:()=>chatId,eventSource,
+    eventTypes:{CHAT_CHANGED:'chat',THEME_UPDATED:'theme',APP_READY:'ready'}})};
+  setTheme('left','auto');
+  const live = installNavigation(document); // hot replacement
+  preview.destroy(); await wait(); expect('open');
+  chatId = 'a'; events.get('chat')(); await wait(); expect('collapsed');
+  handle().click(); expect('open');
+  events.get('theme')(); events.get('chat')(); await wait(); expect('open');
+  chatId = 'b'; events.get('chat')(); await wait(); expect('collapsed');
+  const selector = document.querySelector('#themes');
+  selector.value='B'; selector.dispatchEvent(new Event('change',{bubbles:true}));
+  // Selecting an old theme may not update custom_css at all.
+  events.get('theme')(); await wait(); expect('off');
+  setTheme('right','manual'); await wait(); expect('open');
+  handle().click(); expect('collapsed');
+  style.remove(); await wait(); expect('off');
+  document.head.append(style); await wait(); expect('open');
+  events.get('theme')(); live.destroy(); await wait(); expect('off');
+  check(events.size===0,'listeners leaked');
+  setTheme('left','auto'); await wait(); expect('off');
+  report.textContent = JSON.stringify({status:'PASS',width:innerWidth,count});
+} catch(error) {
+  report.textContent = JSON.stringify({status:'FAIL',width:innerWidth,count,error:String(error),stack:error.stack});
+}
+</script>
