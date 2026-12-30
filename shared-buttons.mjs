@@ -1,5 +1,6 @@
 import {metrics,metricCss} from './control-metrics.mjs';
-import {rgba} from './glass-material.mjs';
+import {rgba,resolveSendMaterial} from './glass-material.mjs';
+import {RECENT_CHAT_CARD} from './shared-panel.mjs';
 import {TAVERN_DRAWERS,TAVERN_PAGES,TAVERN_PLAIN_POPUP} from './tavern-page-roots.mjs';
 
 export const SHARED_BUTTON_NUMBERS = Object.freeze({...metrics,minWidth:[0,240],opacity:[0,100],hoverOpacity:[0,100]});
@@ -22,10 +23,14 @@ const deleteRoots = ':is('+[...TAVERN_DRAWERS,'#chat'].join(',')+')';
 const selected = ':is(.active,.toggled,.toggleEnabled,[aria-pressed=true],[aria-selected=true],label.menu_button:has(> input[type=checkbox]:checked))';
 const popupButton = ':is(.popup-button-cancel,.popup-button-close,.popup-button-ok,.popup-button-custom)';
 
-export function normalizeSharedButtons(value) {
-  if (!value || typeof value !== 'object' || Array.isArray(value) || Object.keys(value).some(key=>!fields.includes(key)))
+export function normalizeSharedButtons(value,shared=false) {
+  if (!value || typeof value !== 'object' || Array.isArray(value) || Object.keys(value).some(key=>!fields.includes(key) && !(shared && key==='toolIcons')))
     throw Error('共用按钮样式无效。');
   const result = {};
+  if (shared && value.toolIcons !== undefined) {
+    if (value.toolIcons !== 'outline') throw Error('页面工具图标样式无效。');
+    result.toolIcons = value.toolIcons;
+  }
   for (const key of fields) {
     const raw = value[key];
     if (raw === undefined) continue;
@@ -40,6 +45,25 @@ export function normalizeSharedButtons(value) {
     }
   }
   return result;
+}
+
+const actions=RECENT_CHAT_CARD+' .chatActions > button';
+export const RECENT_BUTTON=actions+':is(.pinChat,.renameChat,.editChat):not('+disabled+','+disabled+' *)';
+export const RECENT_DELETE=actions+'.deleteChat:not('+disabled+','+disabled+' *)';
+
+export function recentButtonsCss(scope,values) {
+  const buttons=values.sharedButtons?.recent??values.sharedButtons;
+  const removal=values.sharedDeleteButtons;
+  const regular=scope+' '+RECENT_BUTTON,trash=scope+' '+RECENT_DELETE;
+  const glass=resolveSendMaterial(values.homeRecentMaterial,values.sharedGlass);
+  const css=[];
+  // A glass list should not acquire opaque native button tiles. Leave the
+  // native active/hover cues and paper defaults in place unless customised.
+  if(glass && !['paper','none'].includes(glass.type) && !buttons?.background)
+    css.push([regular,trash].map(target=>target+':not('+selected+',:hover)').join(',')+'{background-color:transparent}');
+  if(buttons)css.push(buttonStyles([regular,trash],buttons));
+  if(removal)css.push(buttonStyles([trash],removal));
+  return css.filter(Boolean).join('\n');
 }
 
 export function sharedButtonsCss(scope,value,owner) {
@@ -57,7 +81,7 @@ export function deleteButtonsCss(scope,shared,themeButton) {
   ],shared) : '';
   const local = separate && themeButton.values ? buttonStyles([
     scope+' '+TAVERN_PAGES.settings.root+' '+DELETE_THEME_BUTTON+':not('+disabled+')',
-  ],themeButton.values) : '';
+  ],themeButton.inherit?{...shared,...themeButton.values}:themeButton.values) : '';
   return [common,local].filter(Boolean).join('\n');
 }
 

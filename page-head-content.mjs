@@ -29,7 +29,7 @@ export function pageWorkshopTitle(entry,page,values){
   const title=visibleTitle(entry,page);
   if(!title||!values)return title;
   const local=values.pageAppearance?.[page]?.titles;
-  const defaults=local?.mode==='custom'?local.values:values.sharedTitles;
+  const defaults=local?.mode==='custom'?(local.inherit?{...values.sharedTitles,...local.values}:local.values):values.sharedTitles;
   return {size:defaults?.size??18,weight:defaults?.weight??500,color:defaults?.color,
     ...(defaults?.font?{fontSource:'library',font:defaults.font}:{}),...title};
 }
@@ -74,6 +74,15 @@ function normalizePageHeadLayers(layers) {
     if (normalized.color) normalized.color = normalized.color.toLowerCase();
     return normalized;
   });
+}
+
+// Position the matching edges (or centers) of the surface and the compact
+// word box. A drag changes x by a percentage of the entire surface.
+export function homeWordBox(word) {
+  const edge={left:0,center:50,right:100}[word.align];
+  const inset=word.align==='left'?word.x:word.align==='right'?-word.x:0;
+  return {edge:edge/100,left:(edge+word.x)/100,limit:1-Math.max(0,inset)/100,
+    translate:-edge+'%',origin:word.align+' top'};
 }
 
 export function createPageHeadWord(id=uniqueId()) {

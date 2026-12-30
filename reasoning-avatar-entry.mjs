@@ -6,7 +6,14 @@ const target = CHAT_CARD+'.reasoning > .mes_block > details.mes_reasoning_detail
 const heading = ':scope > .mes_reasoning_header_block > .mes_reasoning_header';
 const marker = 'data-huijing-v2-reasoning-avatar-entry', reference = 'data-huijing-v2-reasoning-avatar-reference';
 const variables = {x:'--hj-reasoning-avatar-x',y:'--hj-reasoning-avatar-y',size:'--hj-reasoning-avatar-size'};
-export const REASONING_OVERLAY_DEFAULTS = {center:50,rise:27,size:48,minWidth:500};
+export const REASONING_OVERLAY_DEFAULTS = {center:50,rise:27,size:48,minWidth:0};
+
+// Legacy flower presets use a square image button with an explicit size.
+// A background image alone should never replace the actual title.
+export function usesReasoningIcon(title){
+  return title?.overlay?.mode==='avatar'&&title.overlay.size!==undefined&&
+    title.background?.mode==='image'&&!!title.background.asset&&(title.background.opacity??100)>0;
+}
 
 // A floating entry frees the summary row. Keep the action buttons on the
 // right of the entry, without pushing the expanded text down another row.

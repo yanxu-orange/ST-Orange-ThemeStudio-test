@@ -1,5 +1,5 @@
 import {sections} from './workshop-actions.mjs';
-import {tutorialVideoChoices} from './tutorial-video.mjs';
+import {revealDirectory} from './desktop-layout.mjs';
 import {mobilePalette,paletteStyles} from './mobile-palette.mjs';
 import {mobileFormStyles} from './mobile-form.mjs';
 import {numberPanel,numberStyles} from './numeric-controls.mjs';
@@ -14,9 +14,9 @@ export function mobilePreviewHeight(space,share) {
   return Math.round(Math.max(previewMin,Math.min(available-inspectorMin,available*mobileLayoutShare(share)/100)));
 }
 
-export const mobileHeaderMarkup = (bird,video=false)=>`<header class="mobile-top" data-mobile-header hidden>
+export const mobileHeaderMarkup = (bird,website=false)=>`<header class="mobile-top" data-mobile-header hidden>
   <div class="mobile-work">
-    <div><button type="button" data-mobile-rename aria-label="修改作品名称" aria-haspopup="dialog"><span data-mobile-work-name></span></button>
+    <div><button type="button" data-mobile-rename aria-label="重命名作品" aria-haspopup="dialog"><span data-mobile-work-name></span></button><button type="button" data-title-new aria-label="新建作品" title="新建作品">＋</button>
     </div>
   </div>
   <button type="button" data-phone-mode>体验</button>
@@ -31,16 +31,18 @@ export const mobileHeaderMarkup = (bird,video=false)=>`<header class="mobile-top
     <section data-mobile-menu-work><h3>${sections.works}</h3></section>
     <section data-mobile-menu-files><h3>${sections.files}</h3></section>
     <section data-mobile-menu-output><h3>${sections.output}</h3></section>
-    <section data-mobile-menu-tools><h3>${sections.tools}</h3><button type="button" data-mobile-tutorial-toggle aria-expanded="false" aria-controls="huijing-mobile-courses">新手教程</button>
+    <section data-mobile-menu-tools><h3>${sections.tools}</h3>
+      ${website?'<button type="button" data-mobile-tutorial-toggle>新手教程</button>':`
+      <button type="button" data-mobile-tutorial-toggle aria-expanded="false" aria-controls="huijing-mobile-courses">新手教程</button>
       <div id="huijing-mobile-courses" data-mobile-courses role="group" aria-label="选择教程" hidden>
-        ${video?tutorialVideoChoices(true):`<button type="button" data-start-mobile-tutorial>认识工作台</button>
-        <button type="button" data-start-mobile-reading>跟做《少女之书》</button>`}
-      </div></section>
+        <button type="button" data-start-mobile-tutorial>认识工作台</button>
+        <button type="button" data-start-mobile-reading>跟做《少女之书》</button>
+      </div>`}</section>
     <section data-mobile-menu-switch><h3>工坊切换</h3></section>
   </div>
 </dialog>
 <dialog class="mobile-sheet" data-mobile-rename-dialog aria-labelledby="huijing-mobile-rename-title">
-  <header><h2 id="huijing-mobile-rename-title">作品名称</h2><button type="button" class="mobile-icon" data-mobile-dismiss aria-label="取消改名">×</button></header>
+  <header><h2 id="huijing-mobile-rename-title">重命名作品</h2><button type="button" class="mobile-icon" data-mobile-dismiss aria-label="取消重命名">×</button></header>
   <form><label>名称<input type="text" maxlength="80" required autofocus></label>
     <div class="bar-actions"><button type="button" data-mobile-dismiss>取消</button><button type="submit">完成</button></div></form>
 </dialog>`;
@@ -74,7 +76,10 @@ export const mobileWorkbenchStyles = numberStyles + `
 .workbench[data-workbench-mobile] button{touch-action:manipulation}
 .mobile-top{display:grid;grid-template-columns:minmax(0,1fr) auto 136px 44px 44px;align-items:center;gap:2px;padding:0 5px;border-bottom:1px solid var(--rule);background:var(--mobile-paper);min-height:50px}
 .mobile-work{display:grid;grid-template-columns:minmax(0,1fr);padding-inline-start:5px;align-items:center}
-.mobile-work>div{position:relative;min-width:0}
+.mobile-work>div{display:flex;align-items:center;position:relative;min-width:0;container-type:inline-size}
+.mobile-work [data-mobile-rename]{min-width:0}
+.mobile-top .mobile-work [data-title-new]{flex:0 0 44px;min-height:44px;font-size:18px;padding:0;background:transparent;border-color:transparent}
+@container (max-width:100px){.mobile-work [data-title-new]{display:none}}
 .mobile-work [data-mobile-rename]{border:0;background:transparent;width:100%;min-height:44px;display:block;text-align:left;font-weight:700;padding:0;line-height:1.5}
 .mobile-work [data-mobile-work-name]{display:block;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
 [data-mobile-status-slot]{position:relative}
@@ -108,11 +113,11 @@ export const mobileWorkbenchStyles = numberStyles + `
 .mobile-top [data-mobile-assets]{display:grid;place-items:center;padding:0}
 .mobile-top [data-mobile-assets]>img{width:35px;height:27px;object-fit:contain;pointer-events:none}
 .mobile-top .mobile-work{min-width:0}
-.mobile-sheet button[type=submit]{background:var(--tone);border-color:var(--tone);color:#fff;font-weight:650}
-.mobile-sheet{position:fixed;inset:auto 0 var(--hj-mobile-sheet-bottom,0px);width:100%;max-width:none;
+.mobile-sheet:where([data-workbench-mobile] *,[data-art-menu]) button[type=submit]{background:var(--tone);border-color:var(--tone);color:#fff;font-weight:650}
+.mobile-sheet:where([data-workbench-mobile] *,[data-art-menu]){position:fixed;inset:auto 0 var(--hj-mobile-sheet-bottom,0px);width:100%;max-width:none;
   max-height:calc(var(--hj-mobile-height,100dvh)*.75);margin:0;padding:12px 14px max(12px,env(safe-area-inset-bottom,0px));
   border:1px solid var(--rule);border-radius:16px 16px 0 0;background:var(--mobile-paper);color:var(--ink);overflow:auto;overscroll-behavior:contain}
-.mobile-sheet::backdrop{background:var(--mobile-backdrop)}
+.mobile-sheet:where([data-workbench-mobile] *,[data-art-menu])::backdrop{background:var(--mobile-backdrop)}
 .mobile-sheet header{display:flex;justify-content:space-between;align-items:center}
 .mobile-sheet h2{margin:0}
 .mobile-sheet h3{margin:6px 9px;font-size:12px;color:var(--mobile-muted)}
@@ -195,9 +200,9 @@ export const mobileWorkbenchStyles = numberStyles + `
 .phone-rail{color:var(--ink);position:fixed;z-index:10023;display:flex;flex-direction:column;padding:2px;touch-action:none;border-radius:13px;box-shadow:0 2px 12px #15152e22;background:color-mix(in srgb,var(--mobile-paper) 90%,transparent);backdrop-filter:blur(6px)}
 .phone-rail.wide{flex-direction:row}
 .phone-rail button[data-fold-tools]{background:var(--soft);border-radius:11px}
-.phone-rail[data-folded]{border-radius:50%}
+.phone-rail[data-folded]{padding:0;border-radius:50%}
 .phone-rail[data-folded] button:not([data-fold-tools]){display:none}
-.phone-rail[data-folded] button[data-fold-tools]{border-radius:50%;width:40px;height:40px}
+.phone-rail[data-folded] button[data-fold-tools]{border-radius:50%;width:44px;height:44px}
 .phone-rail[data-folded] svg{transform:rotate(180deg)}
 .phone-rail[data-folded]:has([data-drag][aria-pressed=true]){outline:2px solid var(--tone)}
 .phone-rail button{width:39px;height:37px;min-width:0;min-height:0;display:grid;place-items:center;padding:0;border:0;border-radius:10px;background:none;color:var(--tone);font:600 12px system-ui;touch-action:none}
@@ -221,7 +226,7 @@ export const mobileWorkbenchStyles = numberStyles + `
  & .inspector .section h3{background:var(--soft);color:var(--ink)}
  & .inspector .field input[role="switch"]{border-color:var(--mobile-edge);background:var(--rule)}
  & .inspector .field input[role="switch"]:checked{background:var(--tone);border-color:var(--tone)}
- & :is(.inspector,.object-options,.mobile-sheet form) :where(button:not(.group-reset,.mobile-number-inherit,[data-page-shared-entry],[data-shared-return],[data-layer-control],[data-art-command=delete],[type=submit],[aria-pressed=true])){
+ & :is(.inspector,.object-options,.mobile-sheet form) :where(button:not(.group-reset,.mobile-number-inherit,[data-shared-return],[data-layer-control],[data-art-command=delete],[type=submit],[aria-pressed=true])){
    background-color:var(--mobile-paper);border-color:var(--rule);color:var(--ink)
  }
  & .inspector button[aria-pressed=true]:not([data-layer-control]){background-color:var(--soft);color:var(--ink);border-color:var(--mobile-edge)}
@@ -264,22 +269,37 @@ export const mobileWorkbenchStyles = numberStyles + `
  & .mobile-edit-controls{border:0}
  & .tree[data-filtering] details>summary{display:none}
  & .tree[data-filtering]>details{margin-bottom:6px}
- & .mobile-height-strip{background:var(--mobile-paper);border-block:1px solid var(--rule)}
- & .mobile-separator{height:44px}
- &:has(~.phone-rail:not([hidden])) .mobile-separator{width:calc(100% - 212px)}
- &:has(~.phone-rail[data-folded]:not([hidden])) .mobile-separator{width:calc(100% - 58px)}
- & .inspector:has([data-work-library]:not([hidden])){padding-block:5px 20px;scroll-padding-bottom:18px}
- & .work-library [data-work-library-builtin]{margin-top:6px;padding:7px 10px}
- & .work-library [data-work-library-builtin] h3{margin-bottom:1px}
- & .work-library [data-work-library-builtin] .work-library-detail{margin-bottom:5px}
- & .work-library [data-work-library-builtin] button{min-height:42px}
- & .mobile-separator::after{height:3px;width:40px;background:var(--mobile-edge)}
- &:has([data-preview-pan][aria-pressed=true]) .mobile-separator::after{
-   content:"双指缩放 · 单指移动";width:100%;top:calc(50% - 8px);height:16px;text-align:center;font:500 11px/16px system-ui;background:var(--mobile-paper);opacity:1
+ & .mobile-height-strip{display:flex;align-items:center;background:var(--mobile-paper);border-block:1px solid var(--rule)}
+ & .mobile-separator{flex:1;min-width:44px;height:22px;container:splitter / inline-size}
+ &:has(~.phone-rail[data-parked]:not([hidden],[data-folded])) .mobile-height-strip{
+   padding-inline-end:212px;
+   & .mobile-separator{height:44px}
  }
- & .mobile-dock{grid-row:4;display:flex;border:0;border-top:1px solid var(--rule);border-radius:0;background:var(--mobile-paper);padding:3px 4px max(3px,env(safe-area-inset-bottom,0px));gap:2px}
+ &:has(~.phone-rail[data-parked][data-folded]:not([hidden])){
+   & .mobile-height-strip{padding-inline-end:52px}
+   & .mobile-separator::after{left:calc(50% + 26px)}
+   & .mobile-path .mobile-directory-search{margin-inline-end:38px}
+   & .directory-heading [data-mobile-directory-search-cancel]{width:auto;margin-inline-end:44px}
+ }
+ & .inspector:has([data-work-library]:not([hidden])){padding-block:5px 20px;scroll-padding-bottom:18px}
+ & .inspector .work-library [data-work-library-builtin]{margin-top:6px;padding:7px 10px}
+ & .inspector .work-library [data-work-library-builtin] h3{margin-bottom:1px}
+ & .inspector .work-library [data-work-library-builtin] .work-library-detail{margin-bottom:5px}
+ & .inspector .work-library [data-work-library-builtin] button{min-height:42px}
+ & .mobile-separator::after{height:3px;width:40px;background:var(--mobile-edge)}
+ @container splitter (min-width:112px){
+   &:has([data-preview-pan][aria-pressed=true]) .mobile-separator::after{
+     content:"双指缩放 · 单指移动";width:100%;top:calc(50% - 8px);height:16px;text-align:center;font:500 11px/16px system-ui;background:var(--mobile-paper);opacity:1
+   }
+ }
+ /* Reserve both contextual slots, including when the website adds 工作台. */
+ & .mobile-dock{grid-row:4;display:grid;grid-template-columns:repeat(var(--dock-count,5),minmax(0,1fr));border:0;border-top:1px solid var(--rule);border-radius:0;background:var(--mobile-paper);padding:3px 4px max(3px,env(safe-area-inset-bottom,0px));gap:2px}
+ & .mobile-dock:has(>[data-studios-menu]){--dock-count:6}
+ & .mobile-dock [data-mobile-panel=layers]{grid-column:-4}
+ & .mobile-dock [data-mobile-panel=add]{grid-column:-3}
+ & .mobile-dock [data-mobile-panel=view]{grid-column:-2}
  & .mobile-directory-tools{display:contents}
- & .mobile-dock button{display:flex;flex:1;align-items:center;justify-content:center;flex-direction:column;gap:1px;padding:2px 0;font:400 11px/1.2 system-ui;color:var(--ink);min-height:44px;border:1px solid transparent;background:none;box-shadow:none;border-radius:7px}
+ & .mobile-dock button{display:flex;min-width:0;align-items:center;justify-content:center;flex-direction:column;gap:1px;padding:2px 0;font:400 11px/1.2 system-ui;color:var(--ink);min-height:44px;border:1px solid transparent;background:none;box-shadow:none;border-radius:7px}
  & .mobile-dock button[aria-pressed=true]{background:var(--soft);border-color:var(--mobile-edge);color:var(--ink);font-weight:650}
  & .mobile-dock [hidden]{display:none!important}
  & :is(.directory,.inspector){background:var(--pale);scrollbar-width:thin;scrollbar-color:var(--rule) transparent;overscroll-behavior:contain}
@@ -295,6 +315,8 @@ export const mobileWorkbenchStyles = numberStyles + `
  }
  & .mobile-path button{width:auto;flex:none;border:1px solid var(--rule);border-radius:7px;background:var(--mobile-paper);color:var(--ink);min-height:36px;padding:4px 9px;font-size:13px}
  & .mobile-path strong{margin-right:auto}
+ & .mobile-path:has([data-up][hidden]){flex-wrap:wrap}
+ & .mobile-path:has([data-up][hidden]) [data-layout-pair]{order:1;flex:1 0 100%;display:grid;grid-template-columns:1fr 1fr}
  & .mobile-path .mobile-directory-search{width:36px;display:grid;place-items:center;padding:0}
  & .mobile-path button:active,& .tree>details>summary:active{background:var(--soft)}
  & .tree{padding:0 11px 10px;border:1px solid var(--rule);border-top:none;border-radius:0 0 10px 10px;background:var(--mobile-paper)}
@@ -311,6 +333,7 @@ export const mobileWorkbenchStyles = numberStyles + `
  & .mobile-path button[hidden]{display:none}
  &[data-mobile-directory-search-open] .mobile-path{display:none}
  &:not([data-mobile-directory-search-open]) .tree:not(:has([data-drill])){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ &:not([data-mobile-directory-search-open]) .tree:has([data-drill])>[data-object=chatWallpaper]{display:none}
  & .tree>details{margin:0;min-width:0;border:0;background:var(--mobile-paper)}
  & .tree[data-filtering]>details{border:1px solid var(--rule);border-radius:9px}
  & .tree>details>summary{display:flex;align-items:center;justify-content:flex-start;font:500 14px/1.4 system-ui;min-height:44px;padding:6px 10px;color:var(--ink);border:1px solid var(--rule);border-radius:7px;background:var(--mobile-paper)}
@@ -459,6 +482,7 @@ export const mobileWorkbenchStyles = numberStyles + `
    & .art-layer-list:empty{display:none}
    & .bar-actions{display:flex;padding:0;gap:7px}
    & .bar-actions button{flex:1;margin:0}
+   & [data-song-add]{margin-inline:0}
    & [data-footer-text-manage]:not([hidden]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
    & [data-footer-text-manage] button{margin:0}
  }
@@ -601,7 +625,7 @@ export function createMobileWorkbench(root,view,{desktop,readShare,saveShare,foc
     if (value === searchOpen) return;
     searchOpen = value;
     if (value) searchScroll = directory.scrollTop;
-    else {clearDirectorySearch();navigate(roots.find(item=>item.hasAttribute("data-drill")));}
+    else {clearDirectorySearch();navigate(currentChapter());}
     workbench.toggleAttribute('data-mobile-directory-search-open',value);
     searchButton.setAttribute('aria-expanded',String(value));
     searchCancel.hidden = !value;
@@ -625,20 +649,21 @@ export function createMobileWorkbench(root,view,{desktop,readShare,saveShare,foc
   },{capture:true});
   const tree=directory.querySelector('.tree');
   const roots=[...tree.querySelectorAll(':scope > details')];
+  const currentChapter=()=>roots.find(entry=>entry.hasAttribute('data-drill'));
   const heading=view.document.createElement('div');
   heading.className='mobile-path';
-  heading.innerHTML='<button type="button" data-up hidden>‹ 返回</button><strong>编辑目录</strong><button type="button" data-directory-tutorial>教程</button><div data-layout-pair><button type="button" data-message-launch>消息布局</button><button type="button" data-mix-launch>其他布局</button></div>';
+  heading.innerHTML='<button type="button" data-up hidden>‹ 返回</button><strong>编辑目录</strong><button type="button" data-directory-tutorial>教程</button><div data-layout-pair><button type="button" data-message-launch>消息卡片布局</button><button type="button" data-mix-launch>首页与功能页布局</button></div>';
   heading.append(searchButton);
   directory.prepend(heading);
   const back=heading.querySelector('[data-up]');
-  function navigate(chapter){
+  function navigate(chapter,top=0){
     for(const entry of roots){
       entry.toggleAttribute('data-drill',entry===chapter);
       entry.open=entry===chapter;
     }
     back.hidden=!chapter;
     heading.querySelector('strong').textContent=chapter?.querySelector('summary').textContent.trim()||'编辑目录';
-    directory.scrollTop=0;
+    directory.scrollTop=top;
   }
   back.onclick=()=>navigate(null);
   tree.addEventListener('click',e=>{
@@ -658,10 +683,11 @@ export function createMobileWorkbench(root,view,{desktop,readShare,saveShare,foc
   const tutorialToggle = menu.querySelector('[data-mobile-tutorial-toggle]');
   const courses = menu.querySelector('[data-mobile-courses]');
   function showCourses(show) {
+    if (!courses) return;
     courses.hidden = !show;
     tutorialToggle.setAttribute('aria-expanded',String(show));
   }
-  tutorialToggle.addEventListener('click',()=>showCourses(courses.hidden));
+  if (courses) tutorialToggle.addEventListener('click',()=>showCourses(courses.hidden));
   const renameDialog = root.querySelector('[data-mobile-rename-dialog]');
   const renameForm = renameDialog.querySelector('form'), renameInput = renameForm.querySelector('input');
   const workName = root.querySelector('[data-work-name]');
@@ -803,7 +829,7 @@ export function createMobileWorkbench(root,view,{desktop,readShare,saveShare,foc
   });
   menu.addEventListener('click',event=>{
     const button = event.target.closest?.('[data-mobile-menu-actions] button');
-    if (button && button !== tutorialToggle && !button.hasAttribute('data-tutorial-video') && !button.hasAttribute('data-tutorial-prep')) menu.close();
+    if (button && (!courses || button !== tutorialToggle)) menu.close();
   },{capture:true});
 
   // Recheck after the visual viewport and the preview splitter have settled.
@@ -843,16 +869,29 @@ export function createMobileWorkbench(root,view,{desktop,readShare,saveShare,foc
     workbench.style.setProperty('--hj-mobile-preview',mobilePreviewHeight(space,share)+'px');
     revealInput();
   }
+  let directoryPosition,propertyPosition;
   function show(next,focus=false,{resetScroll=false}={}) {
     const changed = section !== next;
+    if(mobile&&changed){
+      // Save before display:none. The directory and property sheet share a mobile slot.
+      if(section==='directory'&&!searchOpen){
+        directoryPosition={chapter:currentChapter(),top:directory.scrollTop,selected:directory.querySelector('[aria-current]')};
+      }
+      if(section==='inspector')propertyPosition=inspector.scrollTop;
+    }
     section = next;
     workbench.dataset.mobileSection = section;
     searchButton.hidden = !mobile || section !== 'directory';
     for (const item of buttons) item.setAttribute('aria-pressed',String(item.dataset.mobilePanel === section));
-    if (mobile && (changed || resetScroll) && next !== 'directory') inspector.scrollTop = 0;
+    if (mobile && (changed || resetScroll) && next !== 'directory') {
+      // selectObject flags a different object before the directory's aria-current changes.
+      inspector.scrollTop = next==='inspector'&&!resetScroll ? (propertyPosition??0) : 0;
+    }
     if(mobile&&next==='directory'&&!searchOpen&&changed){
       const selected=directory.querySelector('[aria-current]');
-      navigate(roots.find(item=>item.contains(selected)));
+      const chapter=selected||directoryPosition?.selected ? roots.find(item=>item.contains(selected)) : directoryPosition?.chapter;
+      navigate(chapter,directoryPosition?.chapter===chapter?directoryPosition?.top:0);
+      revealDirectory(selected,heading);
     }
     if(mobile&&['view','add'].includes(next))return;
     if (mobile && focus) {
@@ -941,7 +980,7 @@ export function createMobileWorkbench(root,view,{desktop,readShare,saveShare,foc
     get active() { return mobile && opened; },
     closeMenu() { if(menu.open)menu.close(); },
     get section() { return section; },
-    get chapter(){return roots.find(entry=>entry.hasAttribute('data-drill'))},
+    get chapter(){return currentChapter()},
     navigate,
     actionAnchor(control) { return mobile && menu.contains(control) ? more : control; },
     setTitle(name) {
@@ -963,6 +1002,7 @@ export function createMobileWorkbench(root,view,{desktop,readShare,saveShare,foc
         menu.contains(active) || renameDialog.contains(active));
       const hiddenWidthControl = next !== mobile && next && active?.matches('[data-width]');
       if (next !== mobile || !opened) {
+        directoryPosition=propertyPosition=undefined;
         menu.close();
         renameDialog.close();
         cancel();

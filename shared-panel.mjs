@@ -1,3 +1,4 @@
+import {rgba} from './glass-material.mjs';
 import {TAVERN_DRAWERS,TAVERN_PLAIN_POPUP,TAVERN_WELCOME} from './tavern-page-roots.mjs';
 
 export const SHARED_PANEL_NUMBERS = Object.freeze({borderWidth:[0,4],radius:[0,32]});
@@ -6,7 +7,7 @@ const drawer = ':is('+TAVERN_DRAWERS.join(',')+')';
 export const RECENT_CHAT_CARD = TAVERN_WELCOME+' .welcomeRecent .recentChatList > .recentChat';
 
 export function normalizeSharedPanel(value) {
-  if (!value || typeof value !== 'object' || Array.isArray(value) || Object.keys(value).some(key=>!Object.hasOwn(properties,key)))
+  if (!value || typeof value !== 'object' || Array.isArray(value) || Object.keys(value).some(key=>key!=='alpha' && !Object.hasOwn(properties,key)))
     throw Error('共用背景板设置无效。');
   const result = {};
   for (const key of Object.keys(properties)) {
@@ -22,6 +23,10 @@ export function normalizeSharedPanel(value) {
       result[key] = hex.toLowerCase();
     }
   }
+  if (value.alpha !== undefined) {
+    if (!Number.isInteger(value.alpha) || value.alpha < 0 || value.alpha > 100) throw Error('底色不透明度须为 0–100 的整数。');
+    result.alpha = value.alpha;
+  }
   return result;
 }
 
@@ -32,13 +37,17 @@ export function panelBorderCss(value) {
   }).join(';');
 }
 
+export function panelBackground(value) {
+  return value?.background && value.alpha !== undefined ? rgba(value.background,value.alpha/100) : value?.background;
+}
+
 export function hoverableSurfaceBackground(selector,declaration) {
   return '@media (hover:hover){'+selector+':not(:hover){'+declaration+'}}\n'+
     '@media (hover:none){'+selector+'{'+declaration+'}}';
 }
 
 export function sharedPanelCss(scope,value,withDrawers=true,{recentGlass=false}={}) {
-  const background = value?.background && properties.background+':'+value.background+'!important';
+  const background = value?.background && properties.background+':'+panelBackground(value)+'!important';
   const border = panelBorderCss(value);
   const popup = scope+' '+TAVERN_PLAIN_POPUP;
   const surfaces = withDrawers ? scope+' '+drawer+','+popup : popup;

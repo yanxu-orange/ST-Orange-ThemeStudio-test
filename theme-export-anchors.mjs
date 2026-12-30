@@ -3,6 +3,7 @@
 export const messageAnchors = Object.freeze({
   statRail:'--huijing-export-stat-rail',
   base:'--huijing-export-message-base',
+  reasoningTime:'--huijing-export-reasoning-time',
   reasoningCard:'--huijing-export-reasoning-card',
   head:'--huijing-export-message-head',
   avatarHeading:'--huijing-theme-avatar-heading',

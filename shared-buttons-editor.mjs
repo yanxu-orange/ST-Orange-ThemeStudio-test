@@ -1,3 +1,4 @@
+import {linkFields} from './palette-fill.mjs';
 import {metricInputs} from './control-metrics.mjs';
 import {SHARED_BUTTON_NUMBERS} from './shared-buttons.mjs';
 
@@ -32,6 +33,8 @@ export function createSharedButtonsEditor(shadow,update,container=shadow) {
   const root = container.querySelector('[data-shared-buttons-fields]');
   const fields = [...root.querySelectorAll('[data-shared-button-value]')];
   const pickers = [...root.querySelectorAll('[data-shared-button-picker]')];
+  linkFields(pickers,fields,'sharedButton',update,'background','opacity');
+  linkFields(pickers,fields,'sharedButton',update,'hover','hoverOpacity');
   const status = root.querySelector('[data-shared-buttons-status]');
   function edit(field,key,value,tracking=false) {
     const message = update(key,value,tracking);

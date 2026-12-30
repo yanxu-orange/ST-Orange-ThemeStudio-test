@@ -34,8 +34,8 @@ export const sendFrameMarkup = `<div class="composer-fields" data-send-frame-fie
   <fieldset><legend>尺寸与排版</legend>
     <label class="field" data-send-frame-layout-row>输入区排版
       <select data-send-frame-value="layout">
-        <option value="">沿用酒馆输入区排版</option><option value="inline">输入框与按钮同排</option>
-        <option value="stacked">输入框在上，按钮在下</option>
+        <option value="">沿用酒馆输入区排版</option><option value="inline">单行并排</option>
+        <option value="stacked">上下两行</option>
       </select>
     </label>
     ${numberField('width','输入区宽度','%')}

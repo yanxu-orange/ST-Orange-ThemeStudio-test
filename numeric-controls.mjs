@@ -31,7 +31,8 @@ function desktopNumbers(inspector,view,defaultFor){
       b.type='button';b.textContent=sign>0?'+':'−';
       b.disabled=input.disabled||input.readOnly;
       b.title=name+(sign>0?'增大':'减小');b.setAttribute('aria-label',b.title);
-      b.onpointerdown=e=>e.preventDefault();
+      // A locked pair must release the opposite field before its value is recomputed.
+      if(!input.closest('.art-dimensions'))b.onpointerdown=e=>e.preventDefault();
       b.onclick=e=>{
         e.preventDefault();
         if(input.disabled||input.readOnly)return;
@@ -170,7 +171,8 @@ export function numberPanel(inspector,view,defaultFor){
       if(input.closest('[hidden]'))continue;
       visible=true;
       if(!fields.has(input))attach(input);
-      input.readOnly=quick;
+      // The size popover uses the actual field between its two nudge buttons.
+      input.readOnly=quick&&!input.closest('.art-dimensions');
       if(quick)fields.get(input).sync();
       for(const el of input.parentElement.querySelectorAll('.mobile-number-nudge')){
         el.disabled=input.disabled;
@@ -266,6 +268,20 @@ export const numberStyles=`
     & > button.mobile-number-nudge:active{background:var(--soft)!important;border-color:var(--tone)!important}
     & > button.mobile-number-inherit{position:static!important;order:-2;flex:0 0 18px!important;width:18px!important;min-width:0!important;outline-offset:-2px;margin:0 auto 0 3px!important;font-size:14px!important}
     &:has(input:placeholder-shown)>button.mobile-number-inherit{display:none!important}
+  }
+  &[data-quick] .composer-fields.send-art-fields:not([hidden]) fieldset[data-art-popup=size] .art-dimensions{
+    & label{flex:1 0 100%;min-width:0;gap:8px;font-size:13px}
+    & label>span:has(output){
+      flex:1 1 0;min-width:0;gap:4px!important;
+      & output{display:none}
+      & input[type=number]{
+        display:block!important;flex:1 1 0;min-width:0;height:40px;text-align:center;
+        appearance:textfield;font-size:16px;font-variant-numeric:tabular-nums;color:var(--ink)
+      }
+      & input::-webkit-inner-spin-button{appearance:none}
+      & button.mobile-number-nudge{flex-basis:40px!important;height:40px!important;width:40px!important}
+      & select:not([hidden]){height:40px;width:40px}
+    }
   }
   &[data-quick] [data-mobile-form] [data-measure] .composer-value:has(output){
     gap:4px!important;

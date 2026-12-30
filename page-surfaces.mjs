@@ -31,7 +31,7 @@ export function normalizePageImage(value) {
 
 export function normalizePageSurfaces(value) {
   if (!object(value) || Object.keys(value).some(key=>key !== 'pages' && key !== 'images') || !object(value.pages))
-    throw Error('页面背景或玻璃设置无效。');
+    throw Error('页面背景或材质设置无效。');
   const pages = {};
   const references = new Set();
   for (const [id,entry] of Object.entries(value.pages)) {
@@ -46,7 +46,7 @@ export function normalizePageSurfaces(value) {
     }
     if (entry.material !== undefined) {
       const material = normalizeSendMaterial(entry.material,'页面');
-      if (material.mode !== 'native' || material.source !== 'shared' || material.custom) page.material = material;
+      if (material.mode !== 'native' || material.paper || material.source !== 'shared' || material.custom) page.material = material;
     }
     if (entry.section !== undefined) {
       const section = entry.section;

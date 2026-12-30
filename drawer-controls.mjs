@@ -7,8 +7,8 @@ export const pageControls={
   presets:{}, // Slider and checkbox styles use presetContent. Arrows use pageAppearance.
   characters:{characterSwitch:':is(#rm_button_characters,#rm_button_back)',characterRows:'#rm_print_characters_block .character_select',quickSwap:'#HotSwapWrapper',multiline:'textarea'},
   personas:{personaRows:'#user_avatar_block .avatar-container',multiline:'textarea',check:'input[type=checkbox]'},
-  backgrounds:{tiles:'.bg_example .thumbnail-clipper',tileMenu:'.bg_example',backgroundTabs:'.bg_tab_button'},
-  extensions:{...sliderAndCheck,radio:'input[type=radio]',multiline:'textarea',extensionBody:'.inline-drawer-content'},
+  backgrounds:{innerPanel:'#bg_tabs',tiles:'.bg_example .thumbnail-clipper',tileMenu:'.bg_example',backgroundTabs:'.bg_tab_button'},
+  extensions:{innerPanel:'label[for="extensions_notify_updates"]',...sliderAndCheck,radio:'input[type=radio]',multiline:'textarea',extensionBody:'.inline-drawer-content'},
   settings:sliderAndCheck,
   worldbook:sliderAndCheck,
   connection:{check:'input[type=checkbox]',connectionStatus:'.online_status'},
@@ -19,6 +19,7 @@ const listStyle={
   sizes:{size:['头像边长',28,100],radius:['头像圆角',0,50],nameSize:['名称字号',10,32],descSize:['简介字号',10,24],gap:['图文间距',0,28],padding:['上下留白',0,24],width:['分隔线粗细',0,4]}
 };
 export const controlTypes={
+  innerPanel:{name:'内部底板',colors:{background:'底色'},sizes:{opacity:['底色不透明度',0,100,'%']}},
   characterSwitch:{name:'列表与详情切换按钮',colors:{color:'图标颜色',background:'底色',border:'边框颜色',hover:'悬停底色',hoverColor:'悬停图标'},
     sizes:{size:['图标大小',12,32],radius:['圆角',0,24],width:['边框粗细',0,4],padding:['内边距',0,10]}},
   characterRows:{name:'角色条目与头像',...listStyle},
@@ -33,7 +34,7 @@ export const controlTypes={
   extensionBody:{name:'展开区外观',colors:{background:'底色',border:'边框颜色'},
     sizes:{width:['边框粗细',0,6],radius:['圆角',0,32],x:['左右内边距',0,30],y:['上下内边距',0,30]}},
 
-  radio:{name:'单选按钮',colors:{accent:'选中颜色'},sizes:{size:['按钮大小',12,26]}},
+  radio:{name:'单选框',colors:{accent:'选中颜色'},sizes:{size:['按钮大小',12,26]}},
   range:{name:'参数滑块',colors:{track:'轨道颜色',thumb:'滑块颜色'},sizes:{thickness:['轨道粗细',2,12],size:['滑块大小',8,24],radius:['滑块圆角',0,12]}},
   connectionStatus:{name:'连接状态',colors:{color:'状态文字',off:'未连接指示灯',on:'已连接指示灯'},sizes:{size:['指示灯大小',6,24],fontSize:['字号',10,32],gap:['图文间距',0,24]}},
   check:{name:'复选框',colors:{off:'未选中底色',on:'选中底色',tick:'勾选标记',border:'边框颜色'},sizes:{size:['方框大小',12,28],radius:['圆角',0,14]}},
@@ -126,7 +127,8 @@ export function controlCss(root,{characterSwitch,characterRows,personaRows,quick
   if(radio)rule(root+' input[type=radio]:not(:disabled)',[['accent-color',radio.accent],['width',px(radio.size)],['height',px(radio.size)]]);
   if(range){
     const track=root+' input[type=range]:not(:disabled)';
-    rule(track,[['background-color',range.track],['height',px(range.thickness)]]);
+    // Native range brightness also affects its thumb, including on hover.
+    rule(track,[['background-color',range.track],['filter',range.track||range.thumb?'none':undefined],['box-shadow',range.track?'none':undefined],['height',px(range.thickness)]]);
     for(const thumb of ['::-webkit-slider-thumb','::-moz-range-thumb'])
       rule(track+thumb,[['background-color',range.thumb],['width',px(range.size)],['height',px(range.size)],['border-radius',px(range.radius)]]);
   }

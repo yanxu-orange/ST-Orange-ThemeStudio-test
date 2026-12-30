@@ -1,3 +1,7 @@
+import {messageLook,themeScrollbarCss} from './common-tools.mjs';
+import {paperInkCss} from './paper-ink.mjs';
+import {paperDefinitions} from './glass-material.mjs';
+import {pageArtwork} from './page-surfaces-paint.mjs';
 import {portableCaptions} from './caption-special.mjs';
 import {artworkKind} from './send-icon-assets.mjs';
 import {staticBodySideOrnamentCss} from './body-side-ornament.mjs';
@@ -17,7 +21,7 @@ import {homeNativeCss,homeVersionFont} from './home-native.mjs';
 import {dataUrlToBlob,inspectImageBlob} from './image-processing.mjs';
 import {inputCopyForState,INPUT_SELECTOR} from './input-placeholder.mjs';
 import {maidenStatIcon,STAT_ITEMS} from './native-stats.mjs';
-import {pageAppearanceRegions,pageAppearanceValue,drawerAppearanceCss} from './page-appearance.mjs';
+import {pageAppearanceRegions,pageAppearanceValue,drawerAppearanceCss,innerPanelCss} from './page-appearance.mjs';
 import {nativeTitleFonts,pageHeadNativeCss} from './page-head-native-paint.mjs';
 import {pageSurfaceCss,settingsPanelsCss} from './page-surfaces-paint.mjs';
 import {pageToolbarLayoutCss} from './page-toolbar-layout.mjs';
@@ -30,12 +34,13 @@ import {BUILTIN_ICONS} from './send-icon-assets.mjs';
 import {sendFrameCss} from './send-frame.mjs';
 import {buttonIconArtwork,sendIconCss} from './send-icon-style.mjs';
 import {SEND_BUTTON_TARGETS,sendToolsCss} from './send-tools.mjs';
-import {deleteButtonsCss,sharedButtonsCss} from './shared-buttons.mjs';
-import {sharedFieldsCss} from './shared-fields.mjs';
+import {pageToolIconsCss} from './page-tool-icons.mjs';
+import {deleteButtonsCss,sharedButtonsCss,recentButtonsCss} from './shared-buttons.mjs';
+import {sharedFieldsCss,fieldBackground} from './shared-fields.mjs';
 import {iconAppearanceCss} from './icon-appearance.mjs';
 import {recentStyleCss} from './recent-chat.mjs';
 import {RECENT_CHAT_CARD,sharedPanelCss} from './shared-panel.mjs';
-import {sharedFontId,sharedTextCss} from './shared-text.mjs';
+import {sharedFontId,sharedTextCss,sharedMessageWeightCss} from './shared-text.mjs';
 import {sharedTitlesCss} from './shared-titles.mjs';
 import {separateSwipeStyle,swipeImageSize} from './swipe-buttons.mjs';
 import {independentCounterStyle,independentPrefixStyle} from './swipe-counter.mjs';
@@ -61,7 +66,7 @@ const nativeReasoningBody = ' > .mes_block > details.mes_reasoning_details[open]
 
 export const staticExportFields = ['bodySideOrnament',
   'avatarBackdrop',
-  'sendTools','sendFrame','sendIcons','sharedGlass','sendMaterial','sharedText','sharedPanel','sharedTitles','sharedButtons','sharedDeleteButtons',
+  'sendTools','sendFrame','sendIcons','themeScrollbars','commonControls','operationIcons','sharedGlass','savedMaterials','sendMaterial','sharedText','sharedPanel','sharedTitles','sharedButtons','sharedDeleteButtons',
   'sharedFields','extensionManager','regexEditor','operationNotices','commonPopup','pageAppearance','pageSurfaces','pageHeaderAppearance','pageToolbars','worldEntries','presetContent',
   'topbarAppearance','topIcons','homeNative','homeRecentMaterial','homeRecentStyle','iconAppearance','reasoningStyle','reasoningActions','nativeStats',
   'swipeGroup','swipeButtons','swipeCounter',
@@ -228,7 +233,7 @@ function worldSources(values,material) {
     edges:Array.from({length:4},()=>({width:px(panel?.borderWidth),color:panel?.borderColor,style:panel?.borderWidth>0?'solid':undefined}))},
     title:{fontSize:px(title?.size),fontWeight:title?.weight,color:title?.color,backgroundColor:title?.background,borderRadius:px(title?.radius)},
     text:{fontFamily:font ? themeCssString(font)+',var(--mainFontFamily,sans-serif)' : undefined,fontSize:px(text?.size)},
-    muted:text?.muted,fieldBackground:fields?.background,
+    muted:text?.muted,fieldBackground:fieldBackground(fields),
   };
 }
 
@@ -245,9 +250,9 @@ async function styleReasoning(value,shared,legacy,store,warn) {
   if (!value) return '';
   const {content,second,overlay,x,y,...heading} = value.title ?? {};
   const bg = heading.background;
-  const url = bg?.mode === 'image' && (bg.opacity ?? 100)>0 ?
+  const url = bg?.mode === 'image' && bg.asset && (bg.opacity ?? 100)>0 ?
     await store.image(value.images[bg.asset],'思维链标题栏') : undefined;
-  if (overlay && url) warn('reasoningStyle.title.overlayBrowser','思维入口位置','支持 CSS 锚点且卡片达到设置宽度时，头像区保留可点击入口；其余情况使用原来的标题栏。','conditional');
+  if (overlay?.mode) warn('reasoningStyle.title.overlayBrowser','思维入口位置','不支持 CSS 锚点的浏览器会保留原来的标题栏位置。','conditional');
   const title = value.title ? heading : undefined;
   const base = reasoningStyleCss(scope,{title,body:value.body},shared,legacy,url,nativeReasoningContent);
   const secondText = second?.enabled && second.content;
@@ -433,7 +438,7 @@ async function statsRules(settings,shared,store,refs,warn,native) {
 export async function staticThemeCss(values,store,warn) {
   values=portableCaptions(values,warn);
   const native = {}, shared = values.sharedGlass;
-  const commonCss = [], pageCss = [], messageCss = [], barCss = [];
+  const commonCss = [paperDefinitions(scope,values),paperInkCss(scope,values)], pageCss = [], messageCss = [], barCss = [];
   const font = (id,region)=>store.fontFace(id,fontFamily(id),values.fontRefs,region);
   const glass = (value,field,label)=>publicGlass(value,shared,field,label,warn);
   const recent = glass(values.homeRecentMaterial,'homeRecentMaterial','最近聊天卡片材质');
@@ -441,7 +446,7 @@ export async function staticThemeCss(values,store,warn) {
   const send = glass(values.sendMaterial,'sendMaterial','消息输入区外框材质');
   const topbar = values.topbarIsland?.enabled ? undefined : values.topbarAppearance;
   const bar = glass(topbar?.material,'topbarAppearance.material','酒馆顶栏材质');
-  commonCss.push(sharedTextCss(scope,values.sharedText,[TAVERN_WELCOME]),sharedPanelCss(scope,values.sharedPanel,false,{recentGlass:recent?.type&&recent.type!=='none'}),recentStyleCss(scope,values.homeRecentStyle,recent?.type&&recent.type!=='none'));
+  commonCss.push(sharedMessageWeightCss(scope,values.sharedText),sharedTextCss(scope,values.sharedText,[TAVERN_WELCOME]),sharedPanelCss(scope,values.sharedPanel,false,{recentGlass:recent?.type&&recent.type!=='none'}),recentStyleCss(scope,values.homeRecentStyle,recent?.type&&recent.type!=='none'));
   await font(sharedFontId(values.sharedText),'共用文字');
   const materials = {};
   const pageSurfaces = values.pageSurfaces;
@@ -454,8 +459,8 @@ export async function staticThemeCss(values,store,warn) {
     pageCss.push(sharedTitlesCss(scope,value,id));
   }
   for (const {owner,value} of pageAppearanceRegions(values,'buttons')) pageCss.push(sharedButtonsCss(scope,value,owner));
-  pageCss.push(deleteButtonsCss(scope,values.sharedDeleteButtons,values.pageAppearance?.settings?.deleteThemeButton),
-    pageToolbarLayoutCss(scope,values.pageToolbars),drawerAppearanceCss(scope,values.pageAppearance));
+  pageCss.push(themeScrollbarCss(scope,values.themeScrollbars),pageToolIconsCss(scope,values.sharedButtons,values.operationIcons,...await buttonImages(values.operationIcons,store,'通用操作图标')),deleteButtonsCss(scope,values.sharedDeleteButtons,values.pageAppearance?.settings?.deleteThemeButton),
+    pageToolbarLayoutCss(scope,values.pageToolbars),drawerAppearanceCss(scope,values.pageAppearance,values.commonControls),innerPanelCss(scope,values),recentButtonsCss(scope,values));
   const fieldRegions = pageAppearanceRegions(values,'fields');
   for (const {owner,value} of fieldRegions) pageCss.push(sharedFieldsCss(scope,value,owner));
   pageCss.push(sharedButtonsCss(scope,values.sharedButtons,TAVERN_PLAIN_POPUP),sharedFieldsCss(scope,values.sharedFields,TAVERN_PLAIN_POPUP));
@@ -466,7 +471,8 @@ export async function staticThemeCss(values,store,warn) {
     const mat = glass(material,'pageSurfaces.'+id+'.material',label+'页面材质');
     materials[id] = mat;
     const url = image?.mode === 'image' && await store.image(pageSurfaces.images[image.asset],label+'页面背景图');
-    pageCss.push(pageSurfaceCss(scope,owner,value,image,url,mat?.type&&mat.type!=='none'),glassCss(scope,mat,false,{target:owner}));
+    pageCss.push(pageSurfaceCss(scope,owner,value,image,mat?.type==='paper'?null:url,mat?.type&&mat.type!=='none'),
+      glassCss(scope,mat,false,{target:owner,art:mat?.type==='paper'?pageArtwork(image,url):undefined}));
   }
   const subsection = pageSurfaces?.pages.settings?.section?.image;
   const subUrl = subsection?.mode === 'image' && await store.image(pageSurfaces.images[subsection.asset],'设置面板背景图');
@@ -482,7 +488,7 @@ export async function staticThemeCss(values,store,warn) {
     presetContentCss(scope,values,presetSurface(values,materials.presets),pinUrls),
     pageHeadNativeCss(scope,values.pageHeaderAppearance,replaced,values),heads.css,
     homeNativeCss(scope,values.homeNative),
-    glassCss(scope,recent,false,{target:RECENT_CHAT_CARD,preserveNativeHover:true}));
+    glassCss(scope,recent,false,{target:RECENT_CHAT_CARD}));
   messageCss.push(glassCss(scope,card,false,{target:CARD_SURFACE}));
   barCss.push(sendFrameCss(scope,values.sendFrame),glassCss(scope,send,false),
     sendToolRules(values.sendTools),inputCopyCss(values.input,warn));
@@ -503,9 +509,9 @@ export async function staticThemeCss(values,store,warn) {
   const metadata = values.avatarScale ? values.avatarScale.working.metadata : values.metadata;
   const sharedFont = sharedFontId(values.sharedText);
   messageCss.push(metadataStyleCss(scope,metadata,values.avatarScale,sharedFont,themeCssString));
-  for (const id of new Set(metadataFonts(metadata,sharedFont))) await font(id,'名字与时间');
+  for (const id of new Set(metadataFonts(values.messageGrid?.lettering??metadata,sharedFont))) await font(id,'名字与时间');
   messageCss.push(await staticMetadataPlacement(values,metadata,warn,store));
-  messageCss.push(await staticMessageButtonsCss(values.messageButtons,store,warn,buttonImages,values.cardLayout?.footerBar));
+  messageCss.push(await staticMessageButtonsCss(messageLook(values),store,warn,buttonImages,values.cardLayout?.footerBar));
   const art = await staticArtCss(values,store,warn,nativeReasoningBody);
   messageCss.push(...art.message,exportCssSection('统计信息与回复翻页的位置',[staticMessageLayout(values,warn)]),
     staticReasoningEntry(values,nativeReasoningContent));

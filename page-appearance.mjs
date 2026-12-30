@@ -1,10 +1,11 @@
 import {controlCss,controlTypes,normalizeControl,pageControls,foldPages} from './drawer-controls.mjs';
+import {resolveSendMaterial,rgba} from './glass-material.mjs';
 import {TAVERN_PAGES} from './tavern-page-roots.mjs';
 import {normalizeSharedText} from './shared-text.mjs';
 import {normalizeSharedTitles} from './shared-titles.mjs';
 import {normalizeSharedButtons} from './shared-buttons.mjs';
 import {normalizeSharedFields,multilineCss,SHARED_NATIVE_FIELD,SHARED_SELECT2_FIELD} from './shared-fields.mjs';
-import {normalizeSharedPanel} from './shared-panel.mjs';
+import {normalizeSharedPanel,panelBackground} from './shared-panel.mjs';
 
 const object = value=>value && typeof value === 'object' && !Array.isArray(value);
 export const SETTINGS_FOLD_ARROW = '.inline-drawer-toggle > .inline-drawer-icon';
@@ -22,13 +23,42 @@ function normalizeFoldArrows(value) {
   return {...normalizeSharedButtons(color === undefined ? {} : {color}),
     ...(style ? {style} : {}),...normalizeShadow(shadow)};
 }
-export function drawerAppearanceCss(scope,pages){
+// These are native extra backgrounds inside the drawer. Let the actual
+// surface (including its paper or image) show through without a second blur.
+export function innerPanelCss(scope,values){
+  const rules=[];
+  for(const id of ['backgrounds','extensions']){
+    const local=values.pageAppearance?.[id]?.innerPanel;
+    const page=values.pageSurfaces?.pages[id];
+    const material=resolveSendMaterial(page?.material,values.sharedGlass);
+    const panel=pageAppearanceValue(values,id,'panel');
+    if(!local?.mode && (!material || material.type==='none') && page?.image?.mode!=='image' &&
+        !panel?.background && panel?.alpha==null)continue;
+    const fill=local?.mode==='shared'?panelBackground(values.sharedPanel):
+      local?.mode==='custom'&&local.values?.background?rgba(local.values.background,(local.values.opacity??100)/100):null;
+    const root=scope+' '+TAVERN_PAGES[id].root;
+    const surface=id==='backgrounds'?root+' :is(#bg-header-fixed,#bg_tabs,#bg_tabs .bg_tab_panel)':root+' '+pageControls[id].innerPanel;
+    const paint=bg=>'{background:'+bg+'!important;color:inherit!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}';
+    rules.push(surface+paint(fill||'transparent'));
+    if(id==='backgrounds')rules.push(root+' #bg_tabs .bg_tab_panel'+paint('transparent'));
+  }
+  return rules.join('\n');
+}
+export function drawerAppearanceCss(scope,pages,common={}){
   return Object.entries(pageControls).map(([id,groups])=>{
-    const settings=pages?.[id];
-    if(!settings)return '';
+    const settings={...pages?.[id]};
+    if(foldPages.includes(id)&&common.foldArrows){
+      const fold=settings.foldArrows;
+      if(fold?.mode!=='custom'||fold.inherit)
+        settings.foldArrows={mode:'custom',values:{...common.foldArrows,...(fold?.mode==='custom'?fold.values:{})}};
+    }
     const root=scope+' '+TAVERN_PAGES[id].root;
     const values={};
-    for(const key of Object.keys(groups))if(settings[key]?.mode==='custom')values[key]=settings[key].values;
+    for(const key of Object.keys(groups)){
+      const local=settings[key];
+      if(local?.mode==='custom')values[key]=local.inherit?{...common[key],...local.values}:local.values;
+      else if(common[key])values[key]=common[key];
+    }
     return [controlCss(root,values),settingsControlCss(scope,settings,id),multilineCss(root,values.multiline)].join('\n');
   }).join('\n').trim();
 }
@@ -54,7 +84,7 @@ function settingsControlCss(scope,settings,id) {
 const groups = {
   ...Object.fromEntries(Object.keys(controlTypes).map(key=>[key,{normalize:v=>normalizeControl(key,v)}])),
   multiline:{normalize:normalizeSharedFields},
-  text: {shared:'sharedText',normalize:normalizeSharedText},
+  text: {shared:'sharedText',normalize:value=>normalizeSharedText(value,true)},
   titles: {shared:'sharedTitles',normalize:normalizeSharedTitles},
   buttons: {shared:'sharedButtons',normalize:normalizeSharedButtons},
   deleteThemeButton: {shared:'sharedDeleteButtons',normalize:normalizeSharedButtons},
@@ -66,13 +96,7 @@ const groups = {
 
 export function normalizePagePanel(value) {
   if (!object(value)) throw Error('页面背景板设置无效。');
-  const {alpha,...settings} = value;
-  const result = normalizeSharedPanel(settings);
-  if (alpha !== undefined) {
-    if (!Number.isInteger(alpha) || alpha < 0 || alpha > 100) throw Error('底色不透明度须为 0–100 的整数。');
-    result.alpha = alpha;
-  }
-  return result;
+  return normalizeSharedPanel(value);
 }
 
 export function normalizePageAppearance(value) {
@@ -84,28 +108,47 @@ export function normalizePageAppearance(value) {
     for (const [group,entry] of Object.entries(page)) {
       if (!Object.hasOwn(groups,group) || (['deleteThemeButton','fieldShadow'].includes(group) && id !== 'settings') ||
           (group==='foldArrows'&&!foldPages.includes(id)) ||
-          ((Object.hasOwn(controlTypes,group)||group==='multiline')&&!pageControls[id]?.[group]) || !object(entry) || Object.keys(entry).some(key=>key !== 'mode' && key !== 'values') ||
-          (entry.mode !== undefined && entry.mode !== 'custom')) throw Error('页面外观分组无效。');
+          ((Object.hasOwn(controlTypes,group)||group==='multiline')&&!pageControls[id]?.[group]) || !object(entry) || Object.keys(entry).some(key=>key !== 'mode' && key !== 'values' && key !== 'inherit') ||
+          (entry.mode !== undefined && entry.mode !== 'custom' && !(group==='innerPanel'&&['shared','transparent'].includes(entry.mode)))) throw Error('页面外观分组无效。');
+      if(entry.inherit!==undefined && (entry.inherit!==true||!canInherit(group)))throw Error('页面继承设置无效。');
       const values = groups[group].normalize(entry.values === undefined ? {} : entry.values);
-      if (entry.mode === 'custom' || Object.keys(values).length)
-        active[group] = {...(entry.mode === 'custom' ? {mode:'custom'} : {}),values};
+      if (entry.mode || Object.keys(values).length)
+        active[group] = {...(entry.inherit?{inherit:true}:{}),...(entry.mode ? {mode:entry.mode} : {}),values};
     }
     if (Object.keys(active).length) result[id] = active;
   }
   return result;
 }
 
+// Entries without the marker were saved with group-level replacement.
+export const canInherit=group=>!!groups[group]?.shared||['range','check','radio','foldArrows'].includes(group);
 export function pageSharedAppearanceKey(group) {
   return groups[group]?.shared;
+}
+
+// Explicit native material keeps the page's own tint dormant without deleting it.
+export function pagePanelSource(entry,material) {
+  if (material?.mode==='native' && material.source==='custom' && !entry?.mode) return 'native';
+  if (entry?.mode==='custom' || material?.source==='custom' || material?.mode==='regular') return 'custom';
+  return '';
 }
 
 export function pageAppearanceValue(overrides,id,group) {
   const shared = overrides[pageSharedAppearanceKey(group)];
   const entry = overrides.pageAppearance?.[id]?.[group];
+  if (group==='panel' && pagePanelSource(entry,overrides.pageSurfaces?.pages?.[id]?.material)==='native') return undefined;
   if (entry?.mode !== 'custom') return shared;
-  if (group === 'text' && entry.values.fontSource !== 'library') {
-    const {font,fontSource,...values} = entry.values;
-    return {...values,font:shared?.font,fontSource:shared?.fontSource};
+  if(entry.inherit){
+    const merged={...shared,...entry.values};
+    if(group==='text' && entry.values?.fontSource!=='library' && shared?.fontSource==='library')
+      Object.assign(merged,{fontSource:'library',font:shared.font});
+    return merged;
+  }
+  if (group === 'text') {
+    const values = {...entry.values};
+    if (values.fontSource !== 'library') Object.assign(values,{font:shared?.font,fontSource:shared?.fontSource});
+    if (values.weight===undefined && shared?.weight) values.weight=shared.weight;
+    return values;
   }
   return entry.values;
 }

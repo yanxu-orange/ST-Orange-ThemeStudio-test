@@ -83,6 +83,65 @@ export function workFontFaceCss(refs,...activeIds) {
       '";src:url('+JSON.stringify(url)+');font-weight:'+weight+';font-style:normal;font-display:swap}') : []).join('\n');
 }
 
+// Keep face objects alive across preview stylesheet replacements. Each document
+// (including the phone and grid frames) owns its own, lazily loaded collection.
+const previewFaces=new WeakMap();
+export function ensurePreviewFonts(doc,ids,refs){
+ let installed=previewFaces.get(doc);
+ if(!installed){
+  previewFaces.set(doc,installed=new Map());
+  const sheet=doc.createElement('style');
+  sheet.textContent=fontFaceCss(...Object.keys(FONT_LIBRARY));
+  doc.head.append(sheet);
+ }
+ if(!refs)return;
+ for(const id of new Set(ids)){
+  if(!id)continue;
+  const css=workFontFaceCss(refs,id);
+  if(!css||installed.get(id)?.textContent===css)continue;
+  const sheet=installed.get(id)??doc.createElement('style');
+  sheet.textContent=css;
+  if(!sheet.isConnected)doc.head.append(sheet);
+  installed.set(id,sheet);
+ }
+}
+
+// A previously loaded face covers the swap interval. Never replace it with a
+// still-loading intermediate selection when the user cycles through fonts.
+export function previewFontStack(doc){
+ const slots=new Map();
+ return (slot,stack)=>{
+  const family=stack?.match(/^"(Huijing2[^"]+)"/)?.[1];
+  const prev=slots.get(slot);
+  const prop='--hj-preview-font-'+slot;
+  const style=doc.documentElement.style;
+  if(!family||!doc.fonts?.load){
+   if(prev)style.removeProperty(prop);
+   slots.delete(slot);
+   return stack;
+  }
+  if(prev?.family===family && prev.ready===family)return stack;
+  const loaded=name=>Array.from(doc.fonts).some(f=>f.family.replace(/["']/g,'')===name&&f.status==='loaded');
+  const entry={family,ready:prev?.ready};
+  slots.set(slot,entry);
+  if(loaded(family)){
+   style.removeProperty(prop);
+   entry.ready=family;
+   return stack;
+  }
+  const pending=(prev?.family===family && prev.pending)||doc.fonts.load('16px "'+family+'"');
+  entry.pending=pending;
+  pending.then(faces=>{
+   if(slots.get(slot)!==entry)return;
+   if(faces.length)entry.ready=family;
+   style.removeProperty(prop);
+  }).catch(()=>{if(slots.get(slot)===entry)style.removeProperty(prop)});
+  if(!entry.ready||!loaded(entry.ready)){style.removeProperty(prop);return stack}
+  style.setProperty(prop,'"'+entry.ready+'"');
+  return 'var('+prop+','+stack+')';
+ };
+}
+
 export function fontFaceCss(...ids) {
   return [...new Set(ids)].flatMap(id=>{
     const font = Object.hasOwn(FONT_LIBRARY,id) && FONT_LIBRARY[id];

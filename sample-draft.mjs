@@ -17,6 +17,12 @@ export function createSampleDraft(initial = {}, fontOption) {
     return inverse;
   }
   return {
+    saveHistory(cache,identity) { return cache.save(identity,past,future); },
+    resumeHistory(saved) {
+      if (saved && !revision && !past.length && !future.length) {
+        past.push(...saved.past); future.push(...saved.future);
+      }
+    },
     get canUndo() { return past.length > 0; },
     get canRedo() { return future.length > 0; },
     get revision() { return revision; },
@@ -31,6 +37,7 @@ export function createSampleDraft(initial = {}, fontOption) {
       return snapshot;
     },
     preview(id,value) { transient = {id,value}; },
+    discardPreview() { transient=null; },
     cancelPreview(id) { if (transient?.id === id) transient = null; },
     commit(id,value) { this.commitChanges({[id]:value}); },
     commitChanges(changes) {

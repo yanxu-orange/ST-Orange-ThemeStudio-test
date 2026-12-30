@@ -13,16 +13,15 @@ const number = (key,label)=>`<label class="field">${label}<span class="composer-
 const fontField = '<label class="field">字体<select data-shared-title-value="font"><option value="">沿用所在页面字体</option>'+
   Object.entries(FONT_LIBRARY).map(([id,font])=>'<option value="'+id+'">'+font.label+'</option>').join('')+'</select></label>';
 export const titleFieldsMarkup = (background=titleColorField('background','底色'),withFont=false)=>`<div class="composer-fields" data-shared-titles-fields hidden>
-  <fieldset><legend>基础外观</legend>
+  <fieldset><legend>标题文字</legend>
     ${titleColorField('color','文字颜色')}
-
-    ${number('radius','圆角')}
-    ${background}
-  </fieldset>
-  <fieldset><legend>尺寸与排版</legend>
     ${withFont?fontField:''}
     ${number('size','字号')}
     <label class="field">字重<select data-shared-title-value="weight"><option value="">沿用酒馆标题字重</option>${weights}</select></label>
+  </fieldset>
+  <fieldset><legend>标题背景</legend>
+    ${background}
+    ${number('radius','圆角')}
   </fieldset>
   <p role="status" data-shared-titles-status></p>
 </div>`;

@@ -1,9 +1,9 @@
-import {originalRainSvg} from './rain-original-sample.mjs';
 import {jinghaiSnowSvg} from './snow-jinghai.mjs';
+export const SNOW_STYLES=Object.freeze({A:'细雪',B:'雪晶'});
+import {originalRainSvg} from './rain-original-sample.mjs';
 
 export const WEATHER_KINDS = Object.freeze({none:'无特效',mist:'薄雾',snow:'飘雪',rain:'细雨'});
 export const QUICK_WEATHER_KINDS=Object.freeze({...WEATHER_KINDS,windowlight:'窗光缓慢移动',petals:'花瓣飘落'});
-export const SNOW_STYLES=Object.freeze({A:'细雪',B:'雪晶'});
 export const WEATHER_CONTROLS = Object.freeze({
   density:{min:20,max:100,step:10},
   speed:{min:40,max:160,step:10},
@@ -16,11 +16,13 @@ export const weatherDensityLabel=kind=>kind==='mist'?'浓淡':kind==='windowligh
 
 export function normalizeWallpaperWeather(value){
   if(!value||typeof value!=='object'||!Object.hasOwn(QUICK_WEATHER_KINDS,value.kind)||
-    Object.keys(value).some(k=>!['kind','density','speed','colors','style'].includes(k)))throw Error('壁纸特效设置无效。');
+    Object.keys(value).some(k=>!['kind','density','speed','colors','style','flowerMode','opacity','outline'].includes(k)))throw Error('壁纸特效设置无效。');
   const {kind}=value;
   if(Object.hasOwn(value,'style')&&(kind!=='snow'||!Object.hasOwn(SNOW_STYLES,value.style)))throw Error('雪效款式无效。');
+  if(kind!=='petals'&&['flowerMode','opacity','outline'].some(k=>Object.hasOwn(value,k)))throw Error('仅花瓣飘落支持花朵设置。');
   if(kind==='none')return {kind};
   const options={};
+  if(kind==='snow'&&value.style==='B')options.style='B';
   for(const [key,{min,max}] of Object.entries(WEATHER_CONTROLS)){
     const x=value[key]??(key==='density'?50:100);
     if(!Number.isInteger(x)||x<min||x>max)throw Error('壁纸特效参数超出范围。');
@@ -32,20 +34,29 @@ export function normalizeWallpaperWeather(value){
     const colors=value.colors.map(c=>c.toLowerCase());
     if(colors.some((c,i)=>c!==DEFAULT_PETAL_COLORS[i]))options.colors=colors;
   }
-  if(kind==='snow'&&value.style==='B')options.style='B';
+  if(kind==='petals'){
+    const {flowerMode='mixed',opacity=100,outline=true}=value;
+    if(!['mixed','large','small'].includes(flowerMode)||!Number.isInteger(opacity)||opacity<0||opacity>100||typeof outline!=='boolean')throw Error('花朵样式设置无效。');
+    if(flowerMode!=='mixed')options.flowerMode=flowerMode;
+    if(opacity!==100)options.opacity=opacity;
+    if(!outline)options.outline=false;
+  }
   return {kind,...options};
 }
 export function readWallpaperWeather(raw){
   // An authored chat image with no selected weather still owns the weather plane.
   if(raw==='"none:0:0:chat"')return {weather:{kind:'none'},layer:'chat'};
-  const m=/^"(mist|snow|rain|windowlight|petals):(\d{1,3}):(\d{1,3}):(native|chat)(?::(A|B))?"$/u.exec(raw??'');
+  const m=/^"(mist|snow|rain|windowlight|petals):(\d{1,3}):(\d{1,3}):(native|chat)(?::(?:(mixed|large|small):(\d{1,3}):([01]):([0-9a-f]{12})|(A|B)))?"$/u.exec(raw??'');
   if(!m)return null;
-  try{return {weather:normalizeWallpaperWeather({kind:m[1],density:Number(m[2]),speed:Number(m[3]),...(m[5]?{style:m[5]}:{})}),layer:m[4]};}catch{return null;}
+  try{return {weather:normalizeWallpaperWeather({kind:m[1],density:Number(m[2]),speed:Number(m[3]),
+    ...m[9]&&{style:m[9]},...m[5]&&{flowerMode:m[5],opacity:Number(m[6]),outline:m[7]==='1',colors:['#'+m[8].slice(0,6),'#'+m[8].slice(6)]}}),layer:m[4]};}catch{return null;}
 }
 export function wallpaperWeatherToken(value,layer){
   if(!value||value.kind==='none')return '';
   const w=normalizeWallpaperWeather(value);
-  return ':root{'+WEATHER_TOKEN+':"'+w.kind+':'+w.density+':'+w.speed+':'+layer+(w.style==='B'?':B':'')+'";}';
+  const style=w.kind==='petals'&&(w.flowerMode||w.opacity!==undefined||w.outline===false||w.colors)?
+    ':'+[w.flowerMode??'mixed',w.opacity??100,w.outline===false?0:1,(w.colors??DEFAULT_PETAL_COLORS).map(c=>c.slice(1)).join('')].join(':'):'';
+  return ':root{'+WEATHER_TOKEN+':"'+w.kind+':'+w.density+':'+w.speed+':'+layer+(w.style==='B'?':B':style)+'";}';
 }
 
 const motion=(from,to,seconds,enabled)=>enabled?
@@ -94,7 +105,7 @@ function windowlight(w,animate){
       '</g></g></svg>';
 }
 function petals(w,animate){
-  const count=3+Math.round((w.density-20)*.225), opacity=.57+w.density*.0022;
+  const count=3+Math.round((w.density-20)*.225), opacity=Number(((.57+w.density*.0022)*(w.opacity??100)/100).toFixed(5));
   // Five notched petals give the blossom a silhouette even at chat-panel size.
   const petal='M0 1C-2.3-.8-5.7-5.8-4.6-9.1Q-3.8-11.8-1.5-11.7Q-.6-11.7 0-10.1Q.6-11.7 1.5-11.7Q3.8-11.8 4.6-9.1C5.7-5.8 2.3-.8 0 1Z';
   const tones={
@@ -113,12 +124,13 @@ function petals(w,animate){
     const fill='url(#petal-tone-'+key+')';
     const blossom=Array.from({length:5},(_,i)=>'<path d="'+petal+'" transform="rotate('+(i*72)+')" fill="'+fill+'" stroke="'+tone.edge+'" stroke-width=".48"/>').join('')+
       '<circle r="2.45" fill="'+tone.heart+'" stroke="'+tone.line+'" stroke-width=".57"/><path d="M-1.2-.6L1.1.65M-.65 1.1L.45-1.1" stroke="'+tone.detail+'" stroke-width=".49" stroke-linecap="round"/>';
-    return gradient+'<g id="petal-flower-'+key+'">'+blossom+'</g><path id="petal-single-'+key+'" d="'+petal+'" fill="'+fill+'" stroke="'+tone.single+'" stroke-width=".55"/>';
+    const shapes=gradient+'<g id="petal-flower-'+key+'">'+blossom+'</g><path id="petal-single-'+key+'" d="'+petal+'" fill="'+fill+'" stroke="'+tone.single+'" stroke-width=".55"/>';
+    return w.outline===false?shapes.replace(/ stroke="[^"]+"/g,' stroke="none"'):shapes;
   }).join('');
   return '<defs>'+glyphs+'</defs>'+
     Array.from({length:count},(_,i)=>{
       const tone=['pink','white','white','pink','white','pink','white'][i%7];
-      const flower=i===2||i===13||i===19;
+      const flower=w.flowerMode?w.flowerMode==='large':i===2||i===13||i===19;
       const x=[50,26,79][i]??(8+84*((i*.61803399+.33)%1));
       const phase=(.22+i*.61803399)%1;
       const side=i%2===0?1:-1, tilt=side*(12+(i%7)*11),scale=[1,.82,1.12,.94,.72,1.02,.73][i%7];
@@ -165,10 +177,10 @@ function petals(w,animate){
       // petals keeps the existing palette verbatim. When a lone blossom is
       // present, switch color only as a new blossom enters from off-screen.
       const shape=color=>'<use href="#petal-'+(flower?'flower':'single')+'-'+color+'" transform="scale('+scale+')"/>';
-      const wholeColor=i===13?'white':'pink';
+      const wholeColor=w.flowerMode==='large'?tone:i===13?'white':'pink';
       const switchColor=(base,values)=>'<g opacity="'+base+'"><animate attributeName="opacity" calcMode="discrete" keyTimes="0;.5;1" values="'+values+
         '" dur="'+(fallTime*2).toFixed(3)+'s" begin="'+begin+'" repeatCount="indefinite"/>'+shape(base?'pink':'white')+'</g>';
-      const glyph=!flower?shape(tone):count<14&&animate?
+      const glyph=!flower?shape(tone):!w.flowerMode&&count<14&&animate?
         switchColor(1,'1;0;1')+switchColor(0,'0;1;0'):shape(wholeColor);
       return '<svg x="'+x.toFixed(2)+'%" y="'+(8+phase*84).toFixed(2)+'%" overflow="visible">'+travel+'<g>'+fade+'<g opacity="'+opacity+'" transform="rotate('+tilt+')">'+turn+glyph+'</g></g></svg>';
     }).join('');
@@ -177,7 +189,7 @@ const images=new Map();
 export function wallpaperWeatherImage(value,animate=true){
   if(!value||value.kind==='none')return 'none';
   const w=normalizeWallpaperWeather(value);
-  const key=[w.kind,w.density,w.speed,w.style??'A',animate,...w.colors??[]].join(':');
+  const key=[w.kind,w.density,w.speed,w.style,animate,w.flowerMode,w.opacity,w.outline,...w.colors??[]].join(':');
   if(images.has(key))return images.get(key);
   const geometry=(w.kind==='petals'||w.kind==='windowlight')?'':w.kind==='rain'?' viewBox="0 0 720 900" preserveAspectRatio="xMidYMid slice"':' viewBox="0 0 620 540" preserveAspectRatio="xMidYMid slice"';
   const svg=w.kind==='snow'&&w.style==='B'?jinghaiSnowSvg(w,animate):'<svg xmlns="http://www.w3.org/2000/svg"'+geometry+'>'+

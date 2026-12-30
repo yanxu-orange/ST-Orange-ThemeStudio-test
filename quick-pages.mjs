@@ -11,14 +11,13 @@ const names={...headings,home:'首页',characters:'角色'};
 const all=Object.keys(names);
 function exclusiveKeys(p){
    const keys=pages[p][1].filter(k=>!k.startsWith('heading-')&&k!=='fold');
-   if(p==='presets')keys.unshift('entry','baiGroup');
+   if(p==='presets')keys.unshift('entry');
    return keys;
 }
 const special=all.filter(p=>exclusiveKeys(p).length);
 const head=p=>'heading-'+p;
 const preset={
  entry:['提示词条目','',[['1','紧凑列表'],['2','分隔列表'],['3','直角卡片'],['4','圆角卡片']]],
- baiGroup:['柏宝箱分组','',[['1','左侧线'],['2','圆角信纸'],['3','直角细框'],['4','细线分隔']]]
 };
 export {names as quickNames,special,exclusiveKeys,preset};
 export const headDimensions=[['height','区域高度',600,160],['side','左右留白',160,0],['top','上方留白',160,0],['bottom','下方间距',160,0]];
@@ -41,9 +40,9 @@ function icon(id,group){
  const line=(y,x=8,w=48)=>rect(x,y,w,2);
  const picture='<path d="M5 25 21 10 35 22 46 12 60 25Z"/><circle cx="36" cy="7" r="3"/>';
  const outline=(y,r)=>'<rect x="5" y="'+y+'" width="54" height="11" rx="'+r+'" style="fill:none;stroke:currentColor;stroke-width:1.6"/>'+line(y+4.5,11,26);
- if(group==='entry'||group==='baiGroup'){
-  const entry=group==='entry',rows=line(5,9,36)+line(14,9,29)+line(23,9,41);
-  const art=entry?([null,rows,line(5,9,33)+line(14,3,58)+line(23,9,40),outline(2,0)+outline(17,0),outline(2,5)+outline(17,5)][id]):id==='1'?(entry?rows:rect(3,2,3,25)+rows):id==='2'?outline(2,4)+outline(17,4):id==='3'?(entry?line(6,7,30)+line(6,48,9)+line(21,7,30)+line(21,48,9):outline(2,0)+outline(17,0)):entry?line(3,10,38)+line(25,10,30):line(5,10,29)+line(14,4,56)+line(23,10,32);
+ if(group==='entry'){
+  const rows=line(5,9,36)+line(14,9,29)+line(23,9,41);
+  const art=[null,rows,line(5,9,33)+line(14,3,58)+line(23,9,40),outline(2,0)+outline(17,0),outline(2,5)+outline(17,5)][id];
   return '<svg aria-hidden="true" viewBox="0 0 64 32">'+art+'</svg>';
  }
  const drawing={
@@ -107,6 +106,7 @@ export function pageDesk(panel,get,host,refresh,preview,status){
    const group=ids.filter(id=>common?allowed(id):sceneOf(id)===p);
    if(!group.length)return '';
    let html=common?tip(group.map(id=>lists[id]?.[2]??names[id]).join(' · ')):'';
+   if(key==='entrySpacing')html+=tip('条目间距只调节相邻卡片之间的空隙。');
    for(const [k,[name,min,max]] of Object.entries(spec)){
     const eligible=group.filter(id=>k!=='pagination'||lists[id][1]);
     if(!eligible.length)continue;
@@ -121,9 +121,9 @@ export function pageDesk(panel,get,host,refresh,preview,status){
    if(details[key])return fields(key);
    const [label,,opts]=preset[key]??pageOptions[key];
    const selected=s.choices[key]??(key==='bar'?(work.topbarIsland?.enabled?'island':'native'):work.pageToolbars?.[({extensionTools:'extensions',worldTools:'worldbook'})[key]??key]);
-   const pics=['entry','baiGroup','characters','worldCards','extensionTools','characterDetail','recent'].includes(key);
+   const pics=['entry','characters','worldCards','extensionTools','characterDetail','recent'].includes(key);
    const title=label+(pics?' · 布局模板':'');
-   return section(title+(s.choices[key]?btn('还原',false,()=>{delete s.choices[key];update(key)},'class="qreset"'):opts.some(([k])=>k===selected)?'':'<small>沿用作品</small>'),seg(opts,selected,k=>{
+   return section(title+(s.choices[key]?btn('重置',false,()=>{delete s.choices[key];update(key)},'class="qreset"'):opts.some(([k])=>k===selected)?'':'<small>沿用作品</small>'),seg(opts,selected,k=>{
     if(key==='worldCards'||key==='entry'){
      const page=key==='entry'?'presets':'worldbook';
      for(const field of ['gap','side','vertical','top','bottom'])s.sizes.delete('detail/'+page+'/'+field);
@@ -203,6 +203,12 @@ export function pageDesk(panel,get,host,refresh,preview,status){
   let html='<div class="qrow"><b>'+(common?'预览页面':'设计页面')+'</b>'+pick((common?all:special).map(id=>[id,names[id]]),p,(common?'data-head-preview':'data-mix-page')+' aria-label="选择页面" '+bind(el=>{open(s.desk,el.value)}))+'</div>';
   if(common){
    html=html.replace('class="qrow"','class="qrow" hidden')+(!active.length?'<small role="status">请先勾选页面</small>':!allowed(p)?tip(names[p]+'未勾选'):'');
+   const jump=bind(()=>{
+    const panel=root.querySelector('.targets');
+    panel.querySelector('button').focus({preventScroll:true});
+    panel.scrollIntoView({block:'nearest'});
+   });
+   html+='<button type="button" class="scopeJump" '+jump+'>顶部装饰与标题 · '+(active.length===all.length?'全部 '+all.length+' 页':active.length+' / '+all.length+' 页')+'<span>调整范围 ↓</span></button>';
    html+=header()+native();
    html+='<details '+(s.more?'open':'')+'><summary>高级设置</summary>'+fields('entrySpacing')+fields('avatarList')+fields('listTools')+'<p class=scopeNote>以下两项对整个酒馆生效</p>'+template('fold')+template('bar')+'</details>';
    html+=scopePanel(s,bind,update);
@@ -213,7 +219,7 @@ export function pageDesk(panel,get,host,refresh,preview,status){
   // ARIA switches are binary. Expose a partial switch as a native mixed checkbox.
   for(const el of root.querySelectorAll('[data-partial]'))el.indeterminate=true;
   if(common&&!active.length){
-   for(const el of root.querySelectorAll(':is(input,button,select):not(.targets *)'))el.disabled=true;
+   for(const el of root.querySelectorAll(':is(input,button,select):not(.targets *,.scopeJump)'))el.disabled=true;
   }
   if(root.querySelector('details'))root.querySelector('details').ontoggle=e=>{if(e.target.isConnected)s.more=e.target.open};
   if(focusId)root.querySelector('[data-q="'+focusId+'"]')?.focus({preventScroll:true});
@@ -311,7 +317,7 @@ export function pageDesk(panel,get,host,refresh,preview,status){
    }
    try{resize(Number(localStorage.getItem(key))||56)}catch{resize(56)}
    grip.setAttribute('role','separator')
-   grip.setAttribute('aria-label','上下拖动调整面板高度，双击恢复默认')
+   grip.setAttribute('aria-label','上下拖动调整面板高度，双击重置')
    grip.setAttribute('aria-valuemin','34');grip.setAttribute('aria-valuemax','79')
    grip.onpointerdown=e=>{
     if(start)return
@@ -542,6 +548,12 @@ export const deskStyle=`
 export const customStyle='.workbench[data-composing] .mix[data-desk]{\n & header{padding:9px 14px;gap:8px;min-height:42px;align-items:center}\n & header strong{font-size:15px;color:var(--ink);font-weight:600}\n & header strong:before{content:"预览 · ";font-size:12px;font-weight:400;opacity:.68}\n & header span:has([data-size]){background:var(--tint);border-radius:10px;padding:3px;display:flex}\n & header [data-size]{border:0;min-height:32px;border-radius:8px;padding:0 11px}\n & header [data-size][aria-pressed=true]{background:white;box-shadow:0 1px 4px #19294421;font-weight:600}\n & header [data-preview-tone]{font-size:0;display:flex;align-items:center;gap:6px;background:none;border:0;padding:0}\n & header [data-preview-tone]:before{content:attr(data-caption);font-size:13px}\n & header [data-preview-tone]:after{content:"";width:32px;height:19px;border-radius:16px;background:radial-gradient(circle at 10px 50%,white 6px,transparent 7px),#909eb0}\n & header [aria-checked=true]:after{background:radial-gradient(circle at 22px 50%,white 6px,transparent 7px),var(--accent)}\n & .layout-tabs button{font-size:15px}\n & .qdesk{font-size:14px;gap:14px}\n & .qdesk section{padding-top:14px;gap:7px}\n & .qdesk section:first-of-type{border:0;padding-top:0}\n & .qdesk h4,& .qdesk summary,& .qrow:has([data-head-switch]) b{font-size:15px;font-weight:650}\n & .qrow b{font-weight:400}\n & .qdesk small,.scopeNote{font-size:12px;line-height:1.55;color:inherit;opacity:.78}\n & .qnum{gap:4px;min-height:43px}\n & .qnum span{min-width:5em}\n & .qnum button{padding:0;min-width:30px;border:0;background:var(--tint);font-size:16px;border-radius:8px}\n & .qnum input[type=range]{margin-inline:6px}\n & .qnum input[type=number]{width:46px}\n & .qnum .fineValue{display:none}\n & .qdesk .qseg{background:var(--tint);padding:4px;gap:2px;border-radius:12px}\n & .qdesk .qseg button{border:0;color:inherit;font-size:13px;background:transparent;padding:6px 4px;min-height:38px}\n & .qdesk .qseg button[aria-pressed=true]{background:white;color:var(--accent);font-weight:650;box-shadow:0 1px 5px #19294424}\n & .qdesk .pics{display:flex;flex-wrap:nowrap}\n & .qdesk .pics button{flex:1 1 0;grid-column:auto;position:relative;overflow-wrap:anywhere}\n & .qdesk .pics button[aria-pressed=true]:after{content:"✓";position:absolute;right:3px;top:1px;font-size:11px}\n & .qdesk .pics svg{width:80%;max-width:44px;height:26px;margin:3px auto 5px}\n & .targetsList{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}\n & .targetsList label{display:flex;align-items:center;gap:7px;min-height:42px;cursor:pointer}\n & .targetsList input[data-target]{appearance:none;width:18px;height:18px;min-height:0;padding:0;box-sizing:border-box;flex:none;background:white;border:1.4px solid #9caec5;border-radius:5px;cursor:pointer}\n & .targetsList input[data-target]:checked{border-color:var(--accent);background:var(--accent) url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2716%27 height=%2716%27%3E%3Cpath d=%27M3 8l3 3 7-7%27 stroke=%27white%27 stroke-width=%272%27 fill=%27none%27/%3E%3C/svg%3E") center/contain no-repeat}\n & .targetsList input[data-target]:focus-visible{outline:2px solid var(--accent);outline-offset:2px}\n & .targetsList input[data-target]:disabled{cursor:default}\n @media(forced-colors:active){ & .targetsList input[data-target]{appearance:auto} }\n & .scopeActions{display:flex;gap:9px}\n & .scopeActions button{font-size:13px;border-radius:9px}\n & .fine293{width:min(300px,85vw);padding:18px;color:inherit;border:none;border-radius:18px;margin:auto auto 12vh;box-shadow:0 6px 35px #12213a38}\n & .fine293::backdrop{background:#1a27471c}\n & .fine293 form div{display:flex;align-items:center;gap:9px;margin-top:14px}\n & .fine293 input{min-width:0;width:85px;text-align:center;border:1px solid var(--line);height:42px;border-radius:10px;font-size:16px}\n & .fine293 button{flex:1;min-height:44px}\n & .fine293 button[type=submit]{background:var(--accent);color:white}\n}\n.workbench[data-workbench-mobile][data-composing] .mix[data-desk]{\n & header{padding:9px 13px 0;min-height:38px;gap:3px}\n & header strong{font-size:13px}\n & header strong:before,& header span:has([data-size]),& .qnum button:not(.fineValue),& .qnum input[type=number],& .qnum small{display:none}\n & .qnum .fineValue{display:block;min-width:65px;font-size:14px;height:40px;color:var(--accent)}\n & .qdesk{padding-bottom:14px}\n}\n.workbench[data-workbench-mobile][data-composing] .mix[data-desk]{\n & header{display:flex;align-items:center;gap:5px;padding:0 10px;min-height:44px}\n & header strong{flex:none;max-width:5em;white-space:nowrap}\n & header [data-grip]{position:static;flex:1 1 auto;width:auto;min-width:42px;height:42px;border:0;box-shadow:none;user-select:none;background:linear-gradient(90deg,transparent,var(--line) 14% 86%,transparent) center/100% 1px no-repeat}\n & header [data-grip]::before{width:34px;height:22px;opacity:1;background:var(--surface,white) var(--grip-icon) center/18px auto no-repeat;border-radius:0}\n & header [data-grip]:active::before{transform:scale(1.18)}\n & header .mobile-scale{margin:0;gap:0}\n & header .mobile-scale button{padding:0;min-width:39px;height:42px;background:transparent;border:0;box-shadow:none;color:var(--accent);font-size:17px;touch-action:manipulation}\n & header .mobile-scale button[data-zoom="0"]{min-width:53px;font-size:13px;font-variant-numeric:tabular-nums}\n & .qnum{min-height:51px;gap:7px;align-items:center;margin:0}\n & .qnum span{min-width:6.2em;font-size:14px}\n & .qnum .fineValue{font-variant-numeric:tabular-nums;font-weight:500}\n & .qnum input[type=range]{height:44px;touch-action:pan-y;box-sizing:border-box;padding:0 7px;margin:0}\n & .qnum input[type=range]::-webkit-slider-runnable-track{height:2px;background:linear-gradient(to right,var(--accent) var(--fill),var(--line) var(--fill))}\n & .qnum input[type=range]::-webkit-slider-thumb{width:14px;height:14px;margin-top:-6px;border:1.5px solid var(--accent);box-shadow:0 1px 3px #30476025}\n & .qnum input[type=range]:active::-webkit-slider-thumb{box-shadow:0 0 0 5px var(--tint)}\n & .qnum input[type=range]::-moz-range-progress{background:var(--accent);height:2px}\n & .fine293{margin:auto;width:min(310px,90vw);box-sizing:border-box}\n & .fine293 b{font-size:15px}\n & .fine293 input{font-size:16px}\n}\n.workbench[data-workbench-mobile][data-composing] .mix[data-desk] header strong{line-height:1.3;white-space:normal;overflow-wrap:anywhere}\n.workbench[data-workbench-mobile][data-composing] .mix[data-desk] .qnum{\n gap:2px;\n & span{min-width:5.4em}\n & input[type=range]{order:1;padding-inline:4px}\n & button:not(.fineValue){display:grid;place-items:center;background:transparent;min-width:38px;height:44px;color:var(--accent);font-size:19px;padding:0;touch-action:pan-y;user-select:none;-webkit-touch-callout:none}\n & button:not(.fineValue):disabled{opacity:.32}\n & button:not(.fineValue):active{background:var(--tint)}\n & .fineValue{min-width:59px;padding:0 3px;order:3}\n & button[aria-label^=减少]{order:2}\n & button[aria-label^=增加]{order:4}\n}\n.workbench{--grip-icon:url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADEAAAAmCAYAAABtT3M/AAADdUlEQVR4AdyYz2sTQRTHZ5K2FKTSQ22TtoqlSVpPKhaKTbTtRQTBo1AEQRCE3rx4USyKFnrxWhA9CNqLBxH6B1RNUiiKPy5q0qKCoVuqeCiikGTH7ws7NG4mu5tlOymGeczMmzcz389kZrKbEPsPPrsGoieZvxsdW13ws6a7AiKSzAvO2BXBxRTK642CNB0CooVNdMRWd602FUIB4CpYFdA0iHr7H19LRiXUydc0CNr/KmGc86cqv5OvKRBO24ib5hcnwao27RC9ybUDKiHSh+00KMtec+0QJjO/Oorj/KJju6JRO4RCg901bHe41bVC4Cw8dxPkp10rBASehAWetEH0H//UF7h6a0BtEKVQyNfDnaXTMdMGARU7spUwLtMJQfO5mtEba3ENsgVogYik8hO2edXVEOtmT3hZ3VjfqwWCCTZZX8J2izBZLjKWu7rt8VbSAoEXnlYvchDXyTifi6RWL3iJlzGuEN1j+cGeVO42Xh/f4MdKqAxtaazgGTmozCFmDvHP8Dx0VPo85UI8ZIx5CqUgJcTBic/tmLwEEyHOVrng17BKR6iDytCWxAouUry0aDJ/XgiRQ/xZ2GlYYKkr+bGjerAaCIi48adY+o2gMMx3wuo/Atx93wMce1WzBSMn8vsY/N8zw1vV49ZAoPEmrPnp9UixWkRfai1hvIxvMpufYmogyq0tUWrYNYaVJ4BCepC2plJWDcTm0oBhZOIc1+K0sodGZ8+pd3v62zq6nQBITg0EOcmMbHyeYEqsvJfqug033s/wVvv+b8tDBbe560LIjnSICEbWdeW4FDrNUOgDLhq61s85zesKITtbIEuyvtM5brdLjLMVa55ZK1dmniGoN0Amw8VSF2P8n38kKhOyxj+c8xFVL8zDNzLxB0Y6PkplWEwVJ30NQVCnwsqhH0YmNmDg8EujCanNq1E/xM7gx3CBzhzye6hbSby3Cp6zhiE8j+wSiD/P8ggx6MxtZBOXCYyAjEziMPwNpcAgwkJ4fj6iw1oW5iKEj1erJaDqutdyYBCFbOItnrGue5y46FewavzAIGjw9WzsDlaXo3wLZsCUCTFtygafzkAhpAaInIFFYQT0onJwOZuv5KY5KuOCyncEgsThHWSKHscBMl45uOn4dCVfHpJ3P4UFYoFD0LM+xM8ywX+tZ+KPA1HpMshfAAAA//+5pEa+AAAABklEQVQDAD/oJMDTVyGXAAAAAElFTkSuQmCC")}.workbench[data-workbench-mobile]:is([data-mobile-palette=lavender],[data-mobile-palette=story]),.workbench:not([data-workbench-mobile]):is([data-desktop-skin=lavender],[data-desktop-skin=story]){--grip-icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20fill%3D%22%23826cb8%22%20d%3D%22M12%200Q13%2011%2024%2012Q13%2013%2012%2024Q11%2013%200%2012Q11%2011%2012%200%22%2F%3E%3C%2Fsvg%3E")}';
 
 const selectionStyle=`
+.workbench[data-composing] .mix button.scopeJump{
+ display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px;width:100%;min-height:36px;
+ padding:6px 9px;font-size:13px;color:inherit;background:color-mix(in srgb,currentColor 6%,transparent);
+}
+.workbench[data-composing] .mix .scopeJump span{text-decoration:underline;text-underline-offset:3px}
+
 .workbench[data-composing] .mix details>summary{
  display:flex;align-items:center;gap:10px;list-style:none;
  &::-webkit-details-marker{display:none}

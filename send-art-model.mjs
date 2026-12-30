@@ -1,3 +1,4 @@
+import {paperHeight} from './illustration-paper.mjs';
 import {offsetLimit} from './art-position.mjs';
 import {imageSizeStyle,validateImageSizing} from './image-sizing.mjs';
 import {validImageUrl} from './image-sources.mjs';
@@ -120,7 +121,9 @@ export function putArtImage(current,picture,ratio,replacing,createId = uniqueId,
 
 export function artDimensions(layer) {
   if (layer.kind === 'shape') return {width:layer.width+unitCss(layer.widthUnit),height:layer.height+unitCss(layer.heightUnit),objectFit:'fill'};
-  return imageSizeStyle(layer.cover ? {...layer,imageSizing:{...layer.imageSizing,mode:'cover'}} : layer);
+  const style=imageSizeStyle(layer.cover ? {...layer,imageSizing:{...layer.imageSizing,mode:'cover'}} : layer);
+  style.height=paperHeight(layer,style.height);
+  return style;
 }
 
 export function moveArtLayer(layers,id,direction) {

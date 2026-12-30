@@ -7,7 +7,7 @@ export const REASONING_NUMBERS = Object.freeze({
   paddingX:[0,40],paddingY:[0,40],borderWidth:[0,12],opacity:[0,100],focalX:[0,100],focalY:[0,100],
 });
 
-export const REASONING_OVERLAY_LIMITS = {center:[0,100],rise:[10,120],size:[20,72],minWidth:[240,900]};
+export const REASONING_OVERLAY_LIMITS = {center:[0,100],rise:[10,120],size:[20,72],minWidth:[0,900]};
 
 const typography = {
   fontSource:['shared','library'],font:'font',size:REASONING_NUMBERS.size,
@@ -18,7 +18,7 @@ const spacing = {paddingX:REASONING_NUMBERS.paddingX,paddingY:REASONING_NUMBERS.
 const definitions = {
   title:{...typography,...offset,content:'content',arrow:'flag',widthMode:['auto','manual'],
     width:REASONING_NUMBERS.width,minHeight:REASONING_NUMBERS.minHeight,radius:REASONING_NUMBERS.radius,...spacing,
-    overlay:{mode:['avatar'],...REASONING_OVERLAY_LIMITS},
+    overlay:{mode:['avatar','time'],...REASONING_OVERLAY_LIMITS},
     second:{enabled:'flag',content:'content',size:REASONING_NUMBERS.size,colorSource:typography.colorSource,
       color:'hex',align:['left','center','right'],...offset},
     background:{mode:['none','color','image'],color:'hex',asset:'asset',fit:['cover','contain'],

@@ -12,6 +12,7 @@ const color = (key,label=WORLD_ENTRY_CONTROL_COLORS[key])=>`<div class="field"><
 export const worldEntryDetailsMarkup = `<div class="composer-fields" data-world-entry-details hidden>
   <div data-world-entry-detail-group="spacing" hidden>
     ${select('source','条目卡片间距与留白',[['native','保持现有排版'],['custom','独立设置']])}
+    <p class="subtle">条目间距只调整相邻卡片之间的距离。展开后，各组表单之间的距离保持不变。</p>
     <fieldset data-world-entry-spacing-values hidden><legend>尺寸与排版</legend>
       ${Object.entries(WORLD_ENTRY_SPACING).map(([key,label])=>size(key,label,0,WORLD_ENTRY_SPACE_LIMIT)).join('')}
     </fieldset>

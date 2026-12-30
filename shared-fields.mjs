@@ -1,9 +1,11 @@
 import {TAVERN_DRAWERS,TAVERN_PLAIN_POPUP} from './tavern-page-roots.mjs';
 
+import {rgba} from './glass-material.mjs';
 import {metrics,metricCss,checkedMetric} from './control-metrics.mjs';
 export const SHARED_FIELD_ROOT = ':is('+[...TAVERN_DRAWERS,TAVERN_PLAIN_POPUP].join(',')+')';
 export const SHARED_FIELD_RADIUS = [0,32];
-const keys = ['color','background','borderColor','focusColor',...Object.keys(metrics)];
+const sizes = {...metrics,opacity:[0,100]};
+const keys = ['color','background','borderColor','focusColor',...Object.keys(sizes)];
 const disabled = ':not(:disabled,[disabled],[aria-disabled="true"])';
 export const SHARED_NATIVE_FIELD = ':is(input:not([type]),input[type=text],input[type=search],input[type=number],input[type=password],input[type=email],input[type=url],input[type=tel],textarea,select)'+
   ':not(.select2-hidden-accessible,.select2-search__field)'+disabled;
@@ -21,8 +23,8 @@ export function normalizeSharedFields(value) {
   for (const key of keys) {
     const raw = value[key];
     if (raw === undefined) continue;
-    if (Object.hasOwn(metrics,key)) {
-      result[key]=checkedMetric(raw,metrics[key]);
+    if (Object.hasOwn(sizes,key)) {
+      result[key]=checkedMetric(raw,sizes[key]);
     } else {
       const hex = typeof raw === 'string' && raw.trim();
       if (!hex || !/^#[\da-f]{6}$/iu.test(hex)) throw Error('请输入完整的 6 位颜色代码。');
@@ -32,10 +34,15 @@ export function normalizeSharedFields(value) {
   return result;
 }
 
+export function fieldBackground(value) {
+  if (!value?.background || value.opacity === undefined) return value?.background;
+  return rgba(value.background,value.opacity/100);
+}
+
 function declarations(value) {
   return [
     value.color && 'color:'+value.color+'!important',
-    value.background && 'background-color:'+value.background+'!important',
+    value.background && 'background-color:'+fieldBackground(value)+'!important',
     value.borderColor && 'border-color:'+value.borderColor+'!important',
     value.radius !== undefined && 'border-radius:'+value.radius+'px!important',
   ].filter(Boolean).join(';');

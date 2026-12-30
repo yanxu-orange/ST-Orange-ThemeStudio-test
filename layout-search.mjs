@@ -4,7 +4,7 @@ import {quickNames, special, exclusiveKeys, preset, headDimensions} from './quic
 
 function quickSettings() {
   const items=[];
-  const shared='其他布局 › 共用设计';
+  const shared='首页与功能页布局 › 共用设计';
   const add=(label,params={})=>items.push({label,path:shared,mode:'shared',page:'settings',...params});
   const toggle='顶部装饰区';
   add(toggle);
@@ -19,7 +19,7 @@ function quickSettings() {
   for(const key of ['entrySpacing','avatarList','listTools','fold','bar'])
     group(key,{more:true,path:shared+' › 高级设置'});
   for(const page of special)for(const key of exclusiveKeys(page))
-    group(key,{page,mode:'exclusive',path:'其他布局 › 页面专享 › '+quickNames[page]});
+    group(key,{page,mode:'exclusive',path:'首页与功能页布局 › 页面专享 › '+quickNames[page]});
   return items;
 }
 

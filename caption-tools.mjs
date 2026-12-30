@@ -10,7 +10,7 @@ export function textStyle(target,source){
   }
   return result;
 }
-export function createCaptionDock(stage,notice){
+export function createCaptionDock(stage,notice,collapse,inlineTools){
   const doc=stage.ownerDocument;
   const bar=doc.createElement('div');bar.dataset.captionBar='';bar.hidden=true;
   bar.setAttribute('role','group');bar.setAttribute('aria-label','文字排版工具');
@@ -52,6 +52,7 @@ export function createCaptionDock(stage,notice){
   });
   const fold=button('收起排版工具','−',()=>{
     cancel();close();
+    if(collapse?.())return;
     const off=bar.toggleAttribute('data-folded');
     fold.title=off?'展开排版工具':'收起排版工具';
     fold.setAttribute('aria-label',fold.title);fold.textContent=off?'＋':'−';
@@ -109,6 +110,7 @@ export function createCaptionDock(stage,notice){
     leave(section){
       if(section&&current?.section===section)return;
       close();cancel();bar.hidden=true;current=null;
+      if(brush.parentElement!==bar)fold.before(brush);
       for(const [root,boxes] of menus){
         for(const [anchor,el] of boxes.anchors){
           if(el.hasAttribute('data-edge-row'))el.style.removeProperty('display');
@@ -118,8 +120,15 @@ export function createCaptionDock(stage,notice){
         menus.delete(root);
       }
     },
-    show(root,section,layer,apply){
+    show(root,section,layer,apply,inline=false){
       if(!layer){this.leave();return}
+      if(inline){
+        if(!bar.hidden)this.leave();
+        current={root,section,layer,apply};
+        if(brush.parentElement!==inlineTools)inlineTools.append(brush);
+        return;
+      }
+      if(brush.parentElement!==bar){cancel();fold.before(brush)}
       if(!menus.has(root))setup(root);
       if(current?.layer.id!==layer.id)close();
       current={root,section,layer,apply};bar.hidden=false;

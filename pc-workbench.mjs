@@ -1,5 +1,8 @@
+import {applyFillOpacity} from './palette-fill.mjs';
+import {installCommonTools,commonToolsMarkup} from './common-tools-editor.mjs';
 import {copyName,copyArtwork} from './layer-copy.mjs';
 import {openHostedStudio,addTextStudio,captionFontRefs} from './theme-text-studio.mjs';
+import {quickDockPreferences} from './quick-dock-preferences.mjs';
 import {createArtDock,artStyles} from './art-tools.mjs';
 import {createCaptionDock,captionStyles,textStyle} from './caption-tools.mjs';
 import {sizesCss} from './layout-sizes.mjs';
@@ -21,7 +24,7 @@ import {chatMixer} from './chat-mixer.mjs';
 import {chatPlans} from './chat-plans.mjs';
 import {typographyChanges} from './typography-layouts.mjs';
 import {pickerStyle,installLayoutPicker} from './preset-layout-picker.mjs';
-import {mobileView} from './mobile-view.mjs';
+import {mobileView,MESSAGE_REGIONS} from './mobile-view.mjs';
 import {normalizeIconAppearance,iconAppearanceMarkup,createIconAppearance} from './icon-appearance.mjs';
 import {previewPan} from './preview-pan.mjs';
 import {createRecentStyleEditor,normalizeRecentStyle,recentStyleMarkup} from './recent-chat.mjs';
@@ -37,15 +40,16 @@ import {installLauncherDrag} from './island-drag.mjs';
 import {createSharedFieldsEditor,sharedFieldsMarkup} from './shared-fields-editor.mjs';
 import {sharedFieldsHelpButton,sharedFieldsHelpMarkup,sharedFieldsHelpStyles} from './shared-fields-help.mjs';
 import {SHARED_NATIVE_FIELD,normalizeSharedFields} from './shared-fields.mjs';
-import {createSharedButtonsEditor,sharedButtonsMarkup} from './shared-buttons-editor.mjs';
+import {buttonFieldsMarkup,createSharedButtonsEditor,sharedButtonsMarkup} from './shared-buttons-editor.mjs';
 import {normalizeSharedButtons} from './shared-buttons.mjs';
 import {createSharedTitlesEditor,sharedTitlesMarkup} from './shared-titles-editor.mjs';
 import {PAGE_TITLES,normalizeSharedTitles} from './shared-titles.mjs';
-import {createSharedPanelEditor,sharedPanelMarkup} from './shared-panel-editor.mjs';
+import {createSharedPanelEditor,sharedPanelMarkup,resolvePanelTint} from './shared-panel-editor.mjs';
 import {normalizeSharedPanel} from './shared-panel.mjs';
 import {createSharedTextEditor,sharedTextMarkup} from './shared-text-editor.mjs';
+import {tonePatch} from './theme-base.mjs';
 import {normalizeSharedText} from './shared-text.mjs';
-import {normalizePageAppearance,pageAppearanceValue,pageSharedAppearanceKey} from './page-appearance.mjs';
+import {canInherit,pageSharedAppearanceKey,normalizePageAppearance,pageAppearanceValue,pagePanelSource} from './page-appearance.mjs';
 import {createPageAppearanceEditor,homeHeadDirectory,pageAppearanceDirectory,pageAppearanceMarkup,pageObjects} from './page-appearance-editor.mjs';
 import {createPageSurfacesEditor,createSettingsPanelsEditor,settingsPanelsMarkup} from './page-surfaces-editor.mjs';
 import {editPageSurface,replacePageImage,replaceSettingsPanelImage} from './page-surfaces.mjs';
@@ -65,8 +69,9 @@ import {TOPBAR_ICONS,replaceTopIcon,topIconObjectId} from './topbar-icons.mjs';
 import {createTopbarAppearanceEditor,topbarAppearanceMarkup,topbarAppearanceObject} from './topbar-appearance-editor.mjs';
 import {normalizeTopbarAppearance} from './topbar-appearance.mjs';
 import {normalizeTopbarIsland} from './topbar-island.mjs';
-import {HOME_OBJECTS,normalizeHomeNative} from './home-native.mjs';
+import {HOME_OBJECTS,moveHomeButtons,normalizeHomeNative} from './home-native.mjs';
 import {createHomeNativeEditor,homeNativeMarkup} from './home-native-editor.mjs';
+import {focusControl,focusStyles,installDirectoryFocus} from './directory-focus.mjs';
 import {createTavernPreview} from './tavern-preview.mjs';
 import {TAVERN_PAGES,pageObjectId} from './tavern-page-roots.mjs';
 import {BODY,createTavernPaint} from './tavern-paint.mjs';
@@ -101,6 +106,7 @@ import {METADATA_TARGETS,designedMetadata,metadataItem,normalizeMetadata} from '
 import {metadataGeometry} from './chat-metadata-paint.mjs';
 import {createMetadataEditor,metadataEditorMarkup} from './chat-metadata-editor.mjs';
 import {BUILTIN_ICONS,SEND_BUTTONS,ensureWorkImageBudget,imageBytes,replaceSendIcon,verifyWorkImages,sameWorkImage,workImageEntry} from './send-icon-assets.mjs';
+import {sharedMaterialChange} from './material-apply.mjs';
 import {createGlassEditor,localMaterialMarkup,sharedGlassMarkup} from './glass-editor.mjs';
 import {resolveSendMaterial} from './glass-material.mjs';
 import {ART_LIMIT,createShapeLayer,moveArtLayer,putArtImage,reshapeArt} from './send-art-model.mjs';
@@ -113,7 +119,6 @@ import {practiceKey,chooseChapter,chapterWork} from './maiden-chapters.mjs';
 import {bookCourse} from './maiden-lesson.mjs';
 import {guideStyle} from './maiden-guide.mjs';
 import {createPcTutorial,pcTutorialCoursesMarkup,pcTutorialMarkup,pcTutorialStyle} from './pc-tutorial.mjs';
-import {mountTutorialVideo,tutorialVideoStyle} from './tutorial-video.mjs';
 import {createThemeExportDialog,themeExportMarkup,themeExportStyles} from './theme-export-dialog.mjs';
 import {canvasAlignmentRegion,canvasPositionMarkup,canvasPositionOverlay,canvasPositionStyles,createCanvasPosition,storedCanvasPosition} from './canvas-position.mjs';
 import {birdWorkbenchStyles} from './workbench-bird.mjs';
@@ -121,7 +126,7 @@ import {createMobileWorkbench,mobileHeaderMarkup,mobileWorkbenchMarkup,mobileWor
 import {layoutSettings} from './layout-search.mjs';
 import {attachDirectorySearch,birdMark,createWorkbenchEnvironment,workbenchSettingsMarkup} from './workbench-environment.mjs';
 import {editorEnabled,saveEditorEnabled} from './workbench-editor-opt-in.mjs';
-import {layerGroups,decorationGroup,createLayerPanel,editLayerGroup,homeLayerChoice,layerGroupFor,layerMoveTargets,layerPanelMarkup,layerRows,moveLayerToGroup} from './workbench-layers.mjs';
+import {layerGroups,decorationGroup as layerArea,createLayerPanel,editLayerGroup,layerGroupFor,layerMoveTargets,layerPanelMarkup,layerRows,moveLayerToGroup} from './workbench-layers.mjs';
 import {cropStyles,artCropMarkup,createArtCrop} from './send-art-crop.mjs';
 import {blobToDataUrl,dataUrlToBlob,inspectImageBlob} from './image-processing.mjs';
 import {uniqueId} from './unique-id.mjs';
@@ -133,11 +138,16 @@ import {normalizeCardAppearance} from './card-appearance.mjs';
 import {normalizeWallpaperWeather,weatherDensityLabel,WEATHER_CONTROLS,QUICK_WEATHER_KINDS,DEFAULT_PETAL_COLORS} from './wallpaper-weather.mjs';
 import {CHAT_SOLID_DEFAULT,CHAT_WALLPAPER_TARGET,chatWallpaperOpening,replaceChatWallpaper} from './chat-wallpaper.mjs';
 import {AVATAR_DESIGN_WIDTH,AVATAR_MEASUREMENT,CHAT_AVATAR,normalizeAvatarArea,normalizeAvatarPhoto,normalizeAvatarScale,startAvatarScale} from './chat-avatar.mjs';
+import {editGridPosition as editGridControl,resetGridOffset} from './grid-inspector.mjs';
 import {gridWithAvatar} from './layout-grid-seed.mjs';
 import {avatarEditorMarkup,createAvatarEditors} from './chat-avatar-editor.mjs';
 import {createCardAppearanceEditor} from './card-appearance-editor.mjs';
 import {bodyTextMarkup,createBodyTextEditor} from './body-text-editor.mjs';
 import {BODY_ART_SLOTS,replaceBodyPanelArt} from './body-panel-art.mjs';
+import {editBodyPaper} from './body-paper.mjs';
+import {normalizeGrid} from './message-grid.mjs';
+import {bodyPaperTint} from './paper-texture.mjs';
+import {BODY_PANEL_DEFAULTS} from './body-text.mjs';
 import {normalizeBodyPanel,normalizeBodyText} from './body-text.mjs';
 import {createFooterText,normalizeFooterText} from './footer-text.mjs';
 import {avatarTextMarkup,createFooterTextEditor,footerTextMarkup} from './footer-text-editor.mjs';
@@ -175,6 +185,10 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 .workbench[data-chat-opening]::before{content:"";position:absolute;inset:var(--huijing-v2-chat-opening);z-index:-1;box-shadow:0 0 0 100vmax #f7f7fc;pointer-events:none}
 .bar{z-index:1;background:#fff;min-height:70px;border-bottom:1px solid #e3e4ef;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:12px 20px}
 .brand{font-size:19px;font-weight:700}.bar-actions,.work-name{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.bar-actions [data-close]{font-weight:650}
+.title-work-row{display:flex;align-items:center;justify-content:center;min-width:0;gap:2px}
+.title-work-row .work-name{min-width:0}
+.workbench .title-work-row [data-title-new]{min-width:28px;min-height:28px;font-size:18px;line-height:1;padding:0;flex:none;background:transparent;border-color:transparent}
+.workbench .title-work-row [data-title-new]:hover{border-color:currentColor}
 .work-name input{width:150px;min-height:33px;padding:4px 7px;border:1px solid #e3e4ef;border-radius:6px;background:#fff}
 .bar-actions [data-apply]{background:#edeafb;font-weight:650}.work-notice:not(:empty){margin:4px 0 0;font-size:12px}
 .work-notice [data-work-save-state][data-unsaved]{color:#794f22;font-weight:650}
@@ -205,18 +219,12 @@ nav button[aria-current]{border-left:3px solid #6367a4;background:#edeafb;color:
 .copy-fields .field,.field[data-copy-enabled-row]{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 .copy-fields textarea{min-height:58px;resize:vertical;width:100%;min-width:0}
 .field select,.field textarea{padding:4px;border:1px solid #e3e4ef;border-radius:5px;background:#fff}.copy-fields input[type=number]{text-align:start}
-button[data-page-shared-entry]:not([hidden]){display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:8px;align-items:center;inline-size:100%;min-block-size:50px;margin:2px 0 0;padding:8px;box-sizing:border-box;text-align:start;background:#f0eaf7;border:1px solid #dfd3ec;border-radius:8px;color:#49366e;line-height:1.3}
-button[data-page-shared-entry]:hover:not(:disabled){background:#ebe2f5;border-color:#cbb8e0}
-button[data-page-shared-entry]:focus-visible,[data-shared-return]:focus-visible{outline:2px solid #6c538d;outline-offset:2px}
-.shared-scope-icon,.shared-scope-action{display:grid;place-items:center;background:#e7ddf2;border-radius:5px}
-.shared-scope-icon{width:25px;height:25px}.shared-scope-icon svg{width:16px;height:16px}
-.shared-scope-copy{display:grid;min-width:0;gap:3px;overflow-wrap:anywhere}
-.shared-scope-copy strong{font-size:14px;font-weight:650}.shared-scope-copy>span{font-size:12px;color:#655973}
-.shared-scope-action{padding:4px 6px;white-space:nowrap;font-size:12px;font-weight:650}
+[data-shared-return]:focus-visible{outline:2px solid #6c538d;outline-offset:2px}
 button[data-shared-return]:not([hidden]){margin:0 0 10px;color:#49366e;font-size:13px;text-align:start}
 .inspector [data-scope-message]{margin:0 0 10px}
 .copy-fields .copy-color{display:grid;grid-template-columns:36px minmax(0,1fr);gap:5px}.copy-fields p{margin:4px 10px 8px}
 .input-properties{margin:0 0 9px}.composer-fields fieldset{padding:3px 0 6px;border:0;margin:0;min-width:0}
+[data-paper-swatch]{height:54px;border:1px solid #80859b3d;border-radius:6px;margin:3px 10px 6px}
 .composer-fields fieldset+fieldset{border-top:1px solid #e3e4ef}
 .composer-fields legend{float:left;width:100%;background:#f1effa;font-weight:700;padding:7px 10px;margin-bottom:2px}
 .composer-fields .field{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
@@ -226,6 +234,7 @@ button[data-shared-return]:not([hidden]){margin:0 0 10px;color:#49366e;font-size
 .send-tool-fields .field{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.send-tool-fields p{margin:4px 10px 8px}
 .composer-fields .field[data-send-frame-layout-row]{grid-template-columns:72px minmax(0,1fr)}
 .composer-fields select{min-width:0}
+.workbench:not([data-workbench-mobile]) .inspector [data-properties] [data-music-editor] label.field:has(>select[data-song=place]),
 .workbench .inspector label:is([data-art-extend-group],[data-ink-toggle]) input[role="switch"]{
   justify-self:end;padding:0;width:42px;height:18px;min-height:18px;border-radius:12px;
   touch-action:pan-y;transition:background-color .16s,border-color .16s
@@ -385,22 +394,28 @@ const objects = {
   ...Object.fromEntries(Object.entries(TOPBAR_ICONS).map(([page,name])=>[topIconObjectId(page),
     {name,field:'',section:'酒馆顶栏 / 图标',topIconPage:page,absent:'酒馆顶栏当前没有显示这个图标。'}])),
   [topbarAppearanceObject]:{name:'顶栏样式',field:'',section:'酒馆顶栏',absent:'酒馆顶栏当前未显示。'},
-  music:{name:'音乐播放器',section:'组件 / 音乐播放器',field:''},
+  music:{name:'音乐播放器',section:'绘境组件',field:''},
   homeRecentMaterial:{name:'最近聊天卡片',field:'',section:'首页 / 最近聊天',absent:'当前没有可见的最近聊天卡片，可继续编辑。'},
-  sharedFields: {name:'输入框与下拉框', section:'共用外观 / 页面默认样式', field:''},
-  sharedButtons: {name:'按钮样式', section:'共用外观 / 页面默认样式', field:''},
-  sharedDeleteButtons: {name:'删除按钮样式', section:'共用外观 / 页面默认样式', field:''},
-  sharedTitles: {name:'各页面标题', section:'共用外观 / 页面默认样式', field:'', absent:'在预览顶栏打开任一页面，即可查看标题效果。'},
+  sharedFields: {name:'输入框与下拉框', section:'共用外观 / 输入与选择', field:''},
+  themeScrollbars:{name:'主题滚动条',section:'共用外观 / 页面外观',field:''},
+  commonRange:{name:'参数滑块',section:'共用外观 / 输入与选择',field:'',controlKind:'range'},
+  commonCheck:{name:'复选框',section:'共用外观 / 输入与选择',field:'',controlKind:'check'},
+  commonRadio:{name:'单选框',section:'共用外观 / 输入与选择',field:'',controlKind:'radio'},
+  commonFold:{name:'折叠箭头',section:'共用外观 / 按钮',field:'',controlKind:'foldArrows'},
+  operationIcons:{name:'操作图标',section:'共用外观 / 按钮',field:''},
+  sharedButtons: {name:'普通按钮', section:'共用外观 / 按钮', field:''},
+  sharedDeleteButtons: {name:'删除按钮', section:'共用外观 / 按钮', field:''},
+  sharedTitles: {name:'酒馆原标题', section:'共用外观 / 页面外观', field:'', absent:'在预览顶栏打开任一页面，即可查看标题效果。'},
   extensionManager:{name:'管理扩展弹窗',section:'页面 · 扩展',field:''},
   regexEditor:{name:'正则编辑弹窗',section:'页面 · 扩展',field:''},
-  commonPopup:{name:'弹窗',section:'共用外观',field:''},
-  operationNotices:{name:'操作通知',section:'共用外观',field:''},
-  sharedPanel: {name:'共用背景板', section:'共用外观 / 页面默认样式', field:''},
-  sharedText: {name:'字体与文字颜色', section:'共用外观 / 页面默认样式', field:''},
-  sharedGlass: {name:'玻璃效果', section:'共用外观 / 页面默认样式', field:'共用玻璃'},
+  commonPopup:{name:'弹窗',section:'共用外观 / 交互反馈',field:''},
+  operationNotices:{name:'操作通知',section:'共用外观 / 交互反馈',field:''},
+  sharedPanel: {name:'页面背景与材质', section:'共用外观 / 页面外观', field:''},
+  sharedText: {name:'字体与颜色', section:'共用外观 / 页面外观', field:''},
+  sharedGlass: {name:'共用材质', section:'共用外观 / 页面外观', field:'共用材质'},
 
   chatWidth: {name:'聊天与输入区宽度', section:'聊天', field:''},
-  chatWallpaper: {name:'聊天背景', section:'聊天', field:'', absent:'当前没有可显示的聊天区，可继续编辑。'},
+  chatWallpaper: {name:'壁纸与特效', section:'编辑目录', field:'', absent:'当前没有可显示的聊天区，可继续编辑。'},
   avatarArea: {name:'头像区高度与整体缩放', section:'聊天 / 头像区', field:'', absent:'打开一段聊天，可预览头像区。'},
   avatarPhoto: {name:'头像尺寸与位置', section:'聊天 / 头像区 / 头像', field:'', absent:'打开一段聊天，可预览头像。'},
   avatarFraming: {name:'取景/特效/形状', section:'聊天 / 头像区 / 头像', field:'', absent:'打开一段聊天，可预览头像。'},
@@ -443,7 +458,7 @@ bodySideOrnament:{name:'正文侧边装饰',section:'聊天 / 正文',field:'',a
 const artAreas = {sendArt:undefined,footerArt:'footer',cardArt:'card',avatarArt:'avatar',avatarAttached:'avatar',reasoningArt:'reasoning'};
 const inAvatar = section=>section === 'avatarArt' || section === 'avatarAttached';
 const artSections = Object.keys(artAreas);
-const imageSections = ['bodySideOrnament','avatarBackdrop','bodyPanel','sendIcons','sendArt','footerArt','cardArt','pageSurfaces','pageHeadContent','worldEntries','presetContent','topIcons','chatWallpaper','avatarMaskAssets','avatarDecorAssets','reasoningStyle','reasoningActions','reasoningArt','swipeButtons','messageButtons'];
+const imageSections = ['operationIcons','bodySideOrnament','avatarBackdrop','bodyPanel','sendIcons','sendArt','footerArt','cardArt','pageSurfaces','pageHeadContent','worldEntries','presetContent','topIcons','chatWallpaper','avatarMaskAssets','avatarDecorAssets','reasoningStyle','reasoningActions','reasoningArt','swipeButtons','messageButtons'];
 const isIconObject = id=>!!objects[id]?.topIconPage || Object.hasOwn(SEND_BUTTONS,id);
 const inputProperties = ['composer','input'];
 const toolFields = {size:'按钮大小',gap:'按钮间距',iconSize:'图标大小'};
@@ -477,7 +492,7 @@ export function installPcWorkbench(document,{mobilePreview,siteImages,sharedAsse
             </div>
           </div>`;
   shadow.innerHTML = `${webSite ? '<link rel="stylesheet" href="/site-navigation.css">' : ''}<style>${styles}${birdWorkbenchStyles}${mobileWorkbenchStyles}${canvasPositionStyles}${workLibraryStyles}
-${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}
+${focusStyles}${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}
 @media(min-width:1151px) and (max-width:1370px){
  .workbench[data-studio-tools]:not([data-workbench-mobile]) .bar[data-hj-web-toolbar]{grid-template-columns:auto minmax(0,1fr) auto!important;grid-template-areas:"brand tools tools" "secondary secondary write"!important;row-gap:4px}
 }
@@ -485,7 +500,7 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}
 .workbench [data-studios-dialog] button{width:100%}
 .workbench[data-studio-tools] .preview-status{flex-wrap:wrap} [data-shared-material-manager]{display:inline-block;margin:4px 0 8px;font-size:13px;color:#485d91}
 .workbench[data-studio-tools] .preview-zoom{display:flex;align-items:center;flex-wrap:wrap;gap:4px;margin-inline-start:auto}
-.workbench[data-studio-tools] :is([data-preview-snap],[data-preview-pan])[aria-pressed=true]{background:#edeafb;border-color:#ddd9f0;color:#45467e}
+.workbench[data-studio-tools] :is([data-preview-snap],[data-preview-pan],[data-preview-messages])[aria-pressed=true]{background:#edeafb;border-color:#ddd9f0;color:#45467e}
 .workbench[data-studio-tools] .preview-zoom button{min-height:26px;padding:2px 8px;font-size:12px}
 .workbench[data-studio-tools] .preview-stage{grid-template-columns:minmax(0,1fr)}
 .workbench[data-studio-tools] .preview-slot{width:var(--web-preview-width,min(var(--desktop-preview-width,710px),100%))}
@@ -534,13 +549,16 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}
  .workbench[data-studio-tools] .bar .workbench-bar-write>button{font-size:12px;padding:4px 8px;min-height:30px}
  .workbench[data-studio-tools] .bar .workbench-library-tools>button{font-size:12px;padding:4px 8px;min-height:30px}
  .workbench[data-studio-tools] .bar .workbench-bar-write .workbench-file-control[hidden]{display:none}
- .workbench[data-studio-tools] .preview-status:has([data-pc-shared-history]:not([hidden])) .preview-zoom{margin-inline-start:0}
  [data-pc-shared-library]:not([hidden]){display:flex;justify-content:flex-end;width:min(356px,36.5vw);margin-inline:50% 0;translate:-50% 0;padding-inline-end:4px;box-sizing:border-box}
  [data-pc-shared-library]>button{padding:3px 7px;min-height:27px;font-size:12px}
  [data-pc-shared-history]:not([hidden]){display:flex;flex:none;gap:4px;align-items:center}
- .workbench[data-studio-tools] .preview-status{flex-wrap:nowrap;gap:8px;padding-inline:8px}
- .workbench[data-studio-tools] .preview-status>[data-preview-mode-help]{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1}
- .workbench[data-studio-tools] .preview-status>.preview-zoom{flex:none;flex-wrap:nowrap}
+ .workbench[data-studio-tools] .preview-status{gap:4px 8px;justify-content:flex-start}
+ /* A mode change must not resize the preview, even when the footer wraps. */
+ .workbench[data-studio-tools] .preview-status>:is([data-directory-focus],[data-preview-mode-help]){flex:0 0 122px;min-height:30px}
+ .workbench[data-studio-tools] .preview-status>[data-preview-mode-help]{display:flex;align-items:center}
+ .workbench[data-studio-tools] .preview-status>[data-preview-width]{margin-inline-start:auto}
+ .workbench[data-studio-tools] .preview-status>.preview-zoom{flex:none;max-width:100%}
+ .workbench[data-studio-tools] [data-preview-percent]{width:48px;padding-inline:2px;font-variant-numeric:tabular-nums}
  [data-pc-shared-history] button{font-size:12px;padding:2px 7px;min-height:26px;white-space:nowrap}
  [data-pc-shared-history] [data-undo]::before{content:"↶";margin-right:4px}
  [data-pc-shared-history] [data-redo]::before{content:"↷";margin-right:4px}
@@ -574,6 +592,7 @@ ${operationAppearanceStyles}${themeExportStyles}${sharedFieldsHelpStyles}
 .workbench .inspector [data-properties] .composer-fields fieldset [data-caption-actions]>button{
  flex:1 0 auto;width:auto;min-width:0;margin:0;padding:5px 3px;line-height:1.4;font:inherit;font-size:13px;font-weight:500;white-space:nowrap
 }
+.workbench[data-workbench-mobile] .inspector [data-caption-actions]:has([data-head-word-add]){clear:both}
 .workbench[data-workbench-mobile] .inspector [data-caption-actions]>button{min-height:40px}
 .workbench[data-pc-layer-dock] [data-properties] fieldset:has(> [data-caption-actions]) [data-caption-input]{padding:0 8px;box-sizing:border-box}
 .workbench[data-pc-layer-dock] [data-properties] fieldset:has(> [data-caption-actions]) [data-caption-input] textarea{
@@ -614,6 +633,7 @@ ${cropStyles}${captionStyles}${artStyles}${sizesCss}${desktopStyles}${desktopPro
  min-height:0;gap:4px 10px;padding:6px 12px
 }
 .workbench:has(.columns[data-workbench-layout=two]) .bar :is(.workbench-bar-secondary,.workbench-tools,.workbench-bar-write){flex-wrap:wrap;min-width:0}
+.workbench:has(.columns[data-workbench-layout=two]) .bar[data-hj-web-toolbar] .workbench-library-tools{display:contents}
 .workbench:has(.columns[data-workbench-layout=two]) .bar .workbench-bar-secondary{border:0;padding:0}
 .workbench .columns[data-workbench-layout=two] .preview-bar{display:flex;flex-direction:column;align-items:stretch;gap:4px;padding:5px 8px}
 .workbench .columns[data-workbench-layout=two] .preview-bar>h2{display:none}
@@ -625,7 +645,21 @@ ${cropStyles}${captionStyles}${artStyles}${sizesCss}${desktopStyles}${desktopPro
  --dock-edge:var(--hair,#dbe6f6);--dock-bg:var(--wb-surface,white);
  --dock-tint:var(--wb-selected,#eff5ff);--dock-ink:var(--ink,#243f69);
 }
+.workbench .workbench-settings [data-quick-preferences] .field{display:flex;justify-content:space-between;margin:0}
+.workbench .inspector [data-inline-tools]:not([hidden]){display:flex;align-items:center;gap:6px;margin:7px 0}
+.workbench .inspector [data-inline-tools] button{margin:0;width:auto;min-height:30px;font-size:13px;color:var(--tone);padding:4px 9px}
+.workbench .inspector [data-inline-tools] button[aria-pressed=true]{background:var(--tone);color:var(--paper,#fff)}
 .directory [data-library-switch]{display:none}
+.workbench .directory>.tree>button[data-object=chatWallpaper]{
+ grid-column:1/-1;width:100%;text-align:center;min-height:36px;margin:0 0 6px;
+ border:1px solid var(--rule,var(--hair,#dde1ee));border-radius:6px;background:var(--wb-surface,white);color:var(--ink)
+}
+.workbench[data-workbench-mobile] .directory>.tree>button[data-object=chatWallpaper]{
+ min-height:44px;margin:0;border-radius:13px;background:var(--mobile-paper)
+}
+.workbench .directory>.tree>button[data-object=chatWallpaper]:is(:hover:enabled,[aria-current]){
+ background:var(--blue,var(--tone));color:white
+}
 .directory[data-material-dock-directory]{
  &>.directory-heading{flex:none;padding:10px 12px}
  &>.directory-heading h2,& [data-theme-material-dock] h3{display:flex;align-items:center;justify-content:space-between;font-size:15px;margin:0;color:var(--dock-ink)}
@@ -682,6 +716,32 @@ ${cropStyles}${captionStyles}${artStyles}${sizesCss}${desktopStyles}${desktopPro
 .workbench .columns[data-workbench-layout=two] .preview-bar .switches>*{flex:0 1 auto;min-height:0}
 .workbench .columns[data-workbench-layout=two] .preview-bar .preview-context{display:flex;align-items:center;flex-wrap:wrap;gap:4px}
 
+/* Short two-column screens: reserve the pane switch's row for the side
+   panel only. The native preview is fixed to the slot, so only its toolbars
+   can scroll. Leave room for the footer (72px) and stage (121px). */
+@media(max-height:560px){
+ .workbench:has(.columns[data-workbench-layout=two]) .bar{
+   grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"brand secondary secondary" "tools tools write";
+   padding:3px 8px;gap:2px 6px
+ }
+ .workbench:has(.columns[data-workbench-layout=two]) .bar .brand strong{font-size:17px}
+ .workbench:has(.columns[data-workbench-layout=two]) .bar .brand img{display:none}
+ .workbench:has(.columns[data-workbench-layout=two]) .bar .workbench-bar-secondary{justify-content:flex-end}
+ .workbench:has(.columns[data-workbench-layout=two]) .bar button{padding:4px 7px;font-size:13px;min-height:34px}
+ .workbench .columns[data-workbench-layout=two]{
+   grid-template-areas:"preview switch" "preview pane";
+   &>.preview{grid-template-rows:fit-content(max(48px,100% - 193px)) minmax(0,1fr) fit-content(72px);grid-template-columns:minmax(0,1fr)}
+   & :is(.preview-bar,.preview-status){min-height:0;overflow:auto}
+   & .preview-bar>:is(.workbench-document,.switches){flex-shrink:0}
+   &>.directory[data-left-panel=directory]{overflow:auto}
+   &>.directory[data-left-panel=directory]>.tree{flex:none;overflow:visible}
+   & .preview-stage{padding-block:6px}
+   & .preview-bar{padding-block:2px;gap:2px;flex-wrap:nowrap}
+   @media(max-height:375px){& .preview-bar>.switches{order:-1}}
+   & .preview-status{gap:3px 6px;padding-block:3px}
+ }
+}
+
 @media(pointer:coarse){
  .workbench .columns[data-workbench-layout]:not([data-workbench-layout=one]) :is(.directory,.inspector,.preview-bar) :is(button,select,input:not([type=checkbox],[type=range],[type=file])){min-height:40px;touch-action:manipulation}
 }</style>
@@ -690,7 +750,7 @@ ${cropStyles}${captionStyles}${artStyles}${sizesCss}${desktopStyles}${desktopPro
       <header class="bar" ${webSite?'data-hj-web-toolbar':''}>
         <div class="brand"><strong>绘境 · 美化工坊</strong><img src="${birdMark}" alt=""></div>
         <div class="workbench-document">
-          <label class="work-name"><span>作品名称</span><button type="button" data-name-display aria-label="重命名作品" title="点击重命名作品"></button><input type="text" maxlength="80" aria-label="作品名称" data-work-name hidden></label>
+          <div class="title-work-row"><label class="work-name"><span>作品名称</span><button type="button" data-name-display aria-label="重命名作品" title="点击重命名作品"></button><input type="text" maxlength="80" aria-label="作品名称" data-work-name hidden></label><button type="button" data-title-new aria-label="新建作品" title="新建作品">＋</button></div>
           <p class="work-notice" data-work-status role="status"><span data-work-save-state></span><span data-work-notice></span></p>
         </div>
         <div class="bar-actions">
@@ -720,42 +780,53 @@ ${cropStyles}${captionStyles}${artStyles}${sizesCss}${desktopStyles}${desktopPro
       <div data-pc-tour-slot hidden></div>
       <div class="columns">
         <nav class="directory" aria-label="编辑目录">
-          <header class="directory-heading"><h2>编辑目录</h2><input type="search" data-directory-search aria-label="查找设置" placeholder="查找设置"><div data-layout-pair><button type="button" data-message-launch>消息布局</button><button type="button" data-mix-launch>其他布局</button></div><p role="status" data-directory-search-status></p></header>
-          <div class="tree"><details open><summary>共用外观</summary><div class="subtree">
-            <details open><summary>页面默认样式</summary><div class="subtree">
-              <button type="button" data-object="sharedText" data-directory-keywords="自动配色 自动文字配色 正文颜色 自动字色 参考色 文字色系">字体与文字颜色</button>
-              <button type="button" data-object="sharedPanel">共用背景板</button>
-              <button type="button" data-object="sharedTitles">各页面标题</button>
-              <button type="button" data-object="sharedButtons">按钮样式</button>
-              <button type="button" data-object="sharedDeleteButtons">删除按钮样式</button>
-              <div class="directory-fields-row"><button type="button" data-object="sharedFields">输入框与下拉框</button>${sharedFieldsHelpButton('directory')}</div>
-              <button type="button" data-object="sharedGlass">玻璃效果</button>
+          <header class="directory-heading"><h2>编辑目录</h2><input type="search" data-directory-search aria-label="查找设置" placeholder="查找设置"><div data-layout-pair><button type="button" data-message-launch>消息卡片<wbr>布局</button><button type="button" data-mix-launch>首页与<wbr>功能页布局</button></div><p role="status" data-directory-search-status></p></header>
+          <div class="tree"><button type="button" data-object="chatWallpaper" data-directory-keywords="共用壁纸与特效 换壁纸 更换壁纸 聊天背景 聊天壁纸 首页背景 背景图 飘雪 花瓣">壁纸与特效</button>
+          <details open data-shared-appearance><summary>共用外观</summary><div class="subtree">
+            <details open><summary>页面外观</summary><div class="subtree">
+              <button type="button" data-object="sharedPanel" data-directory-keywords="共用材质 共用背景板 页面背景与边框 不透明度 透明度 玻璃 纸张 纸纹 宣纸 棉纸 珠光纸">页面背景与材质</button>
+              <button type="button" data-object="sharedText" data-directory-keywords="字体与文字颜色 自动配色 自动文字配色 正文颜色 自动字色 参考色 文字色系 字重 文字阴影 阴影宽度">字体与颜色</button>
+              <button type="button" data-object="sharedTitles" data-directory-keywords="各页面标题">酒馆原标题</button>
+              <button type="button" data-object="themeScrollbars" data-directory-keywords="聊天区 功能页 内页 滚动条 显隐 隐藏">主题滚动条</button>
             </div></details>
-            <button type="button" data-object="commonPopup">弹窗</button>
-            <button type="button" data-object="operationNotices">操作通知</button>
+            <details open><summary>按钮</summary><div class="subtree">
+              <button type="button" data-object="sharedButtons" data-directory-keywords="页面按钮 工具按钮 按钮样式">普通按钮</button>
+              <button type="button" data-object="sharedDeleteButtons" data-directory-keywords="删除按钮样式">删除按钮</button>
+              <button type="button" data-object="operationIcons" data-directory-keywords="通用操作图标 工具图标 线条图标 细线图标 统一细线 保存 编辑 删除 复制 新增 导入 导出 刷新 撤销 关闭 固定 取消固定">操作图标</button>
+              <button type="button" data-object="commonFold" data-directory-keywords="通用控件 展开与收起箭头 小箭头">折叠箭头</button>
+            </div></details>
+            <details open><summary>输入与选择</summary><div class="subtree">
+              <div class="directory-fields-row"><button type="button" data-object="sharedFields">输入框与下拉框</button>${sharedFieldsHelpButton('directory')}</div>
+              <button type="button" data-object="commonRange" data-directory-keywords="通用控件 滑动块 滑条">参数滑块</button>
+              <button type="button" data-object="commonCheck" data-directory-keywords="通用控件 多选框 勾选 小方框">复选框</button>
+              <button type="button" data-object="commonRadio" data-directory-keywords="通用控件 单选按钮 圆圈">单选框</button>
+            </div></details>
+            <details open><summary>交互反馈</summary><div class="subtree">
+              <button type="button" data-object="commonPopup">弹窗</button>
+              <button type="button" data-object="operationNotices">操作通知</button>
+            </div></details>
           </div></details>
           <details open><summary>酒馆顶栏</summary><div class="subtree">
             <button type="button" data-object="${topbarAppearanceObject}">顶栏样式</button>
             <details open><summary>图标</summary><div class="subtree">
-              ${Object.entries(TOPBAR_ICONS).map(([page,name])=>`<button type="button" data-object="${topIconObjectId(page)}">${name}</button>`).join('')}
+              ${Object.entries(TOPBAR_ICONS).map(([page,name])=>`<button type="button" data-object="${topIconObjectId(page)}" data-directory-keywords="顶栏图标">${name}</button>`).join('')}
             </div></details>
           </div></details>
-          <details open><summary>组件</summary><div class="subtree">
-            <button type="button" data-object="music" data-directory-keywords="首页 播放器 音乐 歌单 音源 悬浮">音乐播放器</button>
+          <details open><summary>绘境组件</summary><div class="subtree">
+            <button type="button" data-object="music" data-directory-keywords="上一首 下一首 歌词 播放模式 首页 播放器 音乐 歌单 音源 悬浮 全局顶栏 顶栏播放器 输入框上方 首页标题下方 酒馆首页 顶部装饰区 页面顶部美化 新增一块顶部装饰区域 ${Object.values(TAVERN_PAGES).map(page=>page.name).join(" ")}">音乐播放器</button>
           </div></details>
           <details open><summary>首页</summary><div class="subtree">
             <details open><summary>酒馆标志、版本与按钮</summary><div class="subtree">
               ${homeHeadDirectory(true)}
               ${Object.entries(HOME_OBJECTS).filter(([id])=>id !== 'homeRecentTitle').map(([id,{name}])=>`<button type="button" data-object="${id}"${id === 'gear' ? ' data-gear-choice' : ''}>${name}</button>`).join('')}
             </div></details>
-            <details open><summary>新增一块顶部装饰区域</summary><div class="subtree">${homeHeadDirectory()}<button type="button" data-object="${homeLayerChoice}">图层</button></div></details>
+            <details open><summary>新增一块顶部装饰区域</summary><div class="subtree">${homeHeadDirectory()}</div></details>
             <details open><summary>最近聊天</summary><div class="subtree">
               <button type="button" data-object="homeRecentTitle">最近聊天标题</button>
               <button type="button" data-object="homeRecentMaterial" data-directory-keywords="布局 双列 排列 玻璃效果 材质 底色 边框 文字颜色">最近聊天卡片</button>
             </div></details>
           </div></details>
           <details open><summary>聊天</summary><div class="subtree">
-            <button type="button" data-object="chatWallpaper">聊天背景</button>
             <button type="button" data-object="chatWidth" data-directory-keywords="PC 适配 预设与角色面板 左右分栏">聊天与输入区宽度</button>
             <details open><summary>整条消息</summary><div class="subtree">
               <button type="button" data-object="cardLayout">卡片样式</button>
@@ -770,8 +841,8 @@ ${cropStyles}${captionStyles}${artStyles}${sizesCss}${desktopStyles}${desktopPro
               </div></details>
               <details open><summary>名字与时间</summary><div class="subtree">
                 <button type="button" data-object="metadataScope">适用对象</button>
-                <button type="button" data-object="metadataName">名字</button>
-                <button type="button" data-object="metadataTime">时间</button>
+                <button type="button" data-object="metadataName" data-directory-keywords="昵称 角色名 用户名 姓名">名字</button>
+                <button type="button" data-object="metadataTime" data-directory-keywords="时间戳 消息时间 发送时间">时间</button>
                 <button type="button" data-object="metadataLayout">文字排列</button>
               </div></details>
               <button type="button" data-object="avatarText">装饰文字</button>
@@ -779,7 +850,7 @@ ${cropStyles}${captionStyles}${artStyles}${sizesCss}${desktopStyles}${desktopPro
               <button type="button" data-object="avatarArt">图片与形状</button>
             </div></details>
             <details open><summary>正文</summary><div class="subtree">
-              <button type="button" data-object="body" data-directory-keywords="对白颜色 引号">文字与排版</button>
+              <button type="button" data-object="body" data-directory-keywords="对白颜色 引号 文字与排版">消息正文排版</button>
 <button type="button" data-object="bodySideOrnament" data-directory-keywords="正文 左侧 右侧 重复 星芒">正文侧边装饰</button>
             </div></details>
             <details open><summary>思维链</summary><div class="subtree">
@@ -808,8 +879,8 @@ ${cropStyles}${captionStyles}${artStyles}${sizesCss}${desktopStyles}${desktopPro
             <details open><summary>消息输入区</summary><div class="subtree">
               <button type="button" data-object="sendFrame">外框</button>
               <details open><summary>输入框</summary><div class="subtree">
-                <button type="button" data-object="composer">样式与高度</button>
-                <button type="button" data-object="input">自定义文案</button>
+                <button type="button" data-object="composer" data-directory-keywords="消息输入框 聊天输入框">样式与高度</button>
+                <button type="button" data-object="input" data-directory-keywords="消息输入框 输入提示 占位文字">自定义文案</button>
               </div></details>
               <details open><summary>发送按钮与工具</summary><div class="subtree">
                 <button type="button" data-object="sendTools">共用大小与间距</button>
@@ -830,11 +901,11 @@ ${cropStyles}${captionStyles}${artStyles}${sizesCss}${desktopStyles}${desktopPro
               <button type="button" data-width="desktop" aria-pressed="true">桌面</button><button type="button" data-width="phone" aria-pressed="false">模拟手机宽度</button>
             </div>
             <div class="segment" role="group" aria-label="交互模式">
-              <button type="button" data-mode="edit" aria-pressed="true">编辑</button><button type="button" data-mode="experience" aria-pressed="false">体验</button>
+              <button type="button" data-mode="edit" aria-pressed="true" title="点选对象编辑，放大后按住空格拖动预览。">编辑</button><button type="button" data-mode="experience" aria-pressed="false">体验</button>
             </div>
           </div></header>
           <div class="preview-stage"><div class="preview-slot" data-width="desktop"></div></div>
-          <footer class="preview-status"><div data-pc-shared-history role="group" aria-label="画布编辑记录" hidden></div><span data-preview-mode-help></span><output data-preview-width aria-label="实际预览宽度"></output><div class="preview-zoom" role="group" aria-label="画布辅助"><button type="button" data-preview-pan aria-pressed="false" title="放大后按住空格拖动预览，或点这里持续拖动">拖动</button><button type="button" data-preview-snap aria-pressed="true" title="拖动时吸附边缘与中线">磁吸</button><button type="button" data-preview-smaller aria-label="缩小画面">−</button><button type="button" data-preview-percent aria-label="恢复 100% 缩放">100%</button><button type="button" data-preview-larger aria-label="放大画面">＋</button><button type="button" data-preview-fit>适合窗口</button></div></footer>
+          <footer class="preview-status"><div data-pc-shared-history role="group" aria-label="画布编辑记录" hidden></div>${focusControl}<span data-preview-mode-help></span><output data-preview-width aria-label="实际预览宽度"></output><div class="preview-zoom" role="group" aria-label="画布辅助"><button type="button" data-preview-messages aria-pressed="false" title="仅在编辑预览中隐藏酒馆顶栏和输入区">只看消息</button><button type="button" data-preview-pan aria-pressed="false" title="放大后按住空格拖动预览，或点这里持续拖动">拖动</button><button type="button" data-preview-snap aria-pressed="true" title="拖动时吸附边缘与中线">磁吸</button><button type="button" data-preview-smaller aria-label="缩小画面">−</button><button type="button" data-preview-percent aria-label="恢复 100% 缩放">100%</button><button type="button" data-preview-larger aria-label="放大画面">＋</button><button type="button" data-preview-fit>适合窗口</button></div></footer>
         </section>
         ${mobileWorkbenchMarkup}
         <aside class="inspector" aria-label="属性">
@@ -846,11 +917,8 @@ ${cropStyles}${captionStyles}${artStyles}${sizesCss}${desktopStyles}${desktopPro
           <div data-properties hidden>
             <p class="crumb" data-property-crumb></p><div class="property-title"><h2 data-property-heading tabindex="-1"></h2>${sharedFieldsHelpButton('property')}</div>
             <p class="subtle" data-scope-message hidden></p>
+            <div data-inline-tools hidden><button type="button" data-expand-quick></button></div>
             <button type="button" data-shared-return hidden></button>
-            <div class="segment input-properties" role="group" aria-label="输入框属性" data-input-properties hidden>
-              <button type="button" data-input-property="composer" aria-pressed="false">样式与高度</button>
-              <button type="button" data-input-property="input" aria-pressed="false">自定义文案</button>
-            </div>
             ${canvasPositionMarkup}
             <section class="section"><h3 data-field-heading></h3>
               <div data-standard-color-slot><div class="field" data-color-field><span>颜色</span>
@@ -872,20 +940,21 @@ ${cropStyles}${captionStyles}${artStyles}${sizesCss}${desktopStyles}${desktopPro
               </div>
               ${composerEditorMarkup}
               ${sendFrameMarkup}
+              ${sharedGlassMarkup}
               ${sharedPanelMarkup}
               ${operationAppearanceMarkup}
               ${sharedTitlesMarkup}
               ${sharedButtonsMarkup}
               <div data-shared-delete-buttons hidden>
                 <p class="subtle">设置页、预设、世界书等的删除按钮可以共用这一套样式。未设置的项目沿用酒馆。</p>
-                ${sharedButtonsMarkup}
+                ${buttonFieldsMarkup(true)}
               </div>
               <div class="shared-fields-effect" data-shared-fields-effect hidden>
                 <button type="button" data-shared-fields-view>查看效果</button>
                 <p class="subtle" role="status" data-shared-fields-effect-status></p>
               </div>
               ${sharedFieldsMarkup}
-              ${sharedGlassMarkup}
+
               ${sharedTextMarkup}
               ${pageAppearanceMarkup}
               ${pageHeadNativeMarkup}
@@ -906,12 +975,14 @@ ${cropStyles}${captionStyles}${artStyles}${sizesCss}${desktopStyles}${desktopPro
               ${swipeButtonsMarkup}
               ${swipeCounterMarkup}
               ${messageButtonsMarkup}
+              ${commonToolsMarkup}
               ${nativeStatsMarkup}
               <div class="composer-fields" data-chat-wallpaper hidden>
-                <label class="field">聊天背景<select data-wallpaper-mode>
-                  <option value="native">跟随酒馆背景</option><option value="solid">纯色</option><option value="image">方案壁纸</option>
+                <button type="button" data-wallpaper-reveal hidden>收起功能页，查看壁纸</button>
+                <label class="field">壁纸来源<select data-wallpaper-mode>
+                  <option value="native">跟随酒馆背景</option><option value="solid">纯色壁纸</option><option value="image">方案壁纸</option>
                 </select></label>
-                <label class="field" data-wallpaper-color-row hidden>背景颜色<input type="color" data-wallpaper-color></label>
+                <label class="field" data-wallpaper-color-row hidden>壁纸颜色<input type="color" data-wallpaper-color></label>
                 <div class="field" data-wallpaper-choice hidden><span data-wallpaper-name>方案壁纸</span>
                   <button type="button" data-wallpaper-choose>选择图片</button>
                 </div>
@@ -921,10 +992,13 @@ ${cropStyles}${captionStyles}${artStyles}${sizesCss}${desktopStyles}${desktopPro
                 </select></label>
                 <label class="field" data-wallpaper-density-row hidden><span>密度</span><input type="range" aria-label="密度" min="20" max="100" step="10" data-wallpaper-density><output></output></label>
                 <label class="field" data-wallpaper-speed-row hidden>速度<input type="range" aria-label="壁纸特效速度" min="40" max="160" step="10" data-wallpaper-speed><output></output></label>
+                <label class="field" hidden>花朵样式<select data-petal-mode><option value="mixed">大小混合</option><option value="small">只要小花（花瓣）</option><option value="large">只要大花（整朵）</option></select></label>
+                <label class="field" hidden>花朵不透明度<input type="range" aria-label="花朵不透明度" min="0" max="100" data-petal-opacity><output></output></label>
+                <label class="field" hidden>花朵描边<select data-petal-outline><option value="on">有描边</option><option value="off">无描边</option></select></label>
                 <div class="field" data-wallpaper-petal-colors hidden><span>花瓣颜色</span><span style="display:flex;gap:8px;align-items:center"><input type="color" aria-label="花瓣颜色一" data-wallpaper-petal="0"><input type="color" aria-label="花瓣颜色二" data-wallpaper-petal="1"></span></div>
               </div>
               <div class="composer-fields" data-home-recent-glass hidden>${recentStyleMarkup}<fieldset><legend>特殊效果</legend>${localMaterialMarkup('recent','材质','',{
-                sourceLabel:'玻璃样式来源',showLegend:false,
+                showLegend:false,
               })}</fieldset></div>
               <div class="composer-fields" data-page-toolbar hidden>
                 <label class="field"><span data-page-toolbar-label></span><select data-page-toolbar-mode>
@@ -961,8 +1035,8 @@ ${bodySideMarkup}
                 <p class="subtle">间距只改变同侧并排显示的这组按钮。</p>
               </div>
               <div class="composer-fields" data-send-icon-fields hidden>
-                ${iconAppearanceMarkup}<fieldset><legend>替换素材</legend>
-                <label class="field"><span data-icon-mode-label>显示方式</span><select data-send-icon-mode>
+                ${iconAppearanceMarkup}<fieldset><legend>更换素材</legend>
+                <label class="field"><span data-icon-mode-label>外观样式</span><select data-send-icon-mode>
                   <option value="default">酒馆默认</option><option value="replace">更换图标或图片</option>
                 </select></label>
                 <div data-send-icon-replacement hidden>
@@ -993,7 +1067,7 @@ ${bodySideMarkup}
       <p id="avatar-scale-confirm-detail">关闭后会恢复开启前的头像区设置，撤回缩放期间对头像区的修改。</p>
       <div class="bar-actions"><button value="stay" autofocus>继续编辑</button><button value="restore">关闭并恢复</button></div>
     </form></dialog><div data-avatar-material-drop aria-hidden="true" hidden></div>${artCropMarkup}${canvasPositionOverlay}${workLibraryConfirm}${themeExportMarkup}${sharedFieldsHelpMarkup}`;
-  shadow.querySelector('style').textContent += pcTutorialStyle+guideStyle+(webSite?tutorialVideoStyle:'');
+  shadow.querySelector('style').textContent += pcTutorialStyle+guideStyle;
   const tutorialMarkup = document.createElement('template');
   tutorialMarkup.innerHTML = pcTutorialMarkup;
   shadow.append(tutorialMarkup.content);
@@ -1002,7 +1076,6 @@ ${bodySideMarkup}
   const launcher = find('[data-open]');
   const stop = find('[data-stop]');
   const workbench = find('.workbench');
-  const tutorialVideo=webSite?mountTutorialVideo(shadow,workbench):null;
   let mixPreview;
   bindDesktopPalette(workbench,!!webSite);
   const sharedReturn=find('[data-shared-return]');
@@ -1058,7 +1131,7 @@ ${bodySideMarkup}
   avatarScaleConfirm.addEventListener('keydown',event=>{if (event.key === 'Escape' && !event.isComposing) event.stopPropagation();});
   const slot = find('.preview-slot');
   const previewStage = find('.preview-stage');
-  const captions=createCaptionDock(previewStage,showNotice);
+  const captions=createCaptionDock(previewStage,showNotice,()=>quickDocks?.collapse('text'),find('[data-inline-tools]'));
   // Older mobile browsers size textarea by rows, including after switching layers.
   let fitMobileCaption;
   if(!CSS.supports('field-sizing','content')){
@@ -1205,7 +1278,9 @@ ${bodySideMarkup}
     update(id,role,key,value) {
       if (!isEdit || busy || statsItem() !== id || selectedStatsRole() !== role) return '';
       try {
-        draft.commit('nativeStats',editNativeStats(draft.get('nativeStats'),role,id,key,value));
+        const grid=editGridControl(draft.get('messageGrid'),id,role,key,value);
+        if(grid)draft.commit('messageGrid',grid);
+        else draft.commit('nativeStats',editNativeStats(draft.get('nativeStats'),role,id,key,value));
         renderWork();syncProperties();
         return '';
       } catch (error) {return error.message;}
@@ -1228,6 +1303,13 @@ ${bodySideMarkup}
       if (!isEdit || busy || selection !== 'messageButtons' || role !== selectedMessageRole()) return '';
       try {
         if (key === 'scope' || key === 'mode') assetPanel.closeTarget('messageButtons');
+        const grid=editGridControl(draft.get('messageGrid'),id,role,key,value);
+        if(grid){
+          draft.commit('messageGrid',grid);
+          renderWork();
+          syncProperties();
+          return '';
+        }
         commitMessageButtons(editMessageButton(draft.get('messageButtons'),role,id,key,value));
         return '';
       } catch (error) {return error.message;}
@@ -1670,7 +1752,7 @@ ${bodySideMarkup}
     readColor(key,role) { return plainHex(nativeMetadataStyle(key,role)?.color ?? '') || undefined; },
     readSize(key,role) { return nativeMetadataStyle(key,role)?.fontSize; },
     updateLayout(key,value) {
-      if (selection !== 'metadataLayout' || !isEdit || busy) return '';
+      if (selection !== 'metadataLayout' || !isEdit || busy || draft.get('messageGrid')) return '';
       const next = {mode:'common',...avatarDraftValue('metadata')};
       const role = next.mode === 'separate' ? metadataRole : 'common';
       const group = {...next[role]}, layout = {...group.layout};
@@ -1686,6 +1768,17 @@ ${bodySideMarkup}
       const key = selection === 'metadataName' ? 'name' : 'time';
       const next = {mode:'common',...avatarDraftValue('metadata')};
       const role = next.mode === 'separate' ? metadataRole : 'common';
+      const grid=draft.get('messageGrid');
+      if(grid&&['x','y','region','size'].includes(field)){
+        try {
+          if(field==='size'&&(!Number.isFinite(value)||value<0||value>64))throw Error('字号须在 0 至 64 px 之间。');
+          const changed=field==='size'?{...grid,[key+'FS']:value}:editGridControl(grid,key==='name'?'name':'timestamp',role,field,value);
+          draft.commit('messageGrid',changed);
+          renderWork();
+          syncProperties();
+        }catch(error){syncProperties();return error.message;}
+        return '';
+      }
       const group = {...next[role]}, item = {...group[key]};
       if (value === undefined) delete item[field];
       else item[field] = value;
@@ -1718,6 +1811,12 @@ ${bodySideMarkup}
     draft.commit('chatWallpaper',next.mode==='native'&&!next.asset&&!next.color&&!next.weather?null:next);
     renderWork();syncProperties();
   }
+  const petalStyle={flowerMode:find('[data-petal-mode]'),opacity:find('[data-petal-opacity]'),outline:find('[data-petal-outline]')};
+  petalStyle.opacity.oninput=()=>{petalStyle.opacity.nextElementSibling.textContent=petalStyle.opacity.value+'%';};
+  for(const [key,input] of Object.entries(petalStyle))input.onchange=()=>{
+    const current=draft.get('chatWallpaper')?.weather;
+    if(current?.kind==='petals')commitWallpaperWeather({...current,[key]:key==='opacity'?Number(input.value):key==='outline'?input.value==='on':input.value});
+  };
   const petalColors=[0,1].map(i=>find('[data-wallpaper-petal=\"'+i+'\"]'));
   weatherKind.addEventListener('change',()=>commitWallpaperWeather({kind:weatherKind.value}));
   for(const [i,input] of petalColors.entries())input.addEventListener('change',()=>{
@@ -1753,9 +1852,28 @@ ${bodySideMarkup}
     if (!isEdit || busy || selection !== 'chatWallpaper' || draft.get('chatWallpaper')?.mode !== 'image') return;
     assetPanel.open({section:selection,wallpaper:true},wallpaperChoose,'images',{imagesOnly:true,directImage:true,externalImage:true,label:'聊天背景 / 方案壁纸'});
   });
+  let pendingMusicPlace;
+  function previewMusicPlace(place='home'){
+    if(!webSite||tutorialReturn)return;
+    const page=place.startsWith('head:')&&place.slice(5);
+    const scene=place==='input'?'chat':'home';
+    if(mobile.active)phoneView.scene(scene);
+    if(page&&page!=='home'){
+      void preview.openPage(page);
+      mobilePreview?.openPage(page);
+    }else find('[data-demo-page="'+scene+'"]')?.click();
+  }
   const presentMusic=createMusicEditor(shadow,value=>{
-    if(!isEdit||busy||(selection!=='music'&&pageObjects[selection]?.group!=='headMusic')||workLibrary.preview)return;
-    draft.commit('music',value);renderWork();syncProperties();
+    if(!isEdit||busy||selection!=='music'||workLibrary.preview)return;
+    const moved=value?.place!==draft.current('music')?.place;
+    pendingMusicPlace=undefined;
+    draft.commit('music',value);
+    renderWork();presentEditor();
+    if(moved&&value)previewMusicPlace(value.place);
+  },place=>{
+    // Choosing a location in an empty work must not create an undo entry.
+    pendingMusicPlace=place;
+    syncProperties();
   });
   const homeNativeEditor = createHomeNativeEditor(shadow,{
     readColor(id,key) {
@@ -1764,7 +1882,7 @@ ${bodySideMarkup}
       const color = node && plainHex(view.getComputedStyle(node,key === 'initialColor' ? '::first-letter' : null).color);
       return color || undefined;
     },
-    update(id,key,value,tracking) {
+    update(id,key,value,tracking,grouped) {
       if (!isEdit || busy || selection !== id || !objects[id]?.homeNative) return '';
       const settings = {...draft.get('homeNative')};
       const entry = {...settings[id]};
@@ -1772,7 +1890,7 @@ ${bodySideMarkup}
       else entry[key] = value;
       settings[id] = entry;
       try {
-        const parsed = normalizeHomeNative(settings);
+        const parsed = grouped ? moveHomeButtons(draft.get('homeNative'),id,key,value) : normalizeHomeNative(settings);
         const next = Object.keys(parsed).length ? parsed : null;
         if (tracking) draft.preview('homeNative',next);
         else draft.commit('homeNative',next);
@@ -1790,9 +1908,15 @@ ${bodySideMarkup}
   const composerEditor = createComposerEditor(shadow,updateComposer);
   const sendFrameEditor = createSendFrameEditor(shadow,updateSendFrame);
   const glassEditor = createGlassEditor(shadow,view,{
+    cancel(key){
+      draft.cancelPreview(key);
+      renderWork();
+      syncProperties();
+    },
     current:key=>draft.get(key),
     update(key,value,tracking) {
       if (tracking) draft.preview(key,value);
+      else if(key==='sharedGlass')draft.commitChanges(sharedMaterialChange(k=>draft.get(k),value));
       else draft.commit(key,value);
       renderWork();
       syncProperties();
@@ -1982,8 +2106,23 @@ ${bodySideMarkup}
     draft.commit('pcPanelLayout',pcPanelLayout.value === PC_PANEL_SIDES ? null : 'overlay');
     renderWork();presentEditor();
   });
+  // A grid owns its own inter-message spacing. Keep the ordinary card value
+  // intact for the author to return to when leaving the grid.
+  function layoutSection(key){
+    if(key==='gap'&&draft.get('messageGrid'))return 'messageGrid';
+    return key.startsWith('chat')?'chatWidth':'cardLayout';
+  }
   function updateChatLayout(key,value,tracking){
-      const id = key.startsWith('chat') ? 'chatWidth' : 'cardLayout';
+      const id = layoutSection(key);
+      if(id==='messageGrid'){
+        const grid=draft.get(id);
+        if(value===undefined)draft.cancelPreview(id);
+        else if(tracking)draft.preview(id,{...grid,space:value});
+        else draft.commit(id,{...grid,space:value});
+        renderWork();
+        syncProperties();
+        return '';
+      }
       try {
         const settings = {...draft.get(id)};
         if (key === 'chatMode' || key === 'cardMode') {
@@ -2008,19 +2147,28 @@ ${bodySideMarkup}
   const chatLayoutEditor = createChatLayoutEditor(shadow,{
     update:updateChatLayout,
     cancel(key) {
-      draft.cancelPreview(key.startsWith('chat') ? 'chatWidth' : 'cardLayout');
+      draft.cancelPreview(layoutSection(key));
       renderWork();
       syncProperties();
     },
   });
+  workbench.addEventListener('huijing-fill-cancel',()=>{
+    if(!mounted||!draft)return;
+    draft.discardPreview();
+    renderWork();
+    syncProperties();
+  });
   const cardAppearanceEditor = createCardAppearanceEditor(shadow,{
-    update(key,value,tracking) {
+    update(key,value,tracking,opacity) {
       const settings = {...draft.get('cardAppearance')};
       const section = key.startsWith('base') ? 'base' : key.startsWith('border') ? 'border' : '';
       const fields = section ? {...settings[section]} : settings;
       const field = section ? key[section.length].toLowerCase()+key.slice(section.length+1) : key;
       if (value === undefined) delete fields[field];
       else fields[field] = value;
+      if(key==='baseColor'&&opacity!==undefined){
+        if(opacity===null)delete fields.opacity;else fields.opacity=opacity;
+      }
       if (section) settings[section] = fields;
       try { commitCardAppearance(settings,tracking); }
       catch(error) { cancelCardAppearance(); return error.message; }
@@ -2039,7 +2187,30 @@ ${bodySideMarkup}
     },
     cancel:cancelCardAppearance,
   });
+  // The paper and the background controls edit a single visible fill.
+  const bodyFillId=()=>draft.get('bodyPanel')?.enabled?'bodyPanel':'messageGrid';
+  function cancelBodyFill(){
+    draft.cancelPreview(bodyFillId());
+    renderWork();
+    syncProperties();
+  }
   const bodyTextEditor = createBodyTextEditor(shadow,{
+    cancelBodyFill,
+    updateBodyFill(color,opacity,tracking) {
+      const id=bodyFillId(), previous=draft.get(id);
+      if(!previous)return '';
+      const panel=id==='bodyPanel', current={...previous};
+      if(color!==undefined)current[panel?'color':'bodyColor']=color;
+      if(opacity!==undefined)current[panel?'opacity':'ba']=opacity;
+      try {
+        const next=panel?normalizeBodyPanel(current):normalizeGrid(current);
+        if(tracking)draft.preview(id,next);
+        else draft.commit(id,next);
+        renderWork();
+        syncProperties();
+      }catch(error){cancelBodyFill();return error.message;}
+      return '';
+    },
     readDialogueColor() {
       const body = preview.targetFor('body') ?? document.querySelector(BODY);
       const quote = body?.querySelector('q');
@@ -2048,7 +2219,7 @@ ${bodySideMarkup}
     },
     pickPanelArt(slot,control) {
       if (isEdit && !busy && selection === 'body' && draft.get('bodyPanel')?.enabled)
-        assetPanel.open({section:selection,bodyArtSlot:slot,practiceImage:slot==="corner"?tutorialReturn?.guide?.practiceImage:undefined},control,'images',{imagesOnly:true,directImage:true,externalImage:true,label:'正文底纹 / '+BODY_ART_SLOTS[slot]});
+        assetPanel.open({section:selection,bodyArtSlot:slot,practiceImage:slot==="corner"?tutorialReturn?.guide?.practiceImage:undefined},control,'images',{imagesOnly:true,directImage:true,externalImage:true,label:'正文图案装饰 / '+BODY_ART_SLOTS[slot]});
     },
     removePanelArt(slot) {
       if (isEdit && !busy && selection === 'body' && draft.get('bodyPanel')?.enabled)
@@ -2088,6 +2259,38 @@ ${bodySideMarkup}
       return '';
     },
     cancelPanel:cancelBodyPanel,
+    updatePaper(key,value,tracking) {
+      const id=draft.get('messageGrid')?'messageGrid':'bodyPanel';
+      try{
+        const previous=draft.get(id);
+        const next=key==='original'?{...previous}:editBodyPaper(previous,key,value);
+        let panelPatch;
+        if(key==='kind'||key==='original'){
+          const panel=draft.get('bodyPanel');
+          const usePanel=id==='bodyPanel'||panel?.enabled;
+          const tint=bodyPaperTint(previous?.bodyPaper?.kind,next.bodyPaper?.kind,
+            usePanel?panel?.color:previous.bodyColor,usePanel?undefined:previous.ba,
+            usePanel?BODY_PANEL_DEFAULTS.color:'#e8effb',key==='original');
+          if(tint.color){
+            if(id==='bodyPanel')next.color=tint.color;
+            else if(usePanel)panelPatch=normalizeBodyPanel({...panel,color:tint.color});
+            else next.bodyColor=tint.color;
+          }
+          if(tint.opacity!==undefined)next.ba=tint.opacity;
+        }
+        const normalized=id==='bodyPanel'?normalizeBodyPanel(next):next;
+        if(tracking)draft.preview(id,normalized);
+        else if(panelPatch)draft.commitChanges({[id]:normalized,bodyPanel:panelPatch});
+        else draft.commit(id,normalized);
+        renderWork();
+        syncProperties();
+      }catch(error){draft.cancelPreview(id);renderWork();syncProperties();return error.message;}
+    },
+    cancelPaper(){
+      draft.cancelPreview(draft.get('messageGrid')?'messageGrid':'bodyPanel');
+      renderWork();
+      syncProperties();
+    },
   });
   function commitBodyPanelArt(artwork) {
     const panel = {...draft.get('bodyPanel')};
@@ -2194,10 +2397,12 @@ const avatarBackdropEditor = createAvatarBackdropEditor(shadow,{
     },
   });
   function editSharedAppearance(section,normalize) {
-    return (key,value,tracking)=>{
+    return (key,value,tracking,alpha)=>{
       const next = {...draft.get(section)};
       if (value === undefined) delete next[key];
       else next[key] = value;
+      applyFillOpacity(next,alpha);
+      if (section==='sharedPanel') resolvePanelTint(next,key,value,document,draft.current('baseTone'));
       let parsed;
       try { parsed = normalize(next); }
       catch(error) {
@@ -2232,7 +2437,18 @@ const avatarBackdropEditor = createAvatarBackdropEditor(shadow,{
   const sharedPanelEditor = createSharedPanelEditor(shadow,editSharedAppearance('sharedPanel',normalizeSharedPanel));
   const sharedTitlesEditor = createSharedTitlesEditor(shadow,editSharedAppearance('sharedTitles',normalizeSharedTitles));
   const sharedFieldsEditor = createSharedFieldsEditor(shadow,editSharedAppearance('sharedFields',normalizeSharedFields));
-  const sharedButtonsEditor = createSharedButtonsEditor(shadow,editSharedAppearance('sharedButtons',normalizeSharedButtons));
+  const commonTools = installCommonTools(shadow,{
+    get:key=>draft.current(key),
+    write(key,next,tracking=false){
+      const owner=objects[selection]?.controlKind?'commonControls':selection;
+      if(!isEdit||busy||(owner!==key&&!(owner==='operationIcons'&&key==='sharedButtons')))return;
+      if(key==='operationIcons')validateImageBudget(key,next);
+      if(tracking)draft.preview(key,next);else draft.commit(key,next);
+      renderWork();syncProperties();
+    },
+    choose(id,button,label){assetPanel.open({section:'operationIcons',operation:id},button,'icons',{directImage:true,externalImage:true,label:'操作图标 / '+label});}
+  });
+  const sharedButtonsEditor = createSharedButtonsEditor(shadow,editSharedAppearance('sharedButtons',value=>normalizeSharedButtons(value,true)));
   const sharedDeleteRoot = find('[data-shared-delete-buttons]');
   const sharedDeleteEditor = createSharedButtonsEditor(shadow,editSharedAppearance('sharedDeleteButtons',normalizeSharedButtons),sharedDeleteRoot);
   sharedDeleteRoot.querySelector('[data-shared-buttons-fields]').hidden = false;
@@ -2241,12 +2457,48 @@ const avatarBackdropEditor = createAvatarBackdropEditor(shadow,{
     renderWork();
     syncProperties();
   }
+  // The panel and its material share one source and one undo step.
+  function independentMaterial(material,shared) {
+    if (material?.source==='custom' && material.mode!=='native') return material;
+    const next={...material,mode:'regular',source:'custom'};
+    if (material?.mode==='regular') return next;
+    if (shared?.type==='paper') return {...next,mode:'paper',paper:next.paper??{...shared}};
+    if (['liquid','frosted'].includes(shared?.type)) return {...next,mode:'glass',custom:next.custom??{...shared}};
+    return next;
+  }
+  function setPageSource(page,source,appearance,existing) {
+    const surfaces=draft.get('pageSurfaces');
+    const old=surfaces?.pages[page]?.material;
+    const shared=draft.get('sharedGlass');
+    const material=source==='custom' && old?.source==='custom' && old.mode!=='native' ? old
+      :source==='native' ? {...old,mode:'native',source:'custom'}
+      :{...old,mode:shared?.type==='paper'?'paper':'glass',source:'shared'};
+    const panel={values:existing?.values??{}};
+    if(source==='custom')Object.assign(panel,{mode:'custom',inherit:true});
+    const next=normalizePageAppearance({...appearance,[page]:{...appearance[page],panel}});
+    draft.commitChanges({pageAppearance:Object.keys(next).length?next:null,
+      pageSurfaces:editPageSurface(surfaces,page,'material',material)});
+    renderWork();
+    syncProperties();
+  }
   const pageAppearanceEditor = createPageAppearanceEditor(shadow,{
-    openShared(id) {
-      const item=pageObjects[selection];
-      if (busy || !isEdit || !item || pageSharedAppearanceKey(item.group)!==id ||
-          draft.current('pageAppearance')?.[item.page]?.[item.group]?.mode==='custom') return;
-      selectObject(id,null,{fromSharedEntry:selection});
+    readArrows:page=>draft.current('pageAppearance')?.[page]?.foldArrows,
+    applyArrows(pages){
+      const item=pageObjects[selection], appearance=draft.get('pageAppearance');
+      const current=appearance?.[item?.page]?.foldArrows;
+      if(busy || !isEdit || item?.group!=='foldArrows' || current?.mode!=='custom')return false;
+      const next={...appearance};
+      for(const page of pages){
+        const previous=appearance[page]?.foldArrows;
+        const values={...current.values};
+        delete values.shadow;
+        if(previous?.mode==='custom' && previous.values.shadow)values.shadow=previous.values.shadow;
+        next[page]={...appearance[page],foldArrows:{mode:'custom',...(current.inherit?{inherit:true}:{}),values}};
+      }
+      draft.commit('pageAppearance',normalizePageAppearance(next));
+      renderWork();
+      syncProperties();
+      return true;
     },
     updateFieldShadow(shadow) {
       const item = pageObjects[selection];
@@ -2257,21 +2509,31 @@ const avatarBackdropEditor = createAvatarBackdropEditor(shadow,{
       renderWork();
       syncProperties();
     },
-    update(key,value,tracking) {
+    update(key,value,tracking,alpha) {
       const item = pageObjects[selection];
       if (!item || !isEdit || busy) return '';
       const {page,group} = item;
       const appearance = draft.get('pageAppearance') ?? {};
       const existing = appearance[page]?.[group];
-      if (key !== 'mode' && existing?.mode !== 'custom') return '';
+      if(group==='panel' && key==='mode'){
+        setPageSource(page,value,appearance,existing);
+        return '';
+      }
+      const inherit = group==='panel' && key!=='mode' && existing?.mode!=='custom';
+      if (!inherit && key !== 'mode' && existing?.mode !== 'custom') return '';
+      const follows=canInherit(group)&&(existing?.inherit||existing?.mode!=='custom');
       const values = {...existing?.values};
       if (key !== 'mode') {
         if (value === undefined) delete values[key];
         else values[key] = value;
       }
+      applyFillOpacity(values,alpha);
+      if (group==='panel' && !follows)
+        resolvePanelTint(values,key,value,document,draft.current('baseTone'));
       try {
         const next = normalizePageAppearance({...appearance,[page]:{...appearance[page],[group]:{
-          mode:key === 'mode' ? value : existing?.mode,values,
+          mode:key === 'mode' ? value : 'custom',values,
+          ...(follows||canInherit(group)&&!Object.keys(values).length?{inherit:true}:{}),
         }}});
         const edited = Object.keys(next).length ? next : null;
         if (tracking) draft.preview('pageAppearance',edited);
@@ -2287,7 +2549,7 @@ const avatarBackdropEditor = createAvatarBackdropEditor(shadow,{
     cancel:cancelPageAppearance,
   });
   const pageSurfacesEditor = createPageSurfacesEditor(shadow,view,{
-    currentMaterial:()=>draft.get('pageSurfaces')?.pages[pageObjects[selection]?.page]?.material,
+    currentMaterial:()=>independentMaterial(draft.get('pageSurfaces')?.pages[pageObjects[selection]?.page]?.material,draft.get('sharedGlass')),
     cancel() {
       draft.cancelPreview('pageSurfaces');
       renderWork();
@@ -2295,7 +2557,7 @@ const avatarBackdropEditor = createAvatarBackdropEditor(shadow,{
     },
     glassChange(value,tracking) {
       const item = pageObjects[selection];
-      if (item?.group !== 'glass' || !isEdit || busy) return;
+      if (item?.group !== 'panel' || !isEdit || busy) return;
       commitPageSurfaces(editPageSurface(draft.get('pageSurfaces'),item.page,'material',value),tracking);
     },
     imageChange(key,value) {
@@ -2321,7 +2583,7 @@ const avatarBackdropEditor = createAvatarBackdropEditor(shadow,{
     },
   });
   const settingsPanelsEditor = createSettingsPanelsEditor(shadow,{
-    update(group,key,value,tracking) {
+    update(group,key,value,tracking,alpha) {
       if (!pageObjects[selection]?.settingsPanels || !isEdit || busy) return '';
       const current = draft.get('pageSurfaces');
       const section = {...current?.pages.settings?.section};
@@ -2332,6 +2594,7 @@ const avatarBackdropEditor = createAvatarBackdropEditor(shadow,{
         else section.values[key] = value;
       }
       try {
+        applyFillOpacity(section.values,alpha);
         commitPageSurfaces(editPageSurface(current,'settings','section',section),tracking);
         return '';
       } catch(error) {
@@ -2364,7 +2627,7 @@ const avatarBackdropEditor = createAvatarBackdropEditor(shadow,{
     },
   });
   const worldEntriesEditor = createWorldEntriesEditor(shadow,{
-    update(group,nested,key,value,tracking) {
+    update(group,nested,key,value,tracking,alpha) {
       const item = pageObjects[selection];
       if (!item?.worldEntry || !isEdit || busy || (group === 'card') !== (item.group === 'worldEntry')) return '';
       const current = draft.get('worldEntries');
@@ -2373,6 +2636,7 @@ const avatarBackdropEditor = createAvatarBackdropEditor(shadow,{
       if (value === undefined) delete target[key];
       else target[key] = value;
       try {
+        applyFillOpacity(target,alpha);
         commitWorldEntries(editWorldEntries(current,group,next),tracking);
         return '';
       } catch(error) {
@@ -2423,11 +2687,11 @@ const avatarBackdropEditor = createAvatarBackdropEditor(shadow,{
     }
   });
   find('[data-layout-launch]').addEventListener('click',()=>closePcFileMenu(true));
-  function pickLayoutImage(trigger,accept) {
+  function pickLayoutImage(trigger,accept,{label='页面顶部 / 主图',externalImage=true}={}) {
     if (!opened || !mounted || busy || !isEdit || workLibrary.preview) return;
     const current=draft;
     assetPanel.open({layoutImage:(asset)=>draft===current&&accept(asset)},trigger,'images',
-      {imagesOnly:true,fullscreen:true,directImage:true,externalImage:true,label:'页面顶部 / 主图'});
+      {imagesOnly:true,fullscreen:true,directImage:true,externalImage,label});
   }
   installLayoutPicker(workbench,{
     quickZoom(step){
@@ -2500,13 +2764,16 @@ const avatarBackdropEditor = createAvatarBackdropEditor(shadow,{
       if(pageObjects[selection]?.group !== 'presetPin' || !isEdit || busy || !Object.hasOwn(presetPinLabels,state))return;
       assetPanel.open({section:selection,presetPin:state},control,'icons',{directImage:true,externalImage:true,label:presetPinLabels[state]});
     },
-    update(group,key,value,tracking) {
+    update(group,key,value,tracking,alpha) {
       const item = pageObjects[selection];
       if (item?.group !== ({entry:'presetEntry',slider:'presetSlider',images:'presetPin',switchStyle:'presetSwitch'}[group]??group) || !isEdit || busy) return '';
       const next = {...draft.get('presetContent')};
       if (group === 'slider') next.slider = value;
+      else if(group==='baiGroup'&&key==='template')next.baiGroup=value;
       else if(group==='switchStyle' && key==='shape' && !value)delete next.switchStyle;
       else if(['range','check','baiGroup','baiLibrary','switchStyle','images'].includes(group)){
+        if((group==='range'||group==='check')&&!next[group]&&value!==undefined)
+          next.inheritControls=[...new Set([...(next.inheritControls??[]),group])];
         const style={...next[group]};
         if(value===undefined)delete style[key];else style[key]=value;
         if(key==='reset')delete next[group];else next[group]=style;
@@ -2520,6 +2787,7 @@ const avatarBackdropEditor = createAvatarBackdropEditor(shadow,{
           if (value === undefined) delete entry.values[key];
           else entry.values[key] = value;
         }
+        applyFillOpacity(entry.values,alpha);
         next.entry = entry;
       }
       try {
@@ -2876,7 +3144,8 @@ const avatarBackdropEditor = createAvatarBackdropEditor(shadow,{
   },{head:true});
   const brushButton=document.createElement('button');
   brushButton.type='button';brushButton.dataset.imageBrush='';
-  const artDock=createArtDock(previewStage,brushButton);
+  let quickDocks;
+  const artDock=createArtDock(previewStage,brushButton,()=>quickDocks?.collapse('art'));
   const brushHint=document.createElement('small');
   brushHint.dataset.brushHint='';
   find('[data-send-art-fields] [data-art-replace]').after(brushButton,brushHint);
@@ -2909,7 +3178,7 @@ const avatarBackdropEditor = createAvatarBackdropEditor(shadow,{
         showNotice('请新增图片，保留已经添加的装饰。');return;
       }
       const example = {practiceImage:tutorialReturn?.guide?.practiceImage};
-      assetPanel.open({section:selection,layer:id,...example},control,'images',{imagesOnly:true,allowShapes:!id,directImage:true,externalImage:true,label:id ? '更换装饰图片' : '添加装饰'});
+      assetPanel.open({section:selection,layer:id,...example},control,'images',{imagesOnly:true,allowShapes:!id,directImage:true,externalImage:true,label:id ? '更换图片' : '添加装饰'});
     },
     uploadImage(control) {
       if (!isEdit || busy) return;
@@ -3258,7 +3527,7 @@ const avatarBackdropEditor = createAvatarBackdropEditor(shadow,{
       if (target?.layoutImage) {
         if (asset.kind!=='image' || !valid()) return false;
         const {name,image,ratio}=asset;
-        return target.layoutImage({name,image,...validImageUrl(image)&&ratio&&{ratio}});
+        return target.layoutImage({name,image,...asset.srcAssetId&&{srcAssetId:asset.srcAssetId},...validImageUrl(image)&&ratio&&{ratio}});
       }
       if (target?.avatarDrop) return placeAvatarMaterial(target.avatarDrop,asset,valid);
       const section = target?.section;
@@ -3277,6 +3546,12 @@ const avatarBackdropEditor = createAvatarBackdropEditor(shadow,{
           if (pageObjects[destination]) void preview.openPage(pageObjects[destination].page);
           addArtworkShape(asset.id);
         }};
+      }
+      if(target?.operation){
+        const current=draft;
+        if(asset.kind==='image')await verifyWorkImages({images:{candidate:asset}},{external:true});
+        if(!valid()||draft!==current||!isEdit||busy||selection!==section||!opened||!mounted)return false;
+        commonTools.replace(target.operation,asset);return true;
       }
       if (target?.messageAction) {
         const {messageAction:id,role} = target, current = draft, before = current.get('messageButtons');
@@ -3508,13 +3783,19 @@ const avatarBackdropEditor = createAvatarBackdropEditor(shadow,{
   });
 
   const getLayerValue = section=>draft.get(section);
+  function decorationGroup(id){
+    if(id!=='music')return layerArea(id);
+    const place=draft.get('music')?.place;
+    return place?.startsWith('head:')?place:'';
+  }
+  const relatedLayers=(id,fallback)=>id==='music'&&decorationGroup(id)||layerGroupFor(id,objects[id]?.section,fallback);
   // A sample row belongs to the tour alone. The draft and its history stay untouched.
   function currentLayerRows(group){
     if(tutorialReturn?.layerExample?.group===group)return tutorialReturn.layerExample.rows;
     return layerRows(group,getLayerValue,avatarDraftValue('avatarDecor'),avatarDraftValue('metadata'),{showAvatarStack:group==='avatarDecor'});
   }
   function selectedLayerEntries() {
-    const group=layerSelection?.group??layerGroupFor(selection,objects[selection]?.section,'');
+    const group=layerSelection?.group??relatedLayers(selection,'');
     if(!group)return {group,entries:[]};
     const keys=layerSelection?.keys;
     const id=canvasLayerId(selection);
@@ -3524,7 +3805,7 @@ const avatarBackdropEditor = createAvatarBackdropEditor(shadow,{
   function selectDecoration(entry,event,visibleNode) {
     if(captions.paint(entry.object,entry.id)||brush.paint(entry.object,entry.id))return;
     const id=entry.object;
-    const group=layerGroupFor(id,objects[id]?.section,'');
+    const group=relatedLayers(id,'');
     const ctrlKey=event?.ctrlKey||event?.metaKey,shiftKey=event?.shiftKey;
     if(!entry.id||!group||tutorialReturn||!ctrlKey&&!shiftKey){
       layerSelection=undefined;
@@ -3675,6 +3956,15 @@ const avatarBackdropEditor = createAvatarBackdropEditor(shadow,{
       }
     },
     moveTogether:beginAvatarMoveTogether,
+    moveBundle(group,entries){
+      if(new Set(entries.map(entry=>entry.scope??'both')).size!==1)return '请选择适用对象相同的图层。';
+      if(entries.every(entry=>entry.canMoveTogether)&&!mobilePreview?.active())
+        return beginAvatarMoveTogether(entries);
+      const context=multiCanvasContext(entries);
+      if(!context.target)return context.reason;
+      this.setChecked(group,entries,entries[0]);
+      positionTools.arm();
+    },
     close(restore) { closeLayers(restore);presentEditor(); },
   });
   function isSelectedDockLayer(entry){
@@ -3772,13 +4062,14 @@ const avatarBackdropEditor = createAvatarBackdropEditor(shadow,{
     return positionTools.beginDirect(event,phone?mobilePreview.scale():1,key);
   }
   const preview = createTavernPreview(document,{
+    directoryValues:previewValues,
     avatarRole:()=>avatarDraftValue('avatarPhoto')?.mode === 'separate' ? avatarRole : null,
     onSelect: (id,node,event) => {
       // The preview lives outside the inert columns during mobile orientation.
       if(mixPreview||tutorialReturn?.orientation)return;
       if(event?.type==='pointerdown')return directArtwork(id,node,event);
       if(event?.ctrlKey||event?.metaKey||event?.shiftKey){
-        const group=layerGroupFor(id,objects[id]?.section,'');
+        const group=relatedLayers(id,'');
         const layerId=node?.dataset.huijingArtLayer??node?.dataset.huijingV2AvatarTextId??node?.dataset.huijingV2FooterTextId??node?.dataset.huijingV2PageHeadWord;
         const entry=group&&currentLayerRows(group).flatMap(part=>part.rows).find(row=>row.object===id&&row.id===layerId);
         if(entry)selectDecoration(entry,event,node);
@@ -3799,6 +4090,7 @@ const avatarBackdropEditor = createAvatarBackdropEditor(shadow,{
     onFieldExampleHidden:()=>clearFieldEffect('示例控件已收起，可以重新查看效果。'),
     artLayer:()=>paint.art.layer(selectedArtwork.sendArt),
     scopedArtLayer:section=>selectedArtwork[section],
+    pageHeadAt:paint.pageHeadAt,
     footerArtAt:event=>paint.footer.pick(event),
     cardArtAt:event=>paint.cardArt.pick(event),
     reasoningArtAt:event=>paint.reasoningArt.pick(event),
@@ -3811,9 +4103,21 @@ const avatarBackdropEditor = createAvatarBackdropEditor(shadow,{
     metadataRole:()=>avatarDraftValue('metadata')?.mode === 'separate' ? metadataRole : null,
     metadataCaptionAt:event=>paint.metadata.pickCaption(event),
   });
+  const directoryFocus=installDirectoryFocus(workbench,preview,()=>({
+    id:selection,label:objects[selection]?.name,
+    enabled:mounted&&opened&&isEdit&&!mixPreview&&!tutorialReturn&&!workLibrary.preview,
+    properties:!find('[data-properties]').hidden,
+    document:mobilePreview?.active()?mobilePreview.readyDocument():document
+  }));
+  mobilePreview?.onReady(directoryFocus.sync);
+  if(inTavern)find('[data-wallpaper-reveal]').remove();
+  else find('[data-wallpaper-reveal]').onclick=()=>{
+    find('[data-demo-page][aria-pressed=true]')?.click();
+    directoryFocus.select(selection);
+  };
   const contextPixels=createArtImages(document);
   document.addEventListener('contextmenu',event=>{
-    if(!webSite||!dockOnPc()||!opened||!mounted||!isEdit||busy||workLibrary.preview||event.pointerType==='touch'||event.sourceCapabilities?.firesTouchEvents||
+    if(!editorOn||!dockOnPc()||!opened||!mounted||!isEdit||busy||workLibrary.active||assetPanel.active||environment.active||event.pointerType==='touch'||event.sourceCapabilities?.firesTouchEvents||
        !layers.contextEnabled||pan.active||positionTools.dragging||mixPreview||mobilePreview?.active())return;
     const box=slot.getBoundingClientRect(),x=event.clientX,y=event.clientY;
     if(x<box.left||x>box.right||y<box.top||y>box.bottom)return;
@@ -3945,6 +4249,16 @@ const avatarBackdropEditor = createAvatarBackdropEditor(shadow,{
   }
   function syncPreviewZoom() {
 
+    // Keep the chat tools' footprint during experience and temporary previews.
+    // visibility hides the controls from both pointer and keyboard navigation.
+    const reserve=previewingChat()&&(!isEdit||!!workLibrary.preview);
+    const hidden=!reserve&&!canFocusMessages();
+    for(const tool of [messagesButton,find('.preview-zoom [data-long-preview]')]){
+      if(!tool)continue;
+      tool.hidden=hidden;
+      tool.style.visibility=reserve?'hidden':'';
+    }
+    messagesButton.setAttribute('aria-pressed',String(messagesOnly));
     const css=view.getComputedStyle(previewStage);
     const available=previewStage.clientWidth-parseFloat(css.paddingLeft)-parseFloat(css.paddingRight);
     if (available<=0) return;
@@ -3989,19 +4303,36 @@ const avatarBackdropEditor = createAvatarBackdropEditor(shadow,{
     workbench.removeAttribute('data-chat-opening');
     workbench.style.removeProperty('--huijing-v2-chat-opening');
   }
+  const messagesButton=find('[data-preview-messages]');
+  let messagesOnly=false;
+  function previewingChat(){
+    return !mobile.active&&!find('[data-demo-page="home"][aria-pressed="true"]');
+  }
+  function canFocusMessages(){
+    return isEdit&&!workLibrary.preview&&!tutorialReturn&&!mixPreview&&previewingChat();
+  }
+  const focusMessages=()=>messagesOnly&&canFocusMessages();
+  messagesButton.onclick=()=>{
+    positionTools.close();
+    messagesOnly=!messagesOnly;
+    updateLayout();
+  };
   let positionFrame = '';
   function previewBounds(bounds,values) {
     if (!bounds) return bounds;
     const zoom=(!tutorialReturn||tutorialReturn.book) && (mobile.active || !mobilePreview || slot.dataset.width!=='phone') ? displayedZoom : 1;
     const next={...pan.rect(bounds,logicalPreviewWidth*displayedZoom),zoom};
     if(mobile.active&&isEdit&&!workLibrary.preview&&!tutorialReturn)next.regions=phoneView.mask();
-    if(!mobile.active)next.viewport??=bounds;
+    if(!mobile.active){
+      next.viewport??=bounds;
+      if(focusMessages())next.regions=MESSAGE_REGIONS;
+    }
     if(desktopLane)next.desktopLane=desktopLane;
     return next;
   }
   function previewValues() { return mixPreview ?? workLibrary.preview?.work.overrides ?? draft.snapshot(); }
   function layoutPhonePreview(bounds) {
-    mobilePreview?.layout(bounds && slot.dataset.width==='phone' ? pan.rect(bounds,logicalPreviewWidth*displayedZoom) : bounds,!!bounds && opened && mounted && !mobile.active && slot.dataset.width === 'phone' && !tutorialReturn,displayedZoom);
+    mobilePreview?.layout(bounds && slot.dataset.width==='phone' ? pan.rect(bounds,logicalPreviewWidth*displayedZoom) : bounds,!!bounds && opened && mounted && !mobile.active && slot.dataset.width === 'phone',displayedZoom,focusMessages()?MESSAGE_REGIONS:undefined);
   }
   webSite?.sampleScene?.onLayout?.(updateLayout);
   function updateLayout() {
@@ -4018,13 +4349,22 @@ const avatarBackdropEditor = createAvatarBackdropEditor(shadow,{
     preview.layout(previewBounds({left,top,width,height},previewValues()));
     phoneView.layout({left,top,width,height},mobile.active&&opened&&isEdit&&!busy&&!workLibrary.preview&&(!tutorialReturn||tutorialReturn.tools),mobileZoom,selection);
     layoutPhonePreview({left,top,width,height});
+    directoryFocus.sync();
     const pageGlassChanged = paint.layout(width,{left,top,width,height});
     syncWallpaperOpening();
     if (isArt(selection) || selection === topbarAppearanceObject ||
-        pageGlassChanged && (pageObjects[selection]?.group === 'glass' || selection === 'homeRecentMaterial')) syncProperties();
+        pageGlassChanged && (pageObjects[selection]?.group === 'panel' || selection === 'homeRecentMaterial')) syncProperties();
   }
   function resetMetadataGroup(keys,resetPaths){
     const settings=avatarDraftValue('metadata');
+    const grid=draft.get('messageGrid');
+    if(grid&&keys.includes('region')){
+      const id=selection==='metadataName'?'name':'timestamp';
+      const role=settings?.mode==='separate'?metadataRole:'common';
+      const next=resetGridOffset(grid,id,role);
+      return next?()=>commitGroupReset('messageGrid',next):undefined;
+    }
+    if(grid)keys=keys.filter(k=>k!=='size');
     if(!settings)return;
     if(selection==='metadataScope')return settings.mode==='separate'?()=>finalizeMetadata({...settings,mode:'common'}):undefined;
     const role=settings.mode==='separate'?metadataRole:'common';
@@ -4053,9 +4393,10 @@ const avatarBackdropEditor = createAvatarBackdropEditor(shadow,{
     syncLayerHeading();
     if(brush.active)brush.sync(brushSource());
     if (!mounted) return;
+    directoryFocus.sync();
     const guidance=materialDockSlot?.querySelector('.dock-instruction');
     if(guidance){
-      const area={avatarAttached:'跟随头像',avatarArt:'头像区',cardArt:'消息卡片',footerArt:'消息底部',reasoningArt:'思考区',sendArt:'输入区'}[selection]
+      const area={avatarAttached:'跟随头像',avatarArt:'头像区',cardArt:'消息卡片',footerArt:'消息底部',reasoningArt:'思维链',sendArt:'输入区'}[selection]
         ?? (pageObjects[selection]?.group==='headArt'?'页面顶部':'');
       const instruction=dockEditable()&&area&&dockDestination(selection)?'点图添加到「'+area+'」':'选中装饰区后点图，或拖到预览。';
       if(guidance.textContent!==instruction)guidance.textContent=instruction;
@@ -4065,7 +4406,10 @@ const avatarBackdropEditor = createAvatarBackdropEditor(shadow,{
     if(mobile.active){
       const key=mobileDecorationGroup();
       const available=isEdit&&!workLibrary.preview&&hasDecorations(key);
-      if(layers.active&&!available&&!hasDecorations(find('[data-layer-group]').value))closeLayers();
+      if(layers.active&&!available&&!hasDecorations(find('[data-layer-group]').value)){
+        closeLayers();
+        return presentEditor();
+      }
       find('[data-mobile-panel=layers]').hidden=!layers.active&&!available;
     }
     if(workbench.dataset.guideObject!==selection)workbench.dataset.guideObject=selection;
@@ -4092,15 +4436,18 @@ const avatarBackdropEditor = createAvatarBackdropEditor(shadow,{
     }
     popupFitting.present(opened && isEdit && selection==='commonPopup' && !mixPreview && !workLibrary.active && !assetPanel.active && !environment.active && !tutorialReturn,draft.current('commonPopup'));
     const item = objects[selection];
-    const dockText=webSite&&!historyLocked&&!assetPanel.active&&!workLibrary.active&&!environment.active&&!mixPreview&&!tutorialReturn&&
+    const docksEnabled=opened&&mounted&&editorOn&&!historyLocked&&!assetPanel.active&&!workLibrary.active&&!environment.active&&!mixPreview&&!tutorialReturn;
+    const dockText=docksEnabled&&
       (Object.hasOwn(textEditors,selection)||item?.group==='headWords');
     captions.leave(dockText?selection:null);
-    const dockArt=webSite&&!historyLocked&&!assetPanel.active&&!workLibrary.active&&!environment.active&&!mixPreview&&!tutorialReturn&&
+    const dockArt=docksEnabled&&
       (isArt(selection)||item?.group==='headArt');
     if(!dockArt)artDock.hide();
+    if(!dockArt&&!dockText)quickDocks?.inline(null);
     if (!item) return;
     const editing = isEdit;
-    const available = ['extensionManager','regexEditor','operationNotices','commonPopup'].includes(selection) || selection === 'sharedFields' || selection === 'sharedButtons' || selection === 'sharedDeleteButtons' || selection === 'sharedPanel' || selection === 'sharedText' || selection === 'sharedGlass' || selection==='chatWidth' || selection === 'metadataScope' || selection === 'metadataLayout' && !!paint.metadata.geometry(metadataRole,'header') || preview.available(selection);
+    const available = ['themeScrollbars','commonRange','commonCheck','commonRadio','commonFold','operationIcons','homeFrame','chatWallpaper','extensionManager','regexEditor','operationNotices','commonPopup'].includes(selection) || selection === 'sharedFields' || selection === 'sharedButtons' || selection === 'sharedDeleteButtons' || selection === 'sharedPanel' || selection === 'sharedText' || selection === 'sharedGlass' || selection==='chatWidth' || selection === 'metadataScope' || selection === 'metadataLayout' && !!paint.metadata.geometry(metadataRole,'header') || preview.available(selection);
+    commonTools.present(objects[selection]?.controlKind||selection,editing&&!busy&&!workLibrary.preview);
     operationAppearance.present(selection,draft.current(selection),editing && !busy && !workLibrary.preview);
     const chosen = isArt(selection) ? artValue(selection,true) : selection === 'avatarText' ? avatarDraftValue('avatarDecor',true)?.text : draft.current(selection);
     reasoningEditor.present(reasoningSection(),draft.current('reasoningStyle'),editing && !busy,paint.reasoningImageStatus(),draft.current('reasoning'));
@@ -4108,9 +4455,9 @@ const avatarBackdropEditor = createAvatarBackdropEditor(shadow,{
     swipeGroupEditor.present(selection === 'swipeGroup',draft.current('swipeGroup'),editing && !busy);
     swipeButtonsEditor.present(item.swipeSide,draft.current('swipeButtons'),editing && !busy,paint.swipeButtonIconStatus);
     swipeCounterEditor.present(selection === 'swipeCounter',draft.current('swipeCounter'),editing && !busy);
-    messageButtonsEditor.present(selection === 'messageButtons',draft.current('messageButtons'),selectedMessageRole(),editing && !busy,paint.messageButtonIconStatus);
-    statsEditor.present(statsItem(),draft.current('nativeStats'),selectedStatsRole(),editing && !busy);
-    if (selection === 'body') bodyTextEditor.present(draft.current('bodyText'),draft.current('bodyPanel'),editing && !busy && !workLibrary.preview);
+    messageButtonsEditor.present(selection === 'messageButtons',draft.current('messageButtons'),selectedMessageRole(),editing && !busy,paint.messageButtonIconStatus,draft.current('messageGrid'),messageRole);
+    statsEditor.present(statsItem(),draft.current('nativeStats'),selectedStatsRole(),editing && !busy,draft.current('messageGrid'),statsRole);
+    if (selection === 'body') bodyTextEditor.present(draft.current('bodyText'),draft.current('bodyPanel'),editing && !busy && !workLibrary.preview,draft.current('messageGrid'));
     const colorControl = colorSource[selection];
     if (colorControl) {
       const custom = !!chosen || pendingColor === selection;
@@ -4146,9 +4493,16 @@ const avatarBackdropEditor = createAvatarBackdropEditor(shadow,{
     const sampleSwipe=webSite?.sampleScene && ['swipeLeft','swipeRight','swipeCounter','swipeGroup'].includes(selection);
     const singleReply=sampleSwipe&&webSite.sampleScene.singleReply;
     const missing=sampleSwipe?selection==='swipeCounter'&&draft.current('swipeCounter')?.latest==='hide':!available;
-    const message = singleReply&&selection==='swipeLeft'?'单条回复只有下一页。可到「消息布局」切换到多页，预览上一页按钮。':missing ? (isArt(selection) && chosen?.layers?.length
+    const overview=selection==='music'?'在酒馆中使用音乐播放器需启用绘境插件。'
+      :selection==='chatWallpaper'?'首页和聊天共用，与「消息卡片布局」中的壁纸同步。'
+      :['metadataName','metadataTime','metadataLayout'].includes(selection)?
+        (avatarDraftValue('metadata',true)?.mode==='separate'?'当前修改范围：'+(metadataRole==='user'?'仅用户':'仅 AI'):'当前修改范围：AI 和用户')
+      :['commonRange','commonCheck','commonRadio','commonFold','sharedButtons','sharedDeleteButtons','sharedTitles','sharedPanel','sharedFields'].includes(selection)?
+        '影响沿用这项共用设置的页面，单独设置的页面保留原样。'
+      :selection==='homeRecentMaterial'?'用于首页的所有最近聊天卡片。':'';
+    const message = overview || (singleReply&&selection==='swipeLeft'?'单条回复只有下一页。可到「消息卡片布局」切换到多页，预览上一页按钮。':missing ? (isArt(selection) && chosen?.layers?.length
       ? '预览中看不到所选装饰。请检查图层是否显示，以及装饰的位置。' : item.absent) : selection === 'body' ? '适用于这个作品的所有消息正文。'
-      : selection === 'input' ? '输入框为空时显示，断线或出现特殊状态时，沿用酒馆自己的提示文案。' : '';
+      : selection === 'input' ? '输入框为空时显示，断线或出现特殊状态时，沿用酒馆自己的提示文案。' : '');
     scope.hidden = !message || (mobile.active && isArt(selection) && !chosen?.layers?.length);
     if (scope.textContent !== message) scope.textContent = message;
     if (['avatarArea','avatarPhoto','avatarFraming','avatarAttached'].includes(selection)) {
@@ -4165,7 +4519,7 @@ const avatarBackdropEditor = createAvatarBackdropEditor(shadow,{
       if (selection !== 'avatarAttached') return;
     }
     if (['metadataScope','metadataName','metadataTime','metadataLayout'].includes(selection)) {
-      metadataEditor.present(selection,avatarDraftValue('metadata',true),metadataRole,editing && !busy,!!draft.get('avatarScale'),avatarDraftValue('avatarDecor',true)?.text);
+      metadataEditor.present(selection,avatarDraftValue('metadata',true),metadataRole,editing && !busy,!!draft.get('avatarScale'),avatarDraftValue('avatarDecor',true)?.text,draft.current('messageGrid'));
       status.textContent = '';
       return;
     }
@@ -4187,6 +4541,14 @@ const avatarBackdropEditor = createAvatarBackdropEditor(shadow,{
       const densityLabel=weatherDensityLabel(currentWeather.kind);
       weatherFields.density.previousElementSibling.textContent=densityLabel;
       weatherFields.density.setAttribute('aria-label',densityLabel);
+      for(const input of Object.values(petalStyle)){
+        input.parentElement.hidden=currentWeather.kind!=='petals';
+        input.disabled=weatherKind.disabled;
+      }
+      petalStyle.flowerMode.value=currentWeather.flowerMode??'mixed';
+      petalStyle.opacity.value=currentWeather.opacity??100;
+      petalStyle.opacity.nextElementSibling.textContent=petalStyle.opacity.value+'%';
+      petalStyle.outline.value=currentWeather.outline===false?'off':'on';
       find('[data-wallpaper-petal-colors]').hidden=currentWeather.kind!=='petals';
       for(const [i,input] of petalColors.entries()){
         input.value=currentWeather.colors?.[i]??DEFAULT_PETAL_COLORS[i];
@@ -4202,10 +4564,6 @@ const avatarBackdropEditor = createAvatarBackdropEditor(shadow,{
       feedback.textContent = state === 'failed' ? '图片加载失败，当前使用酒馆背景。' : '正在读取图片。';
       status.textContent = '';
       return;
-    }
-    if(item.group==='headMusic'){
-      presentMusic(draft.current('music'),editing&&!busy&&!workLibrary.preview,item.page);
-      status.textContent='';return;
     }
     if (item.homeNative) {
       homeNativeEditor.present(selection,draft.current('homeNative')?.[selection],editing && !busy);
@@ -4262,13 +4620,17 @@ const avatarBackdropEditor = createAvatarBackdropEditor(shadow,{
           headSelections.set(selection,id);
           if (item.group === 'headWords') headWords.present(layers,id,editing && !busy,item.page,headLayers(content,item.page));
           else headArtwork.present({layers,images:content?.images},id,editing && !busy,headLayerGeometry(item.page));
-          if(dockArt)artDock.show(find('[data-page-head-art-fields]'),layers.find(t=>t.id===id));
+          if(dockArt){
+            const layer=layers.find(t=>t.id===id);
+            if(quickDocks.inline(layer&&'art'))artDock.hide();
+            else artDock.show(find('[data-page-head-art-fields]'),layer);
+          }
           if(item.group==='headWords')fitMobileCaption?.();
           if(dockText)captions.show(find('[data-page-head-words]'),selection,layers.find(t=>t.id===id),(patch,target=id,source)=>{
             headSelections.set(selection,target);
             const error=changeHeadLayers(all=>all.map(t=>t.id!==target?t:source?textStyle(t,source):{...t,...patch}));
             if(error)showNotice(error,true);
-          });
+          },quickDocks.inline(id&&'text'));
         } else headContentEditor.present(item,content?.pages[item.page],content?.images,editing && !busy,
           paint.pageHeadGeometryState(item.page),paint.pageHeadPrimaryHidden(item.page));
         status.textContent = '';
@@ -4283,9 +4645,15 @@ const avatarBackdropEditor = createAvatarBackdropEditor(shadow,{
       const entry = surfaces?.pages[item.page];
       const sharedGlass = draft.current('sharedGlass');
       const editable = editing && !busy;
-      const switched = pageAppearanceEditor.present(item,draft.current('pageAppearance')?.[item.page]?.[item.group],editable,
-        usesPageGlass(entry?.material,sharedGlass),draft.current('pageAppearance')?.settings?.fieldShadow?.values?.shadow);
-      pageSurfacesEditor.present(item.group,entry,surfaces?.images,sharedGlass,editable,switched,paint.pageLiquidAllowed());
+      const local=draft.current('pageAppearance')?.[item.page]?.[item.group];
+      const panel=item.group==='panel';
+      const source=panel?pagePanelSource(local,entry?.material):local?.mode;
+      const independent=panel && source==='custom';
+      const displayed=independent?{...entry,independent:true,material:local?.inherit ? entry?.material??{mode:'glass',source:'shared'} : independentMaterial(entry?.material,sharedGlass)}:entry;
+      const switched = pageAppearanceEditor.present(item,panel?{mode:source,inherit:local?.inherit,values:local?.mode==='custom'?local.values:draft.current('sharedPanel')}:local,editable,
+        usesPageGlass(entry?.material,sharedGlass),draft.current('pageAppearance')?.settings?.fieldShadow?.values?.shadow,
+        draft.current('sharedPanel'),draft.current('commonControls')?.[item.group]??(pageSharedAppearanceKey(item.group)?draft.current(pageSharedAppearanceKey(item.group)):undefined));
+      pageSurfacesEditor.present(item.group,displayed,surfaces?.images,sharedGlass,editable,switched,paint.pageLiquidAllowed());
       status.textContent = '';
       return;
     }
@@ -4296,14 +4664,14 @@ const avatarBackdropEditor = createAvatarBackdropEditor(shadow,{
       status.textContent = '';
       return;
     }
-    if(selection==='music'){presentMusic(draft.current('music'),editing&&!busy&&!workLibrary.preview);status.textContent='';return;}
+    if(selection==='music'){presentMusic(draft.current('music'),editing&&!busy&&!workLibrary.preview,pendingMusicPlace,draft.current('topbarIsland'));status.textContent='';return;}
     if (selection === 'homeRecentMaterial') {
       recentStyleEditor.present(draft.current('homeRecentStyle'),editing && !busy && !workLibrary.preview,usesPageGlass(chosen,draft.current('sharedGlass')));
       recentGlassEditor.present(draft.current('sharedGlass'),chosen,editing && !busy,false,paint.pageLiquidAllowed());
       status.textContent = '';
       return;
     }
-    if (selection === 'sharedGlass' || selection === 'sendFrame') {
+    if (selection === 'sharedPanel' || selection === 'sendFrame') {
       glassEditor.present(draft.current('sharedGlass'),draft.current('sendMaterial'),editing && !busy);
     }
     if (selection === 'sharedFields') {
@@ -4311,6 +4679,7 @@ const avatarBackdropEditor = createAvatarBackdropEditor(shadow,{
       status.textContent = '';
       return;
     }
+    if(objects[selection]?.controlKind||selection==='operationIcons'||selection==='themeScrollbars'){status.textContent='';return;}
     if (selection === 'sharedButtons' || selection === 'sharedDeleteButtons') {
       (selection === 'sharedButtons' ? sharedButtonsEditor : sharedDeleteEditor).present(chosen,editing && !busy);
       status.textContent = '';
@@ -4326,7 +4695,11 @@ const avatarBackdropEditor = createAvatarBackdropEditor(shadow,{
       return;
     }
     if (selection === 'sharedPanel') {
-      sharedPanelEditor.present(chosen,editing && !busy);
+      const materials=Object.values(draft.current('pageSurfaces')?.pages??{})
+        .filter(page=>usesPageGlass(page.material,draft.current('sharedGlass'))).map(page=>page.material.source);
+      const regular=![ 'liquid','frosted','paper' ].includes(draft.current('sharedGlass')?.type);
+      find('[data-regular-background]').hidden=!regular;
+      sharedPanelEditor.present(chosen,editing && !busy,regular?materials:[],draft.current('baseTone'));
       status.textContent = '';
       return;
     }
@@ -4355,7 +4728,11 @@ const avatarBackdropEditor = createAvatarBackdropEditor(shadow,{
       if (selection === 'avatarArt'||selection==='avatarAttached') options.uploadAndInsert = true;
       brush.sync(brushSource());
       artEditor.present(display,selectedArtwork[selection],editing && !busy,artGeometry(selection),options);
-      if(dockArt)artDock.show(find('[data-send-art-fields]'),display?.layers.find(t=>t.id===selectedArtwork[selection]));
+      if(dockArt){
+        const layer=display?.layers.find(t=>t.id===selectedArtwork[selection]);
+        if(quickDocks.inline(layer&&'art'))artDock.hide();
+        else artDock.show(find('[data-send-art-fields]'),layer);
+      }
       status.textContent = '';
       return;
     }
@@ -4364,7 +4741,7 @@ const avatarBackdropEditor = createAvatarBackdropEditor(shadow,{
       textEditors[selection].present(chosen,selectedText[selection],editing && !busy);
       fitMobileCaption?.();
       if(dockText)captions.show(find(selection==='avatarText'?'[data-avatar-text-fields]':'[data-footer-text-fields]'),
-        selection,chosen?.find(t=>t.id===selectedText[selection]),textEditors[selection].style);
+        selection,chosen?.find(t=>t.id===selectedText[selection]),textEditors[selection].style,quickDocks.inline(selectedText[selection]&&'text'));
       status.textContent = '';
       return;
     }
@@ -4377,7 +4754,7 @@ const avatarBackdropEditor = createAvatarBackdropEditor(shadow,{
       pcPanelLayout.disabled = !editing || busy || !!workLibrary.preview;
     }
     if (selection === 'chatWidth' || selection === 'cardLayout') {
-      chatLayoutEditor.present(draft.current('chatWidth'),draft.current('cardLayout'),editing && !busy);
+      chatLayoutEditor.present(draft.current('chatWidth'),draft.current('cardLayout'),editing && !busy,draft.current('messageGrid'));
       if (selection === 'cardLayout') {
         const shared = draft.current('sharedGlass');
         const appearance = draft.current('cardAppearance');
@@ -4404,7 +4781,7 @@ const avatarBackdropEditor = createAvatarBackdropEditor(shadow,{
       const replacing = !!chosenIcon || pendingIcon === selection;
       find('[data-send-icon-current]').textContent = asset ? '当前素材：'+asset.name : '选定素材前继续显示酒馆图标。';
       find('[data-send-icon-replacement]').hidden = !replacing;
-      find('[data-icon-mode-label]').textContent = top ? '图标' : '显示方式';
+      find('[data-icon-mode-label]').textContent = top ? '图标' : '外观样式';
       iconMode.options[0].textContent = top ? '酒馆原生图标' : '酒馆默认';
       iconMode.options[1].textContent = top ? '自定义图标' : '更换图标或图片';
       chooseIcon.textContent = top ? '从素材库选择' : asset ? '更换素材' : '选择素材';
@@ -4436,7 +4813,7 @@ const avatarBackdropEditor = createAvatarBackdropEditor(shadow,{
     syncSharedAvatarPlacementNotice();
 
     const area = {avatarBackdrop:'头像区背景',avatarArt:'头像区',avatarText:'头像区',avatarAttached:'头像',cardArt:'消息卡片',
-      reasoningArt:'思考区',footerArt:'消息底部',footerText:'消息底部',sendArt:'输入区'}[selection] ?? (isHeadLayerGroup(item.group)?'装饰区':'');
+      reasoningArt:'思维链',footerArt:'消息底部',footerText:'消息底部',sendArt:'输入区'}[selection] ?? (isHeadLayerGroup(item.group)?'装饰区':'');
     const label=area?'素材位置 · '+area:'素材位置';
     const legend=positionPanel.querySelector('legend');
     if(legend.textContent!==label)legend.textContent=label;
@@ -4453,7 +4830,8 @@ const avatarBackdropEditor = createAvatarBackdropEditor(shadow,{
   }
   function presentEditor(node) {
     const help = find('[data-preview-mode-help]');
-    const modeDescription = workLibrary.preview ? '正在临时预览作品。' : isEdit ? '点选对象编辑，放大后按住空格拖动预览。' : '可直接操作酒馆。';
+    const modeDescription = workLibrary.preview ? '正在临时预览作品。' : isEdit ? '' : '可直接操作酒馆。';
+    help.hidden=!modeDescription;
     if (help.textContent !== modeDescription) help.textContent = modeDescription;
     workbench.querySelectorAll('button[data-mode]').forEach(button => button.setAttribute('aria-pressed',String((button.dataset.mode === 'edit') === isEdit)));
     for (const choice of choices) {
@@ -4466,16 +4844,9 @@ const avatarBackdropEditor = createAvatarBackdropEditor(shadow,{
     const alternatePanel = auxiliary || (layers.active&&!dockOnPc());
     find('[data-no-selection]').hidden = !!item || alternatePanel;
     find('[data-properties]').hidden = !item || alternatePanel;
-    const returnPage = pageObjects[sharedReturnTarget];
-    const fromBody=sharedReturnTarget==='body' && selection==='sharedText';
-    sharedReturn.hidden = !fromBody && (!returnPage || pageSharedAppearanceKey(returnPage.group)!==selection) || !isEdit || busy;
-    if (!sharedReturn.hidden) sharedReturn.textContent=fromBody?'返回正文排版':'返回'+TAVERN_PAGES[returnPage.page].name+'页 · '+returnPage.name;
+    sharedReturn.hidden = sharedReturnTarget!=='body' || selection!=='sharedText' || !isEdit || busy;
+    if (!sharedReturn.hidden) sharedReturn.textContent='返回正文排版';
     if(!item)directoryIndex.render(null);
-    const inputGroup = find('[data-input-properties]');
-    inputGroup.hidden = responsive.matches || !inputProperties.includes(selection);
-    for (const button of inputGroup.querySelectorAll('button')) {
-      button.setAttribute('aria-pressed',String(button.dataset.inputProperty === selection));
-    }
     if (item) {
       find('[data-property-crumb]').textContent = item.section;
       find('[data-property-heading]').textContent = item.name;
@@ -4497,7 +4868,7 @@ const avatarBackdropEditor = createAvatarBackdropEditor(shadow,{
       }
       colorField.querySelector('span').textContent = colorSource[selection] ? '色号' : '颜色';
       colorField.hidden = !item.storesColor;
-      find('[data-music-editor]').hidden=selection!=='music'&&item.group!=='headMusic';
+      find('[data-music-editor]').hidden=selection!=='music';
       find('[data-home-native]').hidden = !item.homeNative;
       if (!['avatarArea','avatarPhoto','avatarFraming','avatarAttached'].includes(selection)) avatarEditors.hide();
       find('[data-chat-wallpaper]').hidden = selection !== 'chatWallpaper';
@@ -4519,10 +4890,10 @@ const avatarBackdropEditor = createAvatarBackdropEditor(shadow,{
       find('[data-world-entry-fields]').hidden = !item.worldEntry || !!worldEntryDetailGroups[item.group];
       find('[data-world-entry-details]').hidden = !worldEntryDetailGroups[item.group];
       find('[data-page-head-native]').hidden = !item.header;
-      find('[data-page-head-content]').hidden = !item.headContent || item.group==='headMusic' || isHeadLayerGroup(item.group);
+      find('[data-page-head-content]').hidden = !item.headContent || isHeadLayerGroup(item.group);
       find('[data-page-head-words]').hidden = item.group !== 'headWords';
       find('[data-page-head-art-fields]').hidden = item.group !== 'headArt';
-      find('[data-shared-glass]').hidden = selection !== 'sharedGlass';
+      find('[data-shared-glass]').hidden = selection !== 'sharedPanel';
       find('[data-send-art-fields]').hidden = !isArt(selection);
       find('[data-chat-layout]').hidden = selection !== 'chatWidth';
       find('[data-pc-panel-settings]').hidden = selection !== 'chatWidth' || !responsive.matches;
@@ -4556,10 +4927,13 @@ const avatarBackdropEditor = createAvatarBackdropEditor(shadow,{
   sharedReturn.onclick=()=>{
     if (!sharedReturn.hidden && sharedReturnTarget) openDirectorySetting(sharedReturnTarget);
   };
-  function selectObject(id,node,{focusHeading=true,fromSharedEntry,keepLayers=false,keepLayerPanel=false,reasoningBackdropSelected=false}={}) {
+  function selectObject(id,node,{focusHeading=true,fromSharedEntry,keepLayers=false,keepLayerPanel=false,reasoningBackdropSelected=false,musicPlace}={}) {
+    if(pageObjects[id]?.group==='glass')id=pageObjectId(pageObjects[id].page,'panel');
+    if(id==='sharedGlass')id='sharedPanel';
     const wordId=node?.dataset.huijingV2AvatarTextId??node?.dataset.huijingV2FooterTextId??node?.dataset.huijingV2PageHeadWord;
     if(wordId&&captions.paint(id,wordId))return;
     if(brush.paint(id,node?.dataset.huijingArtLayer))return;
+    directoryFocus.clear();
     if(!keepLayers)layerSelection=undefined;
     sharedReturnTarget=fromSharedEntry;
     const objectChanged = id !== selection;
@@ -4608,11 +4982,14 @@ const avatarBackdropEditor = createAvatarBackdropEditor(shadow,{
     }
     isEdit = true;
     selection = id;
+    pendingMusicPlace=musicPlace;
     if(id && responsive.matches)adaptivePane?.show?.('properties');
+    // A page drawer can cover the home scene even when its tab is still pressed.
+    if(webSite&&!node&&pageObjects[id]?.page==='home')find('[data-demo-page="home"]')?.click();
     if(mobile.active&&!tutorialReturn&&!node){
       const section=objects[id]?.section||'';
       if(section.startsWith('聊天'))phoneView.scene('chat');
-      if(id==='music'||section.startsWith('首页')||id.startsWith('page:home:'))phoneView.scene('home');
+      else if(section.startsWith('首页')||id.startsWith('page:home:'))phoneView.scene('home');
     }
     if(responsive.matches && id && !tutorialReturn){
       const entry=choices.find(item=>item.dataset.object===id);
@@ -4628,6 +5005,8 @@ const avatarBackdropEditor = createAvatarBackdropEditor(shadow,{
     if (objects[id]?.stat && node) statsRole = node.closest('.mes')?.getAttribute('is_user') === 'true' ? 'user' : 'ai';
     if (['metadataName','metadataTime'].includes(id) && node) metadataRole = node.closest('.mes')?.getAttribute('is_user') === 'true' ? 'user' : 'ai';
     if (isArt(id) && node?.dataset.huijingArtLayer) selectedArtwork[id] = node.dataset.huijingArtLayer;
+    if (isHeadLayerGroup(pageObjects[id]?.group) && (wordId || node?.dataset.huijingArtLayer))
+      headSelections.set(id,wordId ?? node.dataset.huijingArtLayer);
     if (id === 'footerText' && node?.dataset.huijingV2FooterTextId) selectedText.footerText = node.dataset.huijingV2FooterTextId;
     if (id === 'avatarText' && node?.dataset.huijingV2AvatarTextId) selectedText.avatarText = node.dataset.huijingV2AvatarTextId;
     if (inputProperties.includes(id)) inputSelection = id;
@@ -4666,6 +5045,7 @@ const avatarBackdropEditor = createAvatarBackdropEditor(shadow,{
     textEditors.avatarText.reset();
     for (const field of sendTools) field.removeAttribute('aria-invalid');
     presentEditor(node);
+    if(id==='music'&&!node&&!musicPlace)previewMusicPlace(draft.get('music')?.place);
     if(objectChanged && dockOnPc()){
       find('[data-properties]').scrollTop=0;
       const current=layerPanel.querySelector('[data-current-layer]');
@@ -4792,6 +5172,11 @@ const avatarBackdropEditor = createAvatarBackdropEditor(shadow,{
 
     const desktopMode=find('[data-width="desktop"]'),phoneMode=find('[data-width="phone"]');
     history.hidden=!pc;
+    const focus=find('[data-directory-focus]');
+    if(pc){
+      const help=find('[data-preview-mode-help]');
+      if(focus.nextElementSibling!==help)help.before(focus);
+    }else if(focus.previousElementSibling!==find('[data-scenes]'))find('[data-scenes]').after(focus);
 
     previewBar.toggleAttribute('data-butterfly-row',pc);
     if (!pc) {
@@ -4857,9 +5242,13 @@ const avatarBackdropEditor = createAvatarBackdropEditor(shadow,{
     closeLayers();
     assetPanel.close();
     artCrop.close();
+    directoryFocus.clear();
     preview.stop();
-    phoneView.hide();pan.reset();mobileZoom=1;
+    messagesOnly=false;phoneView.hide();pan.reset();mobileZoom=1;
     popupFitting.present(false);
+    captions.leave(null);
+    artDock.hide();
+    quickDocks?.inline(null);
     mounted = opened = false;
     stopWallpaperOpening();
     workbench.hidden = true;
@@ -5236,6 +5625,21 @@ const avatarBackdropEditor = createAvatarBackdropEditor(shadow,{
     }),openDirectorySetting);
   const workLibrary = createWorkLibrary(document,shadow,{
     canApply:inTavern,storage:workStorage.library,materialLinks:!!webSite,
+    currentWork:()=>workSnapshot({includePreview:false}),
+    requestName:(name,copy)=>nameForSave({name,copy,heading:copy?'复制作品':'重命名作品'}),
+    async rename(entry,name) {
+      const current=works.editing?.id===entry.id&&works.editing.revision===entry.revision;
+      if(current)await persistRecovery();
+      const saved=await workStorage.library.rename(entry,name);
+      if(current && works.editing?.id===entry.id && works.editing.revision===entry.revision){
+        const inherited=effectiveWorkName()===entry.name;
+        editingBaseline={...editingBaseline,name:saved.name};
+        works={...works,editing:{id:saved.id,revision:saved.revision},baseline:editingBaseline};
+        if(inherited)workName.value=saved.name;
+        syncWorkStatus();
+      }
+      return saved;
+    },
     onClose(restore){
       const previous=libraryPanel;
       libraryPanel=undefined;
@@ -5341,7 +5745,7 @@ const avatarBackdropEditor = createAvatarBackdropEditor(shadow,{
     if(selection?.startsWith('page:'))return decorationGroup(selection);
     if(selection==='reasoning')return reasoningBackgroundAsset()?'reasoningArt':'';
     if(selection==='reasoningActions')return '';
-    return layerGroupFor(selection,objects[selection]?.section,'');
+    return relatedLayers(selection,'');
   }
   function insertTarget(){
     if(selection==='reasoning')return null;
@@ -5358,7 +5762,7 @@ const avatarBackdropEditor = createAvatarBackdropEditor(shadow,{
       art='footerArt';text='footerText';
     }
     if(!objects[art])return null;
-    const music=group.startsWith('head:')?pageObjectId(group.slice(5),'headMusic'):null;
+    const music=group.startsWith('head:')?group:null;
     const existing=draft.get('music');
     return {art,music,musicLabel:!existing?'音乐播放器':existing.place===group?'编辑播放器':'移动播放器',text:objects[text]?text:null,label:art==='avatarAttached'?'跟随头像的装饰':layerGroups[group].split(' / ')[0]+(group.startsWith('head:')?'顶部':'')};
   }
@@ -5373,7 +5777,7 @@ const avatarBackdropEditor = createAvatarBackdropEditor(shadow,{
       const target=insertTarget();
       if(!target||busy||!isEdit||workLibrary.preview)return;
       if(kind==='music'&&target.music){
-        selectObject(target.music);
+        selectObject('music',undefined,{musicPlace:target.music});
         if(!draft.get('music'))find('[data-song-add]').click();
         return;
       }
@@ -5604,11 +6008,14 @@ const avatarBackdropEditor = createAvatarBackdropEditor(shadow,{
     });
     return activeCard&&nodes.find(node=>node.closest(CHAT_CARD)===activeCard)||nodes[0];
   }
-  function multiCanvasContext() {
-    const entries=selectedLayerEntries().entries;
-    if(entries.some(entry=>entry.object==='avatarAttached'))return {reason:'跟随头像的装饰请单独移动。'};
-    const targets=entries.map(entry=>singleCanvasContext(entry.object,entry.id)?.target);
-    if(targets.some(target=>!target))return {reason:'先让选中的图层在预览中显示，再一起移动。'};
+  function multiCanvasContext(entries=selectedLayerEntries().entries) {
+    if(entries.length<2)return {reason:'请重新选择图层。'};
+    if(entries.some(entry=>entry.object==='avatarAttached')&&!entries.every(entry=>entry.object==='avatarAttached'))
+      return {reason:'头像挂饰与其他区域的图层不能一起拖动。'};
+    const contexts=entries.map(entry=>singleCanvasContext(entry.object,entry.id));
+    for(const context of contexts)if(!context?.target)
+      return {reason:context?.reason??'请先在预览中显示整组图层。'};
+    const targets=contexts.map(context=>context.target);
     if(new Set(targets.map(target=>target.owner)).size!==1)return {reason:'请在同一画面区域内选择要一起移动的图层。'};
     const primary=targets.find(target=>target.section===selection&&target.id===canvasLayerId(selection))??targets[0];
     const members=targets.map(target=>({...target,kind:target.units.kind}));
@@ -5650,7 +6057,7 @@ const avatarBackdropEditor = createAvatarBackdropEditor(shadow,{
     const artwork = !avatarWord && !footerWord && layer.kind !== 'text';
     const phoneAvatar = mobilePreview?.active() && section === 'avatarArt';
     const node = phoneAvatar ? mobilePreview.avatarLayer(id,avatarPhoneTarget) :
-      head ? Array.from(document.querySelectorAll(PAGE_HEAD_HOSTS[page.page]+' [data-huijing-v2-page-head-decor] > *'))
+      head ? Array.from((mobilePreview?.active() ? mobilePreview.document() : document).querySelectorAll(PAGE_HEAD_HOSTS[page.page]+' [data-huijing-v2-page-head-decor] > *'))
       .find(node=>(artwork ? node.dataset.huijingArtLayer : node.dataset.huijingV2PageHeadWord) === id) :
       selectedLayerNode(section,id,artwork);
     if (avatarWord && node?.dataset.huijingV2AvatarTextId === id && !node.parentElement.matches('[data-huijing-v2-avatar-decor]'))
@@ -5666,7 +6073,7 @@ const avatarBackdropEditor = createAvatarBackdropEditor(shadow,{
       const matrix=new view.DOMMatrix(node.ownerDocument.defaultView.getComputedStyle(surface).transform);
       if(Math.abs(matrix.b)+Math.abs(matrix.c)>1e-5||matrix.a<=0||matrix.d<=0 ||
          draft.get('avatarScale')?.width || Math.abs(matrix.a-1)+Math.abs(matrix.d-1)>1e-5)
-        return {reason:'头像旋转或缩放后，请用水平和垂直偏移调整头像框与挂饰。'};
+        return {reason:'头像旋转或缩放后，请用「左右移动」和「上下移动」调整头像框与挂饰。'};
     }
     const visibleSurface = section === 'avatarAttached' ? node.closest(CHAT_CARD) : section === 'footerArt' ? node.closest('[data-huijing-v2-footer-text]') ?? surface : surface;
     const surfaceRect=element=>{
@@ -5706,9 +6113,10 @@ const avatarBackdropEditor = createAvatarBackdropEditor(shadow,{
   }
   const positionTools = createCanvasPosition(shadow,view,{
     current:canvasContext,
-    showArtwork:target=>!mobile.active && (inAvatar(target.section)||target.section==='cardArt'),
+    showArtwork:target=>target.head && target.units.kind==='words' || !mobile.active && (inAvatar(target.section)||target.section==='cardArt'),
     sameTarget:currentCanvasTarget,
     panActive:()=>pan.active,
+    pinch:pan.pinch,
     clickThrough(target,x,y,event) {
       const source=target.node.ownerDocument, targetView=source.defaultView;
       if(source!==document){
@@ -5771,6 +6179,10 @@ const avatarBackdropEditor = createAvatarBackdropEditor(shadow,{
           commitHeadContent(editPageHeadContent(current,target.page,'layers',update(target.collection)),tracking);
           return;
         }
+        if(target.section==='avatarAttached'){
+          commitArt({...current,layers:update(target.collection)},target.id,tracking,{section:target.section});
+          syncProperties();return;
+        }
         if(members.some(member=>member.avatarWord||member.section==='avatarArt')){
           const decor=avatarDraftValue('avatarDecor');
           const scaled=!!draft.get('avatarScale');
@@ -5809,7 +6221,7 @@ const avatarBackdropEditor = createAvatarBackdropEditor(shadow,{
       }
       // Avatar caption coordinates use whole percentages and whole design pixels.
       if (target.avatarWord||target.footerWord) offset = {x: Math.round(offset.x), y: Math.round(offset.y)};
-      if (offset.x === layer.x && offset.y === layer.y && (!offset.side || (offset.side===layer.side && offset.vertical===layer.vertical))) {
+      if (!offset.imageSizing && offset.x === layer.x && offset.y === layer.y && (!offset.side || (offset.side===layer.side && offset.vertical===layer.vertical))) {
         draft.cancelPreview(owner);
         if(target.section==='avatarArt'&&layer.extendToBody)renderOnlyAvatarArt();else renderCanvasPosition();
         return;
@@ -5845,7 +6257,7 @@ const avatarBackdropEditor = createAvatarBackdropEditor(shadow,{
   function syncLibraryProtection() {
     const active = !!workLibrary.preview;
     mobile.setDisabled(busy,active);
-    for (const control of shadow.querySelectorAll('[data-save],[data-apply],[data-import],[data-export],[data-export-theme],[data-new-work],[data-save-copy]'))
+    for (const control of shadow.querySelectorAll('[data-save],[data-apply],[data-import],[data-export],[data-export-theme],[data-new-work],[data-title-new],[data-save-copy]'))
       control.disabled = busy || active || !!tutorialReturn;
     for (const control of shadow.querySelectorAll('[data-work-name],[data-mode]'))
       control.disabled = busy || active;
@@ -5854,14 +6266,15 @@ const avatarBackdropEditor = createAvatarBackdropEditor(shadow,{
     const copy=find('[data-save-copy]');
     if(copy)copy.disabled=busy || active || !!tutorialReturn || !works.editing;
     if(inTavern)find('[data-close]').disabled = busy;
-    find('[data-directory-tutorial]').disabled = tutorialEntry.disabled = mobileCourseToggle.disabled = mobileTutorialEntry.disabled = mobileReadingEntry.disabled = busy || active || !!tutorialReturn;
+    for (const entry of [find('[data-directory-tutorial]'),tutorialEntry,mobileCourseToggle,mobileTutorialEntry,mobileReadingEntry])
+      if (entry) entry.disabled = busy || active || !!tutorialReturn;
     pcFileButton.disabled = busy || active || !!tutorialReturn;
     if (pcFileButton.disabled) closePcFileMenu();
     find('[data-work-library-button]').setAttribute('aria-pressed',String(workLibrary.active));
   }
   function openWorkLibrary(control) {
-    if (responsive.matches) adaptivePane?.show?.('properties');
     if (busy || tutorialReturn || workLibrary.active) return;
+    if (!webSite && responsive.matches) adaptivePane?.show?.('properties');
     libraryPanel=environment.active?settingsPanel:captureMobilePanel();
     positionTools.close();
     assetPanel.close();
@@ -5907,8 +6320,14 @@ const avatarBackdropEditor = createAvatarBackdropEditor(shadow,{
     }
   }
 
-  function openWorkbench() {
+  function switchIdentity() {
+    // Before the first explicit save, only the monotonic recovery stamp exists.
+    if (works.branch || (!works.recoveryId && !works.recoveryUpdated)) return null;
+    return JSON.stringify([works.recoveryId,works.recoveryUpdated,works.editing?.id,works.editing?.revision]);
+  }
+  function openWorkbench(savedHistory) {
     if (!editorOn || busy || opened) return;
+    quickDocks ??= quickDockPreferences(workbench,responsive,()=>{if(opened&&mounted)syncProperties()},showNotice);
     const capped = works.applied?.overrides.chatWidth?.mode === 'shared';
     const nativeWidth = document.querySelector(capped ? '#sheld' : '#chat')?.getBoundingClientRect().width;
     slot.style.setProperty('--desktop-preview-width',desktopPreviewWidth(nativeWidth)+'px');
@@ -5921,6 +6340,7 @@ const avatarBackdropEditor = createAvatarBackdropEditor(shadow,{
     editingBaseline = works.baseline ?? works.resume ?? newWork();
     baselineSaved = !!works.editing;
     loadDraft(works.resume ?? editingBaseline);
+    if (savedHistory?.past) draft.resumeHistory(savedHistory);
     rememberRecovery();
     refreshFontChoices();
     showNotice(inTavern && responsive.matches && works.applied ? '酒馆当前应用「'+works.applied.name+'」。' : '');
@@ -6055,6 +6475,8 @@ const avatarBackdropEditor = createAvatarBackdropEditor(shadow,{
       })();
     }
   const mixer=chatMixer(workbench,{
+    gridHint:()=>tutorialReturn?.guide?.gridHint,
+    fontChoices:()=>fontChoices,
     quickZoom(step){
       mobileZoom=step?Math.max(.25,Math.min(3,Math.round(mobileZoom*10+step)/10)):1;
       if(!step)pan.reset();
@@ -6125,7 +6547,7 @@ const avatarBackdropEditor = createAvatarBackdropEditor(shadow,{
       const next=previewValues().baseTone==='light'?'dark':'light';
       if(mixPreview)return mixer.tone(next);
       if(!opened||busy||workLibrary.preview)return;
-      draft.commit('baseTone',next);
+      draft.commitChanges(tonePatch(previewValues(),next));
       syncProperties();renderWork();
     };
     parent.append(button);
@@ -6137,7 +6559,7 @@ const avatarBackdropEditor = createAvatarBackdropEditor(shadow,{
       button.setAttribute('aria-pressed',String(button.dataset.width === width));
   }
   function closeTutorialCourses(restoreFocus=false) {
-    if (tutorialCourses.hidden) return;
+    if (!tutorialCourses || tutorialCourses.hidden) return;
     tutorialCourses.hidden = true;
     tutorialCourses.hidePopover();
     tutorialEntry.setAttribute('aria-expanded','false');
@@ -6238,14 +6660,14 @@ const avatarBackdropEditor = createAvatarBackdropEditor(shadow,{
       guide('PC 与移动','切换预览宽度，查看同一套美化在电脑和手机上的排版。','[aria-label="预览宽度"]','bottom'),
       guide('编辑与体验','编辑｜在预览里点可编辑的对象，比如一枚图标，右侧会打开它的属性。要改整个区域、共用外观，或点不到想改的地方，就从左侧目录找。\n体验｜可以照常操作酒馆。','[aria-label="交互模式"]','bottom'),
       guide('撤销与重做','撤销刚才的修改，点「重做」可以恢复。','[data-pc-shared-history]','top'),
-      guide('调整预览','放大后按住空格拖动画面，点「适合窗口」看全图。缩放不影响导出效果。','.preview-zoom','top'),
+      guide('调整预览','放大后按住空格拖动画面，点「适合窗口」看全图。缩放不影响导出效果。\n结束教程后，可在预览下方设置「辅助高亮」。','.preview-zoom','top'),
       guide('保存','点击「保存」，作品会存入当前浏览器的作品库。','[data-save]','bottom'),
       guide('作品库','在这里找到已保存的作品，继续编辑。','[data-work-library-button]','bottom'),
       guide('工程','换设备时，先在「工程」里下载工程，再到新设备导入，继续编辑。','[data-pc-file-button]','bottom'),
       guide('导出酒馆主题','将导出的主题导入酒馆，就能使用这套美化。'+(inTavern?'也可以直接点「应用到酒馆」。':''),'[data-export-theme]','bottom'),
       guide(webSite?'管理素材':'素材库','查找图片、图标和字体。'+(webSite?.openSharedLibrary?'「图片」':'「图片」下的「我的」')+'里还有制作装饰图的图像工作台。','[data-library]','bottom'),
       guide('图层','给头像区、消息底部等区域添加装饰后，可以在图层里选中、隐藏或显示它们。','[data-workbench-layers]','bottom'),
-      guide('快捷设计','「消息布局」排消息卡片。「其他布局」可以批量调整页头，也可以单独设计某一页。','.directory-heading [data-mix-launch]','right'),
+      guide('快捷设计','「消息卡片布局」排消息卡片。「首页与功能页布局」可以批量调整页头，也可以单独设计某一页。','.directory-heading [data-mix-launch]','right'),
     ];
   }
   function mobileTutorialSteps() {
@@ -6355,7 +6777,7 @@ const avatarBackdropEditor = createAvatarBackdropEditor(shadow,{
       await persistRecovery();
       const book=basic||phoneReading,key=practiceKey(phone,unit);
       const resumed=book&&!fresh?await workStorage.readPractice(key):null;
-      const work=book?(resumed?.work?normalizeWork(resumed.work):unit?await chapterWork(newWork(),phone,unit):{...newWork(),name:'少女之书 · 练习'}):
+      const work=book?(resumed?.work?normalizeWork(resumed.work):unit?await chapterWork(newWork(),phone,unit):{...newWork(),name:'春日藏书 · 练习'}):
         course==='mobile'?{...newWork(),name:'教程练习'}:{name:'认识工作台 · 练习',overrides:{}};
       if (!mounted || !rightLayout()) return;
       const chat = document.querySelector('#chat');
@@ -6392,25 +6814,35 @@ const avatarBackdropEditor = createAvatarBackdropEditor(shadow,{
       showNotice('新手教程未能打开。'+error.message);
     } finally { setBusy(false); }
   }
-  mobileTutorialEntry.addEventListener('click',()=>void startTutorial('mobile'));
-  mobileReadingEntry.addEventListener('click',()=>void startTutorial('mobile-reading'));
-  tutorialEntry.addEventListener('click',()=>{
-    closePcFileMenu();
-    if (!tutorialCourses.hidden) { closeTutorialCourses(); return; }
-    openPcMenu(tutorialCourses,tutorialEntry);
-    tutorialCourses.querySelector('[data-pc-course]').focus({preventScroll:true});
-  });
-  for (const course of tutorialCourses.querySelectorAll('[data-pc-course]'))
-    course.addEventListener('click',()=>void startTutorial(course.dataset.pcCourse));
-  tutorialCourses.querySelector('[data-pc-course-close]').addEventListener('click',()=>closeTutorialCourses(true));
-  tutorialCourseControl.addEventListener('keydown',event=>{
-    if (!tutorialCourses.hidden && event.key === 'Escape') {
-      event.stopPropagation();
-      closeTutorialCourses(true);
-    }
-  });
+  function startWebsiteLesson(lesson){
+    const course=lesson==='intro' ? (responsive.matches?'workbench':'mobile') : (responsive.matches?'basic':'mobile-reading');
+    return startTutorial(course);
+  }
+  const openCoursePage=webSite?.installCourseHost(document,startWebsiteLesson);
+  if(webSite){
+    tutorialEntry.addEventListener('click',showWebsiteCourses);
+    mobileCourseToggle.addEventListener('click',showWebsiteCourses);
+  }else{
+    mobileTutorialEntry.addEventListener('click',()=>void startTutorial('mobile'));
+    mobileReadingEntry.addEventListener('click',()=>void startTutorial('mobile-reading'));
+    tutorialEntry.addEventListener('click',()=>{
+      closePcFileMenu();
+      if (!tutorialCourses.hidden) { closeTutorialCourses(); return; }
+      openPcMenu(tutorialCourses,tutorialEntry);
+      tutorialCourses.querySelector('[data-pc-course]').focus({preventScroll:true});
+    });
+    for (const course of tutorialCourses.querySelectorAll('[data-pc-course]'))
+      course.addEventListener('click',()=>void startTutorial(course.dataset.pcCourse));
+    tutorialCourses.querySelector('[data-pc-course-close]').addEventListener('click',()=>closeTutorialCourses(true));
+    tutorialCourseControl.addEventListener('keydown',event=>{
+      if (!tutorialCourses.hidden && event.key === 'Escape') {
+        event.stopPropagation();
+        closeTutorialCourses(true);
+      }
+    });
+  }
   view.addEventListener('pointerdown',event=>{
-    if (!tutorialCourses.hidden && !tutorialVideo?.active() && !event.composedPath().includes(tutorialCourseControl)) closeTutorialCourses();
+    if (tutorialCourses && !tutorialCourses.hidden && !event.composedPath().includes(tutorialCourseControl)) closeTutorialCourses();
     if (!pcFilePanel.hidden && !event.composedPath().includes(pcFileControl)) closePcFileMenu();
   },true);
   pcFileButton.addEventListener('click',()=>{
@@ -6545,6 +6977,7 @@ const avatarBackdropEditor = createAvatarBackdropEditor(shadow,{
   {
     const snap=find('[data-preview-snap]');
     snap.onclick=()=>{positionTools.close();if(!environment.setSnap(!environment.snap))showNotice('未能保存磁吸设置。');};
+    for(const add of shadow.querySelectorAll('[data-title-new]'))add.onclick=()=>find('[data-new-work]').click();
     find('[data-new-work]').onclick=async()=>{closePcFileMenu(true);mobile.closeMenu?.();if(await useLibraryWork('edit',null,null,()=>opened)){
       if(mobile.active){mobile.show('directory');mobile.navigate(null)}
       find('[data-message-launch]').click();
@@ -6569,8 +7002,7 @@ const avatarBackdropEditor = createAvatarBackdropEditor(shadow,{
   });
   // SillyTavern treats pointer-down events outside its drawers as a request to close them.
   for (const type of ['mousedown','touchstart']) workbench.addEventListener(type,event=>event.stopPropagation());
-  if(webSite){
-
+  {
     const sizeChat=()=>(mobilePreview?.document()??document).querySelector('#chat');
     const sizeMessage=role=>sizeChat()?.querySelector('.mes[is_user="'+(role==='ai'?'false':'true')+'"]');
     function measure(key){
@@ -6589,7 +7021,10 @@ const avatarBackdropEditor = createAvatarBackdropEditor(shadow,{
         return (axis==='width'?node?.offsetWidth:node?.offsetHeight)||50;
       },
       focus(target){
-        if(target.startsWith('head:')){
+        if(!opened||!mounted||!isEdit||!editorOn)return;
+        // Measure the live tavern without switching drawers or loading sample scenes.
+        if(inTavern)++sceneRevision;
+        else if(target.startsWith('head:')){
           const page=target.slice(5);
           layoutScene(page,'heading-'+page);
         }else{
@@ -6599,7 +7034,7 @@ const avatarBackdropEditor = createAvatarBackdropEditor(shadow,{
         }
         const revision=sceneRevision;
         view.requestAnimationFrame(()=>view.requestAnimationFrame(()=>{
-          if(revision!==sceneRevision||!mixer.state()?.sizing)return;
+          if(!opened||!mounted||!isEdit||revision!==sceneRevision||!mixer.state()?.sizing)return;
           if(target.startsWith('head:')){
             const page=target.slice(5);
             focusMixPart(page,'heading-'+page);
@@ -6627,9 +7062,9 @@ const avatarBackdropEditor = createAvatarBackdropEditor(shadow,{
     if(webSite&&!tutorialReturn&&objects[id]?.section?.startsWith('聊天')&&
         (pageObjects[selection]||find('[data-demo-page="home"][aria-pressed=true]')||document.querySelector('.openDrawer')||mobilePreview?.document()?.querySelector('.openDrawer')))
       find('[data-demo-page="chat"]')?.click();
-    if(webSite&&id==='page:home:headHeight')find('[data-demo-page="home"]')?.click();
-    if(webSite && ['music','page:home:headMusic','homeRecentMaterial','homeRecentTitle'].includes(id))find('[data-demo-page="home"][aria-pressed="false"]')?.click();
+    if(webSite && ['homeRecentMaterial','homeRecentTitle'].includes(id))find('[data-demo-page="home"]')?.click();
     selectObject(id);
+    if(!tutorialReturn&&id===selection)directoryFocus.select(id);
     const {page,group}=pageObjects[id]??{};
     if(page){
       if(webSite&&page==='worldbook')document.dispatchEvent(new view.CustomEvent('huijing-world-example',{detail:group}));
@@ -6640,12 +7075,8 @@ const avatarBackdropEditor = createAvatarBackdropEditor(shadow,{
     }
   }
   choices.forEach(choice => choice.addEventListener('click',() => {
-    if (choice.dataset.object === homeLayerChoice) { openLayers('head:home',choice); return; }
     openDirectorySetting(tutorialReturn ? choice.dataset.object : directoryIndex.destination(choice));
   }));
-  for (const button of shadow.querySelectorAll('[data-input-property]')) {
-    button.addEventListener('click',()=>selectObject(button.dataset.inputProperty));
-  }
   if(inTavern)find('[data-close]').addEventListener('click',requestClose);
   find('[data-save]').addEventListener('click',()=>void saveToLibrary());
   view.addEventListener('pagehide',()=>queueRecovery(true));
@@ -6814,7 +7245,12 @@ const avatarBackdropEditor = createAvatarBackdropEditor(shadow,{
     positionTools.close();layers.cancelMove();assetPanel.close();reasoningActionsEditor.clear();
     pendingColor = '';
     bodyTextEditor.resetColorSource();
-    draft[action]();renderWork();presentEditor();
+    const oldPlace=draft.get('music')?.place;
+    draft[action]();
+    const place=draft.get('music')?.place;
+    if(place!==oldPlace)pendingMusicPlace=undefined;
+    renderWork();presentEditor();
+    if(place&&place!==oldPlace)previewMusicPlace(place);
     tutorialReturn?.guide?.history(action);
     return true;
   }
@@ -6822,7 +7258,7 @@ const avatarBackdropEditor = createAvatarBackdropEditor(shadow,{
   redo.addEventListener('click',()=>useHistory('redo'));
   find('[data-reset-mobile-share]').addEventListener('click',()=>{
     const saved = mobile.resetShare();
-    find('[data-workbench-preference-status]').textContent = saved ? '已恢复默认比例。' : '未能保存手机工作台比例。';
+    find('[data-workbench-preference-status]').textContent = saved ? '已重置工作台比例。' : '未能保存手机工作台比例。';
   });
   find('[data-workbench-settings-button]').addEventListener('click',()=>{
     if (environment.active) return closeWorkbenchSettings(true);
@@ -6842,7 +7278,7 @@ const avatarBackdropEditor = createAvatarBackdropEditor(shadow,{
       if(dockOnPc()){manualGroup=undefined;collapsed=true;}
       else closeLayers(true);
       presentEditor();
-    }else openLayers(layerGroupFor(selection,objects[selection]?.section),layersButton);
+    }else openLayers(relatedLayers(selection),layersButton);
   });
   const birdLibrary = find('[data-mobile-assets]');
   function openWorkshopMaterials(trigger,fullscreen) {
@@ -7030,7 +7466,8 @@ const avatarBackdropEditor = createAvatarBackdropEditor(shadow,{
     artCrop.close();
     pendingIcon = '';
     isEdit = editing;
-    if(mobile.active){mobileZoom=1;pan.reset();updateLayout()}
+    if(mobile.active){mobileZoom=1;pan.reset()}
+    updateLayout();
     assetPanel.changeMode();
     presentEditor();
   }
@@ -7040,6 +7477,10 @@ const avatarBackdropEditor = createAvatarBackdropEditor(shadow,{
     if (tutorialReturn?.orientation || mixPreview || !mobilePreview.active() || !opened || !mounted || !isEdit || !Object.hasOwn(objects,id)) return;
     // Preview DOM nodes can inform the selected role, but never become host elements.
     if(event?.type==='pointerdown')return directArtwork(id,node,event);
+    if (isHeadLayerGroup(pageObjects[id]?.group)) {
+      selectObject(id,node);
+      return;
+    }
     if ((inAvatar(id)||id==='cardArt') && node?.dataset.huijingArtLayer && phoneAvatarCard(node.closest(AVATAR_DECOR_CARDS))) {
       avatarPhoneTarget=node.closest(AVATAR_DECOR_CARDS);
       selectObject(id,node);
@@ -7052,7 +7493,7 @@ const avatarBackdropEditor = createAvatarBackdropEditor(shadow,{
   mobilePreview?.onScroll(()=>{if (mobilePreview.active()) positionTools.refresh();});
   if (mobilePreview) find('[data-width=phone]').textContent='手机预览';
   for (const button of workbench.querySelectorAll('button[data-width]')) button.addEventListener('click',() => {
-    if (tutorialReturn && button.dataset.width === 'phone') finishTutorial();
+    // Changing preview width keeps the current exercise and its original draft.
     positionTools.close();
     avatarPhoneTarget=undefined;
     setTutorialWidth(button.dataset.width);
@@ -7071,7 +7512,7 @@ const avatarBackdropEditor = createAvatarBackdropEditor(shadow,{
   resizeObserver.observe(previewStage);
   view.addEventListener('resize',updateLayout);
   view.addEventListener('resize',()=>{
-    if (!tutorialCourses.hidden) positionPcMenu(tutorialCourses,tutorialEntry);
+    if (tutorialCourses && !tutorialCourses.hidden) positionPcMenu(tutorialCourses,tutorialEntry);
     if (!pcFilePanel.hidden) positionPcMenu(pcFilePanel,pcFileButton);
   });
   syncViewport();
@@ -7116,7 +7557,10 @@ const avatarBackdropEditor = createAvatarBackdropEditor(shadow,{
     }
     const prepare=async()=>{
       if(busy)throw Error('当前操作还没结束，请稍后切换。');
-      if(!tutorialReturn && opened)await persistRecovery();
+      if(!tutorialReturn && opened){
+        await persistRecovery();
+        if(webSite.editHistory)await draft.saveHistory(webSite.editHistory,switchIdentity());
+      }
     };
     for(const host of [find('.workbench-bar-secondary'),find('[data-mobile-menu-tools]')]){
       const switcher=webSite.workshopSwitch(document,'theme',prepare,{inline:host.matches('[data-mobile-menu-tools]')});
@@ -7136,6 +7580,11 @@ const avatarBackdropEditor = createAvatarBackdropEditor(shadow,{
   }
   find('[data-directory-tutorial]').addEventListener('click',showWebsiteCourses);
   function showWebsiteCourses(){
+    if(webSite){
+      if(tutorialEntry.disabled)return;
+      closePcFileMenu();
+      return openCoursePage();
+    }
     if(mobile.active){
       find('[data-mobile-more]').click();
       if(mobileCourseToggle.getAttribute('aria-expanded')!=='true')mobileCourseToggle.click();
@@ -7146,7 +7595,13 @@ const avatarBackdropEditor = createAvatarBackdropEditor(shadow,{
     if(!opened || !mounted)return;
     const params=new URLSearchParams(view.location.search),id=params.get('work'),revision=Number(params.get('v'));
     const start=params.get('start'),fileId=params.get('openingFile');
-    if(!id && (fileId || start==='tutorial' || start==='new')){
+    const lesson=params.get('lesson');
+    if(!id && !fileId && (lesson==='intro' || lesson==='maiden')){
+      params.delete('lesson');
+      view.history.replaceState(view.history.state,'',view.location.pathname+(params.size?'?'+params:'')+view.location.hash);
+      return startWebsiteLesson(lesson);
+    }
+    if(!id && (fileId || start==='new')){
       params.delete('start');params.delete('openingFile');
       view.history.replaceState(view.history.state,'',view.location.pathname+(params.size?'?'+params:'')+view.location.hash);
       if(fileId){
@@ -7155,7 +7610,7 @@ const avatarBackdropEditor = createAvatarBackdropEditor(shadow,{
           if(file)await importWork(file);
           else showNotice('暂存已过期，请从工程菜单重新导入。');
         }catch{showNotice('无法读取暂存文件，请从工程菜单重新导入。');}
-      }else if(start==='tutorial')showWebsiteCourses();
+      }
       else find('[data-new-work]').click();
       return;
     }
@@ -7186,7 +7641,9 @@ const avatarBackdropEditor = createAvatarBackdropEditor(shadow,{
     renderWork();
     setBusy(false);
     if(webSite?.startOpen){
-      openWorkbench();
+      const params=new URLSearchParams(view.location.search);
+      const direct=['work','start','openingFile','lesson'].some(k=>params.has(k));
+      openWorkbench(await webSite.editHistory?.take(direct?null:switchIdentity()));
       view.huijingSession?.register({
         save:()=>persistRecovery(),
         download(){

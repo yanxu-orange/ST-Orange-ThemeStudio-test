@@ -14,7 +14,7 @@ const groups={...pageOptions,
     ['small','小圆头像','姓名和时间上下排'],['compact','紧凑横排','姓名和时间排一行'],
     ['portrait','左侧相片','横向照片，信息靠右'],['banner','顶部大图','头像铺满，姓名在下']]],
   type:['字体搭配','页面与聊天同步调整，保留单独设置的页面样式。',[]],
-  reasoning:['思考区','只改外观。展开状态由酒馆控制。',[
+  reasoning:['思维链','只改外观。展开状态由酒馆控制。',[
     ['note','简洁旁注','小标题与实线边框'],['panel','圆角折页','圆角标题与虚线框']]],
   footer:['尾部区','排列楼层、Token、耗时及操作按钮，保留已手动定位的项目。',[
     ['classic','图标底栏','带边框的操作按钮'],['paper','少女之书','文字按钮 Edit 和 More']]],
@@ -185,7 +185,7 @@ export function chatMixer(workbench,host){
   panel.className='mix';
   panel.setAttribute('aria-label','快捷设计');
   panel.innerHTML=`<style>${styles}${deskStyle}</style>
-  <header><strong>其他布局</strong><button type="button" data-grip aria-label="拖动调整面板高度，点击切换高度"></button><span class="mobile-scale"><button data-zoom="-1" aria-label="缩小预览">−</button><button data-zoom="0" title="恢复原大小" aria-label="恢复原大小">100%</button><button data-zoom="1" aria-label="放大预览">＋</button></span><span><button data-size="desktop">电脑</button> <button data-size="phone">手机</button></span>
+  <header><strong>首页与功能页布局</strong><button type="button" data-grip aria-label="拖动调整面板高度，点击切换高度"></button><span class="mobile-scale"><button data-zoom="-1" aria-label="缩小预览">−</button><button data-zoom="0" title="恢复原大小" aria-label="恢复原大小">100%</button><button data-zoom="1" aria-label="放大预览">＋</button></span><span><button data-size="desktop">电脑</button> <button data-size="phone">手机</button></span>
   ${host.jump?'<span class="mix-jump"><button data-jump="ai">看角色</button><button data-jump="user">看自己</button></span>':''}</header>
   <div class="layout-tabs" role="group" aria-label="布局分类">
     <button data-chat-layout>消息卡片</button><button data-other-pages>其他页面</button></div>
@@ -196,8 +196,8 @@ export function chatMixer(workbench,host){
   <small data-empty-chat hidden>当前没有可见消息。要预览卡片，请先在酒馆打开一段会话，再回到快捷设计。</small>
   <div class="mix-page">${host.samples?'<select aria-label="示例对话" data-sample><option value="0">长短混排 1/3</option><option value="1">双向翻页 2/3</option><option value="2">单条回复 · 仅下一页</option></select>':''}</div>
   <nav>${Object.entries(groups).map(([key,[label]])=>'<button data-part="'+key+'">'+label+'</button>').join('')}<button type="button" data-dimensions hidden>尺寸</button></nav>
-  <button type="button" data-message-grid hidden style="width:100%;margin-bottom:6px">消息布局</button>
-<div class="mix-line"><small data-description></small><button data-clear>还原此项</button></div>
+  <button type="button" data-message-grid hidden style="width:100%;margin-bottom:6px">消息卡片布局</button>
+<div class="mix-line"><small data-description></small><button data-clear>重置此项</button></div>
   <button hidden data-grid-end type="button">退出网格并使用分区模板</button>
   <div class="mix-options"></div>
   <details data-personal hidden></details>
@@ -258,12 +258,12 @@ export function chatMixer(workbench,host){
     const s=session,{choices,part,result}=s;
     const activeGrid=!!(result?.values??s.base).messageGrid;
     get('[data-message-grid]').textContent=activeGrid?'编辑消息布局 · 网格':'消息布局 · 自定义卡片';
-    const current=choices[part];
+    const current=choices[part]??(part==='paging'?(result?.values??s.base).messageGrid?.paging:undefined);
     const changed=result&&Object.keys(result.patch).length;
     const hint=!message&&result&&!changed&&Object.keys(choices).length?'与当前草稿一致。':'';
-    const grouped=activeGrid&&!s.gridOff&&['card','footer','paging'].includes(part);
+    const grouped=activeGrid&&!s.gridOff&&['card','footer'].includes(part);
     if(s.page==='chat'){
-      for(const key of ['footer','paging'])get('[data-part='+key+']').hidden=activeGrid;
+      get('[data-part=footer]').hidden=activeGrid;
       const entry=get('[data-part=card]');
       entry.textContent='消息卡片';
       entry.setAttribute('aria-pressed',String(grouped||part==='card'));
@@ -277,7 +277,7 @@ export function chatMixer(workbench,host){
     get('[data-hint]').textContent=hint;
     get('aside').hidden=!message&&!hint;
     get('[data-clear]').hidden=!current;
-    get('[data-clear]').textContent='还原此项';
+    get('[data-clear]').textContent='重置此项';
     for(const button of panel.querySelectorAll('[data-option]'))button.setAttribute('aria-pressed',current===button.dataset.option);
     if(part==='type'){
       const face=choices.face??fontDefaults(s).face;
@@ -343,9 +343,12 @@ export function chatMixer(workbench,host){
       for(const f of ['gap','side','vertical','top','bottom'])next.delete('detail/worldbook/'+f);
       s.sizes=next;
     }
-    if(!tone&&id&&['card','footer','paging'].includes(key)){
+    if(!tone&&id&&['card','footer'].includes(key)){
       delete s.edits.messageGrid;
       delete s.edits.gridWallpaper;
+      delete s.edits.gridPhoto;
+      delete s.edits.gridLettering;
+      delete s.edits.gridFonts;delete s.edits.gridFontRefs;
     }
     if(tone)s.edits.baseTone=tone;
     else if(key==='type'){
@@ -377,7 +380,7 @@ export function chatMixer(workbench,host){
       status();sizes?.refresh();
     }catch(e){
       if(session!==s||request!==s.request)return;
-      status(s.error=e.message+' 请修改或还原此项。');
+      status(s.error=e.message+' 请修改或重置此项。');
     }
   }
   function finish(){
@@ -445,22 +448,41 @@ export function chatMixer(workbench,host){
     if('gridEnd' in d){
       delete session.edits.messageGrid;
       delete session.edits.gridWallpaper;
+      delete session.edits.gridPhoto;
+      delete session.edits.gridTitleRadiusChanged;
+      delete session.edits.gridLettering;
+      delete session.edits.gridFonts;delete session.edits.gridFontRefs;
       session.gridOff=session.edits.exitGrid=true;
       get('[data-description]').textContent=groups[session.part][1];
       return refreshSelection(session,session.part);
     }
     if('messageGrid' in d){
       const target=session;
-      openMessageGrid(workbench,target.result?.values??target.base,(messageGrid,wallpaper)=>{
+      const initial=target.result?.values??target.base;
+      openMessageGrid(workbench,initial,(messageGrid,wallpaper,patch)=>{
         if(session!==target)return;
         target.gridOff=target.edits.exitGrid=false;
         target.edits.messageGrid=messageGrid;
+        if(patch.cardLayout)target.sizes.set('chat/gutter',patch.cardLayout.gutter);
+        if(patch.avatarPhoto)target.edits.gridPhoto=patch.avatarPhoto;
+        const lettering=patch.avatarScale?.working.metadata??patch.metadata;
+        if(lettering){
+          target.edits.gridLettering=lettering;
+          const prior=(initial.avatarScale?.working??initial).metadata;
+          const touched=target.edits.gridFonts??=[];
+          for(const role of ['common','ai','user'])for(const key of ['name','time']){
+            const changed=['font','fontSource'].some(k=>lettering[role]?.[key]?.[k]!==prior?.[role]?.[key]?.[k]);
+            if(changed&&!touched.includes(role+'.'+key))touched.push(role+'.'+key);
+          }
+        }
+        if(Object.hasOwn(patch,'reasoningStyle'))target.edits.gridTitleRadiusChanged=true;
+        if(patch.fontRefs)target.edits.gridFontRefs=patch.fontRefs;
         if(wallpaper)target.edits.gridWallpaper=wallpaper;
         for(const k of ['card','footer','paging'])delete target.choices[k];
         target.part='card';
         tab('card');
         void refreshSelection(target,'card');
-      });
+      },undefined,host.fontChoices?.(),undefined,host.pickImage);
       return;
     }
     if('previewTone' in d)return;
@@ -488,7 +510,7 @@ export function chatMixer(workbench,host){
     openMessageGrid(workbench,target.base,(_grid,_wallpaper,patch)=>{
      if(!host.current(target))throw Error('草稿已变化，请取消后重新打开。');
      host.apply(patch);
-    },destination);
+    },destination,host.fontChoices?.(),host.gridHint?.(),host.pickImage);
   }
   for(const b of workbench.querySelectorAll('[data-message-launch]'))b.onclick=()=>openGrid();
   for(const b of workbench.querySelectorAll('[data-mix-launch]'))b.onclick=()=>open();

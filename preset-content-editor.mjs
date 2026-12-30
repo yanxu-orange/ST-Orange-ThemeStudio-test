@@ -1,8 +1,9 @@
+import {layouts,composeLayout} from './preset-layouts.mjs';
 import {controlFields} from './drawer-control-fields.mjs';
 import {metricInputs,rowMetrics} from './control-metrics.mjs';
 import {createPagePanelEditor,panelFields,color} from './page-surfaces-editor.mjs';
 
-import {presetControls,presetPinLabels,presetSwitchFields} from './preset-content.mjs';
+import {followsSharedControl,presetControls,presetPinLabels,presetSwitchFields} from './preset-content.mjs';
 export const presetContentGroups = {
   ...Object.fromEntries(Object.entries(presetControls).map(([key,{name}])=>[key,{name,section:key.startsWith('bai')?'柏宝箱':'页面基础'}])),
   presetPin:{name:'固定面板图标 · 预设、世界书、角色',section:'页面基础'},
@@ -12,7 +13,7 @@ export const presetContentGroups = {
 };
 export const baiPresetLinks = {
   titles:'<span data-pc-path="分组标题 · 酒馆原标题 → 文字与背景">分组标题 · 标题文字与背景</span>',
-  panel:'<span data-pc-path="分组边线 · 页面背景与边框">分组边线 · 页面背景</span>',
+  panel:'<span data-pc-path="分组边线 · 页面背景与材质">分组边线 · 页面背景</span>',
   fields:'分组内部底色 · 输入框与下拉框',
   text:'分组状态文字和强调颜色 · 字体与文字颜色',
   presetEntry:'分组里的单条提示词 · 提示词条目外观',
@@ -22,10 +23,18 @@ const visibleControlFields=(key,colors,sizes)=>key==='baiLibrary'?{
   colors:Object.fromEntries(Object.entries(colors).filter(([name])=>name!=='on'&&name!=='off')),
   sizes:Object.fromEntries(Object.entries(sizes).filter(([name])=>name!=='iconSize')),
 }:{colors,sizes};
+// The former quick-layout choices change only the group, never the palette or prompt entries.
+const baiTemplates=['左侧线','圆角信纸','直角细框','细线分隔'];
+const baiTemplateMarkup=`<fieldset><legend>分组样式</legend>
+  <div style="clear:both;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px">
+    ${baiTemplates.map((label,i)=>`<button type="button" data-bai-template="${i+1}">${label}</button>`).join('')}
+  </div>
+</fieldset>`;
 export const presetContentMarkup = `<div class="composer-fields" data-preset-content hidden>
   <div data-bai-preview hidden></div>
   ${Object.entries(presetControls).map(([key,{name,colors,sizes}])=>`<div data-preset-content-pane="${key}" hidden>
-    <p class="subtle">${key.startsWith('bai')?'只改'+name+'，留空沿用预设页样式。实际效果需要安装柏宝箱。':'只影响预设页的'+name+'。留空时沿用原有样式。'}</p>
+    <p class="subtle">${['range','check'].includes(key)?'留空沿用共用外观。':key.startsWith('bai')?'只改'+name+'，留空沿用预设页样式。实际效果需要安装柏宝箱。':'只影响预设页的'+name+'。留空时沿用原有样式。'}</p>
+    ${key==='baiGroup'?baiTemplateMarkup:''}
     ${controlFields(visibleControlFields(key,colors,sizes))}
     <button type="button" data-reset-preset>重置${name}外观</button><p role="status" data-page-panel-status></p>
   </div>`).join('')}
@@ -55,7 +64,7 @@ export const presetContentMarkup = `<div class="composer-fields" data-preset-con
       <option value="">沿用酒馆样式</option>
       <option value="page">沿用本页背景与边框</option><option value="custom">独立设置</option>
     </select></label>
-    <p class="subtle" data-preset-entry-follow>沿用「<span data-pc-path="页面基础 → 页面背景与边框">页面基础 → 页面背景</span>」生效的底色、边框和圆角。</p>
+    <p class="subtle" data-preset-entry-follow>沿用「<span data-pc-path="页面基础 → 页面背景与材质">页面基础 → 页面背景与材质</span>」生效的底色、边框和圆角。</p>
     ${panelFields(color('fadeTo','渐变结束色')+color('color','条目文字颜色')+color('iconColor','名称前图标')+color('tokenColor','用量数字')+color('hoverBackground','悬停底色'),`<fieldset><legend>尺寸与排版</legend>${metricInputs('data-page-panel-value',rowMetrics,Object.keys(rowMetrics))}</fieldset>`)}
   </div>
   <div data-bai-links hidden>
@@ -81,15 +90,22 @@ export function createPresetContentEditor(shadow,{update,jump,choosePin}) {
       if(!status.textContent)pick.focus({preventScroll:true});
     });
   }
+  const templates=root.querySelectorAll('[data-bai-template]');
+  let currentGroup;
+  for(const button of templates)button.addEventListener('click',()=>{
+    const template=layouts.baiGroup[Number(button.dataset.baiTemplate)][1];
+    const next=composeLayout({baiGroup:currentGroup},{baiGroup:template},false);
+    status.textContent=update('baiGroup','template',next.baiGroup,false);
+  });
   const controls={};
   for(const group of Object.keys(presetControls)){
     const pane=find('[data-preset-content-pane="'+group+'"]');
     const reset=pane.querySelector('[data-reset-preset]');
     const editor=createPagePanelEditor(shadow,pane,(key,value,tracking)=>update(group,key,value,tracking));
     reset.addEventListener('click',()=>{update(group,'reset');editor.reset();});
-    controls[group]={editor,reset};
+    controls[group]={editor,reset,pane};
   }
-  const panel = createPagePanelEditor(shadow,find('[data-preset-content-pane=presetEntry]'),(key,value,tracking)=>update('entry',key,value,tracking));
+  const panel = createPagePanelEditor(shadow,find('[data-preset-content-pane=presetEntry]'),(...args)=>update('entry',...args));
   function choose(control,group,key) {
     control.addEventListener('change',()=>{
       const message = update(group,key,control.value,false);
@@ -106,7 +122,24 @@ export function createPresetContentEditor(shadow,{update,jump,choosePin}) {
     present(group,value,editable) {
       for (const pane of root.querySelectorAll('[data-preset-content-pane]')) pane.hidden = pane.dataset.presetContentPane !== group;
       find('[data-bai-preview]').hidden=find('[data-bai-links]').hidden=!['baiGroup','baiLibrary'].includes(group);
+      if(group==='baiGroup'){
+        currentGroup=value?.baiGroup;
+        for(const button of templates){
+          button.disabled=!editable;
+          const shape=layouts.baiGroup[Number(button.dataset.baiTemplate)][1];
+          const matches=!!currentGroup && !!currentGroup.divider===!!shape.divider &&
+            Object.entries(shape).every(([k,v])=>Object.hasOwn(presetControls.baiGroup.colors,k)||currentGroup[k]===v);
+          button.setAttribute('aria-pressed',String(matches));
+        }
+      }
       if(controls[group]){
+        if(group==='range'||group==='check'){
+          const follows=followsSharedControl(value,group);
+          const {pane}=controls[group];
+          pane.querySelector('.subtle').textContent=follows?'留空沿用共用外观。':'旧版独立设置。重置本组后沿用共用外观。';
+          for(const field of pane.querySelectorAll('[data-page-panel-value]'))
+            field.placeholder=follows?'沿用共用外观':'沿用酒馆';
+        }
         controls[group].editor.present(value?.[group],editable,false,false);
         controls[group].reset.disabled=!editable||!value?.[group];
       } else if (group === 'presetPin') {

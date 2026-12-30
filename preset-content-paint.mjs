@@ -1,8 +1,9 @@
 import {BUILTIN_ICONS} from './send-icon-assets.mjs';
 import {createWorkImageSource} from './work-image-source.mjs';
-import {presetPinLabels} from './preset-content.mjs';
+import {presetPinLabels,presetControlValues} from './preset-content.mjs';
 import {themeCssString} from './theme-export-resources.mjs';
 import {controlCss} from './drawer-controls.mjs';
+import {fieldBackground} from './shared-fields.mjs';
 import {pageAppearanceValue} from './page-appearance.mjs';
 import {rgba} from './glass-material.mjs';
 import {preservePresetFeedback} from './preset-feedback.mjs';
@@ -25,8 +26,25 @@ export function presetContentCss(scope,overrides,effective,pinUrls={}) {
     if (declarations) css.push(scope+' '+target+'{'+declarations+'}');
   }
   const px=n=>n===undefined?undefined:n+'px';
-  const controls=controlCss(scope+' '+PAGE,overrides.presetContent??{});
+  const controls=controlCss(scope+' '+PAGE,presetControlValues(overrides));
   if(controls)css.push(controls);
+  // On narrow drawers, a number field's intrinsic width can push the track
+  // out of its column. Allow shrinkage without hiding the numeric control.
+  if(controls||overrides.sharedFields||overrides.pageAppearance?.presets?.fields){
+    rule(PAGE+' .range-block > .range-block-range-and-counter:has(> .range-block-range)',[['flex-basis','100%']]);
+    rule(PAGE+' :is(.range-block-range,.range-block-counter)',[
+      ['min-width','0'],['max-width','100%'],['box-sizing','border-box']]);
+    rule(PAGE+' .range-block-range-and-counter :is(input[type=range],input[type=number])',[
+      ['min-width','0'],['max-width','100%'],['box-sizing','border-box']]);
+    rule(PAGE+' .range-block-counter:has(> input[type=number])',[['flex','0 1 75px']]);
+  }
+  // Large button widths on the adjacent preset rows must not widen the
+  // entire scrollable area, which also contains the sliders.
+  if(overrides.sharedButtons||overrides.sharedFields||overrides.pageAppearance?.presets){
+    rule(PAGE+' :is(.openai_logit_bias_preset_form,.completion_prompt_manager_footer)',[['flex-wrap','wrap']]);
+    rule(PAGE+' :is(.openai_logit_bias_preset_form,.completion_prompt_manager_footer) > select',[
+      ['flex','1 1 5em'],['min-width','0'],['max-width','100%'],['box-sizing','border-box']]);
+  }
   if (slider === 'flow') rule(PAGE+' > #clickSlidersTips',[
     ['position','static'],['inset','auto'],['box-sizing','border-box'],['width','auto'],['margin','2px 32px 3px 10px'],['text-align','left'],
   ]);
@@ -89,7 +107,7 @@ export function presetContentCss(scope,overrides,effective,pinUrls={}) {
     ['border-color',pagePanel?.borderColor],['border-width',pagePanel?.borderWidth === undefined ? undefined : pagePanel.borderWidth+'px'],
   ]);
   for (const parent of [BAI_GROUP, BAI_GROUP+' > .bai-bai-preset-group-body'])
-    rule(parent+' > .bai-bai-preset-group-body-inner',[['background-color',pageField?.background]]);
+    rule(parent+' > .bai-bai-preset-group-body-inner',[['background-color',fieldBackground(pageField)]]);
   rule(BAI_GROUP+' > .bai-bai-preset-group-header .bai-bai-preset-group-count',[['color',pageText?.muted]]);
   rule(BAI_PRESET_GROUP_POWER+'.fa-toggle-on',[['color',pageText?.accent]]);
   rule(BAI_PRESET_GROUP_POWER+'.fa-toggle-off',[['color',pageText?.muted]]);

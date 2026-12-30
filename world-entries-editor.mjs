@@ -8,7 +8,7 @@ export const worldEntriesMarkup = `<div class="composer-fields" data-world-entry
     <label class="field">条目底色、边框与圆角<select data-world-entry-source="card">
       <option value="page">沿用本页背景与边框</option><option value="custom">独立设置</option>
     </select></label>
-    <p class="subtle" data-world-entry-follow="card">沿用「<span data-pc-path="页面基础 → 页面背景与边框">页面基础 → 页面背景</span>」实际生效的底色、边框和圆角。</p>
+    <p class="subtle" data-world-entry-follow="card">沿用「<span data-pc-path="页面基础 → 页面背景与材质">页面基础 → 页面背景与材质</span>」实际生效的底色、边框和圆角。</p>
     <label class="field">条目边框<select data-world-entry-border>
       ${options(WORLD_ENTRY_BORDER)}
     </select></label>
@@ -16,13 +16,13 @@ export const worldEntriesMarkup = `<div class="composer-fields" data-world-entry
     ${pageImageMarkup}
   </div>
   <div data-world-entry-title hidden>
-    <label class="field">条目标题文字、底色与圆角<select data-world-entry-source="title">
+    <label class="field">外观来源<select data-world-entry-source="title">
       <option value="page">沿用页面标题外观</option><option value="custom">独立设置</option>
     </select></label>
     <p class="subtle" data-world-entry-follow="title">沿用「<span data-pc-path="页面顶部 → 酒馆原标题 → 文字与背景">页面顶部美化 → 美化酒馆原生标题 → 标题文字与背景</span>」生效的字号、字重、文字颜色、底色和圆角。</p>
     ${titleFieldsMarkup(`
-      <label class="field">背景色<select data-world-entry-fill>${options(WORLD_ENTRY_FILL)}</select></label>
-      <div data-world-entry-solid>${titleColorField('background','颜色')}</div>
+      <label class="field">背景类型<select data-world-entry-fill>${options(WORLD_ENTRY_FILL)}</select></label>
+      <div data-world-entry-solid>${titleColorField('background','底色')}</div>
       <div data-world-entry-gradient hidden>${titleColorField('left','左侧颜色')}${titleColorField('right','右侧颜色')}</div>
     `)}
   </div>
@@ -35,7 +35,7 @@ export function createWorldEntriesEditor(shadow,actions) {
   const card = find('[data-world-entry-card]'), title = find('[data-world-entry-title]');
   const border = find('[data-world-entry-border]'), fill = find('[data-world-entry-fill]');
   const image = createPageImageEditor(shadow,card,actions);
-  const panel = createPagePanelEditor(shadow,card,(key,value,tracking)=>actions.update('card','values',key,value,tracking));
+  const panel = createPagePanelEditor(shadow,card,(...args)=>actions.update('card','values',...args));
   const titleFields = createSharedTitlesEditor(shadow,(key,value,tracking)=>
     actions.update('title',key === 'left' || key === 'right' ? '' : 'values',key,value,tracking),title);
   const status = find('[data-world-entry-status]');

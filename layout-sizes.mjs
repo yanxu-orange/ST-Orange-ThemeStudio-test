@@ -84,7 +84,7 @@ export function installSizes(root,pages,metrics,session,preview){
     const [label,minus,input,plus,reset]=node.children;
     label.textContent=title;
     if(target.startsWith('head:'))input.step='1';
-    for(const [control,prefix] of [[input,''],[minus,'减小'],[plus,'增大'],[reset,'恢复默认']]){
+    for(const [control,prefix] of [[input,''],[minus,'减小'],[plus,'增大'],[reset,'重置']]){
       control.setAttribute('aria-label',prefix+title);
       control.title=prefix+title;
     }
@@ -143,7 +143,7 @@ export function installSizes(root,pages,metrics,session,preview){
   number(chat,'chatMax','共用上限','chat',[CHAT_WIDTH.min,CHAT_WIDTH.max],CHAT_WIDTH.default,()=>width()?.max,update('chatMax'),()=>width()?.mode==='shared');
   mode(chat,'cardMode','卡片宽度','card',[['','沿用酒馆'],['fill','铺满'],['limit','指定最大宽度']],()=>card()?.mode,update('cardMode'));
   number(chat,'max','卡片上限','card',CARD_DIMENSIONS.max,DEFAULT_CARD_WIDTH,()=>card()?.max,update('max'),()=>card()?.mode==='limit');
-  for(const [key,title] of [['gutter','两侧留白'],['gap','消息间距'],['padding','内边距']])
+  for(const [key,title] of [['gutter','卡片两侧留白'],['gap','消息间距'],['padding','内边距']])
     number(chat,key,title,'card',CARD_DIMENSIONS[key],()=>host.measure(key),()=>card()?.[key],update(key));
   const separate=()=>host.avatar()?.mode==='separate';
   mode(chat,'avatarMode','头像区高度','common',[['common','双方共用'],['separate','分别设置']],()=>host.avatar()?.mode??'common',value=>host.area('mode',value));

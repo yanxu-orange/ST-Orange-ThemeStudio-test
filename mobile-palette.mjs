@@ -1,3 +1,4 @@
+import {pairedFill} from './palette-fill.mjs';
 import {colorWheel} from './color-wheel.mjs';
 const wordPalette=[
  '#ffffff','#222222','#d9e2f1','#2f598b','#4472c4','#ed7d31','#a5a5a5','#ffc000','#70ad47','#d34b63',
@@ -10,7 +11,7 @@ const standardInks=['#a80000','#ff0000','#ffb700','#ffff00','#92d050','#00aa4a',
 
 // The same theme and standard swatches as the status studio text editor.
 // Keep a local draft so only Apply changes the project and its undo history.
-export function mobilePalette(workbench,inspector){
+export function mobilePalette(workbench,inspector,{onPreview,onRestore,opacityFor}={}){
   const doc=workbench.ownerDocument;
   const dialog=doc.createElement('dialog');
   dialog.className='mobile-palette';
@@ -32,6 +33,10 @@ export function mobilePalette(workbench,inspector){
       <label class="hex-row">HEX<input type="text" aria-label="色号" placeholder="#RRGGBB" autocomplete="off" spellcheck="false"></label>
     </div>
     <div class="rgb-row">${['R','G','B'].map((key,i)=>`<label><span>${key}</span><input type="text" inputmode="numeric" autocomplete="off" data-channel="${key}" aria-label="${['红','绿','蓝'][i]}色通道 ${key}" placeholder="0–255"></label>`).join('')}</div>
+    <div class="palette-opacity" hidden>
+      <label>不透明度<input type="range" aria-label="不透明度" data-palette-opacity min="0" max="100" step="1"><output></output></label>
+      <button type="button" data-transparent>透明</button>
+    </div>
     <small role="alert" hidden></small>
     <footer><button type="button" hidden>沿用酒馆</button><button type="button">取消</button><button type="button">应用</button></footer>`;
   workbench.append(dialog);
@@ -39,7 +44,32 @@ export function mobilePalette(workbench,inspector){
   const hex=dialog.querySelector('.hex-row input');
   const rgb=[...dialog.querySelectorAll('[data-channel]')];
   const original=dialog.querySelector('[data-original]'),preview=dialog.querySelector('[data-preview]');
-  let value,initial,source,reset;
+  const alphaRow=dialog.querySelector('.palette-opacity'),alpha=alphaRow.querySelector('input');
+  const percent=alphaRow.querySelector('output'),transparent=alphaRow.querySelector('button');
+  let value,initial,source,reset,startOpacity,opacity,fill,previewing;
+  function showOpacity(){
+    if(alphaRow.hidden)return;
+    alpha.value=opacity;
+    alpha.setAttribute('aria-valuetext',opacity+'%');
+    percent.textContent=opacity+'%';
+    transparent.setAttribute('aria-pressed',String(!opacity));
+  }
+  function changeOpacity(){
+    opacity=alpha.valueAsNumber;
+    showOpacity();
+    select(value);
+  }
+  alpha.oninput=changeOpacity;
+  transparent.onclick=()=>{alpha.value=0;changeOpacity();};
+  function sample(node,color,amount){
+    paint(node,color);
+    const translucent=amount<100;
+    node.classList.toggle('palette-translucent',translucent);
+    if(translucent){
+      node.style.setProperty('--paint',color+Math.round(255*amount/100).toString(16).padStart(2,'0'));
+      node.style.color='#172132';
+    }else node.style.removeProperty('--paint');
+  }
   function paint(node,color){
     node.style.backgroundColor=color;
     const lin=color.slice(1).match(/../g).map(pair=>parseInt(pair,16)/255)
@@ -62,11 +92,12 @@ export function mobilePalette(workbench,inspector){
   const entries=[];
   const storageKey='huijing.theme.recentColors.v1';
   let history=[];
-  try{
-    const saved=JSON.parse(doc.defaultView.localStorage.getItem(storageKey));
-    if(Array.isArray(saved))history=saved.filter(c=>typeof c==='string'&&/^#[0-9a-f]{6}$/.test(c)).slice(0,10);
-  }catch{} // Storage may be disabled in embedded editors.
-
+  function readHistory(){
+    try{
+      const saved=JSON.parse(doc.defaultView.localStorage.getItem(storageKey));
+      if(Array.isArray(saved))history=saved.filter(c=>typeof c==='string'&&/^#[0-9a-f]{6}$/.test(c)).slice(0,10);
+    }catch{} // Storage may be disabled in embedded editors.
+  }
   function swatches(grid,list){
     grid.replaceChildren();
     grid.parentElement.hidden=!list.length&&grid!==recent;
@@ -95,7 +126,7 @@ export function mobilePalette(workbench,inspector){
   function select(color,typing=false,dragging=false){
     value=color.toLowerCase();
     validate();
-    paint(preview,value);
+    sample(preview,value,opacity);
     hex.removeAttribute('aria-invalid');
     if(typing!=='hex')hex.value=value;
     rgb.forEach((input,i)=>{
@@ -103,11 +134,16 @@ export function mobilePalette(workbench,inspector){
       if(typing!=='rgb')input.value=parseInt(value.slice(1+i*2,3+i*2),16);
     });
     if(!dragging)syncWheel(value);
+    if(dialog.open){
+      previewing=true;
+      if(fill)fill.write(value,opacity===startOpacity?undefined:opacity,true);
+      else onPreview?.(source,value,opacity);
+    }
 
     for(const b of dialog.querySelectorAll('section button'))
       b.setAttribute('aria-pressed',String(b.getAttribute('aria-label')===value));
   }
-  original.onclick=()=>select(initial);
+  original.onclick=()=>{opacity=startOpacity;showOpacity();select(initial)};
   hex.oninput=()=>{
     const raw=hex.value.trim().replace(/^#/,'');
     if(/^[a-f0-9]{6}$/i.test(raw))select('#'+raw,'hex');
@@ -146,26 +182,52 @@ export function mobilePalette(workbench,inspector){
   cancel.onclick=()=>dialog.close();
   inherit.onclick=()=>commit('');
   apply.onclick=()=>commit(value);
-  function commit(color){
-    const target=color?source:reset;
-    dialog.close();
-    if(!target?.isConnected||target.disabled||target.closest('[hidden]'))return;
+  dialog.addEventListener('close',()=>{
+    if(!dialog.open&&source){
+      if(fill&&previewing)workbench.dispatchEvent(new doc.defaultView.Event('huijing-fill-cancel'));
+      else onRestore?.(source);
+      source=null;
+    }
+  });
+  function remember(color){
     if(color){
+      readHistory();
+      color=color.toLowerCase();
       history=[color,...history.filter(c=>c!==color)].slice(0,10);
       try{doc.defaultView.localStorage.setItem(storageKey,JSON.stringify(history))}catch{}
     }
+  }
+  function commit(color){
+    const target=color?source:reset;
+    source=null;
+    dialog.close();
+    if(!target?.isConnected||target.disabled||target.closest('[hidden]'))return;
+    remember(color);
     // A black swatch may represent an inherited value. Explicit black still needs a change.
-    target.value=color;
-    target.dispatchEvent(new doc.defaultView.Event('change',{bubbles:true}));
+    const changed=opacity!==startOpacity;
+    if(fill){
+      fill.write(color||undefined,color?(changed?opacity:undefined):null,false);
+    }else{
+      target.value=color;
+      target.dispatchEvent(new doc.defaultView.CustomEvent('change',{bubbles:true,detail:changed?{opacity}:null}));
+    }
     refresh();
   }
   function open(native){
     if(native.disabled||dialog.open)return;
+    readHistory();
     source=native;
+    previewing=false;
+    fill=pairedFill(native);
+    startOpacity=fill?fill.read():opacityFor?.(native);
+    alphaRow.hidden=!Number.isFinite(startOpacity);
+    opacity=startOpacity;
+    showOpacity();
     const sibling=native.parentElement.querySelector('input[type=text]');
     const optionalFill=native.closest('[data-button-fill]');
-    reset=optionalFill||sibling?.placeholder.startsWith('沿用')?sibling:null;
-    inherit.textContent=optionalFill?'无底色':'沿用酒馆';
+    const fromCommon=native.dataset.inheritLabel==='沿用共用外观';
+    reset=optionalFill||native.dataset.sharedPanelPicker==='background'||fromCommon||sibling?.placeholder.startsWith('沿用')?sibling:null;
+    inherit.textContent=optionalFill?'无底色':native.dataset.inheritLabel||'沿用酒馆';
     inherit.hidden=!reset;
     const name=native.getAttribute('aria-label')||native.closest('label')?.textContent.trim()||'颜色';
     dialog.querySelector('strong').textContent=name.replace(/^选择/,'');
@@ -176,8 +238,8 @@ export function mobilePalette(workbench,inspector){
     original.textContent=inherited?(optionalFill?'透明':'沿用'):'原色';
     original.title=inherited?inherit.textContent:'恢复原色';
     original.setAttribute('aria-label',original.title);
-    if(inherited)original.removeAttribute('style');
-    else paint(original,initial);
+    if(inherited){original.removeAttribute('style');original.classList.remove('palette-translucent');}
+    else sample(original,initial,opacity);
     select(inherited&&initial==='#000000'?'#ffffff':initial);
     apply.disabled=inherited;
     dialog.showModal();
@@ -185,7 +247,7 @@ export function mobilePalette(workbench,inspector){
   }
   // Dynamic inspectors and controls outside the original avatar fields share the same dialog.
   inspector.addEventListener('click',event=>{
-    const native=event.target.closest('input[type=color]');
+    const native=event.target.closest('input[type=color],button[data-grid-color]');
     if(!native)return;
     event.preventDefault();
     open(native);
@@ -209,10 +271,10 @@ export function mobilePalette(workbench,inspector){
       const empty=!input.value&&(input.placeholder.startsWith('沿用')||native.closest('[data-button-fill]'))&&!native.hasAttribute('data-metadata-picker');
       trigger.style.setProperty('--chip',empty?'transparent':native.value);
       trigger.toggleAttribute('data-empty',empty);
-      trigger.setAttribute('aria-label',name+' '+(empty?(native.closest('[data-button-fill]')?'无底色':'沿用酒馆'):native.value));
+      trigger.setAttribute('aria-label',name+' '+(empty?(native.closest('[data-button-fill]')?'无底色':native.dataset.inheritLabel||'沿用酒馆'):native.value));
     }
   }
-  return {refresh,close:()=>dialog.close()};
+  return {refresh,remember,close:()=>dialog.close()};
 }
 
 export const paletteStyles=`
@@ -267,6 +329,13 @@ export const paletteStyles=`
   & :is(.hex-row,.rgb-row label):has([aria-invalid=true]){border-color:#bd4031}
   & :is(.hex-row,.rgb-row) input{flex:1;text-align:center;font-size:16px;font-weight:400;padding:0;border:0;outline:none;font-variant-numeric:tabular-nums}
   & .hex-row input{font-family:monospace}
+  & .palette-opacity:not([hidden]){display:flex;align-items:center;gap:10px;margin-top:10px;font-size:13px}
+  & .palette-opacity label{flex:1;display:flex;align-items:center;gap:7px;white-space:nowrap}
+  & .palette-opacity input[type=range]{margin:0;flex:1;min-width:0;width:0;accent-color:var(--tone);height:34px;padding:0;cursor:pointer}
+  & .palette-opacity output{font-variant-numeric:tabular-nums;text-align:right;min-width:3em}
+  & .palette-opacity button{padding:4px 12px;width:auto;min-height:34px;border-radius:9px}
+  & .palette-opacity button[aria-pressed=true]{background:var(--soft);color:var(--tone);border-color:currentColor}
+  & .palette-compare .palette-translucent{background-image:linear-gradient(var(--paint),var(--paint)),repeating-conic-gradient(#e1e4ea 0 25%,#fff 0 50%)!important;background-size:auto,12px 12px;text-shadow:0 0 2px white,0 0 4px white}
   & small[role=alert]:not([hidden]){display:block;color:#a63a30;margin-top:6px}
   & button:disabled{opacity:.5}
   & [data-original]:disabled{opacity:1;background:var(--soft);color:var(--ink)}

@@ -1,3 +1,4 @@
+import {paperHeight} from './illustration-paper.mjs';
 import {chatCount} from './chat-extra-layers.mjs';
 import {avatarRoomCss,avatarPaintInsets,outerPaint,roomLeft,roomRight,roomTop} from './theme-export-avatar-room.mjs';
 import {needsFooterRich} from './theme-footer-rich.mjs';
@@ -19,7 +20,7 @@ import {fontFamily} from './font-library.mjs';
 import {sharedFontId} from './shared-text.mjs';
 import {validImageUrl} from './image-sources.mjs';
 import {dataUrlToBlob,inspectImageBlob} from './image-processing.mjs';
-import {canReplaceNativePageTitle,headContentFont,pageWorkshopTitle,PAGE_HEAD_HOSTS,PAGE_HEAD_IMAGE_PX} from './page-head-content.mjs';
+import {canReplaceNativePageTitle,headContentFont,homeWordBox,pageWorkshopTitle,PAGE_HEAD_HOSTS,PAGE_HEAD_IMAGE_PX} from './page-head-content.mjs';
 import {SEND_FRAME} from './send-frame.mjs';
 import {centeredBox,edgeOffsets,xEdge,yEdge,anchoredBackground} from './art-position.mjs';
 import {unitCss} from './send-art-model.mjs';
@@ -63,7 +64,7 @@ function artBox(layer,footer=false,design) {
   const x = length(offset.x,layer.offsetUnit);
   const y = footerBase && layer.offsetUnit === 'percent' ? px(offset.y*footerBase/100) : length(offset.y,layer.offsetUnit);
   return {width:size?.lockRatio&&size.driver==='height' ? 'auto' : width,
-    height:size?.lockRatio&&size.driver==='width' ? 'auto' : height,[xEdge(layer)]:x,[yEdge(layer)]:y,
+    height:size?.lockRatio&&size.driver==='width' ? 'auto' : paperHeight(layer,height),[xEdge(layer)]:x,[yEdge(layer)]:y,
     ...size?.lockRatio ? {'aspect-ratio':size.ratio} : {}};
 }
 
@@ -410,7 +411,9 @@ async function complexFooter(block,layers,words,images,store,values,warn,role,la
     const top=Math.max(0,parseFloat(box.top ?? box.bottom) || 0);
     return 'calc('+size+' + '+px(top)+')';
   };
-  const minArtHeight=supported.length?'max('+px(minimum??FOOTER_ART_BASE)+', '+supported.map(occupiedHeight).join(', ')+')':px(minimum??0);
+  // The preview uses 96px as a positioning surface, not a minimum for top-aligned rules.
+  const needsSurface=supported.some(({layer:l})=>l.cover||l.vertical!=="top"||l.offsetUnit==="percent"&&l.y!==0||l.heightUnit==="percent");
+  const minArtHeight=supported.length?'max('+px(minimum??(needsSurface?FOOTER_ART_BASE:0))+', '+supported.map(occupiedHeight).join(', ')+')':px(minimum??0);
   const gap='calc(12px + var(--huijing-theme-controls-space,0px))';
   if(wordStyles.length) {
     const marker='[data-huijing-footer-host]', hostSelector=' > '+marker+(words.some(needsFooterRich)?':not([data-huijing-footer-rich])':''), joined=block+':has(>'+marker+')', row=100;
@@ -475,6 +478,29 @@ async function headWordStyle(word,store,refs,region) {
     ...(scaleX !== undefined && scaleX!==1 ? {scale:scaleX+' 1','transform-origin':'left top'} : {})};
 }
 
+// Anchor to the actual ::before surface. Without anchors the stock welcome
+// panel has a 10px inset on each side (native/css/welcome.css).
+function homeWordPosition(word,anchored,height) {
+  const {left,edge,limit,translate,origin}=homeWordBox(word);
+  const start=anchored?'anchor(left)':'10px',span=anchored?'anchor-size(width)':'(100% - 20px)';
+  const boxed=hasTextBox(word),width='calc('+span+' * '+limit+')';
+  // Bare captions own a known fraction of the row. Clip the translated,
+  // scaled text in its local coordinates, without changing line wrapping.
+  // A fitted plate instead measures the distance to the panel edge in cqi.
+  function clipSide(fraction,room) {
+    const distance=room/word.scaleX;
+    if(fraction*limit<=distance)return '0px';
+    if(boxed)return 'max(0px, '+fraction*100+'% - '+rounded(100*distance)+'cqi)';
+    return limit ? rounded(100*(fraction-distance/limit))+'%' : '100%';
+  }
+  const clip=[px(Math.max(0,-word.y)),clipSide(1-edge,1-left),
+    'max(0px, 100% - '+px(height-word.y)+')',clipSide(edge,left)];
+  const offset=boxed ? left : left-edge*limit;
+  return {left:'calc('+start+' + '+span+' * '+rounded(offset)+')',
+    width:boxed?'max-content':width,'max-width':width,...boxed && {translate},
+    'transform-origin':origin,'clip-path':'inset('+clip.join(' ')+')'};
+}
+
 function layeredFallbackHeading(node,first,title) {
   if (title || !first) return '';
   const anchor='--huijing-theme-layered-page';
@@ -482,12 +508,12 @@ function layeredFallbackHeading(node,first,title) {
     declaration(node,{content:'""',padding:0,scale:'none'})+'}';
 }
 
-async function layeredPageCss({page,root,anchorNode,layers,basePaint,images,store,values,field,name,warn}) {
+async function layeredPageCss({page,root,anchorNode,layers,height,basePaint,images,store,values,field,name,warn}) {
   const pinned=page==='characters'&&root.endsWith(' > #rm_PinAndTabs');
-  const nativeRoot=PAGE_HEAD_HOSTS[page]+(pinned?' > #rm_PinAndTabs':'');
-  const runs=orderedLayerRuns(layers), slots=pageHostSlots(nativeRoot,page).map(slot=>root+slot.slice(nativeRoot.length)), anchor='--huijing-theme-layered-page';
+  const runs=orderedLayerRuns(layers), slots=pageHostSlots(root,page), anchor='--huijing-theme-layered-page';
+  const owner=pinned?root.slice(0,-' > #rm_PinAndTabs'.length):root;
   const head='120';
-  const css=[declaration(root,{...page==='characters'||page==='home'?{position:'relative'}:{},'anchor-scope':anchor}),
+  const css=[declaration(owner,{...page==='home'?{position:'relative'}:{},'anchor-scope':anchor}),
     declaration(anchorNode,{'background-image':'none',...basePaint,'anchor-name':anchor})];
   if (page==='home') css.push(declaration(root+' > .welcomeHeaderTitle',{position:'relative','z-index':head}));
   const supplement=[];
@@ -507,7 +533,8 @@ async function layeredPageCss({page,root,anchorNode,layers,basePaint,images,stor
         'white-space':'pre-wrap','overflow-wrap':'anywhere',
         top:'calc(anchor(top) + '+px(word.y)+')',
         left:'calc(anchor(left) + anchor-size(width) * '+word.x/100+')',
-        width:word.widthMode==='percent' ? 'calc(anchor-size(width) * '+word.width/100+')' : 'auto','max-width':'anchor-size(width,100%)'}));
+        width:word.widthMode==='percent' ? 'calc(anchor-size(width) * '+word.width/100+')' : 'auto','max-width':'anchor-size(width,100%)',
+        ...page==='home' && word.widthMode==='auto' && homeWordPosition(word,true,height)}));
       continue;
     }
     const groups=await packPlanes(run.art,images,undefined);
@@ -559,7 +586,12 @@ export async function staticPageHeads(values,store,warn) {
     const artworks=front.length ? paintEntries.filter(item=>!front.includes(item)) : paintEntries;
     const draftWords=words.slice(0,title || front.length ? 1 : 2);
     const independent=paintEntries.length+words.length!==layers.length;
-    const expanded=independent || !title && hasTextBox(words[0] ?? {}) && (words.length>1 || front.length>0) || words.length>=2 && layers.slice(firstWordIndex+1).some(layer=>layer.kind!=='text') ||
+    // Padding alone cannot move independently aligned text by x, and scaling
+    // the whole surface would also scale the background artwork.
+    const lead=words[0];
+    const separate=page==='home' && lead?.widthMode==='auto' &&
+      (lead.scaleX!==1 || lead.y<0 || lead.x<0 || lead.x>0 && lead.align!=='left');
+    const expanded=independent || !title && (separate || hasTextBox(lead ?? {})) && (words.length>1 || front.length>0) || words.length>=2 && layers.slice(firstWordIndex+1).some(layer=>layer.kind!=='text') ||
       words.length>(title?1:2);
     const misplaced=firstWordIndex>=0 && !front.length && paintEntries.some(({layer})=>layers.indexOf(layer)>firstWordIndex);
     if (!expanded && (paintEntries.length+words.length!==layers.length || draftWords.length!==words.length || misplaced))
@@ -570,6 +602,9 @@ export async function staticPageHeads(values,store,warn) {
     const target = PAGE_HEAD_HOSTS[page]+(rich?':not(:where(:has(> [data-huijing-v2-page-head])))':'');
     const pin = page==='characters' && values.pageToolbars?.characterTop!=='art' ? target+' > #rm_PinAndTabs' : '';
     const geometry = entry.geometry;
+    const height=geometry?.height ?? PAGE_HEAD_IMAGE_PX;
+    if(page==='home' && words.some(word=>word.widthMode==='auto' && hasTextBox(word)))
+      css.push(declaration(target,{'container-type':'inline-size'}));
     const side = 'min('+px(geometry?.side ?? 0)+',max(0px,50% - 16px))';
     const top = px(geometry?.top ?? 0);
     const style = {...decorative,'inline-size':'calc(100% - '+side+' * 2)','margin-inline':'auto','margin-block-start':top,'margin-block-end':px(geometry?.bottom??0),
@@ -586,7 +621,7 @@ export async function staticPageHeads(values,store,warn) {
       Object.assign(style,paint);
     }
     const fixed = layers.length || draftWords.length || geometry?.mode==='fixed' || url && geometry?.mode!=='ratio';
-    if (fixed) style['block-size'] = px(geometry?.height ?? PAGE_HEAD_IMAGE_PX);
+    if (fixed) style['block-size'] = px(height);
     else if (url && geometry?.mode==='ratio') {
       const asset = content.images[image.asset];
       if (validImageUrl(asset.image)) {
@@ -602,7 +637,11 @@ export async function staticPageHeads(values,store,warn) {
         declaration(target+' > .welcomeHeaderTitle',{'grid-row':1,'grid-column':1,position:'relative','align-self':'start','z-index':2}));
       Object.assign(style,{'grid-row':1,'grid-column':1,'z-index':0});
     }
-    const first = !title && !hasTextBox(draftWords[0] ?? {}) && draftWords.shift();
+    // Only the two-slot fallback can change order. Keep scale off ::before,
+    // which also paints the images. Anchored layers retain the original order.
+    if(!title && separate && lead.scaleX!==1 && draftWords[1]?.scaleX===1 && !hasTextBox(draftWords[1]))
+      draftWords.reverse();
+    const first = !title && !hasTextBox(draftWords[0] ?? {}) && (!separate || draftWords.length>1) && draftWords.shift();
     if (title) {
       Object.assign(style,await headWordStyle({font:headContentFont(title),align:title.align ?? 'left',color:title.color,
         size:title.size ?? 22,weight:title.weight ?? 400,lineHeight:title.lineHeight ?? 1.35},store,values.fontRefs,name+'标题'),
@@ -611,10 +650,14 @@ export async function staticPageHeads(values,store,warn) {
           ...(title.letterSpacing!==undefined ? {'letter-spacing':px(title.letterSpacing)} : {})});
       if (canReplaceNativePageTitle(page) && entry.titleDisplay==='new') replacement.add(page);
     } else if (first) {
+      // In the no-anchor fallback two captions share the surface and ::after.
+      // Insetting just one side by 2x moves the center of the row by x.
+      const pad=separate && first.widthMode==='auto' && first.align==='center' ? 2*first.x : first.x;
       Object.assign(style,await headWordStyle({...first,font:first.fontSource==='library' ? first.font : undefined},store,values.fontRefs,name+'装饰文字'),
         {content:themeCssString(first.text),'padding-block-start':px(Math.max(0,first.y)),
-          'padding-inline-start':Math.max(0,first.x)+'%',
-          'padding-inline-end':Math.max(0,100-first.x-(first.widthMode==='percent' ? first.width : 100))+'%'});
+          'padding-inline-start':Math.max(0,pad)+'%',
+          'padding-inline-end':Math.max(0,100-pad-(first.widthMode==='percent' ? first.width : 100))+'%',
+          ...separate && {scale:'none'}});
     }
     css.push(declaration(pin ? pin+'::after' : target+'::before',pin ? {...style,order:99,'flex-basis':'100%'} : style));
     // In the exported CSS, the decorative surface is a pseudo-element. Anchor the plugin's
@@ -622,9 +665,25 @@ export async function staticPageHeads(values,store,warn) {
     if (values.music?.place==='head:'+page && values.music.headLayout==='overlay' && !values.music.hidden) {
       const name='--huijing-page-head-player-anchor', align=values.music.align ?? 'center';
       const width=Number.isFinite(values.music.width) ? Math.max(50,Math.min(100,values.music.width))/100 : 1;
-      css.push('@supports (anchor-name:'+name+') and (top:anchor(top)) and (width:anchor-size(width)){'+
+      // If an enhanced header is mounted, let actual in-flow player height
+      // (including its margins) set the minimum, even on older companion builds.
+      css.push(declaration(PAGE_HEAD_HOSTS[page]+' [data-huijing-v2-page-head-surface]:has(> [data-huijing-head-music-shared])',{'min-height':'min-content'}));
+      if(page==='home'){
+        // A grid row grows to the larger of the two items. Keep the original
+        // pseudo-element height and artwork coordinates without a player.
+        const grid=target+':has(> [data-huijing-head-music-static])';
+        css.push(declaration(target,{'--huijing-page-head-music-overlay':'1'}),
+          declaration(grid,{display:'grid','grid-template-columns':'minmax(0,1fr)','align-content':'start'}),
+          declaration(grid+'::before',{'grid-row':1,'align-self':'start'}),
+          declaration(grid+' > [data-huijing-head-music-static]',{
+            position:'relative','grid-area':'1 / 1','align-self':'start','justify-self':{left:'start',center:'center',right:'end'}[align],
+            width:'min(calc((100% - 2 * '+side+') * '+width+'),480px)',
+            'margin-inline':align==='center'?'0':side,'margin-block':'calc('+top+' + 8px) '+px((geometry?.bottom??0)+8),
+            'z-index':3,'pointer-events':'none'
+          }));
+      }else css.push('@supports (anchor-name:'+name+') and (top:anchor(top)) and (width:anchor-size(width)){'+
         declaration(target,{'--huijing-page-head-music-overlay':'1','anchor-scope':name})+
-        declaration(pin ? pin+'::after' : target+'::before',{'anchor-name':name,'min-block-size':'112px'})+
+        declaration(pin ? pin+'::after' : target+'::before',{'anchor-name':name,'min-block-size':'var(--huijing-head-player-height,0px)'})+
         declaration(target+' > [data-huijing-head-music-static]',{
           position:'absolute','position-anchor':name,top:'calc(anchor(top) + 8px)',
           left:'anchor('+align+')',width:'min(calc(anchor-size(width) * '+width+'),480px)',margin:'0',
@@ -635,10 +694,11 @@ export async function staticPageHeads(values,store,warn) {
       const root=pin || target, anchorNode=pin ? pin+'::after' : target+'::before';
       const basePaint=url ? background([{image:imageUrl(url),size:image.fit ?? 'cover',position:(image.x ?? 50)+'% '+(image.y ?? 50)+'%'}]) : {};
       css.push(layeredFallbackHeading(anchorNode,first,title));
-      css.push(await layeredPageCss({page,root,anchorNode,layers,basePaint,images:content.images,store,values,field,name,warn}));
-      continue;
+      css.push(await layeredPageCss({page,root,anchorNode,layers,height,basePaint,images:content.images,store,values,field,name,warn}));
+      if(page!=='home'||!draftWords.length||!separate && draftWords[0].widthMode!=='auto') continue;
+      draftWords.length=1;
     }
-    if (front.length) {
+    if (!expanded && front.length) {
       const frontPaint=await packedBackground(front,content.images,store,name,undefined,field);
       const lower=artworks.length ? await packedBackground(artworks,content.images,store,name,undefined,field) : {};
       if (url) {
@@ -669,9 +729,29 @@ export async function staticPageHeads(values,store,warn) {
         continue;
       }
       const wordStyle = await headWordStyle({...word,font:word.fontSource==='library' ? word.font : undefined},store,values.fontRefs,name+'装饰文字');
-      css.push(declaration(target+'::after',{...decorative,...wordStyle,content:themeCssString(word.text),
+      const homeAuto=page==='home' && word.widthMode==='auto';
+      const fallback=(homeAuto ? declaration(target,{position:'relative'}) : '')+
+        declaration(target+'::after',{...decorative,...wordStyle,content:themeCssString(word.text),
         position:'absolute',inset:'auto',top:'calc('+top+' + '+px(word.y)+')',left:'calc('+side+' + '+word.x+'%)',
-        width:word.widthMode==='percent' ? word.width+'%' : 'auto','max-width':'100%','z-index':2}));
+        width:word.widthMode==='percent' ? word.width+'%' : 'auto','max-width':'100%','z-index':2,
+        ...homeAuto && {top:px(word.y+10),...homeWordPosition(word,false,height)}});
+      if(expanded){
+        css.push('@supports not ((anchor-scope:--huijing-theme-layered-page) and (top:anchor(top))){'+fallback+'}');
+        continue;
+      }
+      css.push(fallback);
+      // Position a second caption against the actual inset surface, not the
+      // drawer's padding box. Retain the preceding fallback for older engines.
+      if(page!=='home'||homeAuto){
+        const anchor='--huijing-page-caption';
+        css.push('@supports (anchor-scope: '+anchor+') and (top:anchor(top)){'+
+          declaration(target,{'anchor-scope':anchor})+
+          declaration(target+'::before',{'anchor-name':anchor})+
+          declaration(target+'::after',{'position-anchor':anchor,top:'calc(anchor(top) + '+px(word.y)+')',
+            left:'calc(anchor(left) + anchor-size(width) * '+word.x/100+')',
+            width:word.widthMode==='percent'?'calc(anchor-size(width) * '+word.width/100+')':'auto',
+            'max-width':'anchor-size(width,100%)',...homeAuto && homeWordPosition(word,true,height)})+'}');
+      }
     }
   }
   return {css:css.join('\n'),replacement};

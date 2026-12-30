@@ -1,14 +1,18 @@
 // Keep wheel scrolling separate from changing a focused number. Blurring first
 // commits manual input and lets the browser scroll normally without stepping it.
+export function keepWheelScrolling(control) {
+  control.addEventListener('wheel',event=>{
+    if (event.deltaY && control.getRootNode().activeElement === control) control.blur();
+  },{passive:true});
+}
+
 export function numberEntry(control) {
   const hint = control.ownerDocument.createElement('small');
   hint.setAttribute('role','status');
   hint.hidden = true;
   hint.style.cssText = 'grid-column:1/-1;color:#9c5265;';
   control.closest('label').append(hint);
-  control.addEventListener('wheel',event=>{
-    if (event.deltaY && control.getRootNode().activeElement === control) control.blur();
-  },{passive:true});
+  keepWheelScrolling(control);
 
   return {
     validationError() {

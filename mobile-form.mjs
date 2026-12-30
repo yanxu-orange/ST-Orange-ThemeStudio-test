@@ -1,13 +1,13 @@
 // Groups own their columns. Conditional wrappers contribute their visible fields
 // to the same grid. The controls themselves always determine the row height.
 export const mobileFormStyles=`
-.workbench .inspector :is(legend,.property-title) button.group-reset:not([hidden]){
+.workbench .inspector :is(legend,.property-title,[data-paper-fields]) button.group-reset:not([hidden]){
   display:inline-grid;place-items:center;vertical-align:middle;min-width:0;min-height:0;
   width:28px;height:28px;margin:-4px 0 -4px 6px;padding:0;
   color:var(--tone,#536ca4);border:none;background:transparent;font:500 18px/1 system-ui;
 }
-.workbench[data-workbench-mobile] .inspector :is(legend,.property-title) button.group-reset:not([hidden]){width:34px;height:34px;margin-block:-6px}
-.workbench .inspector :is(legend,.property-title) button.group-reset:is(:focus-visible,:active){background:var(--soft,#edf1ff)}
+.workbench[data-workbench-mobile] .inspector :is(legend,.property-title,[data-paper-fields]) button.group-reset:not([hidden]){width:34px;height:34px;margin-block:-6px}
+.workbench .inspector :is(legend,.property-title,[data-paper-fields]) button.group-reset:is(:focus-visible,:active){background:var(--soft,#edf1ff)}
 .workbench[data-workbench-mobile] .inspector [data-mobile-form] {
   & fieldset:not([hidden]){
     display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:center;

@@ -1,6 +1,6 @@
-export const orientationDirectoryCopy = '共用外观：设置各个页面的默认外观，也可以到单个页面另设。\n酒馆顶栏：在「顶栏样式」改整条背景或间距；单枚图标可在预览里点选。\n酒馆首页：改酒馆标志、首页装饰和最近聊天卡片。\n聊天页面：改头像区、正文、思维链、消息底部和输入区。\n页面 · 预设等：到各自的目录改背景、标题和内容。\n目录也收录音乐播放器等额外装饰。';
-export const orientationBodyPreview = '「聊天页面」里的「正文排版」对应预览中的正文。修改后的效果会实时显示在这里。';
-export const orientationBodyProperties = '选中「正文排版」后，属性会显示字体、字号和颜色。例如改字号，预览里的正文会跟着变。';
+export const orientationDirectoryCopy = '共用外观：设置各个页面的默认外观，也可以到单个页面另设。\n酒馆顶栏：在「顶栏样式」改整条背景或间距；单枚图标可在预览里点选。\n酒馆首页：改酒馆标志、首页装饰和最近聊天卡片。\n聊天消息与输入区：改头像区、正文、思维链、消息底部和输入区。\n页面 · 预设等：到各自的目录改背景、标题和内容。\n目录也收录音乐播放器等额外装饰。';
+export const orientationBodyPreview = '「聊天消息与输入区」里的「消息正文排版」对应预览中的正文。修改后的效果会实时显示在这里。';
+export const orientationBodyProperties = '选中「消息正文排版」后，属性会显示字体、字号和颜色。例如改字号，预览里的正文会跟着变。';
 // The mobile tour follows the screen from the header to the preview and its
 // controls. Navigating the directory must never change the user's tavern scene.
 export function mobileOrientation({find,mobile,select,clearSelection,assets,phoneView,shared,inTavern,layout,showLayers,hideLayers,bodyExample}) {
@@ -107,18 +107,18 @@ export function mobileOrientation({find,mobile,select,clearSelection,assets,phon
       leave(){phoneView.restoreTools(folded);layout(false)},
       icons:[['book','图解'],['drag','拖动画面'],['scale','缩放预览'],['fit','适合窗口'],['fold-tools','收起']],
     }),
-    panel('调整预览空间','上下拖动横条，可以调整预览区的高度。','[data-mobile-splitter]'),
+    panel('调整预览空间','上下拖动横条，可以调整预览区的高度。\n收起悬浮工具栏或把它拖开，横条会变窄。','[data-mobile-splitter]'),
     densePanel('编辑目录',orientationDirectoryCopy,'.directory',{enter:directory,area:true,dense:true}),
     panel('酒馆预览',orientationBodyPreview,'.preview-slot',{area:true,enter(){directory();bodyExample(false)}}),
     panel('属性',orientationBodyProperties,'.inspector',{area:true,enter(){bodyExample(true);mobile.show('inspector',false,{resetScroll:true})}}),
-    panel('快捷设计','「消息布局」排消息卡片。「其他布局」可以批量调整页头，也可以单独设计某一页。','.directory [data-mix-launch]',{enter:directory}),
+    panel('快捷设计','「消息卡片布局」排消息卡片。「首页与功能页布局」可以批量调整页头，也可以单独设计某一页。','.directory [data-mix-launch]',{enter:directory}),
     dock('添加','出现条件　选中头像区、消息底部等支持自定义装饰的区域。\n作用　为添加装饰图片提供属性编辑之外的另一个快捷入口。','[data-mobile-panel=add]',{
       enter:()=>inspect('add'),
     }),
     dock('图层','出现条件　当前选中的区域已有自定义装饰。\n作用　管理素材图层，方便选中、隐藏或显示素材。','[data-mobile-panel=layers]',{
       enter(){inspect('inspector');showLayers()},leave:hideLayers,
     }),
-    dock('视图','调整预览大小和显示范围，不影响最终导出。','[data-mobile-panel=view]',{
+    dock('视图','调整预览大小和显示范围，不影响最终导出。\n结束教程后，还可在这里设置「辅助高亮」。','[data-mobile-panel=view]',{
       enter(){mobile.show('view')},
     }),
   ];

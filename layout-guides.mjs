@@ -1,3 +1,14 @@
+export function clip(e){
+  const v=e.ownerDocument.defaultView
+  let l=0,r=v.innerWidth,t=0,b=v.innerHeight
+  for(let a=e.parentElement;a&&a!==e.ownerDocument.documentElement;a=a.parentElement){
+   const css=v.getComputedStyle(a),z=a.getBoundingClientRect()
+   if(css.overflowY!=='visible'){t=Math.max(t,z.top);b=Math.min(b,z.bottom)}
+   if(css.overflowX!=='visible'){l=Math.max(l,z.left);r=Math.min(r,z.right)}
+  }
+  return {l,r,t,b}
+ }
+
 export function installGuides(root){
  let tries=0,kind='',page='',desk,held=null,end=0,raf=0,overlay,pane,stamp='',bring=false,pending=false
  function clear(){
@@ -27,16 +38,6 @@ export function installGuides(root){
  root.addEventListener('click',e=>{if(!e.target.closest('.qnum')&&e.target.closest('.mix')&&e.target.closest('button:not([data-zoom]),summary,select'))clear()},true)
  root.addEventListener('change',e=>{if(e.target.closest('.mix')&&e.target.matches('select,[role=switch]'))clear()},true)
  const rect=e=>e.getBoundingClientRect()
- function clip(e){
-  const v=e.ownerDocument.defaultView
-  let l=0,r=v.innerWidth,t=0,b=v.innerHeight
-  for(let a=e.parentElement;a&&a!==e.ownerDocument.documentElement;a=a.parentElement){
-   const css=v.getComputedStyle(a),z=rect(a)
-   if(css.overflowY!=='visible'){t=Math.max(t,z.top);b=Math.min(b,z.bottom)}
-   if(css.overflowX!=='visible'){l=Math.max(l,z.left);r=Math.min(r,z.right)}
-  }
-  return {l,r,t,b}
- }
  function draw(){
   raf=0
   if(!kind||!desk.offsetWidth||desk.querySelector('[data-head-preview]')?.value!==page||held===null&&!pending&&performance.now()>end)return clear()

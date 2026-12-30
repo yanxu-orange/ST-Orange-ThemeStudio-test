@@ -7,8 +7,15 @@ import {assemblyMarkup,layerEnvelope,orderedLayerRuns} from '../theme-export-art
 
 test('portable reasoning moves the native header only for authored, eligible content',()=>{
   assert.equal(staticReasoningEntry({reasoningStyle:{title:{overlay:{mode:'avatar'},background:{mode:'none'}}}},''),'');
-  const css=staticReasoningEntry({
+  // The published editor keeps text visible unless both size and art are authored.
+  const text=staticReasoningEntry({
     reasoningStyle:{title:{overlay:{mode:'avatar',minWidth:420},background:{mode:'image'}}},
+    avatarScale:{width:700},
+  },'[data-has-content="true"]');
+  assert.match(text,/inline-size:max-content/);
+  assert.doesNotMatch(text,/clip-path:inset\(50%\)/);
+  const css=staticReasoningEntry({
+    reasoningStyle:{title:{overlay:{mode:'avatar',minWidth:420,size:48},background:{mode:'image',asset:'flower'}}},
     avatarScale:{width:700},
   },'[data-has-content="true"]');
   assert.ok(css.includes('anchor-scope:'+messageAnchorScope+'!important'));

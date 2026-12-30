@@ -20,6 +20,12 @@ export function setupPropertyHints(workbench,desktop) {
 }
 
 export const desktopPropertyStyles=`
+.workbench:not([data-workbench-mobile]) :is([data-layer-naming],[data-bundle-shift]){
+  --rule:var(--hair,#dedfed);
+  width:min(440px,calc(100vw - 32px));color:var(--ink,#2f335b);background:var(--wb-surface,#fff);border-color:var(--rule);
+  &::backdrop{background:var(--wb-backdrop,#24284444)}
+  & button[type=submit]{background:var(--blue,#635295);border-color:var(--blue,#635295);color:white;font-weight:650}
+}
 @media(min-width:980px){
 .workbench[data-pc-layer-dock] .property-title[data-active-caption] h2{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
 .workbench[data-pc-layer-dock] .property-title [data-layer-jump]{min-width:0;flex:1;width:0;max-width:100%;font:inherit;font-weight:600;color:inherit;min-height:30px;border:1px solid var(--hair);border-radius:6px;background:transparent;padding:2px 8px;text-overflow:ellipsis;cursor:pointer}
@@ -110,9 +116,13 @@ export const desktopPropertyStyles=`
 .workbench[data-pc-layer-dock] [data-properties] .axis-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:5px 10px}
 .workbench[data-pc-layer-dock] [data-properties] .composer-fields :is(.axis-pair,.art-axis,.anchor-row) label.field:has(>.composer-value,>select){display:flex;flex-direction:column;align-items:stretch;gap:4px;padding:0;min-width:0}
 .workbench[data-pc-layer-dock] [data-properties] .send-art-fields{
-  & :is(.anchor-row,.art-axis,.art-dimensions){grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:5px 10px;margin:0}
+  & :is(.anchor-row,.art-axis){grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:5px 10px;margin:0}
+}
+.workbench:not([data-workbench-mobile]) [data-properties] .send-art-fields{
+  & .art-dimensions{grid-template-columns:minmax(0,1fr);gap:8px;padding:5px 10px;margin:0}
   & .art-dimensions>span{display:none}
-  & .art-dimensions label{font-size:13px;min-width:0;gap:4px}
+  & .art-dimensions label{grid-template-columns:3em minmax(0,1fr);align-items:center;font-size:13px;min-width:0;gap:4px}
+  & .art-dimensions input{text-align:center;font-variant-numeric:tabular-nums}
   & .art-dimensions :is(select,input){font-size:13px;color:var(--ink);border-color:var(--hair)}
 }
 .workbench[data-pc-layer-dock] .axis-pair:has([data-avatar-y][hidden]){grid-template-columns:1fr}
@@ -128,10 +138,12 @@ export const desktopPropertyStyles=`
 .workbench [data-properties] [data-canvas-position] button{min-width:0;padding:5px 2px;line-height:1.4}
 .workbench [data-properties] [data-canvas-arm]{margin:0 10px 6px;width:calc(100% - 20px)}
 .workbench [data-properties] .composer-fields [data-canvas-position]:has([data-canvas-arm]:disabled) :is(.canvas-position-buttons,[data-canvas-arm],legend){display:none}
+.workbench [data-properties] [data-attached-shape]{width:100%;min-width:0;margin-top:6px}
 .workbench [data-properties] :is([data-head-word-add],[data-footer-text-add],[data-art-add]){
  min-height:32px;padding-inline:14px;font-weight:600
 }
 @container properties (max-width:270px){
+ .workbench[data-pc-layer-dock] [data-properties] [data-song-add]{margin-inline:7px}
  .workbench[data-pc-layer-dock] [data-properties] .composer-fields .field:has(>.composer-color,>.composer-value,>select,>input[type=text],>.copy-color){padding-inline:7px;column-gap:5px}
 }
 @media(prefers-reduced-motion:no-preference){

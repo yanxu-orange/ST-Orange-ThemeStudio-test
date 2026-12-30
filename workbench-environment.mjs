@@ -33,11 +33,15 @@ export const workbenchSettingsMarkup = `<section class="workbench-settings" data
     <label><input type="radio" name="desktop-palette" value="linen">暖纸</label>
     <p class="subtle" data-palette-hint></p>
   </fieldset>
+  <fieldset data-quick-preferences hidden><legend>快捷操作栏</legend>
+    <label class="field">文字快捷栏<input type="checkbox" role="switch" data-quick-kind="text"></label>
+    <label class="field">图片与形状快捷栏<input type="checkbox" role="switch" data-quick-kind="art"></label>
+  </fieldset>
   <fieldset data-material-scope-settings hidden><legend>工作台素材</legend><label>新素材默认保存到<select data-material-scope-preference></select></label></fieldset>
   <fieldset data-mobile-height-preference hidden><legend>手机工作台</legend><button type="button" data-reset-mobile-share>重置工作台比例</button></fieldset>
   <fieldset><legend>画布</legend><label><input type="checkbox" role="switch" data-workbench-pref="snap">拖动时吸附边缘与中线</label>
     <label><input type="checkbox" role="switch" data-workbench-pref="showTavernBackground">显示酒馆背景</label></fieldset>
-  <fieldset><legend>滚动条</legend><label><input type="checkbox" role="switch" data-workbench-pref="scrollbars">隐藏滚动条</label></fieldset>
+  <fieldset><legend>滚动条</legend><label><input type="checkbox" role="switch" data-workbench-pref="scrollbars">隐藏工作台与预览滚动条</label></fieldset>
   <fieldset><legend>工坊入口</legend>${entries.map(key=>`<label><input type="checkbox" data-workbench-pref="${key}">${entryLabels[key]}</label>`).join('')}</fieldset>
   <p role="status" data-workbench-preference-status></p>
 </section>`;
@@ -158,11 +162,12 @@ export function createWorkbenchEnvironment(document,root,{materialScopes=false,e
     workbench.toggleAttribute('data-workbench-hide-scrollbars',value.scrollbars);
     workbench.toggleAttribute('data-workbench-show-tavern-background',value.showTavernBackground);
     const scope='html[data-huijing-v2-preview]';
-    const previewScroll=scope+' :is(#chat,.drawer-content,.drawer-content *)';
+    const previewScroll=scope+' :is(#chat,.drawer-content,.drawer-content *,.scrollableInner,.scrollableInnerFull)';
+    const hideParts=['','-track','-track-piece','-thumb','-corner','-button']
+      .map(part=>previewScroll+'::-webkit-scrollbar'+part).join(',');
     const style=opened?chatScrollbarCss(scope,value.scrollbars)+(value.scrollbars?
-      previewScroll+'{scrollbar-width:none!important;scrollbar-color:transparent transparent!important}'+
-      previewScroll+'::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}'+
-      previewScroll+'::-webkit-scrollbar-thumb{background:transparent!important}':''):'';
+      previewScroll+'{scrollbar-width:none!important;scrollbar-color:transparent transparent!important;scrollbar-gutter:auto!important}'+
+      hideParts+'{display:none!important;width:0!important;height:0!important;min-height:0!important;background:transparent!important;border:0!important;box-shadow:none!important}':''):'';
     if(style!==scrollbarStyle){
       scrollbarStyle=style;
       stopScrollbars.textContent=style;
@@ -264,7 +269,7 @@ export function attachDirectorySearch(directory,loadSettings,openSetting) {
     path.dataset.directoryPath = '';
     path.setAttribute('aria-hidden','true');
     path.textContent = sections.join(' › ');
-    return {button,ancestors,path,text:[...sections,button.textContent,button.dataset.directoryKeywords ?? ''].join(' ').toLocaleLowerCase()};
+    return {button,ancestors,path,label:button.textContent.trim().toLocaleLowerCase(),text:[...sections,button.textContent,button.dataset.directoryKeywords ?? ''].join(' ').toLocaleLowerCase()};
   });
   function showPath(button,path,show) {
     if (show && path.textContent) {
@@ -279,9 +284,23 @@ export function attachDirectorySearch(directory,loadSettings,openSetting) {
   results.dataset.layoutResults='';
   const tree=directory.querySelector('.tree');
   let before,settings,loading;
+  // Move the best match and its enclosing groups as a unit. Keep the real
+  // controls (listeners, focus, tutorial targets) and restore directory order.
+  const moved=[];
+  function promote(button){
+    for(let row=button?.closest('.directory-fields-row')||button;row && row!==tree;row=row.parentElement){
+      const parent=row.parentElement;
+      if(!parent || (!row.matches('details')&&!row.matches('[data-object],.directory-fields-row')))continue;
+      const first=parent.firstElementChild;
+      if(first===row)continue;
+      const slot=directory.ownerDocument.createComment('search-order');
+      row.before(slot);moved.push([slot,row]);parent.prepend(row);
+    }
+  }
   function filter() {
     const terms = input.value.toLocaleLowerCase().split(/[\s›/]+/u).filter(Boolean);
     results.remove();
+    for(const [slot,row] of moved.splice(0).reverse())slot.replaceWith(row);
     if (!terms.length) {
       if (!before) return;
       for (const {button,path} of choices) {
@@ -298,19 +317,24 @@ export function attachDirectorySearch(directory,loadSettings,openSetting) {
     }
     before ??= new Map(branches.map(branch=>[branch,branch.open]));
     const shown = new Set();
-    let count = 0;
-    for (const {button,ancestors,path,text} of choices) {
-      button.hidden = !terms.every(term=>text.includes(term));
-      if (!button.hidden) path.textContent = ancestors.map(branch=>branch.querySelector(':scope > summary').textContent.trim()).reverse().join(' › ');
+    let count = 0,best=0,first;
+    const query=terms.join('');
+    for (const {button,ancestors,path,text,label} of choices) {
+      const location=ancestors.map(branch=>branch.querySelector(':scope > summary').textContent.trim()).reverse().join(' › ');
+      button.hidden = !terms.every(term=>text.includes(term)||location.toLocaleLowerCase().includes(term));
+      if (!button.hidden) path.textContent = location;
       showPath(button,path,!button.hidden);
       if (button.hidden) continue;
       count++;
+      const rank=label===query?3:button.dataset.object==='composer'&&query==='输入框'?2:0;
+      if(rank>best){first=button;best=rank}
       for (const branch of ancestors) shown.add(branch);
     }
     for (const branch of branches) {
       branch.hidden = !shown.has(branch);
       if (!branch.hidden) branch.open = true;
     }
+    promote(first);
     if (!settings && loadSettings) {
       feedback.textContent='';
       loading ??= loadSettings(directory).then(items=>{settings=items;filter()});
@@ -321,6 +345,13 @@ export function attachDirectorySearch(directory,loadSettings,openSetting) {
       const full=path.toLocaleLowerCase()+' '+name;
       return terms.some(term=>name.includes(term)) && terms.every(term=>full.includes(term));
     });
+    const shortcuts=[
+      ['消息卡片布局','message','消息布局 消息排版 整条消息布局'],
+      ['首页与功能页布局','mix','其他布局 页面布局 功能页布局 首页布局']
+    ];
+    for(const [label,launch,aliases] of shortcuts){
+      if([label,...aliases.split(' ')].includes(query))matches.unshift({label,path:'编辑目录',launch});
+    }
     if(matches.length){
       const exact=item=>item.label.toLocaleLowerCase()===terms.join('');
       matches.sort((a,b)=>Number(exact(b))-Number(exact(a)));
@@ -332,10 +363,10 @@ export function attachDirectorySearch(directory,loadSettings,openSetting) {
         path.dataset.directoryPath='';
         path.textContent=item.path;
         button.append(path);
-        button.onclick=()=>{button.focus({preventScroll:true});openSetting(item)};
+        button.onclick=()=>{button.focus({preventScroll:true});if(item.launch)directory.querySelector('[data-'+item.launch+'-launch]').click();else openSetting(item)};
         return button;
       }));
-      if(exact(matches[0]))tree.prepend(results);
+      if(!first&&(exact(matches[0])||matches[0].launch))tree.prepend(results);
       else tree.append(results);
     }
     feedback.textContent = count || matches.length ? '' : '没有找到匹配的设置。';

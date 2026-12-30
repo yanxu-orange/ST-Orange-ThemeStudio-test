@@ -76,7 +76,7 @@ export function titlePanel(dialog,{readHead,currentPage,readWork,pickImage},onPa
   panel.innerHTML=`
     <label>装饰内容<select aria-label="装饰内容"><option value="art">插图</option><option value="text">文字</option><option value="mixed">插图与文字</option></select></label>
     <label>装饰文字<input maxlength="${PAGE_HEAD_TEXT_MAX}"></label>
-    <div class="pick-image"><span></span><button type="button" data-title-layout-image>选择插图</button></div>`;
+    <div class="pick-image"><span></span><button type="button" data-title-layout-image>选择图片</button></div>`;
   const source=panel.querySelector('select'),text=panel.querySelector('input'),file=panel.querySelector('[data-title-layout-image]');
   const example=landscape(doc),buttons={},summary=find('[data-layout-summary]'),grid=doc.createElement('div');
   grid.className='layout-grid';
@@ -146,7 +146,7 @@ export function titlePanel(dialog,{readHead,currentPage,readWork,pickImage},onPa
     details.hidden=mode==='native';
     text.parentElement.hidden=!hasText(mode);
     file.parentElement.hidden=!illustrated;
-    file.textContent='更换插图';
+    file.textContent='更换图片';
     file.previousElementSibling.textContent=asset?.name??example.name;
     find('[data-heading-preview]').replaceChildren(sample(mode,false));
     summary.textContent=pending?'正在读取插图…':hidesTitle(mode)?replacementNotes[page]??'':'';

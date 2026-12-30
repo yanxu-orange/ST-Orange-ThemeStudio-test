@@ -51,7 +51,7 @@ export const topbarAppearanceMarkup = `<div class="composer-fields" data-topbar-
   ${localMaterialMarkup('topbar','材质',`    <label class="field" data-topbar-shadow-row>顶栏阴影<select data-topbar-value="shadow">
       <option value="">沿用酒馆</option><option value="hide">关闭</option>
     </select></label>
-`,{sourceLabel:'应用范围',sharedLabel:'沿用共用外观',customLabel:'独立设置'})}
+`)}
   <p role="status" data-topbar-status></p>
 </div>`;
 

@@ -10,7 +10,8 @@ export function messageLabel(item,size) {
   const font=size??14;
   // Reserve space for both full-width CJK glyphs and Latin words.
   const units=Array.from(item.text).reduce((n,c)=>n+(/[ -~]/.test(c)?0.68:1),0);
-  return {font,width:Math.max(30,Math.min(128,Math.ceil(units*font)+10))};
+  const naturalWidth=Math.max(30,Math.ceil(units*font)+10);
+  return {font,naturalWidth,width:Math.min(128,naturalWidth)};
 }
 
 export function messageControlCss(scope,root,group) {
@@ -25,7 +26,7 @@ export function messageControlCss(scope,root,group) {
     if(!customized && !item?.region) continue;
     if(customized) css.push(clearIcon(scope,target));
     if(label){
-      css.push(scope+' '+target+'{box-sizing:border-box!important;inline-size:var(--hj-action-slot,'+label.width+'px)!important;max-inline-size:100%!important;min-block-size:'+Math.max(24,label.font+6)+'px!important;padding-inline:0!important;text-align:center!important;align-content:center!important}');
+      css.push(scope+' '+target+'{--hj-message-label-width:'+label.naturalWidth+'px;box-sizing:border-box!important;inline-size:var(--hj-grid-label-width,var(--hj-action-slot,'+label.width+'px))!important;max-inline-size:100%!important;min-block-size:'+Math.max(24,label.font+6)+'px!important;padding-inline:0!important;text-align:center!important;align-content:center!important}');
     }
     if(id==='more'){
       css.push(clearIcon(scope,menu+' > .extraMesButtons.visible > .mes_button'));

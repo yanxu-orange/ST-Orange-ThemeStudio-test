@@ -240,12 +240,19 @@ export function createWorkStorage(indexedDB = globalThis.indexedDB) {
     });
   }
 
+  function archivedWork(record) {
+    if(!record)throw Error('草稿已移除，请重新打开作品库。');
+    return normalizeWork(record.work);
+  }
+  function loadDraft(id) {
+    if(!validId(id))throw Error('草稿编号无效。');
+    return libraryTransaction('readonly',(_,get,done)=>get(archivedDraft(id),record=>done(archivedWork(record))));
+  }
   function restoreDraft(id,transition) {
     if(!validId(id)) throw Error('草稿编号无效。');
     return libraryTransaction('readwrite',(store,get,done)=>{
       get(archivedDraft(id),record=>{
-        if(!record)throw Error('草稿已移除，请重新打开作品库。');
-        const work=normalizeWork(record.work),context=editingState(record);
+        const work=archivedWork(record),context=editingState(record);
         get(KEY,current=>parkCurrent(store,get,current,transition,()=>{
           get(RECOVERY_INDEX,index=>{
             if(!archiveHeads(index).some(item=>item.id===id))throw Error('草稿已移除，请重新打开作品库。');
@@ -391,6 +398,27 @@ export function createWorkStorage(indexedDB = globalThis.indexedDB) {
       });
     });
   }
+  function renameEditing(store,get,entry,revision,source,done) {
+    get(KEY,current=>{
+      if (current?.editing?.id !== entry.id || current.editing.revision !== revision) return done(entry);
+      current.editing.revision = entry.revision;
+      current.baseline = {...(current.baseline ?? source),name:entry.name};
+      const state = current.state;
+      // Only a save puts the very same snapshot in both slots. A different
+      // saved or applied work may have the same title as the open one.
+      if (state.resume?.name === source.name) {
+        const resume = {...state.resume,name:entry.name};
+        if (state.saved === state.resume) state.saved = resume;
+        state.resume = resume;
+      }
+      store.put(current,KEY);
+      get(RECOVERY,meta=>{
+        // Keep the draft's own title, section references and write stamp.
+        if (meta?.name === source.name) store.put({...meta,name:entry.name},RECOVERY);
+        done(entry);
+      });
+    });
+  }
   function changeEntry(action,work,id,revision,select=false,expected) {
     const next = action === 'remove' ? null : normalizeWork(work);
     let fresh = action === 'add',conflict=false;
@@ -408,6 +436,11 @@ export function createWorkStorage(indexedDB = globalThis.indexedDB) {
           if (!fresh && (!existing || !current)) throw Error('这件作品已移除。');
           if (!fresh && (current.version !== RECORD_VERSION || current.revision !== revision || existing.revision !== revision))
             throw Error(unchanged);
+          if (action === 'rename') {
+            if (current.work.name === next.name) return done(existing);
+            // Copy only from the revision checked in this transaction, never the live canvas.
+            next.overrides = current.work.overrides;
+          }
           const rest = entries.filter(entry=>entry.id !== id);
           let entry;
           if (next) {
@@ -432,6 +465,8 @@ export function createWorkStorage(indexedDB = globalThis.indexedDB) {
               };
               parkCurrent(store,get,current,expected?{...expected,choice:'discard'}:null,finishSave);
             });
+          } else if (action === 'rename') {
+            renameEditing(store,get,entry,revision,current.work,done);
           } else if (action === 'remove') {
             get(KEY,current=>{
               const context = editingState(current);
@@ -457,7 +492,8 @@ export function createWorkStorage(indexedDB = globalThis.indexedDB) {
     }),
     load:() => transact(),write:(action,work,transition) => transact(action,work,transition),writeRecovery,restoreDraft,removeDraft,
     saveCurrent:(work,entry,expected)=>changeEntry(entry ? 'overwrite' : 'add',work,entry?.id,entry?.revision,true,expected),
-    library:{list,load:loadEntry,use:useEntry,add:work=>changeEntry('add',work),
+    library:{list,load:loadEntry,loadDraft,use:useEntry,add:work=>changeEntry('add',work),
+      rename:(entry,name)=>changeEntry('rename',{name,overrides:{}},entry.id,entry.revision),
       overwrite:(entry,work)=>changeEntry('overwrite',work,entry.id,entry.revision),
       remove:entry=>changeEntry('remove',null,entry.id,entry.revision)}};
 }

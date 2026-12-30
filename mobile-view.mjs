@@ -1,4 +1,5 @@
 import {ART_SHAPES} from './send-art-model.mjs';
+export const MESSAGE_REGIONS='010';
 // View preferences are local to this editor session, outside the work/draft.
 export function mobileView(root,{change,scale,insert}){
   const doc=root.ownerDocument,find=q=>root.querySelector(q);
@@ -21,7 +22,7 @@ export function mobileView(root,{change,scale,insert}){
       <button data-insert="upload" hidden>上传并插入图片</button>
     </div>`;
   const checks=[...panel.querySelectorAll('input')];
-  const presets={all:'111',messages:'010',input:'001'};
+  const presets={all:'111',messages:MESSAGE_REGIONS,input:'001'};
   const mask=()=>checks.map(c=>Number(c.checked)).join('');
   const active=(el,on)=>el.setAttribute('aria-pressed',String(on));
   function refresh(){
@@ -82,6 +83,7 @@ export function mobileView(root,{change,scale,insert}){
   percent.onclick=()=>find('[data-mobile-panel=view]').click();
   rail.querySelector('[data-fit]').onclick=()=>find('[data-preview-fit]').click();
   const work=find('.workbench'),fold=rail.querySelector('[data-fold-tools]');
+  const splitter=find('.mobile-height-strip');
   const viewport=doc.defaultView.visualViewport;
   let offset,preview,start,suppressClick=false,manualFold=false;
   function bounds(){
@@ -94,14 +96,25 @@ export function mobileView(root,{change,scale,insert}){
   }
   function place(){
     if(rail.hidden||!preview)return;
+    // Only a parked, expanded rail takes space in the divider. Keep its
+    // footprint stable until release, even when dragged across the divider.
+    if(!start)rail.toggleAttribute('data-parked',!offset);
     const box=bounds();
     const right=Math.max(0,box.width-rail.offsetWidth-8);
     const bottom=Math.max(0,box.height-rail.offsetHeight-8);
-    // Park the tools beside the splitter until the user deliberately moves them.
-    const strip=find('.mobile-height-strip').getBoundingClientRect();
-    const initialY=strip.top-box.top+(strip.height-rail.offsetHeight)/2-4;
-    rail.style.left=box.left+4+Math.max(0,Math.min(right,offset?.x??right-6))+'px';
-    rail.style.top=box.top+4+Math.max(0,Math.min(bottom,offset?.y??initialY))+'px';
+    const strip=splitter.getBoundingClientRect();
+    const folded=rail.hasAttribute('data-folded');
+    // Start at the divider edge so the folded control never covers the preview.
+    const initialY=strip.top-box.top-4+(folded ? 0 : (strip.height-rail.offsetHeight)/2);
+    const x=box.left+4+Math.max(0,Math.min(right,offset?.x??(folded?right:right-6)));
+    let y=box.top+4+Math.max(0,Math.min(bottom,offset?.y??initialY));
+    if(offset&&!start&&y<strip.bottom&&y+rail.offsetHeight>strip.top){
+      const above=strip.top-rail.offsetHeight-2,below=strip.bottom+2;
+      if(above>=box.top+4&&(y-above<=below-y||below>box.top+4+bottom))y=above;
+      else y=Math.min(box.top+4+bottom,below);
+    }
+    rail.style.left=x+'px';
+    rail.style.top=y+'px';
   }
   function setFolded(collapsed){
     rail.toggleAttribute('data-folded',collapsed);
@@ -137,7 +150,14 @@ export function mobileView(root,{change,scale,insert}){
     place();
   };
   rail.onpointerup=rail.onpointercancel=rail.onlostpointercapture=e=>{
-    if(e.pointerId===start?.id)start=null;
+    if(e.pointerId!==start?.id)return;
+    if(suppressClick&&e.type==='pointerup'){
+      const strip=splitter.getBoundingClientRect(),r=rail.getBoundingClientRect();
+      const center=r.top+r.height/2;
+      if(center>=strip.top&&center<=strip.bottom)offset=undefined;
+    }
+    start=null;
+    place();
   };
   rail.addEventListener('click',e=>{
     if(suppressClick&&e.detail){e.preventDefault();e.stopPropagation()}
@@ -148,7 +168,7 @@ export function mobileView(root,{change,scale,insert}){
     if(rail.hidden)return;
     preview=bounds;
     rail.classList.add('wide');
-    if(!manualFold&&!offset)setFolded(/^page:(characters|presets|worldbook|extensions|settings):/.test(selection));
+    if(!manualFold&&!offset&&!start)setFolded(/^page:(characters|presets|worldbook|extensions|settings):/.test(selection));
     const label=Math.round(zoom*100)+'%';
     percent.textContent=find('.phone-options output').textContent=label;
     active(drag,find('[data-preview-pan]').getAttribute('aria-pressed')==='true');
@@ -174,7 +194,7 @@ export function mobileView(root,{change,scale,insert}){
     find('[data-mobile-panel=view]').disabled=!edit||blocked;
     refresh();
   }
-  return {layout,sync,scene,mask,
+  return {layout,sync,scene,mask,showChat(){scene('chat');if(!checks[1].checked)setMask('111');},
     showTools(){
       const before={folded:rail.hasAttribute('data-folded'),manualFold,offset};
       // A user can leave the rail anywhere, including over the tutorial.

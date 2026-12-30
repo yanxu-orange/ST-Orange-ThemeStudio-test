@@ -13,7 +13,7 @@ const weights = [['','酒馆默认字重'],...Array.from({length:9},(_,index)=>[
 
 export const swipeButtonsMarkup = '<div class="composer-fields" data-swipe-button-fields hidden>'+
   '<fieldset><legend>显示内容</legend>'+
-  select('mode','显示方式',[['native','酒馆默认'],['text','文字按钮'],['material','图标或图片按钮']])+
+  select('mode','外观样式',[['native','酒馆默认'],['text','文字按钮'],['material','图标或图片按钮']])+
   '<label class="field" data-swipe-button-row="text" hidden>文字<input type="text" maxlength="40" data-swipe-button-value="text"></label>'+
   '<div data-swipe-button-row="material" hidden><div class="bar-actions"><button type="button" data-swipe-button-pick>选择素材</button>'+
   '<button type="button" data-swipe-button-remove hidden>移除素材</button></div><p class="subtle" data-swipe-button-asset-name hidden></p>'+

@@ -1,12 +1,12 @@
 import {revealDirectory} from './desktop-layout.mjs';
 // Keep the source buttons and their listeners. Search and mobile use the full paths.
-const headTabs=['newTitle','mainImage','headWords','headArt','headMusic','headHeight','headSpacing'];
+const headTabs=['newTitle','mainImage','headWords','headArt','headHeight','headSpacing'];
 const sets = [
  ['头像',['avatarPhoto','avatarFraming','avatarAttached']],
  ['名字与时间',['metadataScope','metadataName','metadataTime','metadataLayout']],
  ['统计信息',['statsScope','statsFloor','statsTokens','statsTime']],
  ['回复翻页',['swipeGroup','swipeLeft','swipeRight','swipeCounter']],
- ['输入框',['composer','input']],
+ ['消息输入框',['composer','input']],
  ['发送按钮与工具',['sendTools','options_button','extensionsMenuButton','send_but','mes_stop']],
  ['顶部装饰区',headTabs.map(key=>'page:home:'+key)],
  ['世界书条目卡片',['worldEntry','worldTitle','worldSpacing','worldControls','worldDisabled']],
@@ -14,7 +14,7 @@ const sets = [
  ['顶部装饰区',headTabs]
 ];
 const chapterNames={
- '首页':'酒馆首页','聊天':'聊天页面',
+ '首页':'酒馆首页','聊天':'聊天消息与输入区',
  '页面 · API':'页面 · API 连接','页面 · 设置':'页面 · 用户设置',
  '页面 · 人设':'页面 · 用户人设','页面 · 角色':'页面 · 角色卡'
 };
@@ -22,17 +22,17 @@ const contentGroups={
  presets:'提示词与分组',worldbook:'条目列表',extensions:'扩展操作区',characters:'角色列表'
 };
 const revised={
- sharedPanel:'页面背景与边框',panel:'页面背景与边框',sharedTitles:'酒馆原标题',
+ sharedPanel:'页面背景与材质',panel:'页面背景与材质',sharedTitles:'酒馆原标题',
  homeVersion:'版本信息文字',gear:'最近聊天设置按钮',homeShow:'最近聊天展开按钮',
  homeHide:'最近聊天收起按钮',avatarArea:'头像区高度与缩放',sendFrame:'输入区外框',
  presetSlider:'滑块提示文字位置',extensionManager:'扩展管理弹窗'
 };
 const names = {
  ...revised,
- homeRecentMaterial:'最近聊天卡片',body:'正文排版',messageButtons:'编辑与更多按钮',
+ homeRecentMaterial:'最近聊天卡片',body:'消息正文排版',messageButtons:'编辑与更多按钮',
  cardLayout:'消息卡片',cardArt:'消息卡片装饰',
  footerText:'底部装饰文字',footerArt:'底部图片与形状',sendArt:'输入区装饰',
- reasoningArt:'思维链装饰',reasoning:'思维链标题栏',homeLayers:'装饰图层',homePlacement:'主图与内容布局',
+ reasoningArt:'思维链装饰',reasoning:'思维链标题栏',homePlacement:'主图与内容布局',
  baiGroup:'柏宝箱分组',baiLibrary:'柏宝箱全局库'
 };
 // Full wording stays available in search and on hover.
@@ -42,7 +42,7 @@ const shortLabels={
  swipeRight:'右按钮',swipeCounter:'翻页计数',sendTools:'大小与间距',
  options_button:'菜单',extensionsMenuButton:'魔棒',send_but:'发送',mes_stop:'停止',
  titleLayout:'排版',titles:'文字与背景',subtitle:'副标题',titleDecoration:'装饰',foldArrows:'折叠箭头',
- newTitle:'标题',mainImage:'主图',headWords:'装饰文字',headArt:'图片与形状',headMusic:'播放器',
+ newTitle:'标题',mainImage:'主图',headWords:'装饰文字',headArt:'图片与形状',
  headHeight:'区域高度',headSpacing:'留白',worldEntry:'背景与边框',worldTitle:'条目标题',
  worldSpacing:'间距与留白',worldControls:'按钮与输入框',worldDisabled:'停用样式'
 };
@@ -54,7 +54,7 @@ function section([root,group],id) {
  }
  if(root==='首页'){
   if(id==='homeRecentTitle'||id==='homeRecentMaterial'||id==='page:home:homePlacement')return '首页内容';
-  return group==='新增一块顶部装饰区域'?'页面顶部':'标志、版本与按钮';
+  return group==='新增一块顶部装饰区域'?'页面顶部':'首页标志与功能按钮';
  }
  if(group==='页面顶部美化')return '页面顶部';
  if(group==='柏宝箱'||group==='内容分组')return contentGroups[id.split(':')[1]]||group;
@@ -90,6 +90,8 @@ export function installDesktopDirectory(tree,media,properties,attachSearch,openS
    const key=id.replace(/^page:[^:]+:/,'');
    const match=sets.find(([,ids])=>ids.includes(id)||(!id.startsWith('page:home:')&&ids.includes(key)));
    const label=button.textContent.trim();
+   if(root==='酒馆首页'&&['顶部装饰区','页面顶部','首页标志与功能按钮'].includes(section(path,id)))
+    button.dataset.directoryKeywords=(button.dataset.directoryKeywords||'')+' 首页头部 首页页头';
    const name=match?.[0]||names[key]||label;
    const group=section(path,id);
    const node=button.closest('.directory-fields-row')||button;
@@ -138,9 +140,9 @@ export function installDesktopDirectory(tree,media,properties,attachSearch,openS
   for(const node of source.querySelectorAll('summary')){
    const label=node.textContent.trim();
    const page=node.parentElement.querySelector('[data-object]')?.dataset.object.split(':')[1];
-   const desktop=label==='内容分组'?contentGroups[page]:
+   const desktop=label==='输入框'?'消息输入框':label==='内容分组'?contentGroups[page]:
     label==='美化酒馆原生标题'?'酒馆原标题':
-    label==='酒馆标志、版本与按钮'?'标志、版本与按钮':null;
+    label==='酒馆标志、版本与按钮'?'首页标志与功能按钮':null;
    if(desktop)headings.push({summary:node,original:label,desktop});
   }
   chapters.push({source,flat,objects,rows,headings});
@@ -257,6 +259,9 @@ export const directoryStyles=`
  display:flow-root;margin-inline-start:6px;padding-inline-start:6px;
  border-inline-start:1px solid var(--rule,var(--wb-selected-edge,#d7e1ef))
 }
+ .workbench .tree button:is([data-object=commonCheck],[data-object=commonRadio])::before{display:inline-block;margin-right:.4em;font:1.1em/1 sans-serif;vertical-align:middle}
+ .workbench .tree button[data-object=commonCheck]::before{content:"☑︎"}
+ .workbench .tree button[data-object=commonRadio]::before{content:"◉"}
 @media(min-width:980px){
  .workbench[data-studio-tools][data-desktop-skin] .tree>details>summary {
   position:relative;justify-content:flex-start;text-align:start;padding-inline:13px 32px;min-height:39px;line-height:1.45;font-size:14px;font-weight:650;
@@ -271,7 +276,7 @@ export const directoryStyles=`
   display:block;content:"";position:absolute;right:10px;width:15px;mask:none;background:var(--wing) center/contain no-repeat;filter:brightness(0) invert(1)
  }
  .workbench[data-studio-tools][data-desktop-skin] .directory-heading [data-layout-pair] button{
-  background:var(--air);color:var(--blue);border:1px solid var(--hair);font-weight:650
+  background:var(--air);color:var(--blue);border:1px solid var(--hair);font-weight:650;padding-inline:1px;font-size:12px;flex:auto;line-height:1.35
  }
  .workbench[data-studio-tools][data-desktop-skin] .directory-heading [data-layout-pair] button:hover:enabled{background:var(--blue);color:white}
  .workbench[data-studio-tools][data-desktop-skin] .tree>details>summary::before{

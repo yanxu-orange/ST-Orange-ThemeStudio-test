@@ -59,7 +59,7 @@ export function messageButtonsCss(scope,settings,drawable) {
 export function createMessageButtonsPaint(document,scope,onChange) {
   const view = document.defaultView;
   const leases = new Map(), lanes = new Map(), sources = new Map();
-  let settings,drawable = {},painted,observer,frame;
+  let settings,drawable = {},painted,observer,frame,gridActive=false;
   const resize = view.ResizeObserver && new view.ResizeObserver(refresh);
   const source = (icon,images)=>icon?.kind === 'icon' ? BUILTIN_ICONS[icon.id]?.url : images?.[icon?.id]?.image;
   const assign = (style,key,next)=>{if (style.getPropertyValue(key) !== next) style.setProperty(key,next);};
@@ -284,7 +284,7 @@ export function createMessageButtonsPaint(document,scope,onChange) {
     observer.observe(document.body,{attributes:true,attributeFilter:['class','data-generating','data-swiping']});
     resize?.observe(chat);
   }
-  return {render(value) {
+  return {render(value,inGrid=false) {
     const needed = new Set(), next = {};
     for (const role of value?.scope === 'separate' ? ['ai','user'] : ['common']) for (const id of Object.keys(MESSAGE_BUTTONS)) {
       const item = value?.roles?.[role]?.[id], material = value?.buttons?.[role+'-'+id];
@@ -298,7 +298,12 @@ export function createMessageButtonsPaint(document,scope,onChange) {
       if (url) next[role+'-'+id] = {url,kind:artworkKind(material)};
     }
     for (const [key,loader] of sources) if (!needed.has(key)) {loader.read(undefined);sources.delete(key);}
-    if (painted !== value || JSON.stringify(drawable) !== JSON.stringify(next)) {
+    if (gridActive !== inGrid || painted !== value || JSON.stringify(drawable) !== JSON.stringify(next)) {
+      // Recheck the native position after the new grid or ordinary layout takes effect.
+      if (gridActive !== inGrid) {
+        for (const [node,lease] of leases) clearArt(node,lease);
+        gridActive = inGrid;
+      }
       drawable = next;painted = value;
       settings = Object.keys(next).length || Object.values(value?.roles ?? {}).some(group=>positioned(group.edit) || positioned(group.more) ||
           group.appearance?.fontSize !== undefined) ? value : null;

@@ -85,3 +85,19 @@ export function createTopbarMusicDock(d,host,wrap,button,title){
   dispose(){ended=true;win.cancelAnimationFrame(frame);resize?.disconnect();observer.disconnect();style.remove();
    win.removeEventListener('resize',schedule);d.removeEventListener('pointerdown',outside,true);d.removeEventListener('keydown',escape,true);}};
 }
+
+// Older plug-ins understand the floating player. Where anchors are supported,
+// attach its toggle to the bottom edge of the toolbar, outside the icon row.
+// The selectors require a real live player. Without a plugin no space is taken.
+export const legacyTopbarSlotCss=`
+@supports (anchor-name:--hj-player-bar) and (top:anchor(bottom)) and (width:anchor-size(width)){
+ html body:has(> [data-huijing-player="live"]:not([hidden]) > button) #top-settings-holder{anchor-name:--hj-player-bar!important}
+ html body > [data-huijing-player="live"]:not([hidden]):has(> button){
+  position:fixed!important;position-anchor:--hj-player-bar;bottom:auto!important;top:anchor(bottom)!important;left:anchor(left)!important;right:auto!important;
+  width:anchor-size(width)!important;max-width:none!important;transform:none!important;z-index:3006!important;gap:0!important;
+ }
+ html body > [data-huijing-player="live"]:not([hidden]) > button{grid-row:1;justify-self:end;height:32px!important;width:42px!important;border-radius:0 0 0 9px!important}
+ html body > [data-huijing-player="live"]:has(> button) > div:first-child{grid-row:2;max-width:390px;max-height:50dvh;overflow:auto}
+ html body:has(> [data-huijing-player="live"]:not([hidden]) > button) #sheld > #chat{margin-block-start:32px!important}
+ html body:has(#top-settings-holder .drawer-content:is(.openDrawer,.open)) > [data-huijing-player="live"]:has(> button){visibility:hidden!important}
+}`;

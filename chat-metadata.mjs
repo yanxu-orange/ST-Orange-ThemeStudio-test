@@ -120,7 +120,7 @@ export function metadataFonts(settings,share) {
   }));
 }
 
-export function metadataStyleCss(scope,settings,scale,share,serializeText=JSON.stringify) {
+export function metadataStyleCss(scope,settings,scale,share,serializeText=JSON.stringify,stack=(_,value)=>value) {
   if (!settings) return '';
   const css = [];
   for (const role of roles) for (const key of METADATA_ITEMS) {
@@ -130,7 +130,8 @@ export function metadataStyleCss(scope,settings,scale,share,serializeText=JSON.s
     const selector = card+METADATA_LINE+' > '+nodes[key];
     const font = fontFamily(item.fontSource === 'library' ? item.font : item.fontSource === 'inherit' ? share : '');
     const styles = [];
-    if (font) styles.push('font-family:"'+font+'",var(--mainFontFamily,serif)');
+    const family=stack(role+key,font && '"'+font+'",var(--mainFontFamily,serif)');
+    if (family) styles.push('font-family:'+family);
     if (item.color) styles.push('color:'+item.color);
     if (item.weight !== undefined) styles.push('font-weight:'+item.weight);
     if (item.size !== undefined) {

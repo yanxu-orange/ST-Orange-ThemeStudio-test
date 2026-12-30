@@ -23,8 +23,9 @@ function artworkMarkup(head) {
   <fieldset data-art-insert><legend>添加装饰</legend>
     <label class="field">素材类型<select data-art-kind><option value="image">图片</option><option value="shape">形状</option></select></label>
     <label class="field" data-art-insert-shape hidden>形状<select data-art-shape>${shapes}</select></label>
-    <div class="bar-actions"><button type="button" data-art-add>添加图片</button>
+    <div class="bar-actions"><button type="button" data-art-add>选择图片</button>
       ${head ? '' : '<button type="button" data-art-upload hidden>上传并插入</button>'}</div>
+    <select data-attached-shape aria-label="添加形状" hidden><option value="" disabled selected>添加形状</option>${shapes}</select>
   </fieldset>
   <fieldset data-art-source><legend data-content-title><span data-phone-source></span>${layerButtons('art')}</legend>
     <div data-phone-current><img alt="图片预览" hidden><strong data-phone-layer-name></strong><small data-source-pixels hidden></small></div>
@@ -61,7 +62,7 @@ function artworkMarkup(head) {
           ${select('anchor','定位点',anchors.map(([x,y,name])=>`<option value="${x}/${y}">${name}</option>`).join(''))}
           ${select('offsetUnit','偏移单位','<option value="px">像素 (px)</option><option value="percent">百分比 (%)</option>')}
         </div>
-        <div class="art-axis">${number('x','水平偏移')}${number('y','垂直偏移')}</div>
+        <div class="art-axis">${number('x','左右移动')}${number('y','上下移动')}</div>
         <p class="subtle" data-art-distance-note>向右、向下为正，向左、向上为负。</p>
       </div>
       ${head ? '' : '<label class="field" data-art-extend-group hidden><span>延伸到正文</span><input type="checkbox" role="switch" data-art-value="extendToBody"></label>'}
@@ -139,6 +140,12 @@ export function createSendArtEditor(document,shadow,actions,{head=false}={}) {
   const list = find('[data-art-layer-list]');
   const kind = find('[data-art-kind]');
   const shape = find('[data-art-shape]');
+  const attachedShape = find('[data-attached-shape]');
+  attachedShape.addEventListener('change',()=>{
+    const value=attachedShape.value;
+    attachedShape.value='';
+    if(value && !attachedShape.disabled) actions.addShape(value);
+  });
   const add = find('[data-art-add]');
   const upload = find('[data-art-upload]');
   let directUpload = false;
@@ -186,15 +193,15 @@ export function createSendArtEditor(document,shadow,actions,{head=false}={}) {
   }
 
   function insertMode() {
-    const insertingShape = kind.value === 'shape';
+    const insertingShape = attachedShape.hidden && kind.value === 'shape';
     find('[data-art-insert-shape]').hidden = !insertingShape;
-    const label = insertingShape ? '添加形状' : directUpload ? '从素材库选' : '添加图片';
+    const label = insertingShape ? '添加形状' : '选择图片';
     if (add.textContent !== label) add.textContent = label;
     if (upload) upload.hidden = insertingShape || !directUpload;
   }
   function notify(message='') { status.textContent = message; }
   kind.addEventListener('change',insertMode);
-  add.addEventListener('click',()=>kind.value === 'shape' ? actions.addShape(shape.value) : actions.chooseImage(null,add));
+  add.addEventListener('click',()=>attachedShape.hidden && kind.value === 'shape' ? actions.addShape(shape.value) : actions.chooseImage(null,add));
   const flip=document.createElement('button');
   flip.type='button';
   flip.dataset.flipHorizontal='';
@@ -224,6 +231,24 @@ export function createSendArtEditor(document,shadow,actions,{head=false}={}) {
   });
   for (const control of controls) {
     const key = control.dataset.artValue;
+    if (key === 'width' || key === 'height') {
+      control.inputMode='decimal';
+      let pending=false, original;
+      control.addEventListener('focus',()=>{original=control.value});
+      control.addEventListener('input',()=>{pending=true});
+      control.addEventListener('change',()=>{pending=false;original=control.value});
+      control.addEventListener('keydown',event=>{
+        if(event.isComposing)return;
+        if(event.key==='Escape'&&pending){
+          event.preventDefault();event.stopPropagation();
+          pending=false;control.value=original;
+          control.removeAttribute('aria-invalid');
+          actions.cancelPreview();notify();
+        }else if(event.key==='Enter'){
+          event.preventDefault();control.blur();
+        }
+      });
+    }
     function edit(transient) {
       const numeric = control.type === 'number';
       if (numeric && (!control.value || !control.validity.valid)) {
@@ -265,6 +290,8 @@ export function createSendArtEditor(document,shadow,actions,{head=false}={}) {
       if (legend.textContent !== insertTitle) legend.textContent = insertTitle;
       find('[data-art-value=snap]').closest('label').hidden = !attachedOrder;
       find('[data-art-value=anchor]').closest('label').hidden = !!attachedOrder;
+      kind.closest('label').hidden = !!attachedOrder;
+      attachedShape.hidden = !attachedOrder;
       directUpload = uploadAndInsert;
       insertMode();
       const layers = art?.layers ?? [];
@@ -324,7 +351,7 @@ export function createSendArtEditor(document,shadow,actions,{head=false}={}) {
       if (attachedOrder && !layers.length) { if (!list.hidden) list.hidden = true; }
       else if (list.hidden) list.hidden = false;
       const full = layers.length >= ART_LIMIT;
-      add.disabled = kind.disabled = shape.disabled = !editable || full;
+      add.disabled = attachedShape.disabled = kind.disabled = shape.disabled = !editable || full;
       flip.disabled=!editable;
       flip.setAttribute('aria-pressed',String(!!layer?.flipX));
       if (upload) upload.disabled = add.disabled;

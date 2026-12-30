@@ -1,13 +1,17 @@
+import {messageLook,themeScrollbarCss} from './common-tools.mjs';
+import {paperInkCss} from './paper-ink.mjs';
+import {paperDefinitions,supportsLiquidGlass} from './glass-material.mjs';
 import {gridCss,gridPresentation} from './message-grid.mjs';
 import {withThemeInk} from './theme-ink.mjs';
 import {createLinkedSidePaint} from './linked-side-paint.mjs';
 import {bodySideOrnamentCss} from './body-side-ornament.mjs';
 import {avatarBackdropCss} from './avatar-backdrop.mjs';
-import {createThemeMusic} from './theme-music.mjs';
+import {createThemeMusic,musicPlacement} from './theme-music.mjs';
 import {operationAppearanceCss} from './operation-appearance.mjs';
 import {sharedFieldsCss} from './shared-fields.mjs';
 import {createSelect2PortalPaint} from './select2-portals.mjs';
-import {deleteButtonsCss,sharedButtonsCss} from './shared-buttons.mjs';
+import {pageToolIconsCss} from './page-tool-icons.mjs';
+import {deleteButtonsCss,sharedButtonsCss,recentButtonsCss} from './shared-buttons.mjs';
 import {sharedTitlesCss} from './shared-titles.mjs';
 import {iconAppearanceCss} from './icon-appearance.mjs';
 import {recentStyleCss} from './recent-chat.mjs';
@@ -18,7 +22,7 @@ import {composerCss, createComposerFit} from './composer-style.mjs';
 import {createToolGap, sendToolsCss} from './send-tools.mjs';
 import {sendFrameCss} from './send-frame.mjs';
 import {createSendIconPaint} from './send-icon-style.mjs';
-import {createSendGlassPaint,createSurfaceGlassPaint,supportsLiquidGlass} from './glass-material.mjs';
+import {createSendGlassPaint,createSurfaceGlassPaint} from './glass-material.mjs';
 import {createInputArtPaint} from './send-art-paint.mjs';
 import {chatLayoutCss} from './chat-layout.mjs';
 import {pcPanelLayoutCss} from './pc-panel-layout.mjs';
@@ -26,12 +30,12 @@ import {CARD_SURFACE,cardAppearanceCss} from './card-appearance.mjs';
 import {activeBodyFont,bodyTextCss} from './body-text.mjs';
 import {createBodyArtSource} from './body-panel-art.mjs';
 import {baseCss} from './theme-base.mjs';
-import {fontFaceCss,workFontFaceCss} from './font-library.mjs';
+import {ensurePreviewFonts,previewFontStack,workFontFaceCss} from './font-library.mjs';
 import {createWorkFontPaint} from './work-font-paint.mjs';
 import {footerTextFonts} from './footer-text.mjs';
 import {createFooterTextPaint,FOOTER_TEXT_NODE} from './footer-text-paint.mjs';
-import {sharedFontFamily,sharedFontId,sharedTextCss} from './shared-text.mjs';
-import {pageAppearanceRegions,drawerAppearanceCss} from './page-appearance.mjs';
+import {sharedFontFamily,sharedFontId,sharedTextCss,sharedMessageWeightCss} from './shared-text.mjs';
+import {pageAppearanceRegions,drawerAppearanceCss,innerPanelCss} from './page-appearance.mjs';
 import {TAVERN_PLAIN_POPUP,TAVERN_WELCOME} from './tavern-page-roots.mjs';
 import {createCardArtPaint} from './card-art-paint.mjs';
 import {createPageSurfacesPaint,usesPageGlass} from './page-surfaces-paint.mjs';
@@ -89,7 +93,7 @@ function workFontIds(values,pageText=pageAppearanceRegions(values,'text'),isRepl
     headContentFont(pageWorkshopTitle(page,id,values)),...(page.layers ?? []).filter(layer=>layer.kind === 'text').flatMap(layer=>layer.inlineTitle?[headContentFont(layer),headContentFont(layer.inlineTitle)]:[headContentFont(layer)]),
   ]);
   return [shared,values.composer?.font,activeBodyFont(values.bodyText),homeVersionFont(values.homeNative?.homeVersion),
-    ...footerTextFonts(values.footerText),...footerTextFonts(avatar?.text),...metadataFonts(avatarMetadata,shared),
+    ...footerTextFonts(values.footerText),...footerTextFonts(avatar?.text),...metadataFonts(values.messageGrid?.lettering??avatarMetadata,shared),
     ...pageAppearanceRegions(values,'titles').map(region=>region.value?.font),
     ...pageText.map(region=>sharedFontId(region.value)),...nativeTitleFonts(values.pageHeaderAppearance,isReplaced),...content,
     ...reasoningFonts(values.reasoningStyle),...swipeButtonFonts(values.swipeButtons),...swipeCounterFonts(values.swipeCounter),
@@ -107,6 +111,7 @@ export function activeWorkFontCss(values,replacements) {
 export function createTavernPaint(document,onPreviewPaintChange,inTavern=false) {
   const placeholder = createInputPlaceholder(document,SCOPE);
   const fitComposer = createComposerFit(document);
+  const fontStack=previewFontStack(document);
   let fontEpoch = 0;
   const remoteFonts = createWorkFontPaint(document,()=>{
     fitComposer(composer,++fontEpoch);
@@ -117,7 +122,7 @@ export function createTavernPaint(document,onPreviewPaintChange,inTavern=false) 
   const topIcons = createTopbarIconPaint(document.defaultView,SCOPE);
   const sendGlass = createSendGlassPaint(document,SCOPE);
   const cardGlass = createSurfaceGlassPaint(document,SCOPE,{target:CARD_SURFACE,
-    filterId:'huijing-v2-card-glass',detachedHighlight:true});
+    filterId:'huijing-v2-card-glass',detachedHighlight:true,preserveNativeHover:true});
   const recentGlass = createSurfaceGlassPaint(document,SCOPE,{target:RECENT_CHAT_CARD,
     filterId:'huijing-v2-recent-glass',detachedHighlight:true,preserveNativeHover:true});
   const art = createInputArtPaint(document);
@@ -191,8 +196,9 @@ export function createTavernPaint(document,onPreviewPaintChange,inTavern=false) 
     frameWidth = previewWidth;
     frameBounds = bounds;
     island.layout(bounds);
-    music.render(bounds||!inTavern?values.music:null,bounds);
-    appliedMusic?.render(bounds?null:values.music);
+    const placedMusic=musicPlacement(values.music,values.topbarIsland);
+    music.render(bounds||!inTavern?placedMusic:null,bounds);
+    appliedMusic?.render(bounds?null:placedMusic);
     island.render(values.topbarIsland,values.sharedGlass);
     pageLiquid = supportsLiquidGlass(view);
     const sharedFont = sharedFontId(values.sharedText);
@@ -210,41 +216,43 @@ export function createTavernPaint(document,onPreviewPaintChange,inTavern=false) 
     const avatarScene = values.avatarScale ? values.avatarScale.working.avatarDecor : values.avatarDecor;
     const metadataSettings = values.avatarScale ? values.avatarScale.working.metadata : values.metadata;
     const fontIds = workFontIds(values,pageText,isReplaced);
+    ensurePreviewFonts(document,fontIds);
     remoteFonts.render(values.fontRefs,fontIds);
-    const css = [baseCss(SCOPE,values.baseTone),fontFaceCss(...fontIds),
-      sharedTextCss(SCOPE,values.sharedText,[TAVERN_WELCOME]),...pageText.map(region=>sharedTextCss(SCOPE,region.value,[region.owner])),
+    const css = [paperDefinitions(SCOPE,values),paperInkCss(SCOPE,values),baseCss(SCOPE,values.baseTone,values.sharedText?.shadowWidth),
+      sharedMessageWeightCss(SCOPE,values.sharedText),sharedTextCss(SCOPE,values.sharedText,[TAVERN_WELCOME]),...pageText.map(region=>sharedTextCss(SCOPE,region.value,[region.owner])),
       sharedPanelCss(SCOPE,values.sharedPanel,false,{recentGlass:usesPageGlass(values.homeRecentMaterial,values.sharedGlass)}),
       recentStyleCss(SCOPE,values.homeRecentStyle,usesPageGlass(values.homeRecentMaterial,values.sharedGlass)),
       recentGlass(values.homeRecentMaterial,values.sharedGlass,pageLiquid),pageSurfaces(values,pageLiquid),
       ...pageTitles.map(region=>sharedTitlesCss(SCOPE,region.value,region.id)),
       pageHeadNativeCss(SCOPE,values.pageHeaderAppearance,isReplaced,values),pageToolbarLayoutCss(SCOPE,values.pageToolbars),
+      values.themeScrollbars==='hide'?themeScrollbarCss(SCOPE,'hide'):'',pageToolIconsCss(SCOPE,values.sharedButtons,values.operationIcons),
       ...buttonRegions.map(({owner,value})=>sharedButtonsCss(SCOPE,value,owner)),
       deleteButtonsCss(SCOPE,values.sharedDeleteButtons,values.pageAppearance?.settings?.deleteThemeButton),
-      drawerAppearanceCss(SCOPE,values.pageAppearance),
+      drawerAppearanceCss(SCOPE,values.pageAppearance,values.commonControls),innerPanelCss(SCOPE,values),recentButtonsCss(SCOPE,values),
       ...fieldRegions.map(({owner,value})=>sharedFieldsCss(SCOPE,value,owner)),operationAppearanceCss(SCOPE,values),
       footerFamily && SCOPE+' '+FOOTER_TEXT_NODE+'{font-family:'+footerFamily+'}',
       ...Object.keys(COLOR_TARGETS).map(id => objectColorCss(id,id === 'reasoning' && values.reasoningStyle?.title?.colorSource ? null : values[id])),
-      reasoning.render(SCOPE,values.reasoningStyle,values.sharedText,values.reasoning,values.avatarScale?.width),
+      reasoning.render(SCOPE,values.reasoningStyle,values.sharedText,values.reasoning,values),
       reasoningActions.render(values.reasoningActions),
       swipeGroup.render(values.swipeGroup,values.swipeButtons,values.swipeCounter),
       swipeButtons.render(values.swipeButtons,values.sharedText,values.swipeGroup),
       swipeCounter.render(values.swipeCounter,values.sharedText,values.swipeGroup),
-      messageButtons.render(values.messageButtons),
+      messageButtons.render(messageLook(values),!!values.messageGrid),
       nativeStats.render(values.nativeStats,values.sharedText),
       homeNativeCss(SCOPE,values.homeNative),
       values.pageHeadContent?.pages.home?.placement?.mode === 'overlay' && homeHeadOverlayCss(SCOPE),
-      values.music?.headLayout === 'overlay' && sharedHeadMusicCss,
+      values.music?.place?.startsWith('head:') && values.music.headLayout === 'overlay' && sharedHeadMusicCss,
       wallpaper.render(values.chatWallpaper),
       avatarBackdropCss(SCOPE,values),
-      composerCss(SCOPE,composer,false),bodyTextCss(SCOPE,values.bodyText,values.bodyPanel,sharedFont,bodyArt(values.bodyPanel)),sendToolsCss(SCOPE,values.sendTools),sendFrameCss(SCOPE,values.sendFrame),
+      composerCss(SCOPE,composer,false),bodyTextCss(SCOPE,values.bodyText,values.bodyPanel,sharedFont,bodyArt(values.bodyPanel),(key,val)=>key==="bodyFont"?fontStack(key,val):val),sendToolsCss(SCOPE,values.sendTools),sendFrameCss(SCOPE,values.sendFrame),
       sendIcons(values.sendIcons,values.sendTools),topIcons(values.topIcons),iconAppearanceCss(SCOPE,values.iconAppearance,values),
       topbar.render(values.topbarIsland?.enabled ? undefined : values.topbarAppearance,values.sharedGlass),
       sendGlass(values.sendMaterial,values.sharedGlass),
       chatLayoutCss(SCOPE,values.chatWidth,values.cardLayout,values.swipeGroup,values.messageButtons),input && pcPanelLayoutCss(SCOPE,values.pcPanelLayout,values.chatWidth),cardAppearanceCss(SCOPE,values.cardAppearance),
       chatAvatarCss(SCOPE,values.avatarArea,values.avatarPhoto,values.cardLayout?.padding,values.avatarScale,
         resolveAvatarMask,values.bodyText?.flow,undefined,!!values.messageGrid&&!values.avatarScale),
-      metadataStyleCss(SCOPE,metadataSettings,values.avatarScale,sharedFont),
-      cardGlass(values.cardAppearance?.material,values.sharedGlass),floralMobileFinishCss(SCOPE,values),gridCss(SCOPE,values)].filter(Boolean).join('\n');
+      metadataStyleCss(SCOPE,metadataSettings,values.avatarScale,sharedFont,JSON.stringify,fontStack),
+      cardGlass(values.cardAppearance?.material,values.sharedGlass),floralMobileFinishCss(SCOPE,values),gridCss(SCOPE,values,undefined,fontStack)].filter(Boolean).join('\n');
     root.toggleAttribute(ACTIVE,!!(css || values.bodySideOrnament || values.worldEntries || values.presetContent || inputCopyForState(values.input) || inputCopyForState(values.input,true)));
     if (css) {
       if (!paint) {
@@ -304,9 +312,11 @@ export function createTavernPaint(document,onPreviewPaintChange,inTavern=false) 
     toolGap.refresh();
     return changed;
   }
+
   return {
     art,footer,cardArt,reasoningArt,avatarDecor,avatarAttached,metadata,render,renderSide,renderAvatarArt,layout,
     pageHeadGeometryState:pageHead.geometryState,
+    pageHeadAt:pageHead.pick,
     pageHeadPrimaryHidden:page=>primaryTitleHidden(page),
     pageLiquidAllowed() { return pageLiquid; },
     wallpaperStatus: wallpaper.status,

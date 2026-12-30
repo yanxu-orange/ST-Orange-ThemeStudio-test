@@ -56,7 +56,7 @@ export function detailValue(w,p,k,value){
  }
  if(k.includes('.')){
   const [g,f]=k.split('.'),group=p==='personas'?'personaRows':g,page=w.pageAppearance?.[p],old=page?.[group];
-  if(write)w.pageAppearance={...w.pageAppearance,[p]:{...page,[group]:{mode:'custom',values:{...old?.values,[f]:value}}}};
+  if(write)w.pageAppearance={...w.pageAppearance,[p]:{...page,[group]:{mode:'custom',...(old?.inherit||old?.mode!=='custom'&&['range','radio','check','buttons','fields','text','panel','titles','foldArrows'].includes(group)?{inherit:true}:{}),values:{...old?.values,[f]:value}}}};
   return old?.mode==='custom'?old.values[f]:undefined;
  }
  if(p==='presets'){

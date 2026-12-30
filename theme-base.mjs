@@ -13,21 +13,30 @@ const tokens=[
  ['shadow_color','Shadow','0,0,0,0','0,0,0'],
  ['border_color','Border','58,70,95,.21','0,0,0,.5']
 ];
-export function nativeColors(tone){
- if(!tone)return {};
- const result={shadow_width:tone==='light'?0:2};
- for(const [field,,light,dark] of tokens){
+// Old projects omit width. Preserve their effective value on the first tone edit.
+export const textShadowWidth=values=>values.sharedText?.shadowWidth ?? (values.baseTone==='light'?0:2);
+export function tonePatch(values,baseTone){
+ const patch={baseTone};
+ if(values.baseTone!==baseTone && values.sharedText?.shadowWidth===undefined)
+  patch.sharedText={...values.sharedText,shadowWidth:textShadowWidth(values)};
+ return patch;
+}
+export function nativeColors(tone,width){
+ if(!tone && width===undefined)return {};
+ const result={shadow_width:width??(tone==='light'?0:2)};
+ if(tone)for(const [field,,light,dark] of tokens){
   const rgb=(tone==='light'?light:dark).split(',');
   result[field]='rgba('+rgb.slice(0,3).join(',')+','+(rgb[3]??1)+')';
  }
+ if(width!==undefined)result.shadow_color=width?'rgba(0,0,0,1)':'rgba(0,0,0,0)';
  return result;
 }
-export function baseCss(scope,tone){
- if(!tone)return '';
- const colors=nativeColors(tone);
- const vars=tokens.map(([field,key])=>'--SmartTheme'+key+'Color:'+colors[field]+'!important');
+export function baseCss(scope,tone,width){
+ if(!tone && width===undefined)return '';
+ const colors=nativeColors(tone,width);
+ const vars=tokens.filter(([field])=>field in colors).map(([field,key])=>'--SmartTheme'+key+'Color:'+colors[field]+'!important');
  const light=tone==='light';
- tokens[0][light?2:3].split(',').forEach((n,i)=>vars.push('--SmartThemeCheckboxBgColor'+'RGB'[i]+':'+n+'!important'));
+ if(tone)tokens[0][light?2:3].split(',').forEach((n,i)=>vars.push('--SmartThemeCheckboxBgColor'+'RGB'[i]+':'+n+'!important'));
  vars.push('--shadowWidth:'+colors.shadow_width+'!important');
  if(light)vars.push('--grey30:rgb(232,235,242)','--grey30a:rgba(65,75,98,.09)','--black30a:rgba(47,62,92,.055)','--black50a:rgba(47,62,92,.16)','--black70a:rgba(47,62,92,.28)','--interactable-outline-color:#47689a','--interactable-outline-color-faint:#b1bfd2');
  const contrast=light?scope+' #completion_prompt_manager{--white30a:rgba(48,53,65,.65);--white50a:rgba(48,53,65,.8);color:var(--SmartThemeBodyColor);text-shadow:none}':'';

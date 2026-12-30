@@ -1,9 +1,9 @@
 import {paintCaptionText} from './caption-special.mjs';
-import {decorationCss} from './decoration-text.mjs';
+import {decorationCss,hasTextBox} from './decoration-text.mjs';
 import {validImageUrl} from './image-sources.mjs';
 import {dataUrlToBlob} from './image-processing.mjs';
 import {fontFamily} from './font-library.mjs';
-import {headContentFont,pageHeadSizing,pageWorkshopTitle,PAGE_HEAD_HOSTS,PAGE_HEAD_IMAGE_PX} from './page-head-content.mjs';
+import {headContentFont,homeWordBox,pageHeadSizing,pageWorkshopTitle,PAGE_HEAD_HOSTS,PAGE_HEAD_IMAGE_PX} from './page-head-content.mjs';
 import {TAVERN_WELCOME} from './tavern-page-roots.mjs';
 import {createArtImages} from './art-images.mjs';
 
@@ -29,7 +29,7 @@ export function createPageHeadContentPaint(document,onChange) {
   }
   const resize = view.ResizeObserver && new view.ResizeObserver(post);
   const changes = view.MutationObserver && new view.MutationObserver(records=>{
-    if (records.some(record=>record.type === 'attributes' ? record.target.matches(pageRoots) :
+    if (records.some(record=>record.type === 'attributes' ? record.target.matches(pageRoots) || record.attributeName==='data-hj-page' :
       [...record.addedNodes,...record.removedNodes].some(node=>node.nodeType === 1 &&
         (node.matches(pageRoots) || node.querySelector(pageRoots))) ||
       [...record.removedNodes].some(node=>node.nodeType === 1 && node.matches(ownSelector)))) post();
@@ -85,6 +85,7 @@ export function createPageHeadContentPaint(document,onChange) {
 
   function paintDecor(entry,layers,assets,used,height) {
     const {decor,surface,words,art} = entry;
+    entry.layers = layers;
     if (!layers.length) {
       decor.remove();
       decor.replaceChildren();
@@ -119,8 +120,12 @@ export function createPageHeadContentPaint(document,onChange) {
         else node.style.removeProperty(key);
       }
       if (decoration['border-style']) node.style.setProperty('border-style',decoration['border-style']);
-      styles(node,{position:'absolute',left:layer.x+'%',top:layer.y+'px',zIndex:String(index),
-        width:layer.widthMode === 'percent' ? layer.width+'%' : 'auto',transform:'scaleX('+layer.scaleX+')',transformOrigin:'top left',
+      const auto=entry.frame.dataset.huijingV2PageHead==='home' && layer.widthMode==='auto' ? homeWordBox(layer) : null;
+      node.toggleAttribute('data-huijing-home-word-box',!!auto && hasTextBox(layer));
+      styles(node,{position:'absolute',left:(auto ? auto.left*100 : layer.x)+'%',top:layer.y+'px',zIndex:String(index),
+        width:auto ? 'max-content' : layer.widthMode === 'percent' ? layer.width+'%' : 'auto',
+        maxWidth:auto ? auto.limit*100+'%' : '',translate:auto?.translate ?? '',
+        transform:'scaleX('+layer.scaleX+')',transformOrigin:auto?.origin ?? 'top left',
         whiteSpace:'pre-wrap',overflowWrap:'anywhere',fontFamily:decoration['font-family'] || (font ? '"'+font+'",var(--mainFontFamily,sans-serif)' : ''),fontSize:layer.size+'px',
         lineHeight:String(layer.lineHeight),fontWeight:layer.weight === 'inherit' ? '' : String(layer.weight),
         textAlign:layer.align,color:layer.color ?? ''});
@@ -137,6 +142,35 @@ export function createPageHeadContentPaint(document,onChange) {
     });
     if (!visible) styles(decor,{display:'none'});
     return visible;
+  }
+
+  function pick(event) {
+    const {clientX:x,clientY:y,target} = event;
+    const contains = node=>{
+      const box = node?.getBoundingClientRect();
+      return box && x>=box.left && x<box.right && y>=box.top && y<box.bottom;
+    };
+    for (const [page,{host,decor,layers,words,art}] of records) {
+      if (!host.contains(target) || !contains(decor)) continue;
+      // The decoration is click-through in the host. Ask the browser about
+      // clipping and foreground controls without leaving a hit area behind.
+      const previous = decor.style.pointerEvents;
+      try {
+        decor.style.pointerEvents = 'auto';
+        if (!decor.contains(document.elementFromPoint(x,y))) continue;
+      } finally { decor.style.pointerEvents = previous; }
+      for (let i=layers.length-1;i>=0;i--) {
+        const layer = layers[i], text = layer.kind==='text';
+        const node = (text ? words : art).get(layer.id);
+        if (!contains(node) || !text && (!layer.opacity || !artwork.paintedAt(node,layer,event))) continue;
+        if (text && page==='home' && layer.widthMode==='auto' && !hasTextBox(layer)) {
+          const range=document.createRange();
+          range.selectNodeContents(node);
+          if (![...range.getClientRects()].some(box=>x>=box.left && x<box.right && y>=box.top && y<box.bottom)) continue;
+        }
+        return {page,node};
+      }
+    }
   }
 
   function place(entry,id,settings,assets,used) {
@@ -251,17 +285,17 @@ export function createPageHeadContentPaint(document,onChange) {
       page.geometry?.reserve || pageWorkshopTitle(page,id) || page.layers?.some(layer=>layer.visible !== false));
     if (active !== watching) {
       watching = active;
-      if (active) changes?.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['class','style','hidden']});
+      if (active) changes?.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['class','style','hidden','data-hj-page']});
       else changes?.disconnect();
     }
     return replacements;
   }
-  return Object.assign(render,{geometryState:page=>records.get(page)?.geometryState});
+  return Object.assign(render,{pick,geometryState:page=>records.get(page)?.geometryState});
 }
 
 // Only an opted-in player enlarges the shared surface. Decoration geometry stays unchanged.
 export const sharedHeadMusicCss = `
-[data-huijing-v2-page-head-surface]:has(> [data-huijing-head-music-shared]){min-height:112px}
+[data-huijing-v2-page-head-surface]:has(> [data-huijing-head-music-shared]){min-height:min-content!important}
 `;
 
 export function homeHeadOverlayCss(scope) {

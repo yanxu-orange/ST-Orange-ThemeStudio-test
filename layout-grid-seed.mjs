@@ -26,6 +26,8 @@ export function gridSeed(values){
  const ai=seed('ai'),user=seed('user');
  const diff=Object.fromEntries(Object.entries(user).filter(([k,v])=>JSON.stringify(ai[k])!==JSON.stringify(v)));
  if(Object.keys(diff).length)ai.user=diff;
+ if(values.bodyPanel?.bodyPaper)ai.bodyPaper=values.bodyPanel.bodyPaper;
+ if(values.bodyPanel?.paper!==undefined)ai.paper=values.bodyPanel.paper;
  return ai;
 }
 
@@ -50,7 +52,7 @@ export function gridWithAvatar({messageGrid:grid,avatarPhoto,avatarArea,avatarSc
 }
 
 // A shared quick edit updates the AI value only when the inspector split the roles.
-export function avatarGridPatch(values,initial,grid){
+export function avatarGridPatch(values,initial,grid,resetPosition=false){
  if(values.avatarScale)return {};
  const patch={};
  const photo=values.avatarPhoto,area=values.avatarArea;
@@ -58,6 +60,15 @@ export function avatarGridPatch(values,initial,grid){
   const role=photo.mode==='separate'?'ai':'common';
   const width=grid.percent?{widthUnit:'percent',widthPercent:grid.percent}:{widthUnit:'px',widthPx:grid.size};
   patch.avatarPhoto={...photo,[role]:{...photo[role],...width}};
+ }
+ if(resetPosition&&photo){
+  const next={...(patch.avatarPhoto??photo)};
+  for(const key of photo.mode==='separate'?['ai','user']:['common']){
+   if(!next[key])continue;
+   const {x,y,bottom,...appearance}=next[key];
+   next[key]=appearance;
+  }
+  patch.avatarPhoto=next;
  }
  if(area&&initial.head!==grid.head){
   // The grid can collapse the header below the ordinary inspector's 40px minimum.

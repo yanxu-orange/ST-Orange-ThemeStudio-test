@@ -50,14 +50,13 @@ export const layerGroups = {
   bodySideOrnament:'正文侧边装饰',avatarDecor:'头像区 / 文字、图片与形状',avatarAttached:'头像区 / 头像框与挂饰',
   footerText:'消息底部 / 装饰文字',...artAreas,
 };
-export const homeLayerChoice = 'homeLayers';
 
 // Automatic mode follows the selected decoration, not the whole surrounding page.
 export function decorationGroup(object) {
   if (['avatarText','avatarArt','avatarAttached','avatarFraming'].includes(object)) return 'avatarDecor';
   if (Object.hasOwn(layerGroups,object)) return object;
   const [,page,field]=object?.split(':') ?? [];
-  if (object?.startsWith('page:') && ['newTitle','mainImage','headWords','headArt','headMusic'].includes(field))
+  if (object?.startsWith('page:') && ['newTitle','mainImage','headWords','headArt'].includes(field))
     return 'head:'+page;
   return '';
 }
@@ -79,7 +78,8 @@ const name = layer=>(layer.name ?? layer.content?.trim() ?? layer.text?.trim()) 
 const kindLabel = {image:'图片',shape:'形状',text:'文字'};
 function row(layer,object,index,last,key=layer.id) {
   return {key,object,id:layer.id,...(layer.bundle?{
-      bundle:layer.bundle,shiftUnit:layer.cover||!layer.offsetUnit?null:layer.offsetUnit,
+      bundle:layer.bundle,cover:!!layer.cover,
+      shiftUnit:layer.cover?null:layer.offsetUnit??(layer.kind==='text'||object==='avatarText'||object==='footerText'?'words':null),
     }:{}),label:name(layer),kind:kindLabel[layer.kind] ?? '文字',
     shown:layer.visible !== false,scope:layer.scope,portable:canMoveMessageLayer(layer),...orderInfo(index,last)};
 }
@@ -89,7 +89,7 @@ export function layerRows(group,get,avatar,metadata,{showAvatarStack=false}={}) 
     const page = group.slice(5), head = get('pageHeadContent')?.pages[page];
     const fixed = [];
     const music=get('music');
-    if(music?.place==='head:'+page)fixed.push({key:'music',object:pageObjectId(page,'headMusic'),
+    if(music?.place==='head:'+page)fixed.push({key:'music',object:'music',
       label:'音乐播放器',kind:'组件',shown:!music.hidden});
     if (head?.title?.text?.trim()) fixed.push({key:'title',object:pageObjectId(page,'newTitle'),
       label:'自定义工坊标题',kind:'文字',shown:head.title.visible !== false});
@@ -313,7 +313,7 @@ export const layerPanelMarkup = `<div data-layer-panel hidden>
   <div data-layer-tools>
     <button type="button" data-layer-multi>多选</button>
     <button type="button" data-layer-combine hidden>组合所选</button>
-    <button type="button" data-layer-move-together hidden disabled>一起移动</button>
+    <button type="button" data-layer-move-together hidden disabled>整组移动</button>
   </div>
   <dialog class="mobile-sheet" data-art-menu aria-label="图层操作">
     <h2></h2>
@@ -326,18 +326,18 @@ export const layerPanelMarkup = `<div data-layer-panel hidden>
   </dialog>
   <dialog class="mobile-sheet" data-layer-naming aria-label="命名">
     <h2>图层名称</h2>
-    <form><input maxlength="80" aria-label="名称" required autofocus>
+    <form><input maxlength="80" aria-label="名称" enterkeyhint="done" required autofocus>
       <div class="bar-actions"><button type="button" data-cancel-name>取消</button><button type="submit">完成</button></div>
     </form>
   </dialog>
-  <dialog class="mobile-sheet" data-bundle-shift aria-label="移动组合">
-    <h2>移动组合</h2><form>
+  <dialog class="mobile-sheet" data-bundle-shift aria-label="数值微调">
+    <h2>数值微调</h2><form>
       <div class="layer-shift">
         <label>左右移动<input type="number" name="dx" step="any" value="0" required></label>
         <label>上下移动<input type="number" name="dy" step="any" value="0" required></label>
       </div>
       <p class="subtle">正数向右、向下，负数向左、向上。</p>
-      <div class="bar-actions"><button type="button">取消</button><button type="submit">移动</button></div>
+      <div class="bar-actions"><button type="button">取消</button><button type="submit">应用</button></div>
     </form>
   </dialog>
   <form data-layer-move-form hidden>
@@ -451,7 +451,11 @@ export function createLayerPanel(document,root,actions) {
   shiftDialog.querySelector('button').onclick=()=>shiftDialog.close();
   function shiftBundle(update,unit){
     const form=shiftDialog.querySelector('form');
-    shiftDialog.querySelector('h2').textContent='移动组合（'+(unit==='percent'?'%':'px')+'）';
+    // Text positions use percentage points horizontally and pixels vertically.
+    const xUnit=unit==='px'?'px':'%',yUnit=unit==='percent'?'%':'px';
+    form.elements.dx.parentElement.firstChild.textContent='左右移动（'+xUnit+'）';
+    form.elements.dy.parentElement.firstChild.textContent='上下移动（'+yUnit+'）';
+    form.elements.dx.step=form.elements.dy.step=unit==='words'?'1':'any';
     form.reset();
     form.onsubmit=event=>{
       event.preventDefault();
@@ -459,7 +463,7 @@ export function createLayerPanel(document,root,actions) {
       shiftDialog.close();
       if(!actions.editing()||(!dx&&!dy))return;
       try{
-        update(layer=>({...layer,x:layer.x+dx,y:layer.y+dy}));
+        update(layer=>({...layer,x:(layer.x??0)+dx,y:(layer.y??0)+dy}));
       }catch(error){status.textContent=error.message}
     };
     shiftDialog.showModal();
@@ -468,8 +472,8 @@ export function createLayerPanel(document,root,actions) {
   function renameEntry(entry){
     const save=name=>actions.update(group.value,[entry],layer=>({...layer,name}));
     const label=[...list.querySelectorAll('[data-layer-control]')].find(el=>el.dataset.layerControl===entry.key+'|select');
-    if(!panel.hasAttribute('data-docked') || panel.closest('[data-workbench-mobile]') || !label) {
-      requestName('图层名称',entry.label,save);
+    if(!label?.getClientRects().length) {
+      requestName('重命名',entry.label,save);
       return;
     }
     const field=document.createElement('input');
@@ -488,7 +492,7 @@ export function createLayerPanel(document,root,actions) {
       }
     };
     field.onkeydown=event=>{
-      if(event.key!=='Escape'&&event.key!=='Enter')return;
+      if(event.isComposing||event.key!=='Escape'&&event.key!=='Enter')return;
       event.stopPropagation();
       event.preventDefault();
       finish(event.key==='Enter');
@@ -556,10 +560,11 @@ export function createLayerPanel(document,root,actions) {
     });
   };
   const bundleIcons={
-    '改名':'M4 16 16 4l4 4L8 20l-5 1zM13 7l4 4',
+    '重命名':'M4 16 16 4l4 4L8 20l-5 1zM13 7l4 4',
     '隐藏整组':'M2 12Q12 -2 22 12Q12 26 2 12ZM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
     '显示整组':'M3 3l18 18M2 12Q5 8 7 8M10 6Q16 5 22 12L19 15M15 18Q8 20 2 12',
-    '移动整组':'M12 2v20M2 12h20M9 5l3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3M19 9l3 3-3 3',
+    '整组移动':'M12 2v20M2 12h20M9 5l3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3M19 9l3 3-3 3',
+    '数值微调':'M3 7h4m4 0h10M3 17h10m4 0h4M7 4h4v6H7zM13 14h4v6h-4z',
     '取消组合':'M9 3v5M3 9h5M15 16v5M16 15h5M5 19 19 5'
   };
   function addBundle(entries,editing){
@@ -580,15 +585,27 @@ export function createLayerPanel(document,root,actions) {
         try{fn()}catch(error){status.textContent=error.message}
       };
       bar.append(btn);
+      return btn;
     }
     const update=fn=>actions.update(group.value,entries,fn);
-    command('改名',()=>requestName('组合名称',bundle.name,name=>update(layer=>({...layer,bundle:{...bundle,name}}))));
+    const rename=command('重命名',()=>requestName('重命名',bundle.name,name=>update(layer=>({...layer,bundle:{...bundle,name}}))));
+    // present() restores the active control when editing rebuilds the rows.
+    rename.dataset.layerControl=group.value+':'+bundle.id+'|bundle-rename';
     const show=entries.every(e=>!e.shown);
     command(show?'显示整组':'隐藏整组',()=>update(layer=>({...layer,visible:show})));
-    if(entries.length>1 && entries.every(e=>e.canMoveTogether))
-      command('移动整组',()=>{status.textContent=actions.moveTogether(entries)??''});
-    else if(entries[0].shiftUnit && entries.every(e=>e.shiftUnit===entries[0].shiftUnit))
-      command('移动整组',()=>shiftBundle(update,entries[0].shiftUnit));
+    const unit=entries[0].shiftUnit;
+    const sameUnit=unit&&entries.every(e=>e.shiftUnit===unit&&!e.linked);
+    if(entries.length>1){
+      command('整组移动',()=>{
+        if(entries.some(e=>!e.shown))return status.textContent='请先显示整组图层。';
+        if(entries.some(e=>e.linked))return status.textContent='跟随名字与时间的文字不能整组拖动。';
+        if(entries.some(e=>e.cover))return status.textContent='铺满区域的图片不能拖动。';
+        if(!sameUnit&&!entries.every(e=>e.canMoveTogether))
+          return status.textContent='这些图层的偏移单位不同，无法整组移动。';
+        status.textContent=actions.moveBundle(group.value,entries)??'';
+      });
+      if(sameUnit)command('数值微调',()=>shiftBundle(update,unit));
+    }
     command('取消组合',()=>update(({bundle,...layer})=>layer));
     list.append(bar);
   }

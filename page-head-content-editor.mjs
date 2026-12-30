@@ -4,11 +4,11 @@ import {SHARED_TITLE_WEIGHTS} from './shared-titles.mjs';
 import {PAGE_HEAD_ALIGN,PAGE_HEAD_FIT,PAGE_HEAD_GAP,PAGE_HEAD_HEIGHT,PAGE_HEAD_IMAGE_PX,PAGE_HEAD_SIZE,PAGE_HEAD_TEXT_MAX,
   canReplaceNativePageTitle,HOME_HEAD_PLACEMENT,pageHasAdvancedTitle,TITLE_DISPLAY_CHOICES} from './page-head-content.mjs';
 
-export const headContentGroups = {newTitle:'标题显示',mainImage:'顶部主图',headWords:'装饰文字',headArt:'图片与形状',headMusic:'音乐播放器',
+export const headContentGroups = {newTitle:'标题显示',mainImage:'顶部主图',headWords:'装饰文字',headArt:'图片与形状',
   headHeight:'顶部装饰区高度',headSpacing:'顶部与左右留白'};
 export const homeHeadContentGroups = Object.freeze({
   homePlacement:'主图与首页内容的摆放',newTitle:'添加自定义工坊标题',headHeight:headContentGroups.headHeight,
-  mainImage:headContentGroups.mainImage,headArt:headContentGroups.headArt,headWords:headContentGroups.headWords,headMusic:headContentGroups.headMusic,
+  mainImage:headContentGroups.mainImage,headArt:headContentGroups.headArt,headWords:headContentGroups.headWords,
 });
 const options = entries=>entries.map(([id,label])=>`<option value="${id}">${label}</option>`).join('');
 function select(group,key,label,items) {
@@ -56,7 +56,7 @@ export const pageHeadContentMarkup = `<div class="composer-fields" data-page-hea
   </div>
   <div data-head-content-image-pane hidden>
     <div class="field"><span data-head-content-image-name>顶部主图</span><span class="segment">
-      <button type="button" data-choose-head-image>选择主图</button><button type="button" data-remove-head-image hidden>移除图片</button>
+      <button type="button" data-choose-head-image>选择图片</button><button type="button" data-remove-head-image hidden>移除图片</button>
     </span></div>
     <div data-head-content-image-options hidden>
       ${select('image','fit','图片铺放',Object.entries(PAGE_HEAD_FIT))}
@@ -140,7 +140,7 @@ export function createPageHeadContentEditor(shadow,{update,choose}) {
       titleDisplay.value = mode;
       find('[data-head-title-identity]').hidden = replaceable;
       find('[data-head-title-awaiting]').hidden = !['image','new'].includes(mode) || primaryHidden;
-      find('[data-head-title-awaiting]').textContent=mode==='image'?'请在「主图」中选择插图。图片显示后会隐藏原标题。':'自定义标题有内容且可见时，才会隐藏酒馆原标题。';
+      find('[data-head-title-awaiting]').textContent=mode==='image'?'请在「主图」中选择图片。图片显示后会隐藏原标题。':'自定义标题有内容且可见时，才会隐藏酒馆原标题。';
       find('[data-head-content-placement-pane]').hidden = info.group !== 'homePlacement';
       const note=find('[data-head-companions]');
       note.hidden=!primaryHidden||!replacementNotes[info.page];
@@ -163,7 +163,7 @@ export function createPageHeadContentEditor(shadow,{update,choose}) {
       find('[data-head-content-font-row]').hidden = entry?.title?.fontSource !== 'library';
       for (const group of root.querySelectorAll('[data-head-content-advanced]')) group.hidden = !pageHasAdvancedTitle(info.page);
       find('[data-head-content-image-name]').textContent = asset?.name ?? '顶部主图';
-      selectImage.textContent = asset ? '更换主图' : '选择主图';
+      selectImage.textContent = asset ? '更换图片' : '选择图片';
       removeImage.hidden = !asset;
       selectImage.disabled = removeImage.disabled = !editable;
       picker.value = entry?.title?.color ?? '#000000';

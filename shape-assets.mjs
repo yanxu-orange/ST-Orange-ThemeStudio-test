@@ -7,9 +7,13 @@ export const SHAPE_NAMES = Object.freeze({rectangle:'矩形',star:'星形',heart
 export const isOrnamentDivider=shape=>shape===ORNAMENT_DIVIDER||shape===BOOK_DIVIDER;
 export const isLineShape = shape => ['line','dashed','dotted','wave'].includes(shape);
 export const lineHeightFactor = shape => shape === 'wave' ? 6 : 1;
+// The same cubic wave can be stroked as a line or closed as a repeating card edge.
+export function waveCurve(halfWave,y,amplitude) {
+  return `M0 ${y} C${halfWave/3} ${y-amplitude} ${halfWave*2/3} ${y-amplitude} ${halfWave} ${y} C${halfWave*4/3} ${y+amplitude} ${halfWave*5/3} ${y+amplitude} ${halfWave*2} ${y}`;
+}
 export function percentWaveGeometry(height) {
   const stroke = height/6, halfWave = Math.max(stroke*6,1), y = height/2, amplitude = height/2-stroke/2;
-  const path = `M0 ${y} C${halfWave/3} ${y-amplitude} ${halfWave*2/3} ${y-amplitude} ${halfWave} ${y} C${halfWave*4/3} ${y+amplitude} ${halfWave*5/3} ${y+amplitude} ${halfWave*2} ${y}`;
+  const path = waveCurve(halfWave,y,amplitude);
   return {stroke,width:halfWave*2,path};
 }
 // Keep saved height as the real artwork box; expose stroke thickness in the editor.

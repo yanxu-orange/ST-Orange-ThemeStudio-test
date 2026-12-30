@@ -24,6 +24,10 @@ export const themeExportMarkup = `<dialog class="discard-dialog theme-export-dia
       <label><input type="checkbox" data-theme-export-wallpaper> 聊天壁纸随主题导出</label>
       <small>仅应用到聊天区。取消勾选时，壁纸仍可单独导入。</small>
     </div>
+    <details data-theme-export-grid hidden>
+      <summary>查看拟写入的酒馆设置</summary>
+      <pre aria-label="消息卡片布局的酒馆设置"></pre>
+    </details>
     <details data-theme-export-inheritance>
       <summary>颜色与字体的保留规则</summary>
       <p>作品底色与配套文字颜色会一起导出。主题文件没有指定的酒馆设置，会保留导入时正在使用的值。例如，导入时酒馆的「字体比例」是 1.2，使用新主题时仍是 1.2。</p>
@@ -72,6 +76,7 @@ export const themeExportStyles = `
 .theme-export-dialog form>.bar-actions{flex:none;display:flex;justify-content:flex-end;gap:8px}
 .theme-export-dialog form>.bar-actions button{min-height:42px}
 .theme-export-dialog section{margin-block:14px}
+.theme-export-dialog [data-theme-export-grid] pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;margin:0;user-select:text}
 .theme-export-dialog [data-theme-export-inheritance]{padding:12px 14px;border-radius:8px;background:color-mix(in srgb,currentColor 5%,transparent)}
 .theme-export-dialog [data-theme-export-inheritance] p{margin:6px 0 0;font-size:13px;line-height:1.65}
 .theme-export-dialog h3{margin:0 0 8px;font-size:14px}
@@ -212,6 +217,10 @@ export function createThemeExportDialog(document,shadow,{download,materialExport
     updateSize();
   }
   function show(result) {
+    if(result.available&&result.gridSettings){
+      find('grid').querySelector('pre').textContent=JSON.stringify(result.gridSettings,null,2);
+      find('grid').hidden=false;
+    }
     if (result.exportName !== result.name) {
       find('filename').hidden = false;
       find('filename').textContent = '酒馆内的主题名称为「'+result.exportName+'」。';
@@ -257,6 +266,8 @@ export function createThemeExportDialog(document,shadow,{download,materialExport
     session = pending;
     trigger = control;
     clearTimeout(pendingSize);sizeBox.hidden=true;omit.checked=false;
+    find('grid').hidden=true;
+    find('grid').querySelector('pre').textContent='';
     list.replaceChildren();
     wallpaperRow.hidden=true;wallpaper.checked=false;wallpaper.disabled=false;
     for(const group of dialog.querySelectorAll('details'))group.open=false;

@@ -1,5 +1,4 @@
 import {chapters} from './maiden-chapters.mjs';
-import {tutorialVideoChoices} from './tutorial-video.mjs';
 
 export const pcTutorialStyle = `
 [data-orientation] .directory [data-mix-launch]:disabled{opacity:1}
@@ -179,15 +178,15 @@ export const pcTutorialStyle = `
 
 `;
 
-export const pcTutorialCoursesMarkup = video=>`
+export const pcTutorialCoursesMarkup = website=>`
 <div class="pc-tutorial-entry" data-pc-tutorial-entry hidden>
-  <button type="button" data-start-pc-tutorial ${video?'data-hj-pc-tool="tutorial"':''} aria-expanded="false" aria-controls="pc-tutorial-courses">新手教程</button>
+  ${website?'<button type="button" data-start-pc-tutorial data-hj-pc-tool="tutorial">新手教程</button>':`
+  <button type="button" data-start-pc-tutorial aria-expanded="false" aria-controls="pc-tutorial-courses">新手教程</button>
   <section class="pc-tutorial-courses" id="pc-tutorial-courses" aria-label="选择教程" popover="manual" hidden>
-    ${video?tutorialVideoChoices(false):`
     <button type="button" data-pc-course="workbench"><strong>认识工作台</strong><span>看看各区和常用按钮能做什么。</span></button>
-    <button type="button" data-pc-course="basic"><strong>跟做《少女之书》</strong><span>从空白稿开始，分 ${chapters.length} 章完成一套酒馆主题。</span></button>`}
+    <button type="button" data-pc-course="basic"><strong>跟做《少女之书》</strong><span>从空白稿开始，分 ${chapters.length} 章完成一套酒馆主题。</span></button>
     <button type="button" data-pc-course-close>关闭</button>
-  </section>
+  </section>`}
 </div>`;
 
 export const pcTutorialMarkup = `

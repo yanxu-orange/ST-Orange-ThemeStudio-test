@@ -16,7 +16,7 @@ const icon=k=>k==='brush'?brushIcon('image'):'<svg aria-hidden="true" width="21"
 
 // Open the actual inspector controls in the top layer. Leave their handlers,
 // validation, history and mobile adjustment preference in place.
-export function createArtDock(stage,brush){
+export function createArtDock(stage,brush,collapse){
   const doc=stage.ownerDocument,view=doc.defaultView;
   const bar=doc.createElement('div');
   bar.dataset.artBar='';bar.hidden=true;
@@ -128,7 +128,7 @@ export function createArtDock(stage,brush){
     b.onclick=()=>action(b);
     return b;
   }
-  add('replace','换图',()=>focus('art-replace').click());
+  add('replace','更换图片',()=>focus('art-replace').click());
   add('crop','裁剪',()=>focus('art-crop').click());
   add('size','尺寸',b=>popup(focus(buttons.crop.hidden?'art-shape-size':'art-image-size'),b));
   const lock=add('lock','锁定宽高比',()=>{
@@ -149,11 +149,12 @@ export function createArtDock(stage,brush){
   new view.MutationObserver(syncPaint).observe(brush,{attributes:true,attributeFilter:['disabled','aria-pressed']});
   const fold=add('fold','收起图片与形状工具',()=>{
     close();
+    if(collapse?.())return;
     const off=bar.toggleAttribute('data-folded');
     fold.textContent=off?'＋':'−';
     fold.title=(off?'展开':'收起')+'图片与形状工具';fold.setAttribute('aria-label',fold.title);
   });
-  const names={replace:'换图',crop:'裁剪',size:'尺寸',lock:'比例',fill:'填色',radius:'圆角',position:'位置',rotation:'旋转',opacity:'不透明度',brush:'格式刷'};
+  const names={replace:'更换图片',crop:'裁剪',size:'尺寸',lock:'比例',fill:'填色',radius:'圆角',position:'位置',rotation:'旋转',opacity:'不透明度',brush:'格式刷'};
   for(const [key,name] of Object.entries(names)) buttons[key].dataset.short=name;
   function leave(){close();root?.removeAttribute('data-art-docked')}
   function hide(){leave();bar.hidden=true;root=null;layerId=null}

@@ -20,9 +20,21 @@ export const presetSwitchFields = {
   colors:{on:'启用轨道',off:'停用轨道',knob:'滑钮颜色'},
   sizes:{width:['轨道宽度',24,40],height:['轨道高度',12,22],knobSize:['滑钮大小',8,18]},
 };
+const linkedGroups=['range','check'];
+// Unmarked local groups belong to projects with whole-group replacement.
+// Clearing a group returns it to shared defaults, including future edits.
+export function followsSharedControl(content,group){
+  return !content?.[group] || !!content.inheritControls?.includes(group);
+}
+export function presetControlValues({presetContent:local,commonControls:shared}){
+  return Object.fromEntries(linkedGroups.map(group=>[group,
+    !local?.[group]?shared?.[group]:followsSharedControl(local,group)
+      ? {...shared?.[group],...local[group]} : local[group]
+  ]));
+}
 const presetSwitchShapes = ['round','square'];
 export function normalizePresetContent(value) {
-  if (!allowed(value,['slider','entry','switchStyle','images',...Object.keys(presetControls)]) || value.slider !== undefined && !['native','flow'].includes(value.slider))
+  if (!allowed(value,['slider','entry','switchStyle','images','inheritControls',...Object.keys(presetControls)]) || value.slider !== undefined && !['native','flow'].includes(value.slider))
     throw Error('预设内容设置无效。');
   const result = {};
   if (value.images !== undefined) {
@@ -47,6 +59,13 @@ export function normalizePresetContent(value) {
     const style=normalizeControl(group,divider?Object.fromEntries(Object.entries(settings).filter(([k])=>k!=='divider')):settings,presetControls[group]);
     if(divider)style.divider=true;
     if(Object.keys(style).length)result[group]=style;
+  }
+  if (value.inheritControls!==undefined) {
+    const keys=value.inheritControls;
+    if (!Array.isArray(keys)||new Set(keys).size!==keys.length||keys.some(key=>!linkedGroups.includes(key)))
+      throw Error('预设控件继承设置无效。');
+    const active=linkedGroups.filter(group=>result[group] && keys.includes(group));
+    if(active.length)result.inheritControls=active;
   }
   if (value.entry !== undefined) {
     const entry = value.entry;

@@ -49,7 +49,7 @@ export function installDesktopLayout(workbench,desktop) {
     el.setAttribute('aria-orientation','vertical');
     el.setAttribute('aria-label','调整'+name+'宽度');
     el.setAttribute('aria-valuemin',minimum[i]);
-    el.title='拖动调整'+name+'宽度，双击恢复默认';
+    el.title='拖动调整'+name+'宽度，双击重置';
     columns.querySelector('.'+side)[i?'before':'after'](el);
     const adjust=n=>{
       if(preferred[1-i]>widths[1-i])preferred[1-i]=widths[1-i];
@@ -106,6 +106,9 @@ export const desktopStyles=`
 .inspector-split [role=separator]:is(:hover,:focus-visible,[data-dragging])::before{background:#6664ac}
 .inspector .inspector-split button{font-size:12px;min-height:26px;padding:2px 5px;color:#595b90;background:transparent;border:0}
 .inspector .inspector-split button:hover{background:#eeedfa}
+}
+/* The same docked controls are rendered in the two- and three-column inspector. */
+@media(min-width:741px){
 [data-docked] .layer-panel-heading [data-layer-multi]{order:1;margin:0;min-height:28px;padding:3px 9px}
 [data-docked] [data-layer-rows] h3:only-of-type{display:none}
 [data-docked] .workbench-layer-row{
@@ -179,9 +182,14 @@ export const desktopStyles=`
 .workbench[data-studio-tools] .preview-stage{padding:14px}
 .workbench[data-studio-tools] .preview-status{min-height:42px;font-size:12px;padding:6px 10px}
 .workbench[data-studio-tools] .preview-status button{min-height:28px;white-space:nowrap}
+/* Compact the tools before the full chat row runs out of room. */
+@container (max-width:776px){
+ .workbench[data-studio-tools] .preview-status{padding:4px 6px;column-gap:5px}
+ .workbench[data-studio-tools] .preview-status button{padding-inline:4px;min-width:22px}
+ .workbench[data-studio-tools] .preview-status .preview-zoom{gap:3px}
+ .workbench[data-studio-tools] [data-pc-shared-history] button::before{margin-right:2px}
+}
 @container (max-width:620px){
- .workbench[data-studio-tools] .preview-status [data-preview-mode-help]{display:none}
- .workbench[data-studio-tools] .preview-status button{padding-inline:5px}
  .workbench[data-studio-tools] .preview-bar[data-butterfly-row]{grid-template-columns:1fr minmax(0,136px) 1fr}
 }
 }
@@ -217,7 +225,7 @@ export function prepareDirectory(tree){
   }
 }
 
-export function revealDirectory(choice){
+export function revealDirectory(choice,heading){
   if(!choice||choice.hidden)return;
   const nav=choice.closest('.directory');
   if(!nav)return;
@@ -225,9 +233,12 @@ export function revealDirectory(choice){
   const tree=choice.closest('.tree');
   const scroller=tree && tree.scrollHeight>tree.clientHeight && /auto|scroll/.test(tree.ownerDocument.defaultView.getComputedStyle(tree).overflowY)?tree:nav;
   const {top,bottom}=scroller.getBoundingClientRect();
-  const start=Math.max(top,nav.querySelector('.directory-heading').getBoundingClientRect().bottom);
+  const start=Math.max(top,(heading||nav.querySelector('.directory-heading')).getBoundingClientRect().bottom);
   const rect=choice.getBoundingClientRect();
-  if(rect.height && (rect.top<start||rect.bottom>bottom))scroller.scrollTop+=rect.top-start-38;
+  if(rect.height && (rect.top<start||rect.bottom>bottom)){
+    const margin=Math.min(38,Math.max(0,bottom-start-rect.height));
+    scroller.scrollTop+=rect.top-start-margin;
+  }
 }
 
 // Keep the layer height attached to the panel when swapping the two sections.
@@ -238,7 +249,7 @@ function installInspectorSplit(workbench){
   const key='huijing.studio.inspector.v1';
   const strip=inspector.ownerDocument.createElement('div');
   strip.className='inspector-split';
-  strip.innerHTML=`<div role="separator" tabindex="0" aria-orientation="horizontal" aria-label="调整图层与属性高度" title="上下拖动调整高度，双击恢复默认"></div>
+  strip.innerHTML=`<div role="separator" tabindex="0" aria-orientation="horizontal" aria-label="调整图层与属性高度" title="上下拖动调整高度，双击重置"></div>
     <button type="button" title="互换图层和属性的上下位置"><span aria-hidden="true">⇅</span> 互换位置</button>`;
   panel.after(strip);
   const bar=strip.firstElementChild, swap=strip.lastElementChild;

@@ -24,7 +24,7 @@ export async function exportHeadRich(values,store,onLimit){
     if(pageWorkshopTitle(entry,page)){
       next.title=entry.title;
       const local=values.pageAppearance?.[page]?.titles;
-      const titles=local?.mode==='custom'?local.values:values.sharedTitles;
+      const titles=local?.mode==='custom'?(local.inherit?{...values.sharedTitles,...local.values}:local.values):values.sharedTitles;
       if(titles)defaults[page]=titles;
     }
     const add=(id,key,name)=>{

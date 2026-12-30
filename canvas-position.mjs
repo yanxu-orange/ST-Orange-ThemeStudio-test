@@ -1,3 +1,4 @@
+import {imageGrip,imageCorner,resizeImageLayer} from './canvas-resize.mjs';
 import {offsetLimit,reanchor} from './art-position.mjs';
 const columns=['left','centerX','right'];
 const rows=['top','centerY','bottom'];
@@ -75,13 +76,14 @@ export function canvasAlignmentRegion(region,box,notch) {
 export const canvasPositionMarkup = `<fieldset data-canvas-position hidden>
   <legend>素材位置</legend>
   <div class="canvas-position-buttons">${ALIGNMENTS.map(([key,label])=>`<button type="button" data-canvas-align="${key}">${label}</button>`).join('')}</div>
-  <button type="button" data-canvas-rail-return hidden>恢复默认位置</button>
-  <button type="button" data-canvas-arm hidden>结束一起移动</button>
+  <button type="button" data-canvas-rail-return hidden>重置位置</button>
+  <button type="button" data-canvas-arm hidden>结束整组移动</button>
   <p class="subtle" role="status" data-canvas-position-status></p>
 </fieldset>`;
 
+const corners=['nw','ne','sw','se'];
 export const canvasPositionOverlay = `
-  <button type="button" data-canvas-handle hidden aria-label="拖动选中素材，或用方向键移动"><span aria-hidden="true">✥</span></button>
+  <button type="button" data-canvas-handle hidden aria-label="拖动选中素材，或用方向键移动"><span aria-hidden="true">✥</span>${corners.map(key=>`<i data-canvas-resize="${key}" aria-hidden="true" hidden></i>`).join('')}</button>
   <div data-canvas-guide="x" aria-hidden="true" hidden></div><div data-canvas-guide="y" aria-hidden="true" hidden></div>`;
 
 export const canvasPositionStyles = `
@@ -100,6 +102,12 @@ export const canvasPositionStyles = `
 [data-canvas-handle]:not([data-group]) span{display:none}
 [data-canvas-handle][data-art-drag]:not([data-group]){outline:2px solid #315e97;outline-offset:1px;box-shadow:0 0 0 4px #fffe;cursor:grab}
 [data-canvas-handle][data-art-drag]:active{cursor:grabbing}
+[data-canvas-handle][data-resizable]{outline:1px solid #466ab1;outline-offset:0;box-shadow:0 0 0 2px #fffd;overflow:visible}
+[data-canvas-resize]{position:absolute;transform:translate(-50%,-50%);width:24px;height:24px;touch-action:none;cursor:nwse-resize}
+[data-canvas-resize=ne],[data-canvas-resize=sw]{cursor:nesw-resize}
+[data-canvas-resize]::after{content:'';position:absolute;inset:7px;box-sizing:border-box;border:1.5px solid #466ab1;border-radius:3px;background:white;box-shadow:0 1px 2px #20345a40}
+[data-canvas-resize]:hover::after,[data-canvas-resize]:active::after{background:#d4e5ff}
+@media(pointer:coarse){[data-canvas-resize]{width:32px;height:32px}[data-canvas-resize]::after{inset:10px}}
 [data-canvas-handle]:focus-visible{outline:1px solid #7767bb;outline-offset:1px}
 [data-canvas-guide]{position:fixed;z-index:10021;background:#7767bb;opacity:.85;pointer-events:none}
 `;
@@ -110,6 +118,7 @@ export function createCanvasPosition(root,view,actions) {
   const railReturn = panel.querySelector('[data-canvas-rail-return]');
   const status = panel.querySelector('[data-canvas-position-status]');
   const handle = root.querySelector('[data-canvas-handle]');
+  const grips = [...handle.querySelectorAll('[data-canvas-resize]')];
   const guides = [...root.querySelectorAll('[data-canvas-guide]')];
   const align = [...panel.querySelectorAll('[data-canvas-align]')];
   let drag, scheduled, movedFrame, tap, feedback = '';
@@ -149,6 +158,33 @@ export function createCanvasPosition(root,view,actions) {
       left:Math.min(frame.right-28,Math.max(frame.left,(left+right)/2-14))+'px',
       top:Math.min(frame.bottom-28,Math.max(frame.top,top-21))+'px',width:'28px',height:'28px'
     } : {left:left+'px',top:top+'px',width:(right-left)+'px',height:(bottom-top)+'px'});
+    const grip=imageGrip(target);
+    handle.toggleAttribute('data-resizable',!!grip);
+    // Clipped images can still be resized from the edge of the visible portion.
+    // Keep the centre free for moving even on very small decorations.
+    const placed=[];
+    for(const control of grips){
+      control.hidden=true;
+      if(!grip)continue;
+      const corner=imageCorner(grip,control.dataset.canvasResize);
+      let x=Math.min(right,Math.max(left,(box.left+box.right)/2+corner.x));
+      let y=Math.min(bottom,Math.max(top,(box.top+box.bottom)/2+corner.y));
+      if(Math.min(right-left,bottom-top)<42){
+        if(control.dataset.canvasResize!=='se')continue;
+        const cx=(left+right)/2,cy=(top+bottom)/2;
+        if(Math.max(Math.abs(cx-x),Math.abs(cy-y))<22){
+          x=cx+(cx+22>frame.right-6?-22:22);
+          y=cy+(cy+22>frame.bottom-6?-22:22);
+        }
+      }
+      x=Math.max(6,Math.min(view.innerWidth-6,x));
+      y=Math.max(frame.top+6,Math.min(frame.bottom-6,y));
+      if(placed.some(pt=>Math.hypot(pt.x-x,pt.y-y)<32))continue;
+      placed.push({x,y});
+      control.style.left=x-left+'px';
+      control.style.top=y-top+'px';
+      control.hidden=false;
+    }
   }
   function placeGuides(region,frame,keys) {
     const coordinates = {left:region.left,centerX:(region.left+region.right)/2,right:region.right,
@@ -200,7 +236,7 @@ export function createCanvasPosition(root,view,actions) {
     const clippedRail=target.sideRail&&!(target.sideRail.visible.width&&target.sideRail.visible.height);
     railReturn.hidden = !clippedRail || !target.sideRail.outward;
     setStatus(feedback || (clippedRail ? (!railReturn.hidden ? '选中的装饰在预览外。' : '') : target.multi ? '拖动预览里选中的图层可一起移动。' : target.members ? '拖动手柄一起移动已选图层。' : target.reasoningBackground ? '在预览的标题条内拖动背景图片。' : '拖动预览里选中的素材。'));
-    if (!actions.panActive?.()) placeHandle(drag?.target ?? target);
+    if (!actions.panActive?.()) placeHandle(drag?.corner && context?.target ? context.target : drag?.target ?? target);
     else handle.hidden = true;
     markMembers(target);
   }
@@ -224,6 +260,20 @@ export function createCanvasPosition(root,view,actions) {
     movedFrame = undefined;
     if (!drag || !actions.sameTarget(drag.target) || changedScroll(drag)) { if (drag) end(false);return; }
     const {target,delta} = drag;
+    if(drag.corner){
+      try {
+        drag.adjusted=resizeImageLayer(target,drag.corner,delta,drag.keepRatio);
+        if(drag.adjusted)actions.apply(target,drag.adjusted,true);
+        else actions.cancel(target);
+        feedback='';
+      } catch (error) {
+        drag.adjusted=null;actions.cancel(target);feedback=error.message;
+      }
+      const next=actions.current()?.target;
+      if(next)placeHandle(next);
+      refresh();
+      return;
+    }
     const snap = (!target.positionFor||target.multi) && actions.snap() ? regionSnap(translatedBox(target.box,delta.x,delta.y),target.alignRegion) : {x:0,y:0,lines:[]};
     drag.adjusted = {x:delta.x+snap.x,y:delta.y+snap.y};
     const limited = deltaFor(target,drag.adjusted,true);
@@ -243,8 +293,18 @@ export function createCanvasPosition(root,view,actions) {
     gesture.release?.();
     if (handle.hasPointerCapture(gesture.id)) handle.releasePointerCapture(gesture.id);
     clearGuides();
-    tap=!gesture.release&&commit&&!gesture.delta&&(!gesture.target.members||gesture.target.multi) ? {x:gesture.x,y:gesture.y,target:gesture.target} : null;
-    if (commit && gesture.adjusted && gesture.target.node.isConnected) deltaFor(gesture.target,gesture.adjusted);
+    tap=null;
+    if (!gesture.release && commit && !gesture.delta && (!gesture.target.members || gesture.target.multi)) {
+      const {x,y,target,corner,touch} = gesture;
+      // Touch target adjustment can snap a tap on nearby lettering to a grip.
+      // Keep real grip taps inert and use the original point for misses.
+      const grip = corner && touch && target.head && grips.find(g=>g.dataset.canvasResize===corner)?.getBoundingClientRect();
+      if (!corner || grip && (x<grip.left || x>=grip.right || y<grip.top || y>=grip.bottom)) tap={x,y,target};
+    }
+    if (commit && gesture.adjusted && gesture.target.node.isConnected) {
+      if(gesture.corner)actions.apply(gesture.target,gesture.adjusted,false);
+      else deltaFor(gesture.target,gesture.adjusted);
+    }
     else { feedback = '';actions.cancel(gesture.target); }
     refresh();
   }
@@ -268,10 +328,23 @@ export function createCanvasPosition(root,view,actions) {
     if (target) deltaFor(target,alignmentDelta(target.box,target.alignRegion,control.dataset.canvasAlign),false,control.dataset.canvasAlign);
   });
   for (const type of ['mousedown','touchstart']) handle.addEventListener(type,event=>event.stopPropagation());
+  // Multi-touch belongs to the preview. Never finish the first finger's layer
+  // edit, even if the second lands on a tool or outside the selected artwork.
+  function additionalTouch(event) {
+    if(event.pointerType!=='touch'||!drag?.touch||drag.id===event.pointerId)return;
+    const first=drag.touch;
+    end(false);
+    event.preventDefault();
+    event.stopPropagation();
+    actions.pinch?.(first,event);
+  }
+  view.addEventListener('pointerdown',additionalTouch,true);
   handle.addEventListener('pointerdown',event=>{
+    if(event.isPrimary===false)return;
     if (actions.panActive?.() || !actions.current()?.target || drag || event.button !== 0) return;
     const target=actions.current()?.target;
-    if(event.ctrlKey||event.metaKey||event.shiftKey){
+    const corner=event.target.closest('[data-canvas-resize]')?.dataset.canvasResize;
+    if(event.ctrlKey||event.metaKey||(!corner&&event.shiftKey)){
       tap={x:event.clientX,y:event.clientY,target};
       return;
     }
@@ -282,14 +355,15 @@ export function createCanvasPosition(root,view,actions) {
     if (!target) return;
     const chat = target.node.closest('#chat');
     chat?.setAttribute('data-huijing-v2-position-dragging','');
-    drag = {id:event.pointerId,x:event.clientX,y:event.clientY,target,chat,scrolls:scrollOffsets(target.node)};
+    drag = {id:event.pointerId,x:event.clientX,y:event.clientY,target,chat,corner,scrolls:scrollOffsets(target.node),
+      touch:event.pointerType==='touch'?event:null};
     handle.setPointerCapture(event.pointerId);
   });
   // The initial press can originate inside the narrow preview's document.
   // Keep capture there and transform the delta once into workbench CSS pixels.
   function beginDirect(event,scale,key){
     const target=actions.current()?.target;
-    if(!target||target.id!==key||target.members||drag)return false;
+    if(!target||target.id!==key||target.members||drag||event.isPrimary===false)return false;
     const capture=event.target.ownerDocument.documentElement;
     const id=event.pointerId;
     if(!capture.ownerDocument.defaultView || !event.isTrusted)return false;
@@ -299,13 +373,16 @@ export function createCanvasPosition(root,view,actions) {
     tap=null;
     const chat=target.node.closest('#chat');
     chat?.setAttribute('data-huijing-v2-position-dragging','');
+    const source=capture.ownerDocument.defaultView;
+    if(source!==view)source.addEventListener('pointerdown',additionalTouch,true);
     const finish=e=>{if(e.pointerId===id)end(e.type==='pointerup')};
     const release=()=>{
+      if(source!==view)source.removeEventListener('pointerdown',additionalTouch,true);
       capture.removeEventListener('pointermove',move);
       for(const type of ['pointerup','pointercancel','lostpointercapture'])capture.removeEventListener(type,finish);
       if(capture.hasPointerCapture(id))capture.releasePointerCapture(id);
     };
-    drag={id,x:event.clientX,y:event.clientY,scale,target,chat,scrolls:scrollOffsets(target.node),release};
+    drag={id,touch:event.pointerType==='touch'?event:null,x:event.clientX,y:event.clientY,scale,target,chat,scrolls:scrollOffsets(target.node),release};
     capture.addEventListener('pointermove',move);
     for(const type of ['pointerup','pointercancel','lostpointercapture'])capture.addEventListener(type,finish);
     present();
@@ -313,9 +390,11 @@ export function createCanvasPosition(root,view,actions) {
   }
   function move(event){
     if (drag?.id !== event.pointerId) return;
+    if(drag.touch)drag.touch=event;
     const scale=drag.scale??1;
     const delta = {x:(event.clientX-drag.x)*scale,y:(event.clientY-drag.y)*scale};
     if (!drag.delta && Math.hypot(delta.x,delta.y)<3) return;
+    drag.keepRatio=event.shiftKey;
     drag.delta = delta;
     movedFrame ??= view.requestAnimationFrame(updateDrag);
   }

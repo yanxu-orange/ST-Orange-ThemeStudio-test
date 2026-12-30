@@ -1,5 +1,7 @@
 // Desktop uses the tour slot. The mobile divider participates in the editor’s split calculation.
 export const guideStyle=`
+.workbench[data-book-lesson] .directory>.tree{overflow-anchor:none}
+.workbench[data-book-lesson] .directory>.tree>details::details-content{transition:none!important}
 .workbench[data-book-lesson] .book-guide[data-book-step=bookmark] section img{display:block;float:none;object-fit:contain;width:185px;max-width:100%;height:22px;margin:0 0 3px}
 .workbench[data-book-lesson] > [data-pc-tour-slot]{background:var(--soft,#eff4fb);color:var(--ink,#273b59);border-bottom:1px solid var(--rule,#d3dfef);z-index:4}
 .workbench[data-book-lesson]:not([data-workbench-mobile])[data-composing]{grid-template-rows:auto minmax(0,1fr)!important}
@@ -228,7 +230,9 @@ export function mountGuide(host,steps,start){
    reveal(node);
  }
  function reveal(node){
-   const pane=node.closest('[data-layer-rows],.inspector,.directory,.mix-body,[data-material-grid]');
+   const tree=node.closest('.directory > .tree');
+   const pane=tree&&tree.scrollHeight>tree.clientHeight&&/auto|scroll/.test(view.getComputedStyle(tree).overflowY)
+     ?tree:node.closest('[data-layer-rows],.inspector,.directory,.mix-body,[data-material-grid]');
    if(pane)view.requestAnimationFrame(()=>{
      if(stopped||target!==node||!node.getClientRects().length)return;
      const r=pane.getBoundingClientRect();
@@ -335,7 +339,7 @@ export function mountGuide(host,steps,start){
  if(host.phone)workbench.querySelector('.mobile-edit-controls').append(ui);
  else {slot.append(ui);slot.hidden=false;}
  show();render();
- return {history,get practiceText(){return current().practiceText},get prepareReasoning(){return current().prepareReasoning},get insertPractice(){return current().insertPractice},get practiceImage(){return current().materialObject===host.selected()?current().practiceImage:undefined},get layout(){return current().mix},
+ return {history,get practiceText(){return current().practiceText},get prepareReasoning(){return current().prepareReasoning},get insertPractice(){return current().insertPractice},get practiceImage(){return current().materialObject===host.selected()?current().practiceImage:undefined},get layout(){return current().mix},get gridHint(){return current().gridHint},
  stop(){
    if(!busy)void persist().catch(()=>{});
    stopped=true;view.cancelAnimationFrame(frame);mark(null);fold.remove();tip.remove();arrow.remove();ui.remove();slot.hidden=true;

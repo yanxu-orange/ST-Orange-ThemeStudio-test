@@ -1,3 +1,4 @@
+import {paperChoices,PAPER_STYLES} from './paper-texture.mjs';
 import {BODY_ART_SLOTS} from './body-panel-art.mjs';
 import {BODY_NUMBERS,BODY_PANEL_DEFAULTS} from './body-text.mjs';
 import {FONT_LIBRARY} from './font-library.mjs';
@@ -10,13 +11,17 @@ function number(key,label,unit='') {
     data-body-text-value="${key}" placeholder="沿用酒馆${label}">${unit}</span></label>`;
 }
 const fontOptions = Object.entries(FONT_LIBRARY).map(([id,item])=>[id,item.label]);
-const panelColor = (key,label)=>`<div class="field"><span>${label}</span><span class="composer-color">
-  <input type="color" data-body-panel-picker="${key}" aria-label="选择${label}">
-  <input type="text" maxlength="7" data-body-panel-value="${key}" aria-label="${label} HEX" spellcheck="false">
+const surfaceColor = (group,key,label,action='')=>`<div class="field"><span>${label}${action}</span><span class="composer-color">
+  <input type="color" data-body-${group}-picker="${key}" aria-label="选择${label}">
+  <input type="text" maxlength="7" data-body-${group}-value="${key}" aria-label="${label} HEX" spellcheck="false">
 </span></div>`;
 const panelNumber = (key,label)=>`<label class="field">${label}<span class="composer-value">
   <input type="number" min="0" max="40" step="any" data-body-panel-value="${key}"> px
 </span></label>`;
+const percent=(group,key,label,min=0,max=100)=>`<label class="field"><span>${label}</span><span class="composer-value">
+  <input type="number" min="${min}" max="${max}" step="1" data-body-${group}-value="${key}"> %
+</span></label>`;
+const restorePaperColor='<button type="button" data-body-paper-original hidden class="group-reset" title="重置为纸张原色" aria-label="重置为纸张原色" style="width:30px;min-width:0;padding:0;font-size:18px">↺</button>';
 export const bodyTextMarkup = `<div class="composer-fields" data-body-text-fields hidden>
   <fieldset><legend>字体与字色</legend>
     ${select('fontSource','字体',[['inherit','沿用共用外观'],['library','从字体库选择']])}
@@ -67,17 +72,36 @@ export const bodyTextMarkup = `<div class="composer-fields" data-body-text-field
       <option value="false">关闭</option><option value="true">开启</option>
     </select></label>
     <div data-body-panel-fields hidden>
-      ${panelColor('color','底色')}
-      ${panelColor('borderColor','边框颜色（四边）')}
+      ${surfaceColor('panel','color','底色')}
+      ${percent('panel','opacity','底色不透明度')}
+      ${surfaceColor('panel','borderColor','边框颜色（四边）')}
       ${panelNumber('radius','圆角')}<p class="subtle">0 为直角。</p>
       ${panelNumber('paddingY','上下内边距')}
-      <fieldset><legend>正文底纹</legend>
+    </div>
+    <fieldset data-body-ruling hidden><legend>正文底纹</legend>
+      <label class="field">底纹类型<select data-body-paper-value="paper">
+        <option value="0">方点</option><option value="1">无纹理</option><option value="2">方格纸</option><option value="3">细横线</option>
+      </select></label>
+    </fieldset>
+    <fieldset data-body-paper hidden><legend>正文纸张</legend>
+      <label class="field" style="grid-template-columns:auto minmax(0,1fr)">纸张类型<select aria-label="纸张类型" data-body-paper-value="kind"></select></label>
+      <div data-body-paper-detail hidden>
+        ${surfaceColor('paper','color','纸张底色',restorePaperColor)}
+        ${percent('paper','opacity','底色不透明度')}
+        ${percent('paper','strength','纸纹深浅')}
+        ${percent('paper','scale','纹理大小',50,200)}
+        <label class="field" data-paper-mark hidden><span></span><input type="checkbox" role="switch" data-body-paper-value="markEnabled"></label>
+        ${percent('paper','markStrength','墨迹深浅')}
+      </div>
+    </fieldset>
+    <div data-body-decoration-fields hidden>
+      <fieldset><legend>正文图案装饰</legend>
         ${Object.entries(BODY_ART_SLOTS).map(([key,label])=>`<div class="field">
           <span>${label}</span><div class="bar-actions">
           <button type="button" data-body-art-pick="${key}">选择图片</button>
-          <button type="button" data-body-art-remove="${key}" aria-label="移除${label}图片" hidden>移除</button></div>
+          <button type="button" data-body-art-remove="${key}" aria-label="移除${label}图片" hidden>移除图片</button></div>
         </div>`).join('')}
-        <label class="field" data-body-art-shade hidden>底纹淡化<span class="composer-value">
+        <label class="field" data-body-art-shade hidden>装饰淡化<span class="composer-value">
           <input type="number" min="0" max="100" step="any" data-body-panel-value="veil"> %
         </span></label>
       </fieldset>
@@ -87,7 +111,7 @@ export const bodyTextMarkup = `<div class="composer-fields" data-body-text-field
   <p role="status" data-body-text-status></p>
 </div>`;
 
-export function createBodyTextEditor(shadow,{update,cancel,updatePanel,cancelPanel,pickPanelArt,removePanelArt,readDialogueColor}) {
+export function createBodyTextEditor(shadow,{update,cancel,updatePanel,cancelPanel,updateBodyFill,cancelBodyFill,updatePaper,cancelPaper,pickPanelArt,removePanelArt,readDialogueColor}) {
   const root = shadow.querySelector('[data-body-text-fields]');
   const get = selector=>root.querySelector(selector);
   const controls = [...root.querySelectorAll('[data-body-text-value]')];
@@ -99,8 +123,21 @@ export function createBodyTextEditor(shadow,{update,cancel,updatePanel,cancelPan
   const dialogueField = get('[data-body-text-value="dialogueColor"]');
   const status = get('[data-body-text-status]');
   const panelFields = [...root.querySelectorAll('[data-body-panel-value]')];
+  const paperFields = [...root.querySelectorAll('[data-body-paper-value]')];
+  const original=get('[data-body-paper-original]');
+  original.onclick=()=>{panelStatus.textContent=updatePaper('original',null,false)||''};
+  const paperKind=get('[data-body-paper-value="kind"]');
+  const mark=get('[data-paper-mark]');
+  const markStrength=get('[data-body-paper-value="markStrength"]').closest('label');
   const panelPickers = [...root.querySelectorAll('[data-body-panel-picker]')];
   const panelStatus = get('[data-body-panel-status]');
+  const paperPicker=get('[data-body-paper-picker=color]');
+  for(const hex of root.querySelectorAll('[data-body-panel-value=color],[data-body-paper-value=color]')){
+    hex.addEventListener('keydown',event=>{
+      if(event.key==='Enter'&&!event.isComposing){event.preventDefault();hex.blur();}
+    });
+  }
+  const fillHex=value=>/^[0-9a-f]{6}$/i.test(value)?'#'+value:value;
   const lineHeight = get('[data-body-text-value="lineHeight"]');
   const lineHeightNumber = numberEntry(lineHeight);
   const artControls = Object.keys(BODY_ART_SLOTS).map(slot=>({slot,
@@ -148,7 +185,30 @@ export function createBodyTextEditor(shadow,{update,cancel,updatePanel,cancelPan
       const value = control.value === '' ? undefined : control.type === 'number' ? Number(control.value) :
         ['indent','enabled'].includes(key) ? control.value === 'true' : control.value;
       if (key === 'dialogueColor' && value === undefined) pendingDialogue = true;
-      edit(control,key,value,type==='input',panel);
+      edit(control,key,panel&&key==='color'?fillHex(value):value,type==='input',panel);
+    });
+  }
+  for(const control of [...paperFields,paperPicker])for(const type of ['input','change']){
+    if(type==='input'&&(control.type==='checkbox'||control.tagName==='SELECT'))continue;
+    control.addEventListener(type,()=>{
+      const key=control.dataset.bodyPaperValue??control.dataset.bodyPaperPicker;
+      const value=control.type==='number'||key==='paper'?Number(control.value):key==='markEnabled'?control.checked:control.value;
+      let error='';
+      if(key==='color'){
+        const color=fillHex(value);
+        if(/^#[0-9a-f]{6}$/i.test(color)){
+          error=updateBodyFill(color.toLowerCase(),undefined,type==='input');
+        }else{
+          cancelBodyFill();
+          error='请输入六位色号，例如 #527BC0';
+        }
+      }else if(control.type==='number'&&(!control.validity.valid||!control.value)){
+        (key==='opacity'?cancelBodyFill:cancelPaper)();
+        error='请填写 '+control.min+'–'+control.max+' 的整数。';
+      }else if(key==='opacity')error=updateBodyFill(undefined,value,type==='input');
+      else error=updatePaper(key,value,type==='input');
+      panelStatus.textContent=error||'';
+      control.toggleAttribute('aria-invalid',!!error);
     });
   }
   dialogueMode.addEventListener('change',()=>{
@@ -166,7 +226,7 @@ export function createBodyTextEditor(shadow,{update,cancel,updatePanel,cancelPan
     control.addEventListener(type,()=>edit(control,control.dataset.bodyPanelPicker,control.value,type==='input',true));
   }
   return {
-    present(current,panel,editable) {
+    present(current,panel,editable,grid) {
       const state = current ?? {};
       get('[data-body-font-choice]').hidden = state.fontSource !== 'library';
       get('[data-body-font-inherit]').hidden = state.fontSource === 'library';
@@ -185,7 +245,34 @@ export function createBodyTextEditor(shadow,{update,cancel,updatePanel,cancelPan
       dialogueColor.hidden = !customDialogue;
       dialoguePicker.value = state.dialogueColor || (customDialogue && readDialogueColor?.()) || '#f4a261';
       const panelValues = {...BODY_PANEL_DEFAULTS,...panel,enabled:!!panel?.enabled};
-      get('[data-body-panel-fields]').hidden = !panelValues.enabled;
+      get('[data-body-panel-fields]').hidden = get('[data-body-decoration-fields]').hidden = !panelValues.enabled;
+      get('[data-body-ruling]').hidden = get('[data-body-paper]').hidden = !panelValues.enabled&&!grid;
+      const surface=grid??panelValues,sheet=surface.bodyPaper;
+      const stock=PAPER_STYLES[sheet?.kind];
+      const visibleKind=sheet?.kind??'';
+      if(paperKind.dataset.current!==visibleKind){
+        paperKind.dataset.current=visibleKind;
+        paperKind.innerHTML='<option value="">不叠加</option>'+Object.entries(paperChoices(visibleKind))
+          .map(([id,label])=>'<option value="'+id+'">'+label+'</option>').join('');
+      }
+      get('[data-body-paper-detail]').hidden=!sheet;
+      original.hidden=!sheet;
+      original.disabled=!editable;
+      mark.hidden=!stock?.mark;
+      mark.querySelector('span').textContent=stock?.mark??'';
+      markStrength.hidden=!stock?.mark||sheet?.markEnabled===false;
+      markStrength.firstElementChild.textContent=visibleKind==='letter'?'墨迹深浅':'透印深浅';
+      const usePanel=panelValues.enabled||!grid;
+      const paperValues={kind:'',paper:surface.paper??1,markEnabled:true,markStrength:50,...sheet,
+        color:usePanel?panelValues.color:grid.bodyColor,opacity:usePanel?panelValues.opacity:grid.ba};
+      paperPicker.value=paperValues.color;
+      paperPicker.disabled=!editable;
+      for(const control of paperFields){
+        control.disabled=!editable;
+        const key=control.dataset.bodyPaperValue;
+        if(key==='markEnabled')control.checked=paperValues[key];
+        else if(control.tagName==='SELECT'||shadow.activeElement!==control)control.value=paperValues[key]??'';
+      }
       for (const control of panelFields) {
         control.disabled = !editable;
         const key = control.dataset.bodyPanelValue;
@@ -195,6 +282,7 @@ export function createBodyTextEditor(shadow,{update,cancel,updatePanel,cancelPan
       for (const {slot,pick,remove} of artControls) {
         const present = !!panelValues.artwork?.slots[slot];
         pick.textContent = present ? '更换图片' : '选择图片';
+        pick.setAttribute('aria-label',(present?'更换':'选择')+BODY_ART_SLOTS[slot]+'图片');
         remove.hidden = !present;
         remove.disabled = pick.disabled = !editable;
       }
@@ -207,7 +295,7 @@ export function createBodyTextEditor(shadow,{update,cancel,updatePanel,cancelPan
     reset() {
       pendingDialogue = false;
       lineHeightNumber.show();
-      for (const control of [...controls,picker,...panelFields,...panelPickers]) control.removeAttribute('aria-invalid');
+      for (const control of [...controls,picker,...panelFields,...panelPickers,...paperFields,paperPicker]) control.removeAttribute('aria-invalid');
       status.textContent = '';
       panelStatus.textContent = '';
     },

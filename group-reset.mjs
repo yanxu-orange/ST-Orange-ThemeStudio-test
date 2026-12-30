@@ -1,10 +1,11 @@
+import {resetGridOffset} from './grid-inspector.mjs';
 import {operationDefaults} from './operation-appearance.mjs';
 // Each group owns only its bound fields. Resolve the page, role and group again
 // at click time because the inspector reuses its DOM across selections.
 const bindings = new Set(`composerValue sendFrameValue sharedPanelValue sharedTitleValue sharedButtonValue
   sharedFieldValue sharedTextValue operationValue pagePanelValue headSubtitleValue headContentTitle worldEntryDetail
   topbarValue islandField homeValue reasoningValue swipeGroupValue swipeButtonValue swipeCounterValue statValue
-  recentValue cardLook layoutValue bodyTextValue bodyPanelValue metadataValue glyphField`.trim().split(/\s+/));
+  recentValue cardLook layoutValue bodyTextValue bodyPanelValue bodyPaperValue metadataValue glyphField`.trim().split(/\s+/));
 function fields(group){
   const entries=[];
   for(const el of group.querySelectorAll('input,select,textarea')){
@@ -45,20 +46,28 @@ export function groupChange(group,c){
   const entries=header?[]:fields(group);
   const kind=entries[0]?.[0];
   const keys=entries.map(([,key])=>key);
-  function at(root,path=[],owned=keys,defaults){
+  function at(root,path=[],owned=keys,defaults,extra){
     const value=get(root);
     let node=value;
     for(const k of path)node=node?.[k];
     const next=resetPaths(node,owned,defaults);
-    if(!next)return;
+    if(!next)return extra?.messageGrid?()=>c.commit('messageGrid',extra.messageGrid):undefined;
     const replace=(obj,[key,...rest])=>key===undefined?next:{...obj,[key]:replace(obj[key],rest)};
-    return ()=>c.commit(root,replace(value,path));
+    if(root==='pageAppearance' && path[2]==='values' && !Object.keys(next).length &&
+       ['buttons','titles','fields','panel','text','foldArrows','range','check','radio','deleteThemeButton'].includes(path[1])){
+      const updated=replace(value,path);
+      updated[path[0]][path[1]].inherit=true;
+      return ()=>c.commit(root,updated,extra);
+    }
+    return ()=>c.commit(root,replace(value,path),extra);
   }
   function clear(key){return get(key)!=null?()=>c.commit(key,null):undefined;}
   const {page,group:part}=item;
   // Single-section panels use their existing title. Never clear a layer collection.
   if(header){
-    if(['sendTools','sharedGlass'].includes(id))return clear(id);
+    if(id==='sharedPanel'&&(get('sharedGlass')||get('savedMaterials')))
+      return ()=>c.commit('sharedGlass',null,{savedMaterials:null});
+    if(id==='sendTools')return clear(id);
     if(id==='chatWidth'){
       if(get(id)||get('pcPanelLayout'))return ()=>c.commit(id,null,{pcPanelLayout:null});
       return;
@@ -90,7 +99,11 @@ export function groupChange(group,c){
   if(group.hasAttribute('data-action-group')){
     const action=group.dataset.actionGroup;
     if(action==='scope')return at('messageButtons',[],['scope']);
-    return at('messageButtons',['roles',c.messageRole,action],Array.from(group.querySelectorAll('[name]'),el=>el.name).filter(k=>k!=='text'));
+    const fields=Array.from(group.querySelectorAll('[name]'),el=>el.name).filter(k=>k!=='text');
+    const path=['roles',c.messageRole,action],grid=get('messageGrid');
+    if(!grid || action==='appearance')return at('messageButtons',path,fields);
+    const messageGrid=resetGridOffset(grid,action,c.messageRole);
+    return at('messageButtons',path,fields.filter(k=>!['region','align','x','y'].includes(k)),undefined,messageGrid?{messageGrid}:undefined);
   }
   // These panels already provide a single full reset for both the icon and its style.
   if(group.dataset.reasoningActionSection)return;
@@ -121,10 +134,19 @@ export function groupChange(group,c){
     return;
   }
   if(kind==='bodyTextValue')return at('bodyText');
+  if(kind==='bodyPaperValue'){
+    const grid=get('messageGrid');
+    const owned=keys.includes('paper')?['paper']:['bodyPaper'];
+    return grid?at('messageGrid',[],owned,{paper:1}):at('bodyPanel',[],owned);
+  }
   if(kind==='bodyPanelValue')return at('bodyPanel',[],keys.includes('enabled')?keys.filter(k=>k!=='veil'):['artwork.veil'],{enabled:false});
   if(kind==='cardLook')return at('cardAppearance',[],['base','border','radius']);
   if(kind==='layoutValue')return at('cardLayout',[],[...keys,'mode','footerBar']);
   if(kind==='swipeButtonValue')return at('swipeButtons',['style',item.swipeSide],keys.filter(k=>k!=='text'));
+  if(kind==='statValue' && keys.includes('region') && get('messageGrid')){
+    const reset=resetGridOffset(get('messageGrid'),item.stat,c.statsRole);
+    return reset && (()=>c.commit('messageGrid',reset));
+  }
   if(kind==='statValue')return keys.includes('scope')?at('nativeStats',[],['scope']):at('nativeStats',['roles',c.statsRole,item.stat]);
   if(kind==='reasoningValue'){
     const section=c.reasoning;
@@ -138,10 +160,12 @@ export function groupChange(group,c){
   if(kind==='headSubtitleValue')return at('pageHeaderAppearance',[page,'subtitle','style']);
   if(kind==='worldEntryDetail')return at('worldEntries',[group.closest('[data-world-entry-detail-group]').dataset.worldEntryDetailGroup]);
   if(kind==='pagePanelValue'||kind?.startsWith('shared')){
+    if(id==='operationIcons'&&kind==='sharedButtonValue')return at('sharedButtons');
+    if(!page&&id==='sharedText')return at(id,[],keys,{weight:400,shadowWidth:0});
     if(!page)return at(id);
     if(item.settingsPanels)return at('pageSurfaces',['pages','settings','section','values']);
     if(item.worldEntry&&group.querySelector('[data-world-entry-fill]')){
-      return at('worldEntries',['title'],['fill','left','right','values.background','values.color','values.radius']);
+      return at('worldEntries',['title'],['fill','left','right','values.background','values.radius']);
     }
     if(item.worldEntry)return at('worldEntries',[kind==='sharedTitleValue'?'title':'card','values']);
     if(item.presetContent)return at('presetContent',part==='presetEntry'?['entry','values']:[part]);

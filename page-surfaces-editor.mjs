@@ -1,3 +1,4 @@
+import {linkFields} from './palette-fill.mjs';
 import {localMaterialMarkup,createGlassEditor} from './glass-editor.mjs';
 import {PAGE_IMAGE_FITS} from './page-surfaces.mjs';
 import {SHARED_PANEL_NUMBERS} from './shared-panel.mjs';
@@ -26,12 +27,12 @@ export const pageImageMarkup = `<div class="composer-fields" data-page-image-fie
   <p role="status" data-page-image-status></p>
 </div>`;
 
+const panelTint=`${color('background','底色')}
+    <label class="field" data-page-panel-alpha>底色不透明度<span class="composer-value">
+      <input type="number" min="0" max="100" step="1" data-page-panel-value="alpha" placeholder="100"> %</span></label>`;
 export const panelFields = (extra="",layout="")=>`<div class="composer-fields" data-page-panel-fields hidden>
-  <fieldset><legend>基础外观</legend><div data-page-panel-tint>${color('background','底色')}
-    <label class="field" data-page-panel-alpha hidden>底色不透明度<span class="composer-value">
-      <input type="number" min="0" max="100" step="1" data-page-panel-value="alpha" placeholder="100"> %</span></label>
+  <fieldset><legend>基础外观</legend><div data-page-panel-tint>${panelTint}
   </div>
-  <p class="subtle" data-page-panel-glass-note hidden>当前底色由「玻璃效果」设置。</p>
   ${color('borderColor','边框颜色')}${number('borderWidth','边框粗细')}${number('radius','圆角')}
   <p class="subtle">圆角设为 0 时显示直角。</p>
   ${extra}</fieldset>${layout}
@@ -40,23 +41,29 @@ export const panelFields = (extra="",layout="")=>`<div class="composer-fields" d
 
 export const pagePanelMarkup=panelFields();
 export const pageGlassMarkup = `<div class="composer-fields" data-page-glass-fields hidden>${localMaterialMarkup('page','材质','',{
-  sourceLabel:'玻璃样式来源',nativePlaceholder:true,showLegend:false,
-})}</div>`;
+  nativePlaceholder:false,showLegend:false,
+})}
+</div>`;
 
-export function createPagePanelEditor(shadow,root,update) {
+export function createPagePanelEditor(shadow,root,update,mainPanel=false) {
   const fields = [...root.querySelectorAll('[data-page-panel-value]')];
   const pickers = [...root.querySelectorAll('[data-page-panel-picker]')];
+  linkFields(pickers,fields,'pagePanel',update);
   const status = root.querySelector('[data-page-panel-status]');
   function edit(control,key,value,tracking) {
     const error = update(key,value,tracking);
     control.toggleAttribute('aria-invalid',!!error);
     status.textContent = error;
   }
-  for (const control of fields) control.addEventListener('change',()=>{
+  function apply({currentTarget:control,type}) {
     const raw = control.value.trim();
     const value = control.validity.badInput ? NaN : !raw ? undefined : control.type === 'number' ? Number(raw) : raw;
-    edit(control,control.dataset.pagePanelValue,value);
-  });
+    edit(control,control.dataset.pagePanelValue,value,type==='input');
+  }
+  for (const control of fields) {
+    if (mainPanel && control.dataset.pagePanelValue==='alpha') control.addEventListener('input',apply);
+    control.addEventListener('change',apply);
+  }
   for (const control of pickers) {
     control.addEventListener('input',()=>edit(control,control.dataset.pagePanelPicker,control.value,true));
     control.addEventListener('change',()=>edit(control,control.dataset.pagePanelPicker,control.value));
@@ -64,8 +71,7 @@ export function createPagePanelEditor(shadow,root,update) {
   return {
     present(value,editable,force,glass) {
       root.querySelector('[data-page-panel-tint]')?.toggleAttribute('hidden',!!glass);
-      root.querySelector('[data-page-panel-glass-note]')?.toggleAttribute('hidden',!glass);
-      root.querySelector('[data-page-panel-alpha]')?.toggleAttribute('hidden',!value?.background);
+      if (!mainPanel) root.querySelector('[data-page-panel-alpha]')?.toggleAttribute('hidden',!value?.background);
       for (const control of fields) {
         control.disabled = !editable;
         if (force || shadow.activeElement !== control) control.value = value?.[control.dataset.pagePanelValue] ?? '';
@@ -135,8 +141,8 @@ export function createPageSurfacesEditor(shadow,view,{imageChange,chooseImage,gl
   return {
     present(group,entry,assets,shared,editable,force,allowLiquid) {
       image.hidden = group !== 'panel';
-      glass.hidden = group !== 'glass';
-      if (group === 'glass') material.present(shared,entry?.material,editable,force,allowLiquid);
+      glass.hidden = group !== 'panel' || !entry?.material || entry.material.mode==='native' || (entry.material.source!=='custom'&&!entry.independent);
+      if (group === 'panel') material.present(shared,entry?.material,editable,force,allowLiquid);
       if (group === 'panel') editor.present(entry?.image,assets,editable,force);
     },
     reset() { editor.reset(); material.reset(); },
@@ -149,7 +155,7 @@ export const settingsPanelsMarkup = `<div class="composer-fields" data-settings-
     <option value="" disabled>沿用酒馆样式</option>
     <option value="page">沿用页面设置</option><option value="custom">独立设置</option>
   </select></label>
-  <p class="subtle" data-settings-panel-follow><span data-pc-path="如果「页面背景与边框」已独立设置">「页面背景」选择独立设置时</span>，面板会沿用那里的底色、边框和圆角。</p>
+  <p class="subtle" data-settings-panel-follow><span data-pc-path="如果「页面背景与材质」已独立设置">「页面背景与材质」选择独立设置时</span>，面板会沿用那里的底色、边框和圆角。</p>
   ${pagePanelMarkup}
   ${pageImageMarkup}
   <p role="status" data-settings-panel-status></p>
@@ -160,7 +166,7 @@ export function createSettingsPanelsEditor(shadow,actions) {
   const find = selector=>root.querySelector(selector);
   const source = find('[data-settings-panel-source]'), status = find('[data-settings-panel-status]');
   const image = createPageImageEditor(shadow,root,actions);
-  const panel = createPagePanelEditor(shadow,root,(key,value,tracking)=>actions.update('values',key,value,tracking));
+  const panel = createPagePanelEditor(shadow,root,(...args)=>actions.update('values',...args));
   source.addEventListener('change',()=>{
     const message = actions.update('source','',source.value,false);
     source.toggleAttribute('aria-invalid',!!message);

@@ -1,3 +1,4 @@
+import {CHAT_CARD} from './chat-layout.mjs';
 import {fontFamily,isFontId} from './font-library.mjs';
 
 import {TAVERN_DRAWERS,TAVERN_WELCOME} from './tavern-page-roots.mjs';
@@ -6,10 +7,10 @@ export const SHARED_TEXT_ROOTS = Object.freeze([...TAVERN_DRAWERS,TAVERN_WELCOME
 export const SHARED_TEXT_SIZE = Object.freeze([12,24]);
 const modes = ['native','library'];
 const colors = ['color','muted','accent'];
-const keys = ['fontSource','font','size','autoInk','inkReference',...colors];
+const keys = ['weight','fontSource','font','size','autoInk','inkReference',...colors];
 
-export function normalizeSharedText(value) {
-  if (!value || typeof value !== 'object' || Array.isArray(value) || Object.keys(value).some(key=>!keys.includes(key)))
+export function normalizeSharedText(value,page=false) {
+  if (!value || typeof value !== 'object' || Array.isArray(value) || Object.keys(value).some(key=>!keys.includes(key) && (page || key!=='shadowWidth')))
     throw Error('共用文字设置无效。');
   const {fontSource,font,size} = value, result = {};
   if (fontSource !== undefined && !modes.includes(fontSource)) throw Error('字体来源无效。');
@@ -20,6 +21,16 @@ export function normalizeSharedText(value) {
     if (!Number.isInteger(size) || size < SHARED_TEXT_SIZE[0] || size > SHARED_TEXT_SIZE[1])
       throw Error('字号须为 12–24 px 的整数。');
     result.size = size;
+  }
+  if (value.weight !== undefined) {
+    if (!Number.isInteger(value.weight) || value.weight<100 || value.weight>900 || value.weight%100)
+      throw Error('字重应为 100 到 900，步长为 100。');
+    result.weight=value.weight;
+  }
+  if (value.shadowWidth !== undefined) {
+    if (!Number.isInteger(value.shadowWidth) || value.shadowWidth<0 || value.shadowWidth>5)
+      throw Error('文字阴影宽度应为 0 到 5 的整数。');
+    result.shadowWidth=value.shadowWidth;
   }
   if (value.autoInk !== undefined && typeof value.autoInk !== 'boolean') throw Error('自动配色设置无效。');
   if (value.autoInk) result.autoInk = true;
@@ -50,11 +61,21 @@ export function tickColor(hex) {
   return .2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2] > .179 ? '#000000' : '#ffffff';
 }
 
+// Apply the default to text containers only. Author markup such as strong/b and
+// native icons retain their own weight, and explicit text styles take precedence.
+export function sharedMessageWeightCss(scope,settings) {
+  if (!settings?.weight) return '';
+  return scope+' :where('+CHAT_CARD+' > .mes_block > .mes_text,'+
+    CHAT_CARD+' > .mes_block > .ch_name :is(.name_text,.timestamp),#send_textarea)'+
+    ':where('+notIcon+'){font-weight:'+settings.weight+'!important}';
+}
+
 export function sharedTextCss(scope,settings,roots=SHARED_TEXT_ROOTS) {
   if (!settings) return '';
   const root = scope+' :is('+roots.join(',')+')';
   const family = sharedFontFamily(settings);
   const declaration = [
+    settings.weight && 'font-weight:'+settings.weight+'!important',
     family && 'font-family:'+family+'!important',
     settings.size !== undefined && 'font-size:calc('+settings.size+'px * var(--fontScale, 1))!important',
     settings.color && 'color:'+settings.color+'!important',

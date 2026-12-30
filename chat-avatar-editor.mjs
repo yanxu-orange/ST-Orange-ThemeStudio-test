@@ -107,7 +107,7 @@ export const avatarEditorMarkup = `
       </div>
       <div data-wide data-frame-actions class="bar-actions">
         <button type="button" data-frame-upload>上传头像框</button>
-        <button type="button" data-frame-library>从素材库选</button>
+        <button type="button" data-frame-library>选择图片</button>
       </div>
     </fieldset>
     <fieldset data-attachment-group><legend>跟随头像的其他装饰</legend>
@@ -146,8 +146,8 @@ export const avatarEditorMarkup = `
       ${choose('maskKind','遮罩形状',Object.entries(AVATAR_MASK_KINDS))}
       ${framingNumber('feather','边缘柔化')}
       <div class="field" data-wide data-avatar-custom-mask hidden>
-        <span data-avatar-mask-name>上传自定义遮罩</span>
-        <div><button type="button" data-avatar-mask-upload>上传图片</button>
+        <span data-avatar-mask-name>选择自定义遮罩</span>
+        <div><button type="button" data-avatar-mask-upload>选择图片</button>
         <button type="button" data-avatar-mask-remove hidden>移除图片</button></div>
       </div>
       ${choose('fade','渐隐方向',Object.entries(AVATAR_FADE_DIRECTIONS))}
@@ -316,8 +316,8 @@ export function createAvatarEditors(shadow,{update,resetGroup,changeRole,toggleS
         show(framing,'[data-avatar-mask-remove]',!!asset);
         const paired = framing.querySelector('[data-avatar-value=maskKind] option[value=frame]');
         paired.hidden = paired.disabled = !values.frame;
-        framing.querySelector('[data-avatar-mask-name]').textContent = asset?.name ?? '上传自定义遮罩';
-        upload.textContent = asset ? '更换图片' : '上传图片';
+        framing.querySelector('[data-avatar-mask-name]').textContent = asset?.name ?? '选择自定义遮罩';
+        upload.textContent = asset ? '更换图片' : '选择图片';
         framingRole.disabled = framePicker.disabled = upload.disabled = remove.disabled = transitionPicker.disabled = fxPicker.disabled = !editable;
         framingRole.value = selectedRole;
         framePicker.value = values.frameColor ?? AVATAR_FRAME_COLOR;

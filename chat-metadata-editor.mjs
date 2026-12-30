@@ -1,3 +1,4 @@
+import {gridPosition} from './grid-inspector.mjs';
 import {FONT_LIBRARY} from './font-library.mjs';
 import {METADATA_GROUP_WIDTH,METADATA_LAYOUTS,METADATA_LIMITS,METADATA_WIDTH,metadataArrangement,metadataItem,metadataScope} from './chat-metadata.mjs';
 
@@ -20,7 +21,8 @@ export const metadataEditorMarkup = `
   <fieldset data-metadata-prefix hidden><legend>显示内容</legend>
     <label class="field">前缀<input type="text" maxlength="40" data-metadata-value="prefix"></label>
   </fieldset>
-  <fieldset><legend>位置与尺寸</legend>
+  <fieldset data-metadata-position><legend>位置与尺寸</legend>
+    <p class="subtle" data-grid-unavailable hidden></p>
     ${select('region','所在区域',[['header','头像区'],['body','正文区域顶部']])}
     <div data-metadata-independent>
       ${select('flow','文字摆放',[['reserve','占用空间'],['overlay','叠放']])}
@@ -32,6 +34,7 @@ export const metadataEditorMarkup = `
       <div data-metadata-width hidden>${number('width','宽度',METADATA_WIDTH.percent,'%')}</div>
     </div>
     <p class="subtle" data-metadata-group-position hidden></p>
+    <button type="button" data-grid-metadata-launch hidden>消息卡片布局</button>
   </fieldset>
   <fieldset><legend>文字样式</legend>
     ${select('fontSource','字体',[['inherit','沿用共用字体'],['library','从字体库选择']])}
@@ -39,13 +42,17 @@ export const metadataEditorMarkup = `
     ${number('size','字号',METADATA_LIMITS.size,'px')}
     <div class="field"><span>颜色</span><span class="composer-color">
       <input type="color" data-metadata-picker aria-label="选择文字颜色">
-      <input type="text" data-metadata-value="color" aria-label="文字颜色 HEX" maxlength="7" spellcheck="false" placeholder="沿用酒馆文字颜色">
+      <input type="text" data-metadata-value="color" aria-label="文字颜色 HEX" maxlength="7" spellcheck="false" placeholder="跟随配色">
     </span></div>
-    ${select('weight','字重',[['','沿用酒馆字重'],...weights])}
+    ${select('weight','字重',[['','默认字重'],...weights])}
   </fieldset>
   <p role="status" data-metadata-status></p>
 </div>
 <div class="composer-fields" data-metadata-layout hidden>
+  <div data-metadata-grid-plan hidden>
+    <p class="subtle">在「消息卡片布局 → 排格子」中排列名字与时间。</p>
+    <button type="button" data-grid-metadata-launch>消息卡片布局</button>
+  </div>
   <fieldset><legend>文字排列</legend>
     ${select('arrangement','排列方式',Object.entries(METADATA_LAYOUTS))}
     <div data-metadata-arrangement-options hidden>
@@ -67,6 +74,10 @@ export function createMetadataEditor(shadow,{update,updateLayout,setRole,setMode
   const layoutStatus = plan.querySelector('[data-metadata-layout-status]');
   const layoutFields = [...plan.querySelectorAll('[data-metadata-value]')];
   const captionSelect = plan.querySelector('[data-metadata-value=captionId]');
+  const fieldFor=id=>item.querySelector('[data-metadata-value="'+id+'"]');
+  const region=fieldFor('region'),size=fieldFor('size');
+  const launches=shadow.querySelectorAll('[data-grid-metadata-launch]');
+  for(const button of launches)button.onclick=()=>shadow.querySelector('[data-message-launch]').click();
   let savedMode = 'common';
   mode.addEventListener('change',()=>{
     const error = setMode(mode.value);
@@ -97,7 +108,7 @@ export function createMetadataEditor(shadow,{update,updateLayout,setRole,setMode
     field.toggleAttribute('aria-invalid',!!error);
   });
   return {
-    present(selection,settings,actor,editable,scaled,captions) {
+    present(selection,settings,actor,editable,scaled,captions,grid) {
       scope.hidden = selection !== 'metadataScope';
       item.hidden = !['metadataName','metadataTime'].includes(selection);
       plan.hidden = selection !== 'metadataLayout';
@@ -107,7 +118,10 @@ export function createMetadataEditor(shadow,{update,updateLayout,setRole,setMode
         mode.disabled = role.disabled = !editable;
         scope.querySelector('[data-metadata-role-row]').hidden = mode.value !== 'separate';
       }
-      if (!plan.hidden) {
+      for(const button of launches)button.disabled=!editable;
+      plan.querySelector('[data-metadata-grid-plan]').hidden=!grid;
+      plan.querySelector('fieldset').hidden=!!grid;
+      if (!plan.hidden && !grid) {
         const layout = metadataScope(settings,actor)?.layout ?? {};
         const visible = (captions ?? []).filter(item=>item.visible !== false && item.content.trim() &&
           (!item.scope || item.scope === 'both' || item.scope === actor));
@@ -131,19 +145,38 @@ export function createMetadataEditor(shadow,{update,updateLayout,setRole,setMode
       }
       if (item.hidden) return;
       const key = selection === 'metadataName' ? 'name' : 'time';
-      const values = metadataItem(settings,actor,key) ?? {};
+      const position=gridPosition(grid,key==='name'?'name':'timestamp',actor);
+      const values = position ? {...metadataItem(settings,actor,key),...position,size:grid[key+'FS']} : metadataItem(settings,actor,key) ?? {};
+      if(region.options[0].value!==(grid?'avatar':'header')){
+        region.innerHTML=options(grid?[['avatar','头像区'],['footer','消息底部'],['unplaced','未放置']]:[['header','头像区'],['body','正文区域顶部']]);
+        if(grid)region.lastElementChild.disabled=true;
+      }
+      const unavailable=item.querySelector('[data-grid-unavailable]');
+      unavailable.hidden=!position||!position.hidden&&position.region!=='unplaced';
+      unavailable.textContent=position?.hidden?'已隐藏，可在「消息卡片布局」中开启。':'请选择所在区域。';
+      item.querySelector('[data-grid-metadata-launch]').hidden=!grid;
+      item.querySelector('[data-metadata-position] legend').firstChild.nodeValue=grid?'位置':'位置与尺寸';
+      region.closest('label').hidden=!!position?.hidden;
+      for(const id of ['align','flow','widthMode'])fieldFor(id).closest('label').hidden=!!grid;
+      item.querySelector('[data-metadata-independent] .subtle').hidden=!!grid;
+      for(const id of ['x','y','size']){
+        const field=fieldFor(id);
+        [field.min,field.max]=grid?id==='size'?[0,64]:[-1000,1000]:METADATA_LIMITS[id];
+      }
+      size.closest('label').firstChild.nodeValue=grid?'字号（共用）':'字号';
+
       const layout = metadataArrangement(settings,actor);
-      const grouped = !!layout && values.region !== 'body';
+      const grouped = !grid && !!layout && values.region !== 'body';
       const independent = item.querySelector('[data-metadata-independent]');
-      independent.hidden = grouped && key === 'time';
+      independent.hidden = grid?!unavailable.hidden:grouped && key === 'time';
       const groupHelp = item.querySelector('[data-metadata-group-position]');
       groupHelp.hidden = !grouped;
       groupHelp.textContent = key === 'name' ? '这里的位置与尺寸设置会调整整组。' :
         metadataItem(settings,actor,'name')?.region === 'body'
           ? '时间随整组排列。把「名字」放回头像区后，可在名字设置中移动整组。'
           : '时间随整组排列。到「名字」的位置与尺寸设置移动整组。';
-      item.querySelector('[data-metadata-prefix]').hidden = key !== 'name';
-      item.querySelector('[data-metadata-width]').hidden = values.widthMode !== 'manual';
+      item.querySelector('[data-metadata-prefix]').hidden = !!grid || key !== 'name';
+      item.querySelector('[data-metadata-width]').hidden = !!grid || values.widthMode !== 'manual';
       item.querySelector('[data-metadata-font]').hidden = values.fontSource !== 'library';
       item.querySelector('[data-metadata-unit=width]').textContent = scaled ? 'px' : '%';
       [limit.min,limit.max] = METADATA_WIDTH[scaled ? 'px' : 'percent'];

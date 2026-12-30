@@ -1,6 +1,6 @@
 import {workImageEntry,normalizeWorkImages,verifyWorkImages} from './send-icon-assets.mjs';
 import {avatarScopedValue,wideBodyCompanion} from './chat-avatar.mjs';
-import {resolveSendMaterial,rgba} from './glass-material.mjs';
+import {resolveSendMaterial,rgba,paperBackground} from './glass-material.mjs';
 import {CHAT_CARD} from './chat-layout.mjs';
 import {messageAnchors,messageAnchorScope,messageHeadingAnchors} from './theme-export-anchors.mjs';
 
@@ -39,8 +39,8 @@ export const avatarBackdropMarkup=`<div class="composer-fields" data-avatar-back
 <label class="field">图片范围<select data-avatar-backdrop-edge><option value="inset">保留卡片内边距</option><option value="bleed">覆盖卡片内边距</option></select></label>
 <label class="field"><span>透明处显示壁纸</span><input type="checkbox" data-avatar-backdrop-reveal></label>
 <p>适用于头像区在正文上方的排版。透明图的高度跟随头像区。</p>
-<button type="button" data-avatar-backdrop-upload>上传背景图片</button>
-<button type="button" data-avatar-backdrop-remove hidden>移除背景图片</button><p role="status" data-avatar-backdrop-status></p>
+<button type="button" data-avatar-backdrop-upload>选择图片</button>
+<button type="button" data-avatar-backdrop-remove hidden>移除图片</button><p role="status" data-avatar-backdrop-status></p>
 <div data-avatar-backdrop-layout hidden>
  <label class="field">图片适配<select data-avatar-backdrop-mode>
   <option value="legacy">原有表现</option><option value="contain">完整显示</option><option value="cover">铺满</option><option value="manual">手动尺寸</option>
@@ -50,8 +50,8 @@ export const avatarBackdropMarkup=`<div class="composer-fields" data-avatar-back
   <button type="button" data-avatar-backdrop-nudge="-2,0">左移</button><button type="button" data-avatar-backdrop-nudge="2,0">右移</button>
  </div>
  <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px">
-  <label class="field"><span data-avatar-backdrop-x-label>水平位置 %</span><input style="width:100%;min-width:0" inputmode="numeric" type="number" min="0" max="100" step="1" data-avatar-backdrop-x></label>
-  <label class="field"><span data-avatar-backdrop-y-label>垂直位置 %</span><input style="width:100%;min-width:0" inputmode="numeric" type="number" min="0" max="100" step="1" data-avatar-backdrop-y></label>
+  <label class="field"><span data-avatar-backdrop-x-label>横向位置 %</span><input style="width:100%;min-width:0" inputmode="numeric" type="number" min="0" max="100" step="1" data-avatar-backdrop-x></label>
+  <label class="field"><span data-avatar-backdrop-y-label>纵向位置 %</span><input style="width:100%;min-width:0" inputmode="numeric" type="number" min="0" max="100" step="1" data-avatar-backdrop-y></label>
  </div>
  <div data-avatar-backdrop-size hidden>
   <label class="field"><span>锁定宽高比</span><input type="checkbox" data-avatar-backdrop-lock></label>
@@ -76,6 +76,7 @@ export function createAvatarBackdropEditor(root,{current,commit,enabled,activeKe
    const value=current();
    if(value){scope.value=value.scope;edge.value=value.edge;reveal.checked=!!value.reveal;}
    upload.disabled=scope.disabled=edge.disabled=reveal.disabled=remove.disabled=workBusy||!enabled();
+   upload.textContent=value?'更换图片':'选择图片';
    remove.hidden=!value;
    block.hidden=!value;
    if(value){
@@ -88,7 +89,7 @@ export function createAvatarBackdropEditor(root,{current,commit,enabled,activeKe
      for(const [k,control] of Object.entries(numeric)){
        const axes=k.length===1;
        if(axes){
-         f(k+'-label').textContent=(k==='x'?'水平':'垂直')+(position.translated?'偏移 px':'位置 %');
+         f(k+'-label').textContent=position.translated?(k==='x'?'左右移动 px':'上下移动 px'):(k==='x'?'横向位置 %':'纵向位置 %');
          if(position.translated){control.removeAttribute('min');control.removeAttribute('max');}
          else {control.min='0';control.max='100';}
        }
@@ -173,7 +174,7 @@ export function avatarBackdropCss(scope,values,url=values.avatarBackdrop?.images
      const tint=material&&material.type!=='none' ? rgba(material.color,material.opacity/100) :
        base?.color ? rgba(base.color,(base.opacity??100)/100) :
        'var(--SmartTheme'+(role==='user'?'User':'Bot')+'MesBlurTintColor, transparent)';
-     const blur=material&&material.type!=='none' ? 'backdrop-filter:blur('+material.blur+'px);' : '';
+     const blur=material?.type==='paper' ? paperBackground(material) : material&&material.type!=='none' ? 'backdrop-filter:blur('+material.blur+'px);' : '';
      const rule=(s,d)=>s+'{'+d+'}';
      // Use the empty native spacer; card pseudo-elements remain free for décor.
      // These are non-interactive paint surfaces, not a mask

@@ -1,3 +1,4 @@
+import {textShadowWidth} from './theme-base.mjs';
 import {inkFamilies} from './auto-ink.mjs';
 import {resolveThemeInk} from './theme-ink.mjs';
 import {FONT_LIBRARY} from './font-library.mjs';
@@ -39,7 +40,16 @@ export function textFieldsMarkup(page=false) {
   <fieldset><legend>基础外观</legend>${appearance}</fieldset>
   <fieldset><legend>尺寸与排版</legend>${font}<label class="field">字号<span class="composer-value">
     <input type="number" data-shared-text-value="size" min="${SHARED_TEXT_SIZE[0]}" max="${SHARED_TEXT_SIZE[1]}" step="1" placeholder="沿用酒馆字号"> px
-  </span></label></fieldset>
+  </span></label>
+  <label class="field">字重<select data-shared-text-value="weight">
+    <option value="">${page?'沿用共用字重':'沿用酒馆字重'}</option>
+    ${Array.from({length:9},(_,i)=>(i+1)*100).map(w=>`<option value="${w}">${w}${w===400?' 常规':w===700?' 粗体':''}</option>`).join('')}
+  </select></label>
+  ${page?'':`<label class="field">文字阴影宽度<select data-shared-text-value="shadowWidth">
+    <option value="0">0 px · 关闭</option>
+    ${[1,2,3,4,5].map(n=>`<option value="${n}">${n} px</option>`).join('')}
+  </select></label>`}
+  </fieldset>
   <p role="status" data-shared-text-status></p>
 </div>`;
 }
@@ -67,7 +77,7 @@ export function createSharedTextEditor(shadow,{update,cancel},container=shadow) 
         result(field,'字号须为 12–24 px 的整数。');
         return;
       }
-      result(field,update(key,raw ? field.type === 'number' ? Number(raw) : raw : undefined));
+      result(field,update(key,raw ? ['size','weight','shadowWidth'].includes(key) ? Number(raw) : raw : undefined));
     });
   }
   for (const field of pickers) {
@@ -95,6 +105,7 @@ export function createSharedTextEditor(shadow,{update,cancel},container=shadow) 
            on && !resolved.body ? '正文底色不确定，保留原字色。' : '局部手选颜色优先。');
         const ink = resolved?.recent;
         sample.hidden = on && !ink;
+        sample.style.fontWeight = value?.weight ?? '';
         sample.style.background = ink?.background || '#ffffff';
         sample.style.color = (on && overrides.homeRecentStyle?.title) || ink?.color || value?.color || '#303644';
         sample.querySelector('small').style.color = (on && overrides.homeRecentStyle?.date) || ink?.muted || value?.muted || '#687284';
@@ -103,7 +114,8 @@ export function createSharedTextEditor(shadow,{update,cancel},container=shadow) 
       for (const field of fields) {
         field.disabled = !editable;
         if (force || shadow.activeElement !== field)
-          field.value = value?.[field.dataset.sharedTextValue] ?? (field.dataset.sharedTextValue === 'fontSource' ? 'native' : '');
+          field.value = value?.[field.dataset.sharedTextValue] ?? (field.dataset.sharedTextValue === 'shadowWidth' ?
+            textShadowWidth(overrides) : field.dataset.sharedTextValue === 'fontSource' ? 'native' : '');
       }
       for (const field of pickers) {
         field.disabled = !editable;

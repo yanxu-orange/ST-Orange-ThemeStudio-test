@@ -1,5 +1,6 @@
-import {SEND_FRAME} from './send-frame.mjs';
 import {hoverableSurfaceBackground} from './shared-panel.mjs';
+import {PAPER_DEFAULTS,PAPER_KINDS,PAPER_STYLES,paperPrint,paperPattern,paperKey,paperSize,hasPattern} from './paper-texture.mjs';
+import {SEND_FRAME} from './send-frame.mjs';
 
 export const GLASS_DEFAULTS = Object.freeze({color:'#103948',opacity:22,blur:0,refraction:15,highlight:65});
 export const GLASS_LIMITS = Object.freeze({opacity:100,blur:24,refraction:30,highlight:100});
@@ -7,7 +8,21 @@ const fields = ['type',...Object.keys(GLASS_DEFAULTS)];
 const types = ['none','frosted','liquid'];
 const object = raw => !!raw && typeof raw === 'object' && !Array.isArray(raw);
 
+export function normalizePaper(raw) {
+  if (!object(raw) || raw.type!=='paper' || Object.keys(raw).some(k=>!Object.hasOwn(PAPER_DEFAULTS,k)&&k!=='markStrength'&&k!=='markEnabled'))
+    throw Error('纸张材质设置无效。');
+  const style=PAPER_STYLES[raw.kind];
+  const p={...PAPER_DEFAULTS,...style&&{strength:50,color:style.color,opacity:style.opacity??100},...raw};
+  if (typeof p.kind!=='string'||!Object.hasOwn(PAPER_KINDS,p.kind)) throw Error('纸张类型无效。');
+  if (typeof p.color!=='string'||!/^#[a-f0-9]{6}$/iu.test(p.color)) throw Error('纸张底色需要六位 HEX 色号。');
+  for(const [k,min,max] of [['scale',50,200],['opacity',0,100],['strength',0,100]]) {
+    if(!Number.isInteger(p[k]) || p[k]<min || p[k]>max) throw Error('请输入 '+min+'–'+max+' 的整数。');
+  }
+  return {...p,...paperPrint(p),color:p.color.toLowerCase()};
+}
+
 export function normalizeGlass(raw, allowNone = true) {
+  if (allowNone && raw?.type==='paper') return normalizePaper(raw);
   if (!object(raw) || Object.keys(raw).some(key=>!fields.includes(key)) ||
       !types.slice(allowNone ? 0 : 1).includes(raw.type)) throw Error('玻璃效果设置无效。');
   const result = {type:raw.type};
@@ -24,10 +39,12 @@ export function normalizeGlass(raw, allowNone = true) {
 }
 
 export function normalizeSendMaterial(raw,region = '输入区') {
-  if (!object(raw) || Object.keys(raw).some(key=>!['mode','source','custom'].includes(key)) ||
-      !['native','regular','glass'].includes(raw.mode) || !['shared','custom'].includes(raw.source)) throw Error(region+'材质设置无效。');
+  if (!object(raw) || Object.keys(raw).some(key=>!['mode','source','custom','paper'].includes(key)) ||
+      !['native','regular','glass','paper'].includes(raw.mode) || !['shared','custom'].includes(raw.source)) throw Error(region+'材质设置无效。');
   const result = {mode:raw.mode,source:raw.source};
   if (Object.hasOwn(raw,'custom')) result.custom = normalizeGlass(raw.custom,false);
+  if (Object.hasOwn(raw,'paper')) result.paper = normalizePaper(raw.paper);
+  if (raw.mode==='paper' && raw.source==='custom' && !result.paper) throw Error('请选择'+region+'的纸张类型。');
   if (raw.mode === 'glass' && raw.source === 'custom' && !result.custom) throw Error('请选择'+region+'的玻璃类型。');
   return result;
 }
@@ -37,7 +54,8 @@ export const defaultGlassBlur = (type,liquidSupported = true)=>type === 'liquid'
 export function resolveSendMaterial(settings,shared,liquidSupported = true) {
   if (!settings || settings.mode === 'native') return null;
   if (settings.mode === 'regular') return {type:'none'};
-  const glass = settings.source === 'shared' ? shared : settings.custom;
+  const glass = settings.source === 'shared' ? shared : settings.mode==='paper' ? settings.paper : settings.custom;
+  if (glass?.type==='paper') return {...PAPER_DEFAULTS,...glass};
   return glass ? {...GLASS_DEFAULTS,blur:defaultGlassBlur(glass.type,liquidSupported),...glass} : null;
 }
 
@@ -61,11 +79,38 @@ const svgNamespace = 'http://www.w3.org/2000/svg';
 const filtered = value => '-webkit-backdrop-filter:'+value+'!important;backdrop-filter:'+value+'!important';
 export const rgba = (color,opacity)=>'rgba('+[1,3,5].map(index=>parseInt(color.slice(index,index+2),16)).join(',')+','+opacity+')';
 
-export function glassCss(scope,material,liquidSupported,{target=SEND_FRAME,filterId=FILTER_ID,detachedHighlight=false,preserveNativeHover=false}={}) {
+export function paperDefinitions(scope,values) {
+  const areas=[values.cardAppearance?.material,values.sendMaterial,values.homeRecentMaterial,
+    values.topbarIsland?.enabled ? values.topbarIsland.appearance?.material : values.topbarAppearance?.material,
+    ...Object.values(values.pageSurfaces?.pages??{}).map(page=>page.material)];
+  const tiles = new Map();
+  for(const area of areas) {
+    const p=resolveSendMaterial(area,values.sharedGlass);
+    if(p?.type!=='paper'||!hasPattern(p))continue;
+    const key=paperKey(p);
+    if(!tiles.has(key))tiles.set(key,'url("'+paperPattern(p).image+'")');
+  }
+  return tiles.size ? scope+'{'+Array.from(tiles,([k,v])=>k+':'+v).join(';')+'}' : '';
+}
+
+export function paperBackground(p,art) {
+  const tile=hasPattern(p)?'var('+paperKey(p)+')':'none';
+  const size=paperSize(p).replace(/^(\S+) \1$/,'$1');
+  const layers=art ? [tile+','+art.image,size+','+art.size,'repeat,no-repeat','0 0,'+art.position] :
+    [tile,size,'repeat','0 0'];
+  return ['image','size','repeat','position'].map((k,i)=>'background-'+k+':'+layers[i]+'!important').join(';');
+}
+
+export function glassCss(scope,material,liquidSupported,{target=SEND_FRAME,filterId=FILTER_ID,detachedHighlight=false,preserveNativeHover=false,art}={}) {
   if (!material) return '';
   const selector = scope+' '+target;
   if (material.type === 'none') return selector+'{'+filtered('none')+'}';
   const {color,opacity,blur,highlight} = material;
+  if (material.type==='paper') {
+    const tint='background-color:'+rgba(color,opacity/100)+'!important';
+    const bg=paperBackground(material,art)+';'+filtered(material.kind==='vellum'&&opacity>0&&opacity<100?'blur(3px)':'none');
+    return selector+'{'+tint+';'+bg+'}';
+  }
   const liquid = material.type === 'liquid' && liquidSupported;
   const fallback = filtered('blur('+blur+'px)');
   const cyan = Math.min(1,Number((0.48*highlight/65).toFixed(6)));
@@ -101,7 +146,7 @@ export function createSurfaceGlassPaint(document,scope,options = {}) {
     svg.append(defs);
     document.body.append(svg);
   }
-  return (local,shared,allowLiquid=true)=>{
+  return (local,shared,allowLiquid=true,art)=>{
     const liquidSupported = browserSupportsLiquid && allowLiquid;
     const material = resolveSendMaterial(local,shared,liquidSupported);
     if (liquidSupported && material?.type === 'liquid') {
@@ -113,7 +158,7 @@ export function createSurfaceGlassPaint(document,scope,options = {}) {
       svg.remove();
       svg = displacement = blur = prior = null;
     }
-    return glassCss(scope,material,liquidSupported,options);
+    return glassCss(scope,material,liquidSupported,art?{...options,art}:options);
   };
 }
 

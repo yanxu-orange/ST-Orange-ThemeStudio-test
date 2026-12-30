@@ -1,3 +1,5 @@
+import {editReasoningStyle} from './reasoning-style.mjs';
+import {tonePatch} from './theme-base.mjs';
 import {applyLibrary} from './layout-library.mjs';
 import {layouts,composeLayout} from './preset-layouts.mjs';
 import {detailValue} from './layout-fields.mjs';
@@ -193,6 +195,26 @@ function same(a,b){
 }
 
 const normalize=overrides=>normalizeWork({name:'快捷设计',overrides}).overrides;
+// Only explicitly edited fonts override a typography plan. It may have changed
+// the other fields since the grid was opened, including scale and type size.
+function applyGridLettering(scene,source,touched){
+  const metadata=structuredClone(scene.metadata??{mode:source.mode});
+  for(const role of metadata.mode==='separate'?['ai','user']:['common']){
+    for(const key of ['name','time']){
+      const from=source[role]?.[key],current=metadata[role]?.[key];
+      if(!from&&!current)continue;
+      const item={...current};
+      const ownsFont=touched?touched.includes(role+'.'+key):from?.fontSource;
+      for(const property of ['weight','color',...ownsFont?['fontSource','font']:[]]){
+        if(from?.[property]!==undefined)item[property]=from[property];
+        else delete item[property];
+      }
+      (metadata[role]??={})[key]=item;
+    }
+  }
+  scene.metadata=metadata;
+}
+
 export async function composeChatLayout(base={},choices={},edits={}){
   if(!choices || typeof choices!=='object'||Array.isArray(choices))throw Error('布局选择无效。');
   for(const [part,id] of Object.entries(choices)){
@@ -202,10 +224,10 @@ export async function composeChatLayout(base={},choices={},edits={}){
   if(!Object.keys(choices).length&&!edits.baseTone&&!edits.messageGrid&&!edits.exitGrid&&!edits.nativeHead&&!edits.library)return {values:original,patch:{}};
   const work=structuredClone(original);
   applyLibrary(work,edits.library);
-  if(edits.baseTone)work.baseTone=edits.baseTone;
+  if(edits.baseTone)Object.assign(work,tonePatch(work,edits.baseTone));
   if(choices.card)await cardLayout(work,choices.card==='book'&&edits.device==='phone'?bookCards.phone:cards[choices.card],edits.bookImage);
   if(choices.footer)footerLayout(work,choices.footer==='paper',edits.device);
-  if(choices.paging)arrangePaging(work,choices.paging);
+
   for(const kind of ['reasoning','input'])if(choices[kind])applySection(work,kind,choices[kind]);
   if(choices.bar){
     const next=chatPlans.bar.changes(key=>work[key],chatPlans.bar.items.find(p=>p.id===choices.bar)).topbarIsland;
@@ -221,10 +243,29 @@ export async function composeChatLayout(base={},choices={},edits={}){
     const plan=typographyPlans.find(p=>p.id===choices.type)??typographyPlans.find(p=>p.id==='standard');
     typography(work,plan,choices.face??'sans');
   }
-  if(edits.exitGrid||choices.card||choices.footer||choices.paging)delete work.messageGrid;
+  if(edits.exitGrid||choices.card||choices.footer){
+    const grid=work.messageGrid;
+    if(grid&&work.bodyPanel?.enabled){
+      if(grid.bodyPaper)work.bodyPanel.bodyPaper=grid.bodyPaper;
+      if(grid.paper!==1)work.bodyPanel.paper=grid.paper;
+    }
+    delete work.messageGrid;
+  }
   if(edits.messageGrid) {
     work.messageGrid=edits.messageGrid;
+    if(edits.gridTitleRadiusChanged){
+      const style=editReasoningStyle(work.reasoningStyle,'title','radius',undefined);
+      if(style)work.reasoningStyle=style;
+      else delete work.reasoningStyle;
+    }
+    if(edits.gridPhoto)work.avatarPhoto=edits.gridPhoto;
+    if(edits.gridLettering)applyGridLettering(work.avatarScale?.working??work,edits.gridLettering,edits.gridFonts);
+    if(edits.gridFontRefs)work.fontRefs={...work.fontRefs,...edits.gridFontRefs};
     if(edits.gridWallpaper)work.chatWallpaper=edits.gridWallpaper;
+  }
+  if(choices.paging){
+    if(work.messageGrid)work.messageGrid={...work.messageGrid,paging:choices.paging};
+    else arrangePaging(work,choices.paging);
   }
   return diffLayout(original,work);
 }

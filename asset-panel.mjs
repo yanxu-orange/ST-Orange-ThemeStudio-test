@@ -31,7 +31,7 @@ export const assetPanelMarkup = `<div data-material-panel hidden>
     [data-image-picker] [data-image-pick-buttons]>button[hidden], [data-image-picker] [data-linked-image][hidden]{display:none}
     [data-image-picker] [data-linked-image]:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px}
     [data-image-picker] [data-linked-image-url]{width:100%;min-width:0;box-sizing:border-box;font-size:16px}
-    [data-image-picker] [data-image-ready]:not([hidden]){display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:8px;align-items:center;min-width:0}
+    [data-image-picker] [data-image-ready]:not([hidden]){display:grid;grid-template-columns:minmax(52px,1fr) auto;gap:8px;align-items:center;min-width:0}
     [data-image-picker] [data-image-thumbnail]{min-width:0}
     [data-image-picker] [data-image-thumbnail] img{display:block;width:52px;height:52px;object-fit:contain}
     [data-image-picker] [data-keep-link]:not([hidden]){display:flex;align-items:center;gap:5px;grid-row:auto;grid-column:auto;font-size:13px;min-width:0}
@@ -60,6 +60,9 @@ export const assetPanelMarkup = `<div data-material-panel hidden>
     [data-split-image-sources] [data-shared-material-manager]:not([hidden]){display:grid;place-items:center;text-decoration:none;border:1px solid var(--rule,#dbddec);border-radius:7px}
     [data-split-image-sources] [data-material-empty]{text-align:center;padding-block:10px;font-size:13px}
     [data-split-image-sources] [data-material-items] button.material-item span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    [data-split-image-sources] button.material-item [data-numbered-name]{display:flex;max-width:100%}
+    [data-numbered-name]>bdi:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis}
+    [data-numbered-name]>bdi:last-child{flex:none}
     [data-material-items]>[data-material-empty]{grid-column:1/-1;min-width:0}
     [data-image-picker] [data-material-items] button.material-item{display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;align-content:start;gap:5px;min-width:0;white-space:normal}
     [data-image-picker] [data-material-items] button.material-item span{max-width:100%;overflow-wrap:anywhere}
@@ -70,13 +73,13 @@ export const assetPanelMarkup = `<div data-material-panel hidden>
       <button type="button" data-direct-image>上传图片</button>
       <button type="button" data-paste-image aria-expanded="false" aria-controls="asset-linked-image">粘贴链接</button>
     </div>
+    <label data-keep-link data-keep-frame><input type="checkbox">同时存到素材库</label>
     <form data-linked-image id="asset-linked-image" hidden>
       <input type="url" maxlength="2048" placeholder="https://" aria-label="图片链接" autocomplete="off" data-linked-image-url>
       <button type="submit">载入图片</button>
     </form>
     <div data-image-ready hidden>
       <span data-image-thumbnail></span>
-      <label data-keep-link><input type="checkbox"><span>同时存到素材库</span></label>
       <button type="button" data-use-image>使用图片</button>
     </div>
   </div>
@@ -346,7 +349,19 @@ export function createAssetPanel(document,shadow,{choose,onClose,onOpen,onFontsC
     thumbnail.loading = 'lazy';
     const label = document.createElement('span');
     label.textContent = asset.name;
-    if(current.splitImages&&current.tab==='images')label.title=asset.name;
+    if(current.splitImages&&current.tab==='images'){
+      label.title=asset.name;
+      // Keep version numbers visible while the stem shrinks to fit the card.
+      const suffix=asset.name.match(/[0-9]{1,4}[）)]?(?:\.[a-z0-9]{2,5})?$/i);
+      if(picking&&suffix?.index){
+        const stem=document.createElement('bdi'), end=document.createElement('bdi');
+        stem.textContent=asset.name.slice(0,suffix.index);
+        end.textContent=suffix[0];
+        label.dataset.numberedName='';
+        label.replaceChildren(stem,end);
+        node.setAttribute('aria-label',asset.name);
+      }
+    }
     node.append(thumbnail,label);
     node.dataset.materialKind = asset.kind;
     node.dataset.materialId = asset.id;
@@ -406,12 +421,6 @@ export function createAssetPanel(document,shadow,{choose,onClose,onOpen,onFontsC
     hiddenView.setAttribute('aria-pressed',String(current.showHidden));
   }
   function render() {
-    if(session){
-      get('[data-image-pick-actions]').hidden=!(session.directImage&&(session.tab==='images'||session.iconPicker)&&!session.target?.practiceImage);
-      link.hidden=!session.externalImage;
-      direct.disabled=!!session.uploading;
-      link.querySelector('button').disabled=!!session.uploading;
-    }
     const current = session;
     if (!current) return;
     get('[data-material-organization]').hidden=!organized||current.tab!=='images'||!!current.target?.practiceImage;
@@ -422,15 +431,15 @@ export function createAssetPanel(document,shadow,{choose,onClose,onOpen,onFontsC
     iconFolder.hidden=current.tab!=='icons'||current.source!=='builtin';
     iconFolder.value=current.iconFolder||'all';
     grid.removeAttribute("aria-busy");
-    const imagePicker = !!(current.directImage&&(current.tab==='images'||current.iconPicker)&&!current.target?.practiceImage);
+    const imagePicker = !!(current.directImage&&(current.tab==='images'||current.tab==='icons')&&!current.target?.practiceImage);
     panel.toggleAttribute('data-image-picker',imagePicker);
     get('[data-image-pick-actions]').hidden=!imagePicker;
-    paste.hidden=!current.externalImage;
+    paste.hidden=!current.externalImage||(current.tab==='icons'&&!current.iconPicker);
     paste.setAttribute('aria-expanded',String(!!current.linkOpen));
     link.hidden=!current.externalImage||!current.linkOpen;
     ready.hidden=!current.imageReady;
-    keep.hidden=!!current.imageReady?.linked&&!siteImages&&!current.iconPicker;
-    keep.querySelector('span').textContent=current.iconPicker?'同时存到素材库的「图标」':'同时存到素材库';
+    keep.hidden=!!current.imageReady&&!siteImages&&!current.iconPicker;
+    keepInput.disabled=!!current.uploading;
     direct.disabled=paste.disabled=linkInput.disabled=link.querySelector('button').disabled=useImage.disabled=!!current.uploading;
     clearDrag();
     get('[data-material-tab=icons]').parentElement.hidden=!!current.iconPicker;
@@ -547,6 +556,7 @@ export function createAssetPanel(document,shadow,{choose,onClose,onOpen,onFontsC
     // Only split the image tab, including in mixed image/icon pickers.
     const splitImages=!!(siteImages&&directImage&&!iconPicker&&!target?.practiceImage&&
       panel.closest('.workbench:not([data-book-lesson],[data-orientation]),.status-image-picker'));
+    keepInput.checked=false;
     session = {target,iconPicker,splitImages,trigger:source,tab:initial,fullscreen,folder:'all',onlyFavorites:false,categorySources:{images:target && !target.practiceImage ? 'mine' : 'builtin',icons:'builtin'},
       imagesOnly,autoSelectUpload,directImage,externalImage,allowShapes:!target || allowShapes,
       collections:{images:[],icons:[]},hidden:new Set(),selected:new Set(),showHidden:false,loading:true,listing:0};
@@ -604,7 +614,12 @@ export function createAssetPanel(document,shadow,{choose,onClose,onOpen,onFontsC
     }
     grid.replaceChildren();
     onClose?.();
-    if (restoreFocus && current.trigger?.getClientRects().length) current.trigger.focus({preventScroll:true});
+    if (restoreFocus && current.trigger?.getClientRects().length) {
+      current.trigger.focus({preventScroll:true});
+      if(current.target?.avatarFrame && current.trigger.closest('[data-workbench-mobile]')){
+        current.trigger.scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'});
+      }
+    }
   }
   function switchList(change) {
     const current = session;
@@ -621,7 +636,7 @@ export function createAssetPanel(document,shadow,{choose,onClose,onOpen,onFontsC
     if (tab.hidden) return;
     if (session?.tab === tab.dataset.materialTab) return;
     switchList(current=>{
-      current.linkOpen=false;clearReady(current);
+      current.linkOpen=false;keepInput.checked=false;clearReady(current);
       current.tab = tab.dataset.materialTab;
       current.source = current.categorySources[current.tab] ?? 'builtin';
     });
@@ -725,21 +740,20 @@ export function createAssetPanel(document,shadow,{choose,onClose,onOpen,onFontsC
   });
   linkInput.addEventListener('input',()=>{
     if(!session)return;
-    if(session.imageReady?.linked){clearReady(session);ready.hidden=true;}
+    if(session.imageReady){clearReady(session);ready.hidden=true;}
   });
   function clearReady(current){
     current.imageReady=null;
     thumbnail.replaceChildren();
-    keepInput.checked=false;
   }
-  function showReady(current,asset,image,linked=false){
+  function showReady(current,asset,image){
     clearReady(current);
     if(current.splitImages&&current.tab==='images'){
       current.source=current.categorySources.images='mine';
       current.folder='all';
       current.onlyFavorites=false;
     }
-    current.imageReady={asset,linked};
+    current.imageReady={asset};
     image.alt='原图预览';
     previewThumbnail(image,image);
     thumbnail.replaceChildren(image);
@@ -773,7 +787,7 @@ export function createAssetPanel(document,shadow,{choose,onClose,onOpen,onFontsC
       const image=await readLink(url,controller.signal);
       if(!valid())return;
       const name='链接图片',ratio=image.naturalWidth/image.naturalHeight;
-      showReady(current,{kind:'image',id:uniqueId(),name,image:url,ratio},image,true);
+      showReady(current,{kind:'image',id:uniqueId(),name,image:url,ratio},image);
     }catch(error){if(valid())status.textContent=error.message;}
     finally{if(valid()){current.uploading=false;current.controller=null;render();}}
   });
@@ -784,21 +798,14 @@ export function createAssetPanel(document,shadow,{choose,onClose,onOpen,onFontsC
     const valid=()=>session===current&&!controller.signal.aborted;
     current.uploading=true;render();
     try{
-      let {asset}=selection;
-      const {linked}=selection;
+      const {asset}=selection;
       if(keepInput.checked&&!selection.saved){
         if(current.iconPicker){
           const records=await library.list('icons');
           if(valid()&&!records.some(item=>item.image===asset.image))await library.add({name:asset.name,image:asset.image},'icons');
-        }else if(linked&&siteImages){
+        }else if(siteImages){
           const match=(await siteImages.list()).find(item=>item.kind==='url'&&item.image===asset.image);
           if(valid()&&!match)await siteImages.addLink(asset.image,asset.name);
-        }else if(!linked){
-          if(siteImages){
-            const saved=await siteImages.add({name:asset.name,image:asset.image});
-            if(saved)selection.asset=asset={...asset,srcAssetId:saved.id};
-          }
-          else await library.add({name:asset.name,image:asset.image},'images');
         }
         selection.saved=true;
       }
@@ -811,7 +818,9 @@ export function createAssetPanel(document,shadow,{choose,onClose,onOpen,onFontsC
     const file=files[0];
     control.value = '';
     if (!file || !valid() || current.uploading || !directUpload && current.source !== 'mine') return;
+    const save=!directUpload||keepInput.checked;
     current.uploading = add.disabled = true;
+    render();
     const controller = current.controller = new AbortController();
     const collection = current.tab;
     status.textContent = '正在读取图片…';
@@ -841,16 +850,15 @@ export function createAssetPanel(document,shadow,{choose,onClose,onOpen,onFontsC
       const result = await prepare(file,{valid,signal:controller.signal});
       if (!result || !valid()) return;
       const name = file.name.replace(/[\u0000-\u001f\u007f]/gu,'').trim().slice(0,80) || (collection === 'icons' ? '我的图标' : '我的图片');
-      if(directUpload){
-        const image=new view.Image();image.src=result.image;
-        showReady(current,{kind:'image',id:uniqueId(),name,image:result.image},image);
+      if(!save){
+        await selectAsset(current,{kind:'image',id:uniqueId(),name,image:result.image});
         return;
       }
       const asset = siteImages && collection === 'images' ? await siteImages.add({name,image:result.image}) : await library.add({name,image:result.image},collection);
       if (!valid()) {if (session) void list(session);return;}
       current.collections[collection] = [asset,...current.collections[collection].filter(item=>item.id !== asset.id)];
       status.textContent = '已添加「'+asset.name+'」。';
-      if (current.autoSelectUpload && current.target) await selectAsset(current,{...asset,kind:'image',...(siteImages&&collection==='images'&&asset.kind==='upload'?{srcAssetId:asset.id}:{})},undefined,{uploaded:true});
+      if (directUpload && current.target) await selectAsset(current,{...asset,kind:'image',...(siteImages&&collection==='images'&&asset.kind==='upload'?{srcAssetId:asset.id}:{})},undefined,{uploaded:true});
     } catch (error) { if (valid()) status.textContent = error.message; }
     finally {
       if (valid()) {
@@ -875,9 +883,9 @@ export function createAssetPanel(document,shadow,{choose,onClose,onOpen,onFontsC
       launchUpload(session,{direct:true});
     },
     openUpload(target,source,label,prepareUpload) {
-      open(target,source,'images',{label,autoSelectUpload:true,imagesOnly:true});
+      open(target,source,'images',{label,autoSelectUpload:true,imagesOnly:true,directImage:true});
       session.prepareUpload = prepareUpload;
-      launchUpload(session);
+      launchUpload(session,{direct:true});
     },
     get active(){return session !== null;},
   };

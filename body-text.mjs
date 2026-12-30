@@ -1,7 +1,9 @@
+import {normalizeBodyPaper} from './body-paper.mjs';
 import {CHAT_CARD} from './chat-layout.mjs';
 import {PARALLEL_FOOTER} from './chat-layout.mjs';
 import {fontFamily,isFontId} from './font-library.mjs';
-import {bodyPanelArtCss,normalizeBodyPanelArt} from './body-panel-art.mjs';
+import {BODY_ART_FADE_SUPPORT,bodyPanelArtCss,normalizeBodyPanelArt} from './body-panel-art.mjs';
+import {rgba} from './glass-material.mjs';
 
 export const BODY_TEXT = CHAT_CARD+' > .mes_block > .mes_text';
 const READING = BODY_TEXT+':not(:has(> #curEditTextarea))';
@@ -12,7 +14,7 @@ export const BODY_NUMBERS = Object.freeze({
   weight:[100,900,50],size:[12,28,1],lineHeight:[1.2,2.6,.05],paragraphGap:[0,80,1],
   inset:[0,80,1],paddingLeft:[0,100,1],paddingRight:[0,100,1],lineWidth:[0,12,.25],
 });
-export const BODY_PANEL_DEFAULTS = Object.freeze({color:'#fffaf5',borderColor:'#ead6cf',radius:10,paddingY:12});
+export const BODY_PANEL_DEFAULTS = Object.freeze({color:'#fffaf5',opacity:100,borderColor:'#ead6cf',radius:10,paddingY:12});
 
 export function activeBodyFont(value) { return value?.fontSource === 'library' ? value.font : undefined; }
 
@@ -60,9 +62,19 @@ export function normalizeBodyText(value) {
 
 export function normalizeBodyPanel(value) {
   if (!value || typeof value !== 'object' || Array.isArray(value) || typeof value.enabled !== 'boolean' ||
-      Object.keys(value).some(key=>!['enabled','artwork'].includes(key) && !Object.hasOwn(BODY_PANEL_DEFAULTS,key))) throw Error('正文背景卡片设置无效。');
+      Object.keys(value).some(key=>!['enabled','artwork','bodyPaper','paper'].includes(key) && !Object.hasOwn(BODY_PANEL_DEFAULTS,key))) throw Error('正文背景卡片设置无效。');
   const result = {enabled:value.enabled};
+  if (value.bodyPaper !== undefined) result.bodyPaper=normalizeBodyPaper(value.bodyPaper);
+  if (value.paper !== undefined && value.paper !== 1) {
+    if(!Number.isInteger(value.paper)||value.paper<0||value.paper>3)throw Error('正文底纹无效。');
+    result.paper=value.paper;
+  }
   if (value.artwork !== undefined) result.artwork = normalizeBodyPanelArt(value.artwork);
+  if (Object.hasOwn(value,'opacity')) {
+    if (!Number.isInteger(value.opacity) || value.opacity < 0 || value.opacity > 100)
+      throw Error('正文背景卡片的底色不透明度应为 0–100 的整数。');
+    result.opacity = value.opacity;
+  }
   for (const key of ['color','borderColor']) if (Object.hasOwn(value,key)) {
     if (typeof value[key] !== 'string' || !/^#[a-f0-9]{6}$/iu.test(value[key])) throw Error('背景卡片颜色需要六位 HEX 色号。');
     result[key] = value[key].toLowerCase();
@@ -128,13 +140,17 @@ export function bodyTextCss(scope,value,panel,sharedFont,artUrls={},ref=(_,item)
   if (!panel?.enabled) return rule(body,{...props,...geometry})+paragraphCss;
   const current = {...BODY_PANEL_DEFAULTS,...panel};
   const border = '1px solid '+current.borderColor;
+  const fill = current.opacity === 100 ? current.color : rgba(current.color,current.opacity/100);
   const surface = scope+' '+BODY_TEXT;
-  const panelCss = rule(surface,{...geometry,...bodyPanelArtCss(artUrls,current.artwork?.veil,current.color,artRef),
-    'background-color':current.color,'border-top':border,'border-right':border,'border-bottom':border,
+  const fades = artRef ? {} : undefined;
+  const art = bodyPanelArtCss(artUrls,current.artwork?.veil,current.color,artRef,current.paperLayers,current.opacity,fades);
+  const fadeCss = fades && Object.keys(fades).length ? '@supports ('+BODY_ART_FADE_SUPPORT+'){'+rule(surface,fades)+'}' : '';
+  const panelCss = rule(surface,{...geometry,...art,
+    'background-color':fill,'border-top':border,'border-right':border,'border-bottom':border,
     'border-left':line ? geometry['border-left'] : border,
     'border-radius':current.radius+'px','padding-block':current.paddingY+'px',
     ...artUrls.top && {'padding-block-start':Math.max(23,current.paddingY)+'px'},
   });
   const editCss = rule(surface+' > textarea#curEditTextarea.edit_textarea',{'background-color':'transparent',color:'inherit'});
-  return rule(body,props)+paragraphCss+panelCss+editCss;
+  return rule(body,props)+paragraphCss+panelCss+fadeCss+editCss;
 }

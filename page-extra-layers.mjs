@@ -15,11 +15,26 @@ export function pageHostSlots(root,page) {
     ...pseudo(root+' > .welcomeHeader > .welcomeShortcuts'),
   ];
   if(page==='characters'){
-    const tabs=root+(root===hosts.characters?' > #rm_PinAndTabs':'')+' > #right-nav-panel-tabs';
-    return [root+(root===hosts.characters?'::after':'::before'),...pseudo(tabs),...pseudo(tabs+' > #rm_button_selected_ch')];
+    // Never depend on a selected character. Its native name is normally hidden.
+    const pinned=root.endsWith(' > #rm_PinAndTabs');
+    const panel=pinned?root.slice(0,-' > #rm_PinAndTabs'.length):root;
+    const tabs=panel+' > #rm_PinAndTabs > #right-nav-panel-tabs';
+    const content=panel+' > .scrollableInner';
+    return [root+(pinned?'::before':'::after'),...pseudo(tabs),content+'::before',pinned?panel+'::after':content+'::after'];
   }
-  const blocks=':is(div,section,header,fieldset):not([hidden],.displayNone,[style*="display: none"],[style*="display:none"])';
-  return [root+'::after',...[1,2,3].flatMap(i=>pseudo(root+' > :nth-child('+i+' of '+blocks+')'))];
+  // Drag handles, API notices, pin toggles and upload forms can have no box.
+  // Use permanent layout wrappers outside positioned scrolling tabs instead.
+  const hostsByPage={
+    presets:['> .scrollableInner','#ai_response_configuration','#respective-presets-block'],
+    connection:['> .flexFlowColumn:has(> #main-API-selector-block)','#main-API-selector-block','> .flex-container:has(> #viewSecrets)'],
+    formatting:['> .flex-container.spaceEvenly','#ContextSettings','> .flex-container:has(> h3)'],
+    worldbook:['#wi-holder','#wiTopBlock','> .flex-container:has(> h3)'],
+    settings:['> .flex-container:has(> [name="userSettingsRowOne"])','#user-settings-block-content','#UI-Theme-Block'],
+    backgrounds:['#bg-header-fixed','#bg-header-fixed > .bg-header-row-1','#bg-header-fixed > .bg-header-row-2'],
+    extensions:['.extensions_block','.extensions_block > .flex-container:has(> #extensions_details)','#extensions_settings'],
+    personas:['> .flex-container.wide100p.spaceBetween','> .flex-container.wide100p.spaceBetween > .alignItemsBaseline','.flex-container:has(> #personas_backup)']
+  };
+  return [root+'::after',...hostsByPage[page].flatMap(selector=>pseudo(root+' '+selector))];
 }
 
 export function extraPageRuns(page,layers){

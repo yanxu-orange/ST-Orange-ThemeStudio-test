@@ -1,3 +1,4 @@
+import {normalizeEdging,edgingCss} from './card-edging.mjs';
 import {CHAT_CARD} from './chat-layout.mjs';
 import {normalizeSendMaterial,rgba} from './glass-material.mjs';
 
@@ -39,11 +40,12 @@ function normalizeBorder(value) {
 }
 
 export function normalizeCardAppearance(value) {
-  if (!ownsOnly(value,['material','base','radius','border','shadow','accent'])) throw Error('卡片外观设置无效。');
+  if (!ownsOnly(value,['material','base','radius','border','shadow','accent','edging'])) throw Error('卡片外观设置无效。');
   const result = {};
+  if (Object.hasOwn(value,'edging')) result.edging=normalizeEdging(value.edging);
   if (Object.hasOwn(value,'material')) {
     const material = normalizeSendMaterial(value.material,'卡片');
-    if (material.mode !== 'native' || material.custom || material.source !== 'shared') result.material = material;
+    if (material.mode !== 'native' || material.paper || material.custom || material.source !== 'shared') result.material = material;
   }
   if (Object.hasOwn(value,'base')) {
     if (!ownsOnly(value.base,['color','opacity'])) throw Error('卡片底色设置无效。');
@@ -84,5 +86,6 @@ export function cardAppearanceCss(scope,value) {
   if (value.base?.color) rules.push(scope+' '+CARD_SURFACE+'{background-color:'+rgba(value.base.color,(value.base.opacity ?? 100)/100)+'!important}');
   if (value.accent) rules.push(card+' > .mes_block > .mes_text blockquote{border-left-color:'+value.accent+
     '!important;background-color:'+rgba(value.accent,.08)+'!important}');
+  if (value.edging) rules.push(edgingCss(card+':not(.selected)',value.edging));
   return rules.join('\n');
 }

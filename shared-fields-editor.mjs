@@ -1,3 +1,4 @@
+import {linkFields} from './palette-fill.mjs';
 import {metrics,metricInputs} from './control-metrics.mjs';
 
 const color = (key,label)=>`<div class="field"><span>${label}</span><span class="composer-color">
@@ -8,6 +9,8 @@ export const sharedFieldsMarkup = `<div class="composer-fields" data-shared-fiel
   <fieldset><legend>基础外观</legend>
   ${color('color','文字颜色')}
   ${color('background','底色')}
+  <label class="field" data-shared-field-opacity hidden>底色不透明度<span class="composer-value">
+    <input type="number" data-shared-field-value="opacity" min="0" max="100" step="1" placeholder="100"> %</span></label>
   ${color('borderColor','边框颜色')}
   ${metricInputs('data-shared-field-value',metrics,['borderWidth','radius'])}</fieldset>
   <fieldset><legend>尺寸与排版</legend>
@@ -21,6 +24,7 @@ export function createSharedFieldsEditor(shadow,update,container=shadow) {
   const root = container.querySelector('[data-shared-fields]');
   const fields = [...root.querySelectorAll('[data-shared-field-value]')];
   const pickers = [...root.querySelectorAll('[data-shared-field-picker]')];
+  linkFields(pickers,fields,'sharedField',update,'background','opacity');
   const status = root.querySelector('[data-shared-fields-status]');
   const edit = (field,key,value,tracking=false)=>{
     const message = update(key,value,tracking);
@@ -39,6 +43,7 @@ export function createSharedFieldsEditor(shadow,update,container=shadow) {
   }
   return {
     present(value,editable,force=false) {
+      root.querySelector('[data-shared-field-opacity]').hidden = !value?.background;
       for (const field of fields) {
         field.disabled = !editable;
         if (force || shadow.activeElement !== field) field.value = value?.[field.dataset.sharedFieldValue] ?? '';

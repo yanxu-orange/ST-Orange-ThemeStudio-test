@@ -1,3 +1,4 @@
+import {keepWheelScrolling} from './number-entry.mjs';
 import {CARD_DIMENSIONS,CHAT_WIDTH,DEFAULT_CARD_WIDTH} from './chat-layout.mjs';
 import {cardAppearanceMarkup} from './card-appearance-editor.mjs';
 
@@ -23,7 +24,7 @@ export const cardLayoutMarkup = `<div class="composer-fields" data-card-layout h
     <div data-card-width-limit hidden>${number('max','卡片最大宽度',...CARD_DIMENSIONS.max)}</div>
     <button type="button" data-card-restore hidden>恢复酒馆卡片宽度</button>
     ${number('gap','消息间距',...CARD_DIMENSIONS.gap)}
-    ${number('gutter','两侧留白',...CARD_DIMENSIONS.gutter)}
+    ${number('gutter','卡片两侧留白',...CARD_DIMENSIONS.gutter)}
     ${number('padding','内边距',...CARD_DIMENSIONS.padding)}
     ${number('footerHeight','尾部装饰区高度',...CARD_DIMENSIONS.footerHeight)}
     <label class="field">消息底栏<select data-card-footer><option value="">分行排列</option><option value="bar">统计与操作并排</option><option value="paper">紧凑统计与文字操作</option><option value="outline">统计与操作并排（带边框）</option><option value="split">统计在上，操作与翻页在下</option></select></label>
@@ -38,6 +39,8 @@ export function createChatLayoutEditor(shadow,{update,cancel}) {
   const chat = find('[data-chat-layout]');
   const card = find('[data-card-layout]');
   const controls = [...shadow.querySelectorAll('[data-layout-value]')];
+  for(const control of controls)keepWheelScrolling(control);
+  let gridGap;
   const sharedMode = find('[data-chat-width-mode]');
   const footer=card.querySelector('[data-card-footer]');
   footer.onchange=()=>edit('footerBar',footer.value==='bar'||footer.value||undefined);
@@ -65,9 +68,11 @@ export function createChatLayoutEditor(shadow,{update,cancel}) {
     }
     const value = control.value === '' ? undefined : Number(control.value);
     control.toggleAttribute('aria-invalid',edit(key,value,type === 'input'));
+    if(type==='change'&&key==='gap'&&value===undefined&&gridGap!==undefined)control.value=gridGap;
   });
   return {
-    present(shared,layout,editable) {
+    present(shared,layout,editable,grid) {
+      gridGap=grid?.space;
       sharedMode.value = shared?.mode ?? 'native';
       sharedMode.disabled = !editable;
       find('[data-chat-width-limit]').hidden = sharedMode.value !== 'shared';
@@ -85,6 +90,10 @@ export function createChatLayoutEditor(shadow,{update,cancel}) {
         control.disabled = !editable;
         if (shadow.activeElement === control) continue;
         const key = control.dataset.layoutValue;
+        if(key==='gap'&&grid){
+          control.value=grid.space;
+          continue;
+        }
         control.value = (key === 'chatMax' ? shared?.max ?? CHAT_WIDTH.default :
           key === 'max' ? layout?.max ?? DEFAULT_CARD_WIDTH : layout?.[key]) ?? '';
       }

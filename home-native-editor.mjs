@@ -60,6 +60,7 @@ export const homeNativeMarkup = `<div class="composer-fields" data-home-native h
     </fieldset>
   </div>
   <div data-home-button hidden>
+    <label class="field">一起移动设置、展开和收起按钮<input type="checkbox" role="switch" data-home-move-together></label>
     ${offsets}
     ${number('size','图标大小','px')}
     <div data-home-gear-color hidden>
@@ -81,10 +82,12 @@ export function createHomeNativeEditor(shadow,{update,readColor}) {
   const status = find('[data-home-status]');
   const values = [...root.querySelectorAll('[data-home-value]')];
   const pickers = [...root.querySelectorAll('[data-home-picker]')];
+  const together = find('[data-home-move-together]');
   const boxes = {version:find('[data-home-version]'),button:find('[data-home-button]')};
   let selected;
   function edit(control,key,value,preview=false) {
-    const error = update(selected,key,value,preview);
+    const grouped = together.checked && HOME_BUTTONS.includes(selected) && ['x','y'].includes(key);
+    const error = update(selected,key,value,preview,grouped);
     status.textContent = error;
     control.toggleAttribute('aria-invalid',!!error);
   }
@@ -101,6 +104,8 @@ export function createHomeNativeEditor(shadow,{update,readColor}) {
     picker.addEventListener(eventName,()=>edit(picker,picker.dataset.homePicker,picker.value,eventName === 'input'));
   return {
     present(id,value,editable) {
+      if (!HOME_BUTTONS.includes(id)) together.checked = false;
+      together.disabled = !editable;
       selected = id;
       const isVersion = id === 'homeVersion';
       find('[data-home-logo]').hidden = id !== 'homeLogo';
@@ -127,6 +132,7 @@ export function createHomeNativeEditor(shadow,{update,readColor}) {
     },
     reset() {
       for (const control of [...values,...pickers]) control.removeAttribute('aria-invalid');
+      together.checked = false;
       status.textContent = '';
     },
   };

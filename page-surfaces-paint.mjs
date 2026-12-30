@@ -1,7 +1,7 @@
 import {validImageUrl} from './image-sources.mjs';
 import {dataUrlToBlob} from './image-processing.mjs';
 import {createSurfaceGlassPaint,resolveSendMaterial,rgba} from './glass-material.mjs';
-import {pageAppearanceRegions} from './page-appearance.mjs';
+import {pageAppearanceRegions,pageAppearanceValue} from './page-appearance.mjs';
 import {panelBorderCss} from './shared-panel.mjs';
 import {TAVERN_PAGES} from './tavern-page-roots.mjs';
 
@@ -16,8 +16,15 @@ export function usesPageGlass(material,shared) {
   return !!effective && effective.type !== 'none';
 }
 
+export const pageArtwork = (image,url)=>image?.mode==='image' && url ? {
+  image:'url('+JSON.stringify(url)+')',size:image.fit??'cover',position:(image.x??50)+'% '+(image.y??50)+'%',
+} : undefined;
+
 export function pageSurfaceCss(scope,owner,panel,image,url,glass,{panelBorders=false}={}) {
-  const color = !glass && panel?.background && 'background-color:'+rgba(panel.background,(panel.alpha ?? 100)/100)+'!important';
+  // Resolve an alpha-only override against the live Tavern tint, never a stored snapshot.
+  const tint=panel?.background ? rgba(panel.background,(panel.alpha ?? 100)/100)
+    : panel?.alpha!=null ? 'rgb(from var(--SmartThemeBlurTintColor, #171717) r g b / '+panel.alpha+'%)' : null;
+  const color = !glass && tint && 'background-color:'+tint+'!important';
   const artwork = image?.mode === 'image' && url &&
     'background-image:url('+JSON.stringify(url)+')!important;background-size:'+(image.fit ?? 'cover')+'!important;'+
     'background-position:'+(image.x ?? 50)+'% '+(image.y ?? 50)+'%!important;background-repeat:no-repeat!important';
@@ -25,11 +32,15 @@ export function pageSurfaceCss(scope,owner,panel,image,url,glass,{panelBorders=f
   return css ? scope+' '+owner+'{'+css+'}' : '';
 }
 
+export const PAGE_GLASS_NARROW_WIDTH = 600;
+export const allowsPageLiquidGlass = (viewportWidth,previewWidth)=>
+  viewportWidth > PAGE_GLASS_NARROW_WIDTH && (!previewWidth || previewWidth > PAGE_GLASS_NARROW_WIDTH);
+
 export function settingsPanelsCss(scope,values,url) {
   const localPage = values.pageAppearance?.settings?.panel;
   const section = values.pageSurfaces?.pages.settings?.section;
   const panel = section?.source === 'custom' ? section.values
-    : section?.source === 'page' && localPage?.mode === 'custom' ? localPage.values : undefined;
+    : section?.source === 'page' && localPage?.mode === 'custom' ? pageAppearanceValue(values,'settings','panel') : undefined;
   return pageSurfaceCss(scope,':is('+SETTINGS_PANEL_ROOTS.join(',')+')',panel,section?.image,url,false,{panelBorders:true});
 }
 
@@ -53,8 +64,10 @@ export function createPageSurfacesPaint(document,scope) {
     }
     const css = pageAppearanceRegions(values,'panel').map(({id,owner,value})=>{
       const {image,material} = surfaces?.pages[id] ?? {};
-      return pageSurfaceCss(scope,owner,value,image,imageUrl(image),usesPageGlass(material,values.sharedGlass))+
-        glass[id](material,values.sharedGlass,allowLiquid);
+      const url=imageUrl(image);
+      const paper=resolveSendMaterial(material,values.sharedGlass)?.type==='paper';
+      return pageSurfaceCss(scope,owner,value,image,paper?null:url,usesPageGlass(material,values.sharedGlass))+
+        glass[id](material,values.sharedGlass,allowLiquid,paper?pageArtwork(image,url):undefined);
     }).join('')+settingsPanelsCss(scope,values,imageUrl(surfaces?.pages.settings?.section?.image));
     for (const [source,url] of urls) if (!active.has(source)) {
       URL.revokeObjectURL(url);

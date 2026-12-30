@@ -19,10 +19,10 @@ export function bindWorkName(dialog){
   form.querySelector('[type=submit]').value='save';
   form.querySelector('[type=button]').onclick=()=>dialog.close('cancel');
   field.oninput=()=>field.setCustomValidity(field.value.trim()?'':'请输入作品名称。');
-  return async function nameForSave({name,copy,existing,untitled}){
+  return async function nameForSave({name,copy,existing,untitled,heading}){
     if(dialog.open)return null;
-    if(!copy && (existing || !untitled))return name;
-    dialog.querySelector('h2').textContent=copy?'另存为新作品':'保存到作品库';
+    if(!heading && !copy && (existing || !untitled))return name;
+    dialog.querySelector('h2').textContent=heading||(copy?'另存为新作品':'保存到作品库');
     const suffix=copy?' 副本':'';
     const prefix=name.slice(0,field.maxLength-suffix.length).replace(/[\uD800-\uDBFF]$/,'');
     field.value=prefix+suffix;

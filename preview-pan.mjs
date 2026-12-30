@@ -8,7 +8,7 @@ export function previewPan(shadow,refresh,canPan,touch) {
   let enabled=false, held=false, drag, x=.5,y=0;
   const clamp=n=>Math.max(0,Math.min(1,n));
   const points=new Map();
-  let frame,origin;
+  let frame,origin,pinching=false;
   function sample(){
     const [a,b=a]=points.values();
     return {cx:(a.x+b.x)/2-frame.left,cy:(a.y+b.y)/2-frame.top,d:Math.hypot(a.x-b.x,a.y-b.y)};
@@ -24,6 +24,8 @@ export function previewPan(shadow,refresh,canPan,touch) {
   }
   const view=toggle.ownerDocument.defaultView;
   function stopDrag(){
+    pinching=false;
+    for(const id of points.keys())if(surface.hasPointerCapture(id))surface.releasePointerCapture(id);
     if(drag && surface.hasPointerCapture(drag.id))surface.releasePointerCapture(drag.id);
     points.clear();
     drag=null;
@@ -65,7 +67,10 @@ export function previewPan(shadow,refresh,canPan,touch) {
     surface.style.cursor='grabbing';
   };
   surface.onpointerup=surface.onpointercancel=surface.onlostpointercapture=e=>{
-    if(points.delete(e.pointerId)&&points.size)checkpoint();
+    if(points.delete(e.pointerId)){
+      if(points.size)checkpoint();
+      else if(pinching){pinching=false;refresh()}
+    }
     if(e.pointerId===drag?.id)stopDrag();
   };
   let dx,dy;
@@ -96,10 +101,25 @@ export function previewPan(shadow,refresh,canPan,touch) {
     if(toggle.disabled){reset();return {left,top,width,height}}
     dy=height*dx/width;
     toggle.setAttribute('aria-pressed',String(enabled||held));
-    surface.hidden=!(enabled||held);
+    surface.hidden=!(enabled||held||pinching);
     if(!surface.hidden)Object.assign(surface.style,{left:left+'px',top:top+'px',width:width+'px',height:height+'px'});
     if(dx===0)return {left,top,width,height};
     return {left:left-x*dx,top:top-y*dy,width:width+dx,height:height+dy,viewport:bounds};
   }
-  return {reset,rect,get active(){return enabled||held;}};
+  // The first touch started on an image. Hand both pointers to the same
+  // viewport zoom used by the pan tool; leave the user's tool choice intact.
+  function pinch(first,second){
+    if(!frame||!touch.active()||toggle.disabled||points.size||drag)return;
+    const inside=e=>e.clientX>=frame.left&&e.clientX<=frame.left+frame.width&&
+      e.clientY>=frame.top&&e.clientY<=frame.top+frame.height;
+    if(!inside(first)||!inside(second))return;
+    pinching=true;
+    for(const e of [first,second]){
+      surface.setPointerCapture(e.pointerId);
+      points.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    }
+    checkpoint();
+    refresh();
+  }
+  return {reset,rect,pinch,get active(){return enabled||held||pinching;}};
 }

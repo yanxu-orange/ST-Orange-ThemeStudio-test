@@ -1,3 +1,4 @@
+import {directoryHighlight} from './directory-highlight.mjs';
 import {TAVERN_DRAWERS,TAVERN_PAGES,pageObjectId} from './tavern-page-roots.mjs';
 import {PAGE_TITLE_TEXT,pageTitleTextSelector,titleTextAt} from './shared-titles.mjs';
 import {INPUT_SELECTOR} from './input-placeholder.mjs';
@@ -25,7 +26,7 @@ import {topbarAppearanceObject} from './topbar-appearance-editor.mjs';
 import {ISLAND_ATTRIBUTE,ISLAND_BALL} from './topbar-island.mjs';
 import {HOME_OBJECTS,HOME_BUTTONS} from './home-native.mjs';
 import {RECENT_CHAT_CARD} from './shared-panel.mjs';
-import {EXTRA_PAGE_BUTTONS,DELETE_THEME_BUTTON,SHARED_BUTTON_TARGET,SHARED_DELETE_TARGET} from './shared-buttons.mjs';
+import {EXTRA_PAGE_BUTTONS,DELETE_THEME_BUTTON,SHARED_BUTTON_TARGET,SHARED_DELETE_TARGET,RECENT_BUTTON,RECENT_DELETE} from './shared-buttons.mjs';
 import {pageControls,foldPages} from './drawer-controls.mjs';
 import {SETTINGS_FOLD_ARROW} from './page-appearance.mjs';
 import {SHARED_NATIVE_FIELD,SHARED_SELECT2_FIELD} from './shared-fields.mjs';
@@ -42,6 +43,7 @@ const SELECT_TARGETS = {...OPERATION_APPEARANCE_TARGETS,gear:GEAR, body:BODY_TEX
   input:INPUT_SELECTOR, composer:INPUT_SELECTOR, sendTools:SEND_TOOL_TARGET, sendFrame:SEND_FRAME,sendArt:SEND_FRAME+','+ART_SURFACE+'>img',
   cardLayout:CHAT_CARD,footerText:FOOTER_TEXT_NODE,footerArt:FOOTER_ART_NODE,cardArt:CARD_ART_NODE,swipeGroup:SWIPE_GROUP_TARGET,sharedTitles:PAGE_TITLE_TEXT,...SEND_BUTTON_TARGETS};
 for (const [id,{selector}] of Object.entries(HOME_OBJECTS)) SELECT_TARGETS[id] = selector;
+SELECT_TARGETS.music = '[data-huijing-player="demo"]:not([hidden])';
 SELECT_TARGETS.homeRecentMaterial = RECENT_CHAT_CARD+':not(.hidden)';
 SELECT_TARGETS.chatWallpaper = CHAT_WALLPAPER_TARGET;
 SELECT_TARGETS.avatarArea = CHAT_CARD+' > .mes_block > .ch_name';
@@ -72,7 +74,7 @@ for (const object of Object.keys(homeHeadObjects))
   SELECT_TARGETS[object] = '#chat > .welcomePanel > [data-huijing-v2-page-head="home"]';
 const DRAWER_TARGETS = new Set(['sharedTitles']);
 for (const [id,{root}] of Object.entries(TAVERN_PAGES)) {
-  for (const group of ['text','titles','buttons','fields','panel','glass','titleLayout','subtitle','titleDecoration','mainImage','newTitle','headWords','headArt','headMusic','headHeight','headSpacing']) {
+  for (const group of ['text','titles','buttons','fields','panel','glass','titleLayout','subtitle','titleDecoration','mainImage','newTitle','headWords','headArt','headHeight','headSpacing']) {
     const object = pageObjectId(id,group);
     SELECT_TARGETS[object] = group === 'titles' ? pageTitleTextSelector(id) : [root,...(drawerPartTargets[group] ?? []).map(selector=>root+' '+selector)].join(',');
     DRAWER_TARGETS.add(object);
@@ -98,6 +100,13 @@ for (const group of Object.keys(presetContentGroups)) {
 }
 SELECT_TARGETS.sharedButtons = TAVERN_DRAWERS.map(root=>root+' '+SHARED_BUTTON_TARGET).join(',');
 DRAWER_TARGETS.add('sharedButtons');
+SELECT_TARGETS.operationIcons=SELECT_TARGETS.sharedButtons;
+for(const [id,selector] of Object.entries({commonRange:'input[type=range]',commonRadio:'input[type=radio]',commonCheck:'input[type=checkbox]',commonFold:'.inline-drawer-icon'})){
+  SELECT_TARGETS[id]=TAVERN_DRAWERS.map(root=>root+' '+selector).join(',');
+  DRAWER_TARGETS.add(id);
+}
+
+DRAWER_TARGETS.add('operationIcons');
 SELECT_TARGETS.sharedDeleteButtons = TAVERN_DRAWERS.map(root=>root+' '+SHARED_DELETE_TARGET).join(',');
 DRAWER_TARGETS.add('sharedDeleteButtons');
 const deleteThemeButton = pageObjectId('settings','deleteThemeButton');
@@ -249,26 +258,76 @@ ${SCOPE} body #sheld{${clip(toolbar)}}
 ${regions[0]==='0'?`${SCOPE} body :is(#top-bar,#top-settings-holder,${ISLAND_BALL}){display:none!important}`:''}
 ${regions[1]==='0'?`${SCOPE} #sheld #chat{visibility:hidden!important;pointer-events:none!important}`:''}
 ${regions[2]==='0'?`${SCOPE} #sheld #form_sheld{display:none!important}`:''}
+${regions==='010'?`${SCOPE} #sheld > #chat{max-height:none!important}
+${SCOPE}[data-hj-static-preview] #sheld > #chat[data-hj-page="chat"]{padding-top:var(--hj-preview-first-card-space,12px)!important}`:''}
 ${SCOPE} #chat{min-height:0!important;overflow-y:auto!important;overscroll-behavior:contain}
 ${SCOPE} #chat[data-huijing-v2-position-dragging]{overflow-anchor:none!important}
 ${SCOPE} #Backgrounds .bg_example[${TARGET}] .jg-menu{visibility:visible!important;opacity:1!important;display:flex!important;transform:none!important;max-width:calc(100% - 4px);flex-wrap:wrap}
 ${SCOPE} #Backgrounds .bg_example .thumbnail-clipper[${TARGET}] .BGSampleTitle{opacity:1!important}
 ${SCOPE} #Backgrounds .bg_example .thumbnail-clipper[${TARGET}]{outline-offset:-5px}
-${SCOPE} [${TARGET}]{outline:2px solid #9c9bd4!important;outline-offset:2px}
+${SCOPE}:not([data-hj-directory-selection]) [${TARGET}]{outline:2px solid #9c9bd4!important;outline-offset:2px}
 ${SCOPE}[data-huijing-book-guide] [data-book-focus]{opacity:1!important;outline:3px solid #a14111!important;outline-offset:-3px!important;box-shadow:inset 0 0 0 5px #ffde88!important}
 ${SCOPE}[data-huijing-book-guide] [${TARGET}]{outline:2px dashed #a14111!important;outline-offset:1px;box-shadow:0 0 0 3px #fff8e7!important}
 ${SCOPE} [${FIELD_EXAMPLE}]{outline:2px solid #a594ca!important;outline-offset:2px;box-shadow:inset 0 0 0 3px #8e78ba2a!important}
 `;
 }
 
-export function createTavernPreview(document, {onSelect, onTargetsChange, onFieldExampleHidden, artLayer, artAt, footerEntry,scopedArtLayer,footerArtAt,cardArtAt,reasoningArtAt,avatarRole,avatarTextEntry,avatarDecorAt,avatarAttachedAt,isAvatarFrameLayer,metadataRole,metadataCaptionAt,statsRole} = {}) {
+export function createTavernPreview(document, {onSelect, onTargetsChange, onFieldExampleHidden, directoryValues, artLayer, artAt, pageHeadAt, footerEntry,scopedArtLayer,footerArtAt,cardArtAt,reasoningArtAt,avatarRole,avatarTextEntry,avatarDecorAt,avatarAttachedAt,isAvatarFrameLayer,metadataRole,metadataCaptionAt,statsRole} = {}) {
   const root = document.documentElement;
   const view = document.defaultView;
   const owned = new Map();
+  const highlight=directoryHighlight(document,SELECT_TARGETS,directoryValues);
   let geometry, observer, drawerObserver, listeners, navigation, edit = true, selected = '', selectedNode = null;
   let outlineNode = null, priorOutline = null, spaceHomeButton = null, spaceReasoning = null;
   let attachmentOwner = null;
   let fieldExample = null;
+  // A portrait straddling the first card starts above the scroll origin.
+  // Measure relative to the card so neither scrolling nor the spacer feeds back.
+  let topCard,topObserver,topResize,topFrame;
+  const spaceKey='--hj-preview-first-card-space';
+  function clearTopSpace(){
+    topObserver?.disconnect();
+    topResize?.disconnect();
+    topObserver=topResize=topCard=null;
+    if(topFrame)view.cancelAnimationFrame(topFrame);
+    topFrame=0;
+    root.style.removeProperty(spaceKey);
+  }
+  function queueTopSpace(){
+    if(topFrame||!geometry)return;
+    topFrame=view.requestAnimationFrame(()=>{
+      topFrame=0;
+      const card=document.querySelector(CHAT_CARD);
+      if(card!==topCard){
+        topObserver?.disconnect();
+        topResize?.disconnect();
+        topCard=card;
+        if(card&&view.ResizeObserver){
+          topResize=new view.ResizeObserver(queueTopSpace);
+          topResize.observe(card);
+          const face=card.querySelector('.mesAvatarWrapper > .avatar');
+          if(face)topResize.observe(face);
+        }
+        if(card&&view.MutationObserver){
+          topObserver=new view.MutationObserver(queueTopSpace);
+          topObserver.observe(card,{childList:true,subtree:true,attributes:true,attributeFilter:['style','hidden']});
+        }
+      }
+      if(!card){root.style.removeProperty(spaceKey);return;}
+      const chat=card.parentElement;
+      const scale=chat.getBoundingClientRect().height/chat.offsetHeight;
+      if(!Number.isFinite(scale)||scale<=0)return;
+      const top=card.getBoundingClientRect().top;
+      let highest=top;
+      for(const node of card.querySelectorAll('.mesAvatarWrapper > .avatar, [data-huijing-v2-avatar-plane] > img, [data-huijing-v2-avatar-decor] > :is(img,[data-huijing-v2-avatar-text-id])')){
+        const rect=node.getBoundingClientRect();
+        if(rect.width&&rect.height)highest=Math.min(highest,rect.top);
+      }
+      const space=Math.ceil((top-highest)/scale)+12+'px';
+      if(root.style.getPropertyValue(spaceKey)!==space)root.style.setProperty(spaceKey,space);
+    });
+  }
+
 
   function setOwned(node, name, value) {
     const prior = node.getAttribute(name);
@@ -443,6 +502,10 @@ export function createTavernPreview(document, {onSelect, onTargetsChange, onFiel
       }
     }
     const recent = element.closest(SELECT_TARGETS.homeRecentMaterial);
+    if (visible(recent)) {
+      const action=element.closest(RECENT_BUTTON+','+RECENT_DELETE);
+      if(visible(action))return {id:action.matches(RECENT_DELETE)?'sharedDeleteButtons':'sharedButtons',node:action};
+    }
     if (visible(recent)) return {id:!element.closest(nativeInteraction) && hasSelectedText(recent) ? null : 'homeRecentMaterial',node:recent};
     const action = element.closest(welcomeAction);
     if (visible(action)) return {id:null,node:action};
@@ -484,6 +547,11 @@ export function createTavernPreview(document, {onSelect, onTargetsChange, onFiel
         const menu=element.closest('.jg-menu,.mobile-only-menu-toggle');
         return {id:pageObjectId(page,menu?'tileMenu':'tiles'),node:menu?card:card.querySelector('.thumbnail-clipper')??card};
       }
+    }
+    const inner=pageControls[page]?.innerPanel;
+    if(inner&&!element.closest('button,input,select,textarea,.menu_button,a,.bg_example')){
+      const board=element.closest(inner);
+      if(visible(board))return {id:pageObjectId(page,'innerPanel'),node:board};
     }
     if(foldPages.includes(page)){
       const status=page==='connection'?element.closest('.online_status'):null;
@@ -684,6 +752,23 @@ export function createTavernPreview(document, {onSelect, onTargetsChange, onFiel
   function intercept(event) { event.preventDefault(); event.stopImmediatePropagation(); }
   function handleClick(event) {
     if (navigation.dispatching || event.button !== 0) return;
+    // Shadow controls and their title belong to one editable player. Pick it
+    // before page artwork, leaving the dock's own toggle interactive.
+    const player = edit && event.target.closest?.(SELECT_TARGETS.music);
+    if (player && !event.target.closest('[data-huijing-player] > button') && !event.defaultPrevented && !event.altKey && !event.shiftKey && !event.ctrlKey && !event.metaKey) {
+      intercept(event);
+      onSelect?.('music',player);
+      return;
+    }
+    if (edit && !event.defaultPrevented && !event.altKey && event.detail &&
+        !event.target.closest?.(nativeInteraction) && !document.getSelection()?.toString()) {
+      const hit = pageHeadAt?.(event);
+      if (hit) {
+        intercept(event);
+        onSelect?.(pageObjectId(hit.page,hit.node.dataset.huijingV2PageHeadWord?'headWords':'headArt'),hit.node,event);
+        return;
+      }
+    }
     if(event.ctrlKey||event.metaKey||event.shiftKey){
       const picked=target(event,true);
       const data=picked?.node?.dataset;
@@ -840,7 +925,26 @@ export function createTavernPreview(document, {onSelect, onTargetsChange, onFiel
       root.setAttribute(ACTIVE,'');
       document.addEventListener('click',handleClick,capture);
       document.addEventListener('auxclick',handleAuxClick,capture);
+      // Mobile range taps can emit input without a click. Leave vertical
+      // gestures to the browser and select only on a stationary pointerup.
+      let rangeTap;
+      document.addEventListener('pointerdown',event=>{
+        rangeTap=null;
+        if(!edit||event.pointerType!=='touch'||!event.isPrimary||!event.target.matches?.('input[type=range]:enabled'))return;
+        const control=previewControl(event.target);
+        if(control?.id?.endsWith(':range'))rangeTap={control,id:event.pointerId,x:event.clientX,y:event.clientY,value:event.target.value};
+      },capture);
       document.addEventListener('pointerdown',pointerDown,capture);
+      document.addEventListener('input',event=>{
+        if(edit&&rangeTap?.control.node===event.target)event.target.value=rangeTap.value;
+      },capture);
+      document.addEventListener('pointercancel',()=>{rangeTap=null;},capture);
+      document.addEventListener('pointerup',event=>{
+        const tap=rangeTap;
+        rangeTap=null;
+        if(edit&&tap?.id===event.pointerId&&Math.hypot(tap.x-event.clientX,tap.y-event.clientY)<10)
+          onSelect?.(tap.control.id,tap.control.node);
+      },capture);
       document.addEventListener('mousedown',pointerDown,capture);
       document.addEventListener('keydown',keyDown,capture);
       document.addEventListener('keyup',keyUp,capture);
@@ -881,8 +985,11 @@ export function createTavernPreview(document, {onSelect, onTargetsChange, onFiel
     },
     layout(bounds) {
       if (!geometry) return;
-      const css = tavernGeometry(bounds);
+      highlight.layout(bounds);
+      const css = bounds ? tavernGeometry(bounds) : '';
       if (geometry.textContent !== css) geometry.textContent = css;
+      if(bounds?.regions==='010'&&root.hasAttribute('data-hj-static-preview'))queueTopSpace();
+      else if(topFrame||topCard)clearTopSpace();
       checkFieldExample();
     },
     mobileLayout(mobile) {
@@ -915,6 +1022,7 @@ export function createTavernPreview(document, {onSelect, onTargetsChange, onFiel
       else spaceReasoning = null;
       syncTargets();
     },
+    highlightDirectory:highlight.show,
     artworkTargetAt:target,
     targetFor(id) { return id === selected && selectedNode ? selectedNode : renderedTarget(id); },
     available(id) { return !!renderedTarget(id); },
@@ -924,6 +1032,7 @@ export function createTavernPreview(document, {onSelect, onTargetsChange, onFiel
     waitForPageNavigation() { return navigation?.task; },
     stop() {
       if (!listeners) return;
+      highlight.clear();
       listeners.abort();
       listeners = null;
       navigation = null;
@@ -937,6 +1046,7 @@ export function createTavernPreview(document, {onSelect, onTargetsChange, onFiel
       spaceHomeButton = null;
       spaceReasoning = null;
       attachmentOwner = null;
+      clearTopSpace();
       geometry?.remove();
       geometry = null;
       root.removeAttribute(MOBILE);

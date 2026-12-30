@@ -57,6 +57,21 @@ export function normalizeHomeNative(value) {
   return result;
 }
 
+// The three controls share a parent, so a delta keeps their individual offsets.
+export function moveHomeButtons(settings,id,axis,value) {
+  if (!HOME_BUTTONS.includes(id) || !['x','y'].includes(axis)) throw Error('请选择首页按钮的位置。');
+  const delta = (value ?? 0) - (settings?.[id]?.[axis] ?? 0);
+  const next = {...settings};
+  for (const button of HOME_BUTTONS) {
+    const part = {...next[button]};
+    const offset = (part[axis] ?? 0) + delta;
+    if (offset === 0) delete part[axis];
+    else part[axis] = offset;
+    next[button] = part;
+  }
+  return normalizeHomeNative(next);
+}
+
 export const homeVersionFont = version=>!version?.hidden && version?.fontSource === 'library' ? version.font : undefined;
 
 function dimensions(value) {

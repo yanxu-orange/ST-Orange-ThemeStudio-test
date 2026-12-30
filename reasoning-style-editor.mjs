@@ -1,4 +1,5 @@
 import {FONT_LIBRARY} from './font-library.mjs';
+import {REASONING_OVERLAY_DEFAULTS} from './reasoning-avatar-entry.mjs';
 import {REASONING_NUMBERS,REASONING_OVERLAY_LIMITS} from './reasoning-style.mjs';
 
 const options = items=>items.map(([value,label])=>'<option value="'+value+'">'+label+'</option>').join('');
@@ -35,10 +36,9 @@ export function reasoningEditorMarkup() {
       dependent('second.enabled','true',text('second.content')+number('second.size','字号')+tint('second.')+
         select('second.align','对齐',[['','左对齐（默认）'],['left','左对齐'],['center','居中'],['right','右对齐']])+move('second.')))+
     group('展开与收起箭头',select('arrow','显示箭头',[native('箭头显示'),...yesNo]))+
-    group('思维入口位置',select('overlay.mode','入口位置',[['','酒馆原位置'],['avatar','头像区']])+
-      dependent('overlay.mode','avatar',number('overlay.center','横向位置','%')+number('overlay.rise','距区域底边')+
-        number('overlay.size','入口大小')+number('overlay.minWidth','保留此位置的最小卡片宽度')+
-        '<p class="subtle">使用已加载的背景图片。图片不可用或卡片较窄时，入口回到酒馆原位置。</p>'))+
+    group('思维链入口位置',select('overlay.mode','入口位置',[['','酒馆原位置'],['avatar','头像区'],['time','与时间同排']])+
+      dependent('overlay.mode','avatar',number('overlay.center','横向位置','%')+number('overlay.rise','纵向位置')+
+        dependent('background.mode','image',number('overlay.size','图标大小'))+number('overlay.minWidth','保留此位置的最小卡片宽度')))+
     group('背景与边角',select('background.mode','背景类型',[native('背景'),['none','无背景'],['color','颜色'],['image','自选图片']])+
       dependent('background.mode','color',color('background.color','底色'))+
       dependent('background.mode','image','<div class="bar-actions"><button type="button" data-reasoning-image>选择图片</button>'+
@@ -94,6 +94,8 @@ export function createReasoningStyleEditor(shadow,{update,pick,remove}) {
       const shown = path=>get(settings,path) ?? (path === 'second.enabled' ? false :
         key === 'title' && legacy && path === 'colorSource' ? 'custom' : key === 'title' && path === 'color' ? legacy ?? '' : '');
       for (const field of pane.querySelectorAll('[data-reasoning-value]')) {
+        if (field.dataset.reasoningValue.startsWith('overlay.')&&field.type==='number')
+          field.placeholder=field.dataset.reasoningValue==='overlay.size'?'文字':String(REASONING_OVERLAY_DEFAULTS[field.dataset.reasoningValue.split('.')[1]]);
         field.disabled = !editable;
         if (field !== shadow.activeElement) field.value = String(shown(field.dataset.reasoningValue));
       }

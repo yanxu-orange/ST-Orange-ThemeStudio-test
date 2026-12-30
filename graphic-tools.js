@@ -23,6 +23,18 @@ const graphicNumbers={
 };
 const graphicColors=['shapeGradientEnd','shapeBorderColor','shapeShadowColor'];
 const graphicChoices={shapeFill:graphicFillChoices.map(([v])=>v),shapeBorderStyle:graphicEdgeChoices.map(([v])=>v),shapeShadow:graphicShadowChoices.map(([v])=>v)};
+// A popover creates new pickers each time. Only actual shape fills own this opacity.
+const graphicFillInputs=new WeakMap();
+function previewStudioPatch(record,patch,render){
+ if(!patch){render();return}
+ const saved={};
+ for(const key of Object.keys(patch))if(Object.hasOwn(record,key))saved[key]=record[key];
+ Object.assign(record,patch);
+ try{render()}finally{
+  for(const key of Object.keys(patch))if(!Object.hasOwn(saved,key))delete record[key];
+  Object.assign(record,saved);
+ }
+}
 function paperFieldUnit(text,control,label,output=null){
  const match=label.match(/ (px|%|°)$/);if(!match)return;
  const unit=match[1],inline=mk('span',' '+unit);inline.className='paper-unit-in-label';inline.setAttribute('aria-hidden','true');
@@ -34,7 +46,7 @@ function paperFieldUnit(text,control,label,output=null){
  const shell=mk('span');shell.className='paper-unit-control';
  control.replaceWith(shell);shell.append(control,suffix);
 }
-function addGraphicLook(parent,obj,{kind=obj.kind,write,corner}){
+function addGraphicLook(parent,obj,{kind=obj.kind,write,corner,preview}){
  const shell=mk('div');shell.className='graphic-look';shell.setAttribute('role','group');shell.setAttribute('aria-label','图形外观');parent.append(shell);
  const fields=new Map(), opts={};
  const get=(key,fallback)=>obj[key]??fallback;
@@ -76,7 +88,11 @@ function addGraphicLook(parent,obj,{kind=obj.kind,write,corner}){
  }
  const strip=mk('div');strip.className='word-graphic-strip';strip.setAttribute('role','group');
  strip.setAttribute('aria-label','图形排版工具');shell.append(strip);
- addWordGraphicTools(strip,obj,kind,delta=>{write(delta);sync()});
+ addWordGraphicTools(strip,obj,kind,delta=>{
+  write(delta);
+  if(delta.shapeFillOpacity!==undefined)opts.shapeFillOpacity.value=delta.shapeFillOpacity;
+  sync();
+ },preview);
  if(kind==='shape')field(section('填充'),'填充不透明度 %','shapeFillOpacity');
  const edge=section(kind==='line'?'线条':'边框');
  const radius=corner===undefined?
@@ -208,8 +224,9 @@ function createWordMenus(){
   swatches('主题颜色',wordPalette);swatches('标准色',standardInks);
   if(recentWordInks.length)swatches('最近使用',recentWordInks);
   const label=mk('label','自定义颜色'),picker=mk('input');picker.type='color';picker.value=paperTone(current,'#352f2d');picker.setAttribute('aria-label',name);
-  label.className='word-custom';picker.onchange=()=>{recordWordInk(picker.value);onColor(picker.value)};
+  label.className='word-custom';picker.onchange=event=>{recordWordInk(picker.value);onColor(picker.value,event.detail?.opacity)};
   label.append(picker);panel.append(label);
+  return picker;
  }
  return {tool,option,heading,colors,line,refresh};
 }
@@ -224,24 +241,37 @@ function wordNumber(panel,name,value,min,max,save,step='1'){
  if(panel.closest('#paperTools'))paperFieldUnit(label,num,name);
  return num;
 }
-function addWordGraphicTools(host,obj,kind,write){
+function addWordGraphicTools(host,obj,kind,write,preview){
  const {tool,option,heading,colors,line,refresh}=createWordMenus();
  const update=delta=>{write(delta);refresh()};
  if(kind==='shape'){
   const fill=()=>obj.shapeFill||'solid',ink=()=>obj.color||'#e5bd8b';
+  const patch=(color,opacity,end=false)=>({
+   ...(end?{shapeGradientEnd:color}:{color,shapeFill:fill()==='gradient'?'gradient':'solid'}),
+   ...(opacity===undefined?{}:{shapeFillOpacity:opacity})
+  });
+  function pair(input,end=false){
+   if(preview)graphicFillInputs.set(input,{
+    read:()=>obj.shapeFillOpacity??100,
+    show:(color,opacity)=>preview(color?patch(color,opacity,end):null)
+   });
+  }
   tool(host,'填充色',()=>wordIcon('fill'),(panel,close,rebuild)=>{
    for(const [value,name] of graphicFillChoices)option(panel,name,()=>{
     update({shapeFill:value});
     if(value==='gradient'){rebuild();panel.querySelector('[aria-label="渐变起点颜色"]')?.focus({preventScroll:true})}
     else close();
    },{checked:fill()===value});
-   colors(panel,fill()==='gradient'?'渐变起点颜色':'填充色',fill()==='none'?'':ink(),color=>{
-    update({color,shapeFill:fill()==='gradient'?'gradient':'solid'});
-   },close);
+   const start=colors(panel,fill()==='gradient'?'渐变起点颜色':'填充色',fill()==='none'?'':ink(),
+    (color,opacity)=>update(patch(color,opacity)),close);
+   if(fill()==='none')start.value=paperTone(ink(),'#e5bd8b');
+   pair(start);
    if(fill()==='gradient'){
     const label=mk('label','渐变终点颜色'),picker=mk('input');label.className='word-custom';
     picker.type='color';picker.value=paperTone(obj.shapeGradientEnd,'#fffdfa');picker.setAttribute('aria-label','渐变终点颜色');
-    picker.onchange=()=>update({shapeGradientEnd:picker.value});label.append(picker);panel.append(label);
+    picker.onchange=event=>update(patch(picker.value,event.detail?.opacity,true));
+    pair(picker,true);label.append(picker);panel.append(label);
+    heading(panel,'渐变两端共用填充不透明度');
     wordNumber(panel,'渐变方向 °',obj.shapeGradientAngle??135,0,360,v=>update({shapeGradientAngle:v}));
    }
   },{swatch:true}).ink(()=>fill()==='none'?'':ink());
@@ -812,7 +842,11 @@ function drawPaperControls(){
  const cssEdge={none:'none',solid:'solid',dash:'dashed',dot:'dotted'};
  const svgEdge={none:'none',solid:'solid',dashed:'dash',dotted:'dot'};
  const appearance={...s,color:s.fill,shapeBorderStyle:cssEdge[s.edge],shapeBorderWidth:s.weight,shapeBorderColor:s.edgeColor};
- addGraphicLook(look,appearance,{kind:'shape',corner:s.trim!=='cotton-lace'&&['round','rect'].includes(s.shape)?{fallback:s.shape==='round'?s.radius:s.trim==='none'?0:2.5,bounds:[0,100,15]}:null,write:delta=>{
+ addGraphicLook(look,appearance,{kind:'shape',corner:s.trim!=='cotton-lace'&&['round','rect'].includes(s.shape)?{fallback:s.shape==='round'?s.radius:s.trim==='none'?0:2.5,bounds:[0,100,15]}:null,
+ preview:delta=>{
+  if(delta?.color){delta.fill=delta.color;delete delta.color}
+  previewStudioPatch(s,delta,renderPaperPreview);
+ },write:delta=>{
   editPaper(()=>{
    Object.assign(appearance,delta);
    for(const [key,value] of Object.entries(delta)){

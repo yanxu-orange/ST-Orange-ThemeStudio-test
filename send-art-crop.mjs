@@ -3,8 +3,8 @@ import {imageBytes} from './send-icon-assets.mjs';
 import {whole,frameAt,fitRatio,resizeFrame} from './crop-geometry.mjs';
 
 export const artCropMarkup=`<dialog class="art-crop" aria-label="裁剪图片">
-<div class="crop-board"><img alt="" draggable="false"><div class="crop-guide"></div>
-<output></output></div>
+<div class="crop-board"><img alt="" draggable="false"><div class="crop-guide" role="group" aria-label="裁剪选区"></div>
+<output aria-label="裁剪尺寸" aria-live="polite" aria-atomic="true"></output></div>
 <div class="crop-actions"><button data-art-crop-cancel>取消</button>
 <select aria-label="裁剪比例" data-art-crop-ratio><option value="free">自由比例</option><option value="original">原比例</option>
 <option>1:1</option><option>4:5</option><option>3:4</option><option>16:9</option></select>
@@ -21,6 +21,7 @@ dialog.art-crop[open]{position:fixed;inset:auto;margin:0;display:grid;grid-templ
 .crop-guide:after{inset:33.333% 0;border-inline:none;border-block:1px solid #ffffffb3}
 .crop-guide i{position:absolute;pointer-events:auto;transform:translate(-50%,-50%);width:32px;height:32px;z-index:2}
 .crop-guide i:before{content:"";position:absolute;inset:8px;border:solid white;border-width:var(--handle);filter:drop-shadow(0 1px 2px #112343)}
+.crop-guide i:focus-visible{outline:2px solid white;outline-offset:-3px;border-radius:6px;background:#214c87;box-shadow:0 0 0 2px #132842}
 .crop-board output{position:absolute;top:5px;left:50%;transform:translateX(-50%);pointer-events:none;white-space:nowrap;font:13px system-ui;color:white;background:#162639cf;border-radius:6px;padding:3px 9px}
 .art-crop .crop-actions{display:flex;background:white;align-items:center;justify-content:center;gap:6px;padding:2px}
 .art-crop .crop-actions :is(select,button){width:auto;min-width:0;height:42px;padding:0 11px;margin:0;font:14px system-ui;color:#294768;background:white;border:1px solid #d5e0ed;border-radius:7px}
@@ -31,10 +32,22 @@ export function createArtCrop(document,shadow){
   const get=s=>dialog.querySelector(s);
   const board=get('.crop-board'),guide=get('.crop-guide'),img=get('img'),ratio=get('select');
   let active,w,h,r,scale,left,top,drag;
-  const points=new Map();
+  const points=new Map(),edges=new Map();
+  const sides={n:'上',e:'右',s:'下',w:'左'};
+  // Leave space for the live size above the focused edge and its outline.
+  const insetTop=50,insetBottom=18;
   for(const key of ['nw','n','ne','e','se','s','sw','w']){
     const el=document.createElement('i');
     el.dataset.handle=key;
+    if(sides[key]){
+      const vertical=key==='e'||key==='w';
+      el.tabIndex=0;
+      el.setAttribute('role','separator');
+      el.setAttribute('aria-label','裁剪'+sides[key]+'边缘');
+      el.setAttribute('aria-orientation',vertical?'vertical':'horizontal');
+      el.onkeydown=event=>nudge(event,key,vertical);
+      edges.set(key,el);
+    }
     const pos=(a,b)=>key.includes(a)?0:key.includes(b)?100:50;
     el.style.cssText='left:'+pos('w','e')+'%;top:'+pos('n','s')+'%;cursor:'+key+'-resize;--handle:'+
       [...'nesw'].map(c=>key.includes(c)?'3px':'0').join(' ');
@@ -46,11 +59,23 @@ export function createArtCrop(document,shadow){
   function draw(){
     box(img,left-r.x*scale,top-r.y*scale,w*scale,h*scale);
     box(guide,left,top,r.width*scale,r.height*scale);
-    get('output').textContent=Math.max(1,Math.round(r.width))+' × '+Math.max(1,Math.round(r.height))+' px';
+    const width=Math.max(1,Math.round(r.width)),height=Math.max(1,Math.round(r.height));
+    const size=width+' × '+height+' px';
+    if(get('output').textContent!==size)get('output').textContent=size;
+    const coordinates={n:r.y,e:r.x+r.width,s:r.y+r.height,w:r.x};
+    for(const [key,el] of edges){
+      const vertical=key==='e'||key==='w',value=Math.round(coordinates[key]);
+      el.setAttribute('aria-valuemax',vertical?w:h);
+      el.setAttribute('aria-valuenow',value);
+      el.setAttribute('aria-valuetext',(vertical?'距左 ':'距上 ')+value+' 像素');
+      el.setAttribute('aria-description','选区宽 '+width+' 像素，高 '+height+' 像素。'+
+        (vertical?'左右':'上下')+'方向键微调 1 像素，按住 Shift 微调 10 像素');
+    }
   }
   function center(){
-    scale=Math.min((board.clientWidth-48)/r.width,(board.clientHeight-68)/r.height);
-    left=(board.clientWidth-r.width*scale)/2;top=(board.clientHeight-r.height*scale)/2+8;
+    const availableHeight=board.clientHeight-insetTop-insetBottom;
+    scale=Math.min((board.clientWidth-48)/r.width,availableHeight/r.height);
+    left=(board.clientWidth-r.width*scale)/2;top=insetTop+(availableHeight-r.height*scale)/2;
     draw();
   }
   function layout(){
@@ -69,6 +94,19 @@ export function createArtCrop(document,shadow){
     const [a,b]=ratio.value.split(':');return a/b;
   }
   ratio.onchange=()=>{if(aspect()){r=fitRatio(r,w,h,aspect());center()}};
+  function nudge(event,key,vertical){
+    if(event.altKey||event.ctrlKey||event.metaKey||event.isComposing||points.size)return;
+    const direction=(vertical?{ArrowLeft:-1,ArrowRight:1}:{ArrowUp:-1,ArrowDown:1})[event.key];
+    if(!direction)return;
+    event.preventDefault();event.stopPropagation();
+    const step=direction*(event.shiftKey?10:1),old=r;
+    // Use source pixels, even when the selection was zoomed with two fingers.
+    r=resizeFrame(old,w,h,key,vertical?step:0,vertical?0:step,aspect(),1);
+    left+=(r.x-old.x)*scale;top+=(r.y-old.y)*scale;
+    if(left<18||top<insetTop||left+r.width*scale>board.clientWidth-18||
+       top+r.height*scale>board.clientHeight-insetBottom||Math.min(r.width,r.height)*scale<42)center();
+    else draw();
+  }
   function zoom(factor,x,y){
     const f=Math.max(r.width/w,r.height/h,Math.min(factor,r.width/Math.min(1,w),r.height/Math.min(1,h)));
     const width=r.width/f,height=r.height/f;
@@ -96,9 +134,9 @@ export function createArtCrop(document,shadow){
     if(drag.key){
       // Bound the moving edges in preview space as well as in source pixels.
       const x0=Math.max(0,old.x+(14-drag.left)/scale);
-      const y0=Math.max(0,old.y+(14-drag.top)/scale);
+      const y0=Math.max(0,old.y+(insetTop-drag.top)/scale);
       const x1=Math.min(w,old.x+(board.clientWidth-14-drag.left)/scale);
-      const y1=Math.min(h,old.y+(board.clientHeight-14-drag.top)/scale);
+      const y1=Math.min(h,old.y+(board.clientHeight-insetBottom-drag.top)/scale);
       r=resizeFrame({...old,x:old.x-x0,y:old.y-y0},x1-x0,y1-y0,drag.key,dx,dy,aspect(),42/scale);
       r.x+=x0;r.y+=y0;
       left=drag.left+(r.x-old.x)*scale;top=drag.top+(r.y-old.y)*scale;

@@ -19,7 +19,7 @@ const actionFields = id=>'<fieldset data-reasoning-action-section="'+id+'"><lege
   '<div data-reasoning-action-tint hidden>'+select('data-reasoning-action-value="tint"','图标配色',[['native','保留原色'],['solid','统一染色']])+
   color('tintColor','染色颜色')+'</div>'+
   color('background','底色')+number('borderWidth','边框粗细',REASONING_BUTTON_BORDER)+color('borderColor','边框颜色')+
-  '<div class="bar-actions"><button type="button" data-reasoning-action-reset hidden>恢复默认</button></div>'+
+  '<div class="bar-actions"><button type="button" data-reasoning-action-reset hidden>重置</button></div>'+
   '<p role="status" data-reasoning-action-status></p></fieldset>';
 
 export const reasoningActionsMarkup = '<div class="composer-fields" data-reasoning-actions hidden>'+

@@ -31,9 +31,9 @@ const exported = new Set(['messageGrid','music','baseTone','gear','body','reason
   'topbarIsland','chatWallpaper','floralMobileFinish',...staticExportFields]);
 const names = {
   input:'输入框自定义文案',sendTools:'发送按钮与工具尺寸',sendFrame:'消息输入区外框',sendIcons:'发送按钮与工具图标',
-  sharedGlass:'共用玻璃',sendMaterial:'输入外框材质',sendArt:'输入区装饰',cardArt:'整条消息装饰',footerArt:'楼尾图片与形状',footerText:'楼尾装饰文字',
-  sharedText:'页面共用字体与颜色',sharedPanel:'共用背景板',sharedTitles:'各页面标题',sharedButtons:'页面按钮样式',sharedFields:'输入框与下拉框',
-  pageAppearance:'各页面独立外观',pageSurfaces:'页面背景与玻璃',pageHeaderAppearance:'页面原生标题美化',pageHeadContent:'页面顶部装饰',
+  sharedGlass:'共用材质',sendMaterial:'输入外框材质',sendArt:'输入区装饰',cardArt:'整条消息装饰',footerArt:'楼尾图片与形状',footerText:'楼尾装饰文字',
+  sharedText:'页面共用字体与颜色',sharedPanel:'共用背景板',sharedTitles:'各页面标题',themeScrollbars:'主题滚动条',commonControls:'通用控件',operationIcons:'通用操作图标',sharedButtons:'页面按钮样式',sharedFields:'输入框与下拉框',
+  pageAppearance:'各页面独立外观',pageSurfaces:'页面背景与材质',pageHeaderAppearance:'页面原生标题美化',pageHeadContent:'页面顶部装饰',
   worldEntries:'世界书条目外观',presetContent:'预设提示词与柏宝箱',pageToolbars:'角色、世界书、扩展与折叠标题排版',
   topIcons:'酒馆顶栏图标',iconAppearance:'独立图标外观',topbarAppearance:'酒馆顶栏外观',topbarIsland:'顶栏悬浮岛',homeNative:'首页原生标题与按钮',homeRecentMaterial:'最近聊天卡片材质',homeRecentStyle:'最近聊天卡片外观',
   avatarArea:'头像区尺寸',avatarPhoto:'头像外观与特效',avatarScale:'头像区等比缩放',avatarMaskAssets:'头像遮罩素材',
@@ -109,7 +109,7 @@ async function prepareOutput(name,overrides,dependencies) {
       /anchorSupport|^(messageButtons\..*\.placement|metadata\..*\.reading)$/.test(field) ? 'conditional' :
       /保底|沿用|原生位置|留位|磨砂|较大|可能|原生页码|原生顶栏/.test(reason) ? 'fallback' : 'omitted')
   });
-  if(overrides.music&&!overrides.music.hidden)warn('music','音乐播放器','播放器需要绘境插件。音源链接随可播放的主题公开。','enhancement');
+  if(overrides.music&&!overrides.music.hidden)warn('music','音乐播放器',['playlist','play'].includes(overrides.music.audioMode)?'播放器需要绘境插件。音源链接随主题公开。':'播放器需要绘境插件。','enhancement');
   const format = createThemeExportFormat(), {ref} = format;
   const gearCss = overrides.gear ? 'html '+GEAR+' > .fa-gear{color:'+overrides.gear+'!important}' : '';
   const messageColors = [
@@ -166,7 +166,7 @@ async function prepareOutput(name,overrides,dependencies) {
     floral = floralMobileFinishCss('html',overrides,name=>'url('+themeCssString(files[name])+')',{portable:true});
     warn('floralMobileFinish.portrait','少女之书手机端头像清晰度','独立主题保留酒馆现有头像图片，不会自动换成高清原图。','fallback');
   }
-  const baseline = includeImage=>exportCssSection('聊天背景与布局',[baseCss('html',overrides.baseTone),overrides.cardLayout?chatScrollbarCss('html',true):'',...chatBackground(includeImage),chatLayoutCss('html',overrides.chatWidth,overrides.cardLayout,overrides.swipeGroup,overrides.messageButtons),pcPanelLayoutCss('html',overrides.pcPanelLayout,overrides.chatWidth)]);
+  const baseline = includeImage=>exportCssSection('聊天背景与布局',[baseCss('html',overrides.baseTone,overrides.sharedText?.shadowWidth),!overrides.themeScrollbars&&overrides.cardLayout?chatScrollbarCss('html',true):'',...chatBackground(includeImage),chatLayoutCss('html',overrides.chatWidth,overrides.cardLayout,overrides.swipeGroup,overrides.messageButtons),pcPanelLayoutCss('html',overrides.pcPanelLayout,overrides.chatWidth)]);
   const common = exportCssSection('共用外观',staticFields.commonCss);
   const messages = exportCssSection('聊天',[
     ...messageColors,cardAppearanceCss('html',overrides.cardAppearance),
@@ -188,17 +188,19 @@ async function prepareOutput(name,overrides,dependencies) {
   }
   const companion = exportCssSection('配套设置',[exportThemeEffectsCss(effects),await exportAvatarLayout(overrides,store,onLimit),
     await exportFooterRich(overrides,store,onLimit),await exportHeadRich(overrides,store,onLimit)]);
-  const outputCss = includeImage=>[companion,musicCss(overrides.music),baseline(includeImage),common,messages,controls,pages,work,gridCss('html',overrides)].filter(Boolean).join('\n');
+  const gridSettings=Object.freeze(gridNative(overrides));
+  const outputCss = includeImage=>[companion,musicCss(overrides.music,overrides.topbarIsland),baseline(includeImage),common,messages,controls,pages,work,gridCss('html',overrides)].filter(Boolean).join('\n');
 
   return {
     name,exportName,resources:store.list(),diagnostics,available:!!outputCss(false),
+    ...(overrides.messageGrid ? {gridSettings}:{}),
     ...(wallpaperImage ? {includeWallpaper}:{}),
     compile(replacements={}, {includeChatWallpaper=false,omitBundledFonts=false}={}) {
       if (includeChatWallpaper && !wallpaperSource) throw Error('聊天壁纸图片尚未准备好。');
       const css=outputCss(includeChatWallpaper);
       if (!css) throw Error('这份工程还没有可独立导出的美化。');
       const customCss = store.render(css,replacements,format.print()+'\n:root{--huijing-theme-export-name:'+themeCssString(exportName)+';}',{messages,omitBundledFonts});
-      return {file:exportName+'.json',theme:{name:exportName,custom_css:customCss,...nativeColors(overrides.baseTone),...staticFields.native,...gridNative(overrides)}};
+      return {file:exportName+'.json',theme:{name:exportName,custom_css:customCss,...nativeColors(overrides.baseTone,overrides.sharedText?.shadowWidth),...staticFields.native,...gridSettings}};
     },
   };
 }

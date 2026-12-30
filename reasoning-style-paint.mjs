@@ -4,7 +4,8 @@ import {fontFamily} from './font-library.mjs';
 import {sharedFontFamily} from './shared-text.mjs';
 import {createWorkImageSource} from './work-image-source.mjs';
 import {createArtImages} from './art-images.mjs';
-import {createReasoningAvatarEntry,reasoningAvatarEntryCss} from './reasoning-avatar-entry.mjs';
+import {textReasoningEntry} from './theme-export-reasoning-entry.mjs';
+import {createReasoningAvatarEntry,reasoningAvatarEntryCss,usesReasoningIcon} from './reasoning-avatar-entry.mjs';
 
 const details = CHAT_CARD+'.reasoning > .mes_block > details.mes_reasoning_details';
 const row = ' > summary > .mes_reasoning_header_block > .mes_reasoning_header';
@@ -51,6 +52,7 @@ export function reasoningStyleCss(scope,value,shared,legacy,image,hasContent) {
       title.widthMode === 'manual' && title.width !== undefined && 'inline-size:calc('+title.width+'% - 4px)',
       numeric('min-block-size',title.minHeight),numeric('padding-block',title.paddingY),
       numeric('padding-inline-start',title.paddingX),
+      ray && title.paddingX===undefined && 'padding-inline-end:14px',
       title.paddingX !== undefined && 'padding-inline-end:'+(!ray ? 'max('+px(title.paddingX)+',calc(.7em + 14px))' : px(title.paddingX)),
       numeric('border-radius',title.radius),
       background?.mode === 'none' && 'background:none',
@@ -153,7 +155,7 @@ export function createReasoningStylePaint(document,onAssetChange) {
       pair.wrap.remove();active.delete(header);
     }
   }
-  function render(scope,value,shared,legacy,designWidth) {
+  function render(scope,value,shared,legacy,values) {
     title = value?.title;
     const wantLines = title?.content || title?.second?.enabled && title.second.content;
     if (wantLines && !observer && view.MutationObserver) {
@@ -185,9 +187,9 @@ export function createReasoningStylePaint(document,onAssetChange) {
     const source=background?.mode === 'image' ? value.images?.[background.asset]?.image : undefined;
     const url=image.read(source,{builtin:validImageUrl(source)});
     const overlay = title?.overlay;
-    const overlayReady = overlay?.mode === 'avatar' && !!url && (background.opacity ?? 100) > 0 && entryArtwork.occupied(image.decoded());
-    avatarEntry(overlay,overlayReady,designWidth);
-    return reasoningStyleCss(scope,value,shared,legacy,url)+(overlayReady ? reasoningAvatarEntryCss(scope) : '');
+    const overlayReady = usesReasoningIcon(title) && !!url && entryArtwork.occupied(image.decoded());
+    avatarEntry(overlay,overlayReady,values?.avatarScale?.width);
+    return reasoningStyleCss(scope,value,shared,legacy,url)+(overlayReady ? reasoningAvatarEntryCss(scope) : textReasoningEntry(scope,values,'[data-has-content="true"]'));
   }
   return {render,syncTypography,status:image.status,dimensions:()=>{
     const img=image.decoded();return img&&{width:img.naturalWidth,height:img.naturalHeight};

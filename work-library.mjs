@@ -59,12 +59,14 @@ export const workLibraryStyles = `
 .work-library-card details{margin-top:6px}
 .work-library-card summary{font-size:12px;width:max-content}
 .work-library-card details div{margin-top:5px}
-.workbench[data-workbench-mobile] .work-library [data-work-library-flat-actions]>button{min-block-size:44px;min-inline-size:44px;white-space:nowrap}
+.workbench[data-workbench-mobile] .work-library [data-work-library-flat-actions]{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.workbench[data-workbench-mobile] .work-library [data-work-library-flat-actions]>button{min-block-size:44px;min-inline-size:44px;padding-inline:4px;white-space:nowrap}
+.workbench[data-workbench-mobile] .work-library [data-work-library-personal] [data-work-library-flat-actions]>button[data-work-library-action=remove]{color:#9d4050!important}
 [data-work-library-personal]>h3,[data-work-library-examples]>h3{margin-top:14px}
 [data-work-library-status]:empty{display:none}
 `;
 
-export function createWorkLibrary(document,root,{canApply=true,storage,saveCopy,canSaveCopy,onRemove,useWork,onChange,onClose,currentDraft,useDraft,removeDraft,materialLinks=false}={}) {
+export function createWorkLibrary(document,root,{canApply=true,storage,saveCopy,canSaveCopy,onRemove,useWork,onChange,onClose,currentDraft,useDraft,removeDraft,materialLinks=false,requestName,rename}={}) {
   const find = selector=>root.querySelector(selector);
   const panel = find('[data-work-library]'), list = find('[data-work-library-list]');
   const examples=find('[data-work-library-examples]');
@@ -196,10 +198,14 @@ export function createWorkLibrary(document,root,{canApply=true,storage,saveCopy,
       quick.className = 'work-library-actions';
       quick.append(cardButton('预览',entry,'preview'),cardButton('继续编辑',entry,'edit'));
       card.append(quick);
-      const secondary = [...(canApply?[cardButton('应用',entry,'apply')]:[]),
+      const apply=canApply ? cardButton('应用',entry,'apply') : null;
+      const secondary = [
+        cardButton('重命名',entry,'rename'),cardButton('复制',entry,'copy'),
+        ...(!flatActions && apply ? [apply] : []),
         cardButton('移除',entry,'remove')];
       if (flatActions) {
         quick.dataset.workLibraryFlatActions = '';
+        if (apply) quick.append(apply);
         quick.append(...secondary);
       } else {
         const more = document.createElement('details'), summary = document.createElement('summary');
@@ -248,6 +254,11 @@ export function createWorkLibrary(document,root,{canApply=true,storage,saveCopy,
         if (current.focusPreview && panel.contains(root.activeElement))
           find('[data-work-library-return]').focus({preventScroll:true});
         current.focusPreview = false;
+        if (current.focusEntry) {
+          const saved=[...list.children].find(el=>el.dataset.workLibraryKey===current.focusEntry);
+          saved?.querySelector('[data-work-library-action=edit]')?.focus();
+          current.focusEntry=null;
+        }
       }
     }
   }
@@ -282,6 +293,23 @@ export function createWorkLibrary(document,root,{canApply=true,storage,saveCopy,
     const moveFocus = action === 'preview' && panel.contains(root.activeElement);
     if (moveFocus) title.focus({preventScroll:true});
     void attempt(async current=>{
+      if (action==='rename'||action==='copy') {
+        const copy=action==='copy';
+        const name=await requestName(entry.name,copy);
+        if(!name||session!==current)return;
+        let saved;
+        if(copy){
+          const work=await storage.load(entry.id,entry.revision);
+          if(session!==current)return;
+          saved=await storage.add({...work,name});
+        }else saved=await rename(entry,name);
+        if(session!==current)return;
+        await reload(current);
+        if(session!==current)return;
+        note((copy?'已复制为「':'已重命名为「')+saved.name+'」。');
+        current.focusEntry=saved.id;
+        return;
+      }
       if (action === 'remove') {
         const approved = await confirmAction('移除作品','从作品库移除「'+entry.name+'」？（'+detail(entry)+'）','移除作品');
         if (!approved || session !== current) return;
