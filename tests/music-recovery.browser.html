@@ -1,0 +1,59 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<pre id="report">RUNNING</pre><div id="wrap"></div>
+<script src="../music-deck.js"></script>
+<script>
+const assert=(ok,msg)=>{if(!ok)throw Error(msg)};
+const tick=()=>new Promise(r=>setTimeout(r,0));
+const fixture=async scenario=>{
+ const calls=[],sources=[],players=new Map(),states=[],wrap=document.querySelector('#wrap');
+ const el=(tag,text,cls)=>{const node=document.createElement(tag);node.textContent=text||'';node.className=cls||'';return node};
+ const audio=el('audio');
+ Object.defineProperty(audio,'src',{set(value){sources.push(value)}});
+ audio.pause=()=>{};
+ audio.play=async()=>{
+  if(scenario==='blocked')throw new DOMException('blocked','NotAllowedError');
+  if(scenario==='reject')throw Error('mock');
+  audio.dispatchEvent(new Event('playing'));
+ };
+ const metadata={playlistToken:'v1',playlist:[
+  {id:1,name:'同名',artist:'甲',playable:true},
+  {id:2,name:'同名',artist:'乙',playable:false,canTry:true},
+  {id:3,name:'同名',artist:'丙',playable:false}
+ ]};
+ const playback={liveMusic:true,orderedTracks:true,listTracks:async()=>metadata,
+  onState:(a,b,m,i)=>states.push({...i,busy:b,notice:m}),
+  pickTrack:async(_,last,direction,options)=>{
+   calls.push(options);
+   const id=options.fallbackFor??options.trackId??1;
+   if(options.fallbackFor&&scenario==='reject')throw Error('unavailable');
+   return {...metadata,id,name:'同名',url:'mock:'+id+(options.fallbackFor?'b':'a'),playable:1,candidates:2};
+  }};
+ const dispose=huijingMusicController({
+  l:{id:'p',audioSkin:'disc',audioMode:'playlist',audioPlaylist:'123'},
+  d:document,wrap,el:(tag,...args)=>tag==='audio'?audio:el(tag,...args),apply:()=>{},clean:v=>v,webURL:v=>v,
+  layers:[],musicPlayers:players,musicButtons:[],musicNames:[],node:{__ssMusicDisposers:new Set()},playback,
+  musicDeck:huijingMusicDeck,musicPlaylistID:huijingPlaylistID
+ });
+ const player=players.get('p');
+ await player.handle('music-list');await tick();
+ const rows=document.querySelector('[data-hj-playlist] div').shadowRoot.querySelectorAll('[data-track-id]');
+ assert(!rows[1].disabled&&rows[1].textContent.includes('可尝试')&&rows[2].disabled,'availability');
+ rows[1].click();await tick();
+ assert(calls[0].trackId===2&&states.at(-1).playableCount===2,'exact ID / count');
+ if(scenario==='event'){
+  audio.dispatchEvent(new Event('error'));await tick();
+  assert(sources.join(',')==='mock:2a,mock:2b','same ID recovery');
+  audio.dispatchEvent(new Event('error'));await tick();
+ }
+ assert(calls.length===(scenario==='blocked'?1:2),'wrong retry count '+scenario);
+ if(calls[1])assert(calls[1].fallbackFor===2&&calls[1].playlistToken==='v1','missing identity');
+ assert(!states.at(-1).busy,'busy state stuck');
+ dispose();wrap.replaceChildren();
+};
+(async()=>{
+ try{
+  for(const scenario of ['event','reject','blocked'])await fixture(scenario);
+  document.querySelector('#report').textContent=JSON.stringify({status:'PASS'});
+ }catch(e){document.querySelector('#report').textContent=JSON.stringify({status:'FAIL',error:String(e),stack:e.stack})}
+})();
+</script>

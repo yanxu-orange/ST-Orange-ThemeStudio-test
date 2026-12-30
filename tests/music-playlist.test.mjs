@@ -16,7 +16,7 @@ test('metadata only, exact id after filtering, no stale or unavailable substitut
  const {playlist,playlistToken}=await listTracks('123',opts);
  assert.deepEqual(playlist,[
   {id:1,name:'同名',artist:'甲',playable:true},
-  {id:2,name:'缺少地址',artist:'',playable:false},
+  {id:2,name:'缺少地址',artist:'',playable:false,canTry:true},
   {id:3,name:'同名',artist:'乙',playable:true}
  ]);
  assert.equal((await listTracks('123',opts)).playlistToken,playlistToken);
@@ -24,10 +24,14 @@ test('metadata only, exact id after filtering, no stale or unavailable substitut
  const selected=await choose(3);
  assert.equal(selected.id,3);
  assert.equal(selected.artist,'乙');
+ assert.equal(fake.mock.callCount(),1);
+ await assert.rejects(choose(2),/暂不可用/);
+ const afterFailed=fake.mock.callCount();
+ assert.equal(afterFailed,4);
  await assert.rejects(choose(2),/暂不可用/);
  await assert.rejects(choose(1,{exclude:new Set([1])}),/暂不可用/);
  await assert.rejects(choose(3,{playlistToken:undefined}),/歌单已更新/);
- assert.equal(fake.mock.callCount(),1);
+ assert.equal(fake.mock.callCount(),afterFailed);
  clearPlaylistCache();
  await assert.rejects(choose(3),/歌单已更新/);
 });

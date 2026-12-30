@@ -131,3 +131,33 @@ test('cache limits to 16, keeps recent views and expires after 5 minutes',async 
  await pick(1);
  assert.equal(req.mock.callCount(),19);
 });
+
+const listed=id=>({...track(id),playlistToken:'v1',playlist:[{id,name:'entry',playable:true}]});
+const flush=()=>new Promise(r=>setImmediate(r));
+ test('failed previous preserves direction after one same-id retry',async t=>{
+  const {pending,audio,handle,states}=fixture(t,true);
+  audio.play=()=>{throw Error('mock')};
+  const task=handle('music-prev',true);
+  pending[0].resolve(listed(5));await flush();
+  assert.equal(pending[1].options.fallbackFor,5);
+  assert.equal(pending[1].options.playlistToken,'v1');
+  pending[1].reject(Error('not available'));await flush();
+  assert.equal(pending.length,3);
+  assert.equal(pending[2].direction,-1);
+  assert.deepEqual([...pending[2].options.exclude],[5]);
+  audio.play=()=>{};
+  pending[2].resolve(listed(4));await task;
+  assert.equal(states.at(-1).busy,false);
+ });
+test('stale candidate is not assigned and teardown aborts a pending retry',async t=>{
+ for(const stale of [true,false]){
+  const {pending,audio,handle,states,dispose}=fixture(t,true);
+  audio.play=()=>{throw Error('mock')};
+  const task=handle('music-toggle');
+  pending[0].resolve(listed(1));await flush();
+  if(!stale){dispose();assert.equal(pending[1].options.signal.aborted,true)}
+  pending[1].resolve({...listed(1),playlistToken:'v2',url:'blob:wrong'});await task;
+  assert.equal(audio.src,'blob:mock');assert.equal(pending.length,2);
+  if(stale)assert.match(states.at(-1).notice,/歌单已更新/);
+ }
+});

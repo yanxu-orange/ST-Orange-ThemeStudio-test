@@ -38,6 +38,7 @@ export function normalizeMusic(raw){
  if(typeof raw.align==='string'&&Object.hasOwn(alignments,raw.align))out.align=raw.align;
  for(const k of ['audioTitle','audioArtist','audioCover','audioPlaylist','audioUrl']){
   const v=raw[k];
+  if(k==='audioPlaylist'&&typeof v==='string'&&(/[\x00-\x1f\x7f-\x9f]/.test(v)||v.trim().length>2048))continue;
   if(typeof v==='string'&&v.trim())out[k]=v.trim().slice(0,k==='audioTitle'||k==='audioArtist'?60:2048);
  }
  return out;
@@ -80,7 +81,7 @@ export const musicMarkup='<div class="composer-fields" data-music-editor hidden>
  pick('width','宽度',{'100':'铺满 · 最宽 480 px','85':'85%','70':'70%','50':'50%'})+
  pick('align','对齐',alignments)+
  pick('audioMode','播放方式',{decor:'仅作装饰',playlist:'播放在线歌单',play:'播放音频直链',local:'由用户填写音源'})+
- field('audioPlaylist','歌单链接或编号',2048)+field('audioUrl','音频 HTTPS 链接',2048)+
+ field('audioPlaylist','在线歌单',2048)+field('audioUrl','音频 HTTPS 链接',2048)+
  field('audioTitle','标题')+field('audioArtist','副标题')+field('audioCover','封面 HTTPS 链接',2048)+
  '<p data-song-notice></p></div></fieldset></div>';
 export function createMusicEditor(root,commit,choosePlace){
@@ -152,6 +153,7 @@ export function createMusicEditor(root,commit,choosePlace){
     ?'试衣间仅演示。音源链接会随主题公开。'
     :'更改位置会移动当前播放器，保留皮肤和音源。';
   if(current.place==='topbar'&&island?.enabled)panel.querySelector('[data-song-notice]').textContent='顶栏已收为悬浮岛，播放器暂用全局悬浮。恢复常规顶栏后自动归位。';
+  if(current.audioMode==='playlist'&&musicPlaylistID(current.audioPlaylist))panel.querySelector('[data-song-notice]').textContent+='换源时会用歌名和歌手在其他平台查找。';
   for(const el of inputs){
    const key=el.dataset.song;
    el.disabled=!enabled;

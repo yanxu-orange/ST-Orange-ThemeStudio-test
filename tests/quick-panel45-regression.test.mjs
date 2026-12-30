@@ -19,11 +19,15 @@ test('only falling petals accept two safe colors and the SVG cache separates col
 test('ordered meting playback ignores unplayable songs, excludes failed VIP tracks, falls back across mirrors and wraps both ways',async()=>{
   const initialFetch=globalThis.fetch;
   clearPlaylistCache();
-  let calls=0;
+  let calls=0, searches=0;
   try {
     globalThis.fetch=async url=>{
-      calls++;
       const u=new URL(url);
+      if(u.searchParams.get('type')==='search'){
+        searches++;
+        return {ok:true,json:async()=>[]};
+      }
+      calls++;
       assert.equal(u.searchParams.get('type'),'playlist');
       assert.equal(u.searchParams.get('server'),'netease');
       assert.equal(u.searchParams.get('id'),'42');
@@ -46,6 +50,7 @@ test('ordered meting playback ignores unplayable songs, excludes failed VIP trac
     assert.equal((await select(42,2,1)).id,3);
     assert.equal((await select(42,2,-1)).id,1);
     assert.equal(calls,2);
+    assert.equal(searches,6);
     await assert.rejects(()=>select(42,null,1,{exclude:new Set([1,3])}),/没有可播/);
   } finally {
     clearPlaylistCache();

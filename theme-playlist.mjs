@@ -2,6 +2,8 @@ export function musicPlaylistID(value){
  // Also serialized into status-card exports. Keep the parser self-contained.
  if(typeof value!=='string'||/[\x00-\x1f\x7f-\x9f\\]|%(?:0[0-9a-f]|1[0-9a-f]|7f)/i.test(value))return '';
  const input=value.trim();
+ const query=input.match(/^audius:(.{1,64})$/i);
+ if(query)return query[1].trim()?'audius:'+query[1].trim():'';
  if(/^\d{1,24}$/.test(input))return input;
  const tagged=input.match(/^(netease|tencent|kugou|kuwo):([a-z0-9_-]{1,64})$/i);
  if(tagged){

@@ -10,7 +10,7 @@ const json='https://example.invalid/a/b.json?token=1';
 const classic='https://music.163.com/#/playlist?id=123';
 test('editor, serialized deck, personal preferences and re-open agree on playlist identity',()=>{
  assert.equal(globalThis.huijingPlaylistID.toString(),musicPlaylistID.toString());
- for(const raw of [audius,json,classic,'https://example.invalid/a.m3u8#q','https://example.invalid/a.M3U']){
+ for(const raw of [audius,json,classic,'audius:中文 空格','audius:'+'词'.repeat(64),'audius:hot','audius:trending','https://example.invalid/a.m3u8#q','https://example.invalid/a.M3U']){
   const key=normalizePersonalPlaylist(raw);
   assert.equal(musicPlaylistID(key),key);
   assert.equal(parsePlaylistTarget(raw).key,key);
@@ -18,9 +18,12 @@ test('editor, serialized deck, personal preferences and re-open agree on playlis
   const token=css.match(/--huijing-theme-music:("[^"]+")/)[1];
   assert.equal(readMusic(token).audioPlaylist,raw);
  }
- for(const invalid of ['audius:trending','https://audius.co/x/song','http://audius.co/user/playlist/x','https://audius.co.attacker.invalid/x/playlist/a','http://example.invalid/a.json','https://u:p@example.invalid/a.json','https://example.invalid/a.mp3','remote:'+audius]){
+ for(const invalid of ['audius:','audius:  ','audius:lo\nfi','audius:rain\n','audius:'+'词'.repeat(65),'rain','https://audius.co/x/song','http://audius.co/user/playlist/x','https://audius.co.attacker.invalid/x/playlist/a','http://example.invalid/a.json','https://u:p@example.invalid/a.json','https://example.invalid/a.mp3','remote:'+audius]){
   assert.equal(parsePlaylistTarget(invalid),null);
   assert.throws(()=>normalizePersonalPlaylist(invalid));
+  const css=musicCss({audioSkin:'plain',audioMode:'playlist',place:'home',audioPlaylist:invalid});
+  const token=css.match(/--huijing-theme-music:("[^"]+")/)[1];
+  assert.equal(readMusic(token).audioPlaylist,undefined);
  }
 });
 test('JSON resolves relative files, never transmits plain lyrics and uses selected ID',async t=>{
