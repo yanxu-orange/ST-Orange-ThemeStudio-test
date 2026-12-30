@@ -2,7 +2,7 @@
 globalThis.huijingComponentMusic=(()=>{
 const componentPartBounds=(n,min,max)=>Math.max(min,Math.min(max,n));
 const canBindMusic=l=>['text','textbox','shape','image'].includes(l.kind);
-const isMusicAction=action=>['music-prev','music-toggle','music-next','music-order','music-lyrics'].includes(action);
+const isMusicAction=action=>['music-prev','music-toggle','music-next','music-order','music-lyrics','music-list'].includes(action);
 const layerTypes={text:'固定文字',textbox:'文本框',shape:'图形',line:'线条',image:'图像',audio:'音乐播放器'};
 const paperChoice=(v,items,f)=>items.some(i=>i[0]===v)?v:f;
 const paperNum=(v,a,b,f)=>v!=null&&Number.isFinite(Number(v))?Math.max(a,Math.min(b,Number(v))):f;

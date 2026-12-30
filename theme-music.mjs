@@ -8,7 +8,7 @@ const destinations=Object.fromEntries(Object.entries(pages).map(([id,p])=>['head
 const commonPlaces={home:'首页标题下方',topbar:'全局顶栏',float:'全局悬浮',input:'输入框上方'};
 const places={...commonPlaces,...destinations};
 const alignments={left:'靠左',center:'居中',right:'靠右'};
-import {select} from './music-source.mjs';
+import {select,listTracks} from './music-source.mjs';
 import {musicPlaylistID} from './theme-playlist.mjs';
 import {createTopbarMusicDock,legacyTopbarSlotCss} from './theme-topbar-music.mjs';
 import {createLocalMusicQueue,parseLocalLyrics,lyricAt,normalizePlaylistOrder} from './theme-local-music.mjs';
@@ -181,7 +181,16 @@ export function createThemeMusic(d,live=false){
  function layout(bounds){
   frame=bounds;
   if(dock){dock.position();return;}
-  if(!host||host.style.position!=='fixed'||!bounds)return;
+  if(!host||host.style.position!=='fixed')return;
+  if(!bounds){
+   // The live tavern can give a transformed containing block zero height.
+   // Anchor the floating player to the viewport, including after preview bounds clear.
+   if(live)Object.assign(host.style,{
+    left:'auto',right:'14px',width:'min(360px,calc(100% - 28px))',
+    bottom:'auto',top:'calc(100dvh - 105px)',transform:'translateY(-100%)'
+   });
+   return;
+  }
   const w=Math.max(1,Math.min(360,bounds.width-28));
   host.style.width=w+'px';
   host.style.left=bounds.left+bounds.width-w-14+'px';
@@ -316,7 +325,7 @@ export function createThemeMusic(d,live=false){
     }
     const line=lyricAt(timedLines,time);dock?.setLyric?.(line);return line;
    }
-   const playback={simulate:!live,liveMusic:live,pickTrack:queue?(_id,last,direction)=>Promise.resolve(queue.select(last,direction)):select,orderedTracks:live||!!queue,playlistOrder:value.playlistOrder,localTracks:value.localTracks,localOrder:value.localOrder,changeOrder:queue?mode=>queue.setOrder(mode==='random'?'shuffle':'sequence'):undefined,
+   const playback={simulate:!live,liveMusic:live,listTracks,pickTrack:queue?(_id,last,direction,options)=>Promise.resolve(queue.select(last,direction,options)):select,orderedTracks:live||!!queue,playlistOrder:value.playlistOrder,localTracks:value.localTracks,localOrder:value.localOrder,changeOrder:queue?mode=>queue.setOrder(mode==='random'?'shuffle':'sequence'):undefined,
     canAdvance:queue?last=>queue.canAdvance(last):undefined,
     onPosition:updateLyric,
    onCollapse:composer?()=>dock?.collapse():undefined,

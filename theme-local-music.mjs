@@ -59,7 +59,16 @@ export function lyricAt(entries,time){
 }
 export function createLocalMusicQueue(tracks,order='sequence',rng=Math.random){
  const count=tracks.length;let history=[],bag=[];
- function select(last,direction=1){
+ function select(last,direction=1,options){
+  if(options?.trackId!==undefined){
+   const id=options.trackId;
+   if(!Number.isSafeInteger(id)||id<1||id>count)throw Error('所选曲目暂不可用');
+   if(order==='shuffle'&&last!=null&&last!==id){
+    history.push(last);if(history.length>1000)history.shift();
+    bag=bag.filter(item=>item!==id);
+   }
+   return selectLocalMusic(tracks,id===1?count:id-1,1);
+  }
   if(order!=='shuffle'||count<=1||last==null)return selectLocalMusic(tracks,last,direction);
   if(direction<0&&history.length){const prev=history.pop();return selectLocalMusic(tracks,prev===1?count:prev-1,1);}
   if(direction<0)return selectLocalMusic(tracks,last,-1);

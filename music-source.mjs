@@ -5,6 +5,7 @@ export const DEFAULT_METING_APIS = [
 ];
 
 const CACHE_TTL_MS = 5 * 60 * 1000;
+const CACHE_LIMIT = 16;
 const playlistCache = new Map();
 
 export function clearPlaylistCache() {
@@ -48,7 +49,20 @@ function mediaURL(raw) {
   }
 }
 
-async function fetchFromMeting(endpoint, server, id) {
+function playlistSignal(signal) {
+  const timeout = AbortSignal.timeout(15000);
+  if (!signal) return timeout;
+  if (AbortSignal.any) return AbortSignal.any([signal, timeout]);
+  const controller = new AbortController();
+  for (const source of [signal, timeout]) {
+    source.addEventListener('abort', () => controller.abort(source.reason), {
+      once: true, signal: controller.signal,
+    });
+  }
+  return controller.signal;
+}
+
+async function fetchFromMeting(endpoint, server, id, signal) {
   const target = new URL(endpoint);
   target.searchParams.set('server', server);
   target.searchParams.set('type', 'playlist');
@@ -58,7 +72,7 @@ async function fetchFromMeting(endpoint, server, id) {
     credentials: 'omit',
     cache: 'no-store',
     redirect: 'follow',
-    signal: AbortSignal.timeout(15000),
+    signal: playlistSignal(signal),
   });
   if (!response.ok) throw Error(`Meting 接口返回 ${response.status}`);
   const payload = await response.json();
@@ -108,10 +122,17 @@ function lyricFields(song) {
   return { lyrics: song.lyrics || '', lyricsReady: song.lyricsReady };
 }
 
-async function loadPlaylistTracks(target, apis = DEFAULT_METING_APIS) {
+async function loadPlaylistTracks(target, apis, signal) {
+  signal?.throwIfAborted();
+  const now = Date.now();
+  for (const [key, entry] of playlistCache) {
+    if (entry.expiresAt <= now) playlistCache.delete(key);
+  }
   const cacheKey = `${target.key}|${apis.join(',')}`;
   const cached = playlistCache.get(cacheKey);
-  if (cached && cached.expiresAt > Date.now()) {
+  if (cached) {
+    playlistCache.delete(cacheKey);
+    playlistCache.set(cacheKey, cached);
     return cached.tracks;
   }
 
@@ -121,7 +142,8 @@ async function loadPlaylistTracks(target, apis = DEFAULT_METING_APIS) {
 
   for (const endpoint of apis) {
     try {
-      const list = await fetchFromMeting(endpoint, target.server, target.id);
+      const list = await fetchFromMeting(endpoint, target.server, target.id, signal);
+      signal?.throwIfAborted();
       if (!list.length) {
         sawEmpty = true;
         continue;
@@ -129,6 +151,7 @@ async function loadPlaylistTracks(target, apis = DEFAULT_METING_APIS) {
       rawTracks = list.slice(0, 100);
       break;
     } catch (err) {
+      signal?.throwIfAborted();
       lastError = err;
     }
   }
@@ -161,25 +184,55 @@ async function loadPlaylistTracks(target, apis = DEFAULT_METING_APIS) {
   if (!tracks.length) throw Error('没有读到公开歌单的曲目');
 
   playlistCache.set(cacheKey, { tracks, expiresAt: Date.now() + CACHE_TTL_MS });
+  if (playlistCache.size > CACHE_LIMIT) playlistCache.delete(playlistCache.keys().next().value);
   return tracks;
 }
 
-export async function select(playlistID, last, direction = 0, options = {}) {
+const playlistTokens = new WeakMap();
+function playlistFields(tracks,exclude) {
+  if (!playlistTokens.has(tracks)) playlistTokens.set(tracks,globalThis.crypto?.randomUUID?.() || Date.now()+'-'+Math.random());
+  return {
+    playlistToken: playlistTokens.get(tracks),
+    playlist: tracks.map(({id,name,artist,playable,url})=>({id,name,artist,playable:Boolean(playable && url && !exclude?.has?.(id))})),
+  };
+}
+function listedTrack(tracks,options) {
+  if (!options?.playlistToken || playlistTokens.get(tracks)!==options.playlistToken) throw Error('歌单已更新，请重新打开歌单');
+  const song = tracks.find(t=>t.id===options.trackId);
+  if (!song?.playable || !song.url || options.exclude?.has?.(song.id)) throw Error('所选曲目暂不可用');
+  return song;
+}
+
+async function readPlaylist(playlistID,options) {
   const target = parsePlaylistTarget(playlistID);
   if (!target) throw Error('请填写有效的公开歌单链接');
 
   const apis = Array.isArray(options?.apis) && options.apis.length ? options.apis : DEFAULT_METING_APIS;
-  const tracks = await loadPlaylistTracks(target, apis);
+  const tracks = await loadPlaylistTracks(target, apis, options?.signal);
+  options?.signal?.throwIfAborted();
+  return {tracks,target};
+}
+
+export async function listTracks(playlistID,options={}) {
+  const {tracks}=await readPlaylist(playlistID,options);
+  return playlistFields(tracks, options?.exclude);
+}
+
+export async function select(playlistID, last, direction = 0, options = {}) {
+  const {tracks,target}=await readPlaylist(playlistID,options);
+  options?.signal?.throwIfAborted();
   const exclude = options?.exclude;
   const ready = tracks.filter(x => x.playable && !(exclude?.has?.(x.id)));
   if (!ready.length) throw Error('歌单目前没有可播的音频');
 
   const order = ready.filter(x => x.id !== last);
-  if (!order.length) throw Error('当前仅有一首可播放');
+  if (!order.length && options?.trackId === undefined) throw Error('当前仅有一首可播放');
 
   // Keep the cursor in the original queue even if the current item failed.
   let song;
-  if (direction === -1 || direction === 1) {
+  if (options?.trackId !== undefined) {
+    song=listedTrack(tracks,options);
+  } else if (direction === -1 || direction === 1) {
     const cursor = tracks.findIndex(track => track.id === last);
     const start = cursor < 0 ? (direction === 1 ? -1 : tracks.length) : cursor;
     const eligible = new Set(order.map(track => track.id));
@@ -201,5 +254,6 @@ export async function select(playlistID, last, direction = 0, options = {}) {
     server: target.server,
     tracks: tracks.length,
     playable: ready.length,
+    ...playlistFields(tracks, exclude),
   };
 }
