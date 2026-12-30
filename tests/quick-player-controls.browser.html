@@ -1,0 +1,60 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<pre id="report">RUNNING</pre>
+<script type="module">
+import {createThemeQuickPanel} from '../theme-quick-panel.mjs';
+import {createThemeMusic,musicCss} from '../theme-music.mjs';
+import {themeQuickFields} from '../theme-quick-settings.mjs';
+const assert=(ok,message)=>{if(!ok)throw Error(message)};
+const tick=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+const tracks=[1,2].map(id=>({title:'曲目 '+id,url:'https://files.invalid/'+id,lyrics:'[00:00]测试歌词 '+id}));
+const mock=tracks.map(t=>({name:t.title,url:t.url,lrc:t.lyrics}));
+let plays=0;
+window.fetch=async()=>({ok:true,json:async()=>mock,text:async()=>JSON.stringify(mock)});
+const proto=HTMLMediaElement.prototype;
+Object.defineProperty(proto,'src',{set(){}});
+proto.play=function(){plays++;this.dispatchEvent(new Event('playing'));return Promise.resolve()};
+proto.pause=function(){this.dispatchEvent(new Event('pause'))};
+try{
+ const sheet=new CSSStyleSheet();
+ sheet.replaceSync(':root{--huijing-theme-format:2;}'+musicCss({audioSkin:'disc',audioMode:'playlist',audioPlaylist:'123',place:'float'}));
+ const theme=themeQuickFields(sheet),player=createThemeMusic(document,true);
+ const state={musicOff:true,playlistOrder:'list',musicLinks:null,musicSource:null};
+ const panel=createThemeQuickPanel(document,null,{enabled:()=>true,playback:player.subscribe,...player});
+ const shadow=document.querySelector('[data-huijing-quick-portal]').shadowRoot;
+ const button=id=>shadow.querySelector('[data-transport='+id+']');
+ const order=button('order'),lyrics=button('lyrics'),list=button('list');
+ const pressed=b=>b.getAttribute('aria-pressed')==='true';
+ panel.present({...theme,name:'测试主题',fields:[]},state);panel.open();
+ player.render(theme.music,undefined,'online',false);await tick();
+ const host=document.querySelector('[data-huijing-player]'),deck=host.querySelector('.ss-deck').shadowRoot;
+ assert(host.hidden&&!list.disabled,'hidden player unavailable');
+ assert(button('visibility').textContent.includes('显示'),'visibility label lost');
+ const audio=document.querySelector('audio');
+ order.click();assert(deck.querySelector('.shuffle').title==='单曲循环','order not synced');
+ deck.querySelector('.shuffle').click();assert(order.textContent==='随机播放','reverse order not synced');
+ lyrics.click();assert(pressed(deck.querySelector('.word'))&&pressed(lyrics),'lyrics not synced');
+ deck.querySelector('.word').click();assert(!pressed(lyrics),'reverse lyrics not synced');
+ assert(document.querySelector('audio')===audio&&!plays,'transport restarted');
+ list.click();await tick();
+ const dialog=document.querySelector('[data-hj-playlist] div').shadowRoot;
+ assert(dialog.querySelectorAll('[data-track-id]').length===2&&!plays,'metadata list failed');
+ dialog.querySelector('[aria-label="关闭歌单"]').click();await tick();
+ const skin={format:'huijing-component-skin',version:1,component:'audio',name:'minimal',width:360,height:100,playable:true,assets:[],layers:[
+ {kind:'text',name:'播放',x:0,y:0,w:100,h:100,size:15,text:'播放',navAction:'music-toggle'}]};
+ player.render({...theme.music,audioSkin:'custom',componentSkin:skin},undefined,'minimal',false);
+ order.click();lyrics.click();list.click();await tick();
+ assert(document.querySelector('[data-hj-playlist]')&&pressed(lyrics)&&order.textContent==='单曲循环','minimal skin failed');
+ player.render({...theme.music,audioMode:'play',audioUrl:tracks[0].url},undefined,'direct');
+ assert(list.parentElement.hidden&&!document.querySelector('[data-hj-playlist]'),'single track controls or orphaned dialog');
+ state.musicSource='links';state.musicLinks=tracks;
+ player.render({...theme.music,audioMode:'local-links',localTracks:tracks,localOrder:'sequence'},undefined,'local',false);
+ order.click();assert(order.textContent==='随机播放','local shuffle failed');
+ order.click();assert(order.textContent==='顺序播放','local sequence failed');
+ list.click();await tick();
+ document.querySelector('[data-hj-playlist] div').shadowRoot.querySelectorAll('[data-track-id]')[1].click();await tick();
+ assert(plays===1&&shadow.querySelector('.quick-music-status').textContent==='测试歌词 2','local lyrics missing');
+ lyrics.click();assert(!shadow.querySelector('.quick-music-status').textContent.includes('歌词'),'local lyrics not hidden');
+ assert([...shadow.querySelectorAll('[data-transport]')].every(b=>b.offsetWidth>0&&b.scrollWidth<=b.clientWidth+1),'button clipped');
+ document.querySelector('#report').textContent=JSON.stringify({status:'PASS'});
+}catch(e){document.querySelector('#report').textContent=JSON.stringify({status:'FAIL',error:String(e),stack:e.stack});}
+</script>

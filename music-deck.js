@@ -69,7 +69,7 @@ svg{width:19px;height:19px;display:block}.aux{gap:1px}.aux button{width:34px;hei
  showOrder();
  mode.hidden=!!options.customOrder;mode.onclick=()=>{order=(order+1)%3;showOrder();options.changeOrder?.(orders[order])};
  word.hidden=!!options.customLyrics;word.setAttribute('aria-pressed','false');
- word.onclick=()=>{lyrics=!lyrics;word.setAttribute('aria-pressed',lyrics);paint(true)};
+ word.onclick=()=>onAction('music-lyrics');
  for(const [b,action,hidden] of [[play,'toggle',options.customToggle],[q('.previous'),'prev',options.customPrev],[q('.next'),'next',options.customNext]]){
   b.hidden=!!hidden;b.onclick=()=>void onAction('music-'+action);
  }
@@ -114,6 +114,7 @@ svg{width:19px;height:19px;display:block}.aux{gap:1px}.aux button{width:34px;hei
   for(const b of root.querySelectorAll('button:not(.music-list)'))b.disabled=!!(options.edit||busy||options.canPlay===false&&['play','toggle','previous','prev','next'].some(k=>b.classList.contains(k)));
   node.toggleAttribute('data-playing',playing);position();paint(changed);
  };
+ update.setLyricsEnabled=value=>{if(lyrics!==value){lyrics=value;word.setAttribute('aria-pressed',String(value));paint(true)}};
  update.setLyric=value=>{verse=value||'';paint()};
   update.setOrder=value=>{order=Math.max(0,orders.indexOf(value));showOrder()};
  update.destroy=()=>{fit?.disconnect();resize.disconnect();anim?.cancel()};
@@ -314,7 +315,8 @@ svg{width:19px;height:19px;display:block}.aux{gap:1px}.aux button{width:34px;hei
 };
 
 globalThis.huijingPlaylistID=function musicPlaylistID(value){
- if(typeof value!=='string')return '';
+ // Also serialized into status-card exports. Keep the parser self-contained.
+ if(typeof value!=='string'||/[\x00-\x1f\x7f-\x9f\\]|%(?:0[0-9a-f]|1[0-9a-f]|7f)/i.test(value))return '';
  const input=value.trim();
  if(/^\d{1,24}$/.test(input))return input;
  const tagged=input.match(/^(netease|tencent|kugou|kuwo):([a-z0-9_-]{1,64})$/i);
@@ -325,9 +327,22 @@ globalThis.huijingPlaylistID=function musicPlaylistID(value){
   return server+':'+id;
  }
  try{
-  const url=new URL(input);
+  const prefix=input.match(/^(audius-url:|remote:)/)?.[1]||'';
+  const raw=input.slice(prefix.length);
+  if(!/^https?:\/\/[^\s/?#]+/i.test(raw)||/^https?:\/\/[^/?#]*@/i.test(raw))return '';
+  const url=new URL(raw);
   if(url.protocol!=='https:'&&url.protocol!=='http:'||url.username||url.password)return '';
   const host=url.host.toLowerCase();
+  if(host==='audius.co'||prefix==='audius-url:'){
+   if(prefix==='remote:'||url.protocol!=='https:'||host!=='audius.co'||!/^https:\/\/audius\.co(?::443)?\//i.test(raw))return '';
+   if(!/^\/[^/]+\/playlist\/[^/]+\/?$/.test(url.pathname)||/%(?:2f|5c)/i.test(url.pathname))return '';
+   url.pathname=url.pathname.replace(/\/$/,'');
+   // The helper validates the entire identifier as two slash-delimited fields.
+   return 'audius-url:'+url.href.replace(/[?#].*$/,suffix=>suffix.replaceAll('/','%2F'));
+  }
+  if(/^(?:www\.)?audius\.co\./i.test(host)||/\.audius\.co$/i.test(host))return '';
+  if(url.protocol==='https:'&&/\.(?:json|m3u8?)$/i.test(url.pathname))return 'remote:'+url.href;
+  if(prefix)return '';
   if(host==='music.163.com'||host==='y.music.163.com'){
    const page=url.hash.startsWith('#/')?new URL(url.hash.slice(1),url.origin):url;
    const id=page.searchParams.get('id')||'';
@@ -387,7 +402,8 @@ globalThis.huijingMusicController=function musicController({l,d,wrap,el,apply,cl
     let order=mode==='local-links'?(playback.localOrder==='shuffle'?'random':'list'):(['random','list','single'].includes(playback.playlistOrder)?playback.playlistOrder:(playback.orderedTracks?'list':'random')),playingEntry,pendingEntry;
      const customLyrics=layers.some(o=>related(o)&&o.navAction==='music-lyrics');
      const customOrder=layers.some(o=>related(o)&&o.navAction==='music-order');
-     let lyricsEnabled=!customLyrics;
+     let lyricsEnabled=!customLyrics&&mode==='local-links';
+     const sequential=mode==='local-links'&&!customOrder;
      const orderLabels={random:'随机播放',list:'列表循环',single:'单曲循环'};
      function changeOrder(value){if(value===order)return;order=value;history.length=0;playback.changeOrder?.(value);deck?.setOrder?.(value);sync()}
     const history=[];
@@ -407,7 +423,7 @@ globalThis.huijingMusicController=function musicController({l,d,wrap,el,apply,cl
       const line=playback.onPosition?.({index:last,lyrics:currentLyrics,time:audio.currentTime,ended:audio.ended,error:!!audio.error,lyricsEnabled});
       deck?.setLyric?.(line);
       for(const target of musicNames.filter(item=>item.id===l.id)){
-       const text=(customLyrics&&lyricsEnabled&&line)||((mode==='play'?l.audioTitle:'')||currentTrack||l.audioArtist||target.fallback);
+       const text=(lyricsEnabled&&line)||((mode==='play'?l.audioTitle:'')||currentTrack||l.audioArtist||target.fallback);
        if(target.label.textContent!==text)target.label.textContent=text;
       }
      }
@@ -548,7 +564,8 @@ globalThis.huijingMusicController=function musicController({l,d,wrap,el,apply,cl
      emitPosition();
      if(!wrap.parentNode&&!wrap.isConnected&&active)audio.pause();
      player.toggleAttribute('data-playing',active);
-     playback.onState?.(active,busy,notice,{track:currentTrack||(mode==='play'?l.audioTitle||'':''),playableCount,canPlay,order},l.id);
+     deck?.setLyricsEnabled?.(lyricsEnabled);
+     playback.onState?.(active,busy,notice,{track:currentTrack||(mode==='play'?l.audioTitle||'':''),playableCount,canPlay,order,lyricsEnabled,sequential},l.id);
      const title=currentTrack||l.audioArtist||'';
      deck?.(active,busy,title,notice,currentTrack,mode==='local-links'?last:undefined);track.textContent=title;track.title=title;
      message.textContent=notice||(active?'播放中':last!==null||audio.hasAttribute('src')?'已暂停':'');
@@ -637,7 +654,7 @@ globalThis.huijingMusicController=function musicController({l,d,wrap,el,apply,cl
     async function handle(action,continuePlayback=false,skipCount=0,trackId){
      if(disposed||edit||mode==='decor')return;
       if(action==='music-list'){if(listMode)showList();return}
-      if(action==='music-order'){changeOrder(({random:'list',list:'single',single:'random'})[order]);return}
+      if(action==='music-order'){changeOrder(sequential?(order==='random'?'list':'random'):({random:'list',list:'single',single:'random'})[order]);return}
       if(action==='music-lyrics'){lyricsEnabled=!lyricsEnabled;sync();return}
       if(busy||!canPlay)return;
       cancelList();

@@ -78,6 +78,9 @@ export function createThemeQuick(document,shadow,notify,pluginSettings={}) {
     playback:music.subscribe,
     togglePlayback:music.togglePlayback,
     stepTrack:music.stepTrack,
+    openPlaylist:music.openPlaylist,
+    toggleLyrics:music.toggleLyrics,
+    cycleOrder:music.cycleOrder,
     enabled:()=>enabled,
     setEnabled,
     liquidAvailable:fx.allowed,
@@ -205,7 +208,13 @@ export function createThemeQuick(document,shadow,notify,pluginSettings={}) {
       paint();persist();
     },
   });
-  music.subscribe(v=>{if(v.sourceMode==='playlist'&&v.order&&state.playlistOrder!==v.order){state.playlistOrder=normalizePlaylistOrder(v.order);persist();}});
+  music.subscribe(v=>{
+    if(v.sourceMode==='playlist'&&v.order&&state.playlistOrder!==v.order){state.playlistOrder=normalizePlaylistOrder(v.order);persist();}
+    if(v.sourceMode==='local-links'&&v.sequential){
+      const order=v.order==='random'?'shuffle':'sequence';
+      if(state.musicOrder!==order){state.musicOrder=order;persist();}
+    }
+  });
   function effective(){return theme ? glassPresetEffects(migrationEffectDefaults(mergeQuickEffects(theme.effects,state),legacyDefault),theme.glassPresets,state) : [];}
   function paintLayout(){layout.apply(enabled&&!workbenchActive&&!selectionBlocked?theme:undefined,state.layout,wallpaper.overridesSurface());}
   function paintFields() {

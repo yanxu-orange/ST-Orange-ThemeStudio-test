@@ -1,6 +1,6 @@
-// Same playlist identifiers as the theme plugin. Status cards have a separate reader.
 export function musicPlaylistID(value){
- if(typeof value!=='string')return '';
+ // Also serialized into status-card exports. Keep the parser self-contained.
+ if(typeof value!=='string'||/[\x00-\x1f\x7f-\x9f\\]|%(?:0[0-9a-f]|1[0-9a-f]|7f)/i.test(value))return '';
  const input=value.trim();
  if(/^\d{1,24}$/.test(input))return input;
  const tagged=input.match(/^(netease|tencent|kugou|kuwo):([a-z0-9_-]{1,64})$/i);
@@ -11,9 +11,22 @@ export function musicPlaylistID(value){
   return server+':'+id;
  }
  try{
-  const url=new URL(input);
+  const prefix=input.match(/^(audius-url:|remote:)/)?.[1]||'';
+  const raw=input.slice(prefix.length);
+  if(!/^https?:\/\/[^\s/?#]+/i.test(raw)||/^https?:\/\/[^/?#]*@/i.test(raw))return '';
+  const url=new URL(raw);
   if(url.protocol!=='https:'&&url.protocol!=='http:'||url.username||url.password)return '';
   const host=url.host.toLowerCase();
+  if(host==='audius.co'||prefix==='audius-url:'){
+   if(prefix==='remote:'||url.protocol!=='https:'||host!=='audius.co'||!/^https:\/\/audius\.co(?::443)?\//i.test(raw))return '';
+   if(!/^\/[^/]+\/playlist\/[^/]+\/?$/.test(url.pathname)||/%(?:2f|5c)/i.test(url.pathname))return '';
+   url.pathname=url.pathname.replace(/\/$/,'');
+   // The helper validates the entire identifier as two slash-delimited fields.
+   return 'audius-url:'+url.href.replace(/[?#].*$/,suffix=>suffix.replaceAll('/','%2F'));
+  }
+  if(/^(?:www\.)?audius\.co\./i.test(host)||/\.audius\.co$/i.test(host))return '';
+  if(url.protocol==='https:'&&/\.(?:json|m3u8?)$/i.test(url.pathname))return 'remote:'+url.href;
+  if(prefix)return '';
   if(host==='music.163.com'||host==='y.music.163.com'){
    const page=url.hash.startsWith('#/')?new URL(url.hash.slice(1),url.origin):url;
    const id=page.searchParams.get('id')||'';

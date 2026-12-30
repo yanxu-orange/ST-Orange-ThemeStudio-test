@@ -1,7 +1,15 @@
+import {musicPlaylistID} from './theme-playlist.mjs';
+
 export const DEFAULT_METING_APIS = [
   'https://api.i-meto.com/meting/api',
   'https://api.injahow.cn/meting/',
   'https://meting.qjqq.cn/',
+];
+
+const AUDIUS_NODES = [
+  'https://discoveryprovider.audius.co',
+  'https://discoveryprovider2.audius.co',
+  'https://discoveryprovider3.audius.co',
 ];
 
 const CACHE_TTL_MS = 5 * 60 * 1000;
@@ -16,31 +24,20 @@ export function parsePlaylistTarget(raw) {
   if (Number.isSafeInteger(raw) && raw > 0) {
     return { server: 'netease', id: String(raw), key: String(raw) };
   }
-  if (typeof raw !== 'string') return null;
-  const input = raw.trim();
-  if (!input) return null;
-  if (/^\d{1,24}$/.test(input)) {
-    return { server: 'netease', id: input, key: input };
-  }
-  const tagged = input.match(/^(netease|tencent|kugou|kuwo):([a-z0-9_-]{1,64})$/i);
-  if (tagged) {
-    const server = tagged[1].toLowerCase();
-    const id = tagged[2];
-    if (server === 'netease') return /^\d{1,24}$/.test(id) ? { server, id, key: id } : null;
-    if ((server === 'tencent' || server === 'kuwo') && !/^\d{1,24}$/.test(id)) return null;
-    return { server, id, key: `${server}:${id}` };
-  }
-  if (typeof globalThis.huijingPlaylistID === 'function') {
-    const normalized = globalThis.huijingPlaylistID(input);
-    if (normalized && normalized !== input) return parsePlaylistTarget(normalized);
-  }
-  return null;
+  const key = musicPlaylistID(raw);
+  if (!key) return null;
+  const split = key.indexOf(':');
+  if (split === -1) return {server:'netease', id:key, key};
+  const provider = key.slice(0,split);
+  const id = key.slice(split+1);
+  if (provider === 'audius-url') return {server:'audius', kind:'url', id, key};
+  return {server:provider, id, key};
 }
 
-function mediaURL(raw) {
+function mediaURL(raw, base) {
   if (typeof raw !== 'string' || !raw.trim()) return null;
   try {
-    const u = new URL(raw.trim());
+    const u = new URL(raw.trim(), base);
     if (!['http:', 'https:'].includes(u.protocol) || u.username || u.password) return null;
     u.protocol = 'https:';
     return u;
@@ -50,6 +47,7 @@ function mediaURL(raw) {
 }
 
 function playlistSignal(signal) {
+  signal?.throwIfAborted();
   const timeout = AbortSignal.timeout(15000);
   if (!signal) return timeout;
   if (AbortSignal.any) return AbortSignal.any([signal, timeout]);
@@ -67,15 +65,7 @@ async function fetchFromMeting(endpoint, server, id, signal) {
   target.searchParams.set('server', server);
   target.searchParams.set('type', 'playlist');
   target.searchParams.set('id', id);
-  const response = await fetch(target.href, {
-    method: 'GET',
-    credentials: 'omit',
-    cache: 'no-store',
-    redirect: 'follow',
-    signal: playlistSignal(signal),
-  });
-  if (!response.ok) throw Error(`Meting 接口返回 ${response.status}`);
-  const payload = await response.json();
+  const payload = await playlistRequest(target.href,signal,'Meting');
   const list = Array.isArray(payload) ? payload : Array.isArray(payload?.data) ? payload.data : null;
   if (!list) throw Error('Meting 接口返回格式无效');
   return list;
@@ -112,7 +102,7 @@ async function fetchLyricText(lrc) {
 
 // Reuse one pending request per cached track. A transient failure can retry later.
 function lyricFields(song) {
-  if (!song.lrc || !/^https?:\/\//i.test(song.lrc)) return { lyrics: song.lrc || '' };
+  if (!song.lrc || !/^https?:\/\/\S+$/i.test(song.lrc)) return { lyrics: song.lrc || '' };
   if (!song.lyrics && !song.lyricsReady) {
     song.lyricsReady = fetchLyricText(song.lrc).then(text => {
       song.lyrics = text;
@@ -122,20 +112,143 @@ function lyricFields(song) {
   return { lyrics: song.lyrics || '', lyricsReady: song.lyricsReady };
 }
 
-async function loadPlaylistTracks(target, apis, signal) {
-  signal?.throwIfAborted();
-  const now = Date.now();
-  for (const [key, entry] of playlistCache) {
-    if (entry.expiresAt <= now) playlistCache.delete(key);
+// Check the same deadline again after decoding. Late results must not reach the cache.
+async function playlistRequest(url, signal, provider, format='json') {
+  const deadline = playlistSignal(signal);
+  const response = await fetch(url, {
+    method:'GET', credentials:'omit', cache:'no-store', redirect:'follow', signal:deadline,
+  });
+  deadline.throwIfAborted();
+  if (!response.ok) throw Error(provider + ' 接口返回 ' + response.status);
+  const payload = await response[format]();
+  deadline.throwIfAborted();
+  return payload;
+}
+
+async function fetchAudiusTracks(target, signal) {
+  let lastError = null;
+  for (const node of AUDIUS_NODES) {
+    try {
+      let list = null;
+      const resolved = await playlistRequest(`${node}/v1/resolve?url=${encodeURIComponent(target.id)}&app_name=huijing`, signal, 'Audius');
+      const data = resolved?.data;
+      if (Array.isArray(data?.tracks) && data.tracks.length) {
+        list = data.tracks;
+      } else if (data?.id) {
+        const playlist = await playlistRequest(`${node}/v1/playlists/${encodeURIComponent(data.id)}/tracks?app_name=huijing`, signal, 'Audius');
+        list = playlist?.data;
+      }
+      if (!Array.isArray(list) || !list.length) continue;
+      const tracks = list
+        .slice(0, 100)
+        .filter(item => item && item.is_streamable !== false && item.id && typeof item.title === 'string' && item.title.trim())
+        .map((item, index) => ({
+          id: index + 1,
+          name: item.title.trim(),
+          artist: typeof item?.user?.name === 'string' ? item.user.name.trim() : '',
+          url: `${node}/v1/tracks/${encodeURIComponent(item.id)}/stream?app_name=huijing`,
+          lrc: '',
+          playable: true,
+        }));
+      if (tracks.length) return tracks;
+    } catch (err) {
+      signal?.throwIfAborted();
+      lastError = err;
+    }
   }
-  const cacheKey = `${target.key}|${apis.join(',')}`;
-  const cached = playlistCache.get(cacheKey);
-  if (cached) {
-    playlistCache.delete(cacheKey);
-    playlistCache.set(cacheKey, cached);
-    return cached.tracks;
+  throw Error(lastError ? 'Audius 曲库暂时不可用，请稍后再试' : '没有读到 Audius 曲目');
+}
+
+function filenameTitle(url) {
+  try {
+    const seg = decodeURIComponent(url.pathname.split('/').pop() || '');
+    return seg.replace(/\.[a-z0-9]{1,8}$/i, '').trim() || '未命名曲目';
+  } catch {
+    return '未命名曲目';
+  }
+}
+
+async function fetchRemotePlaylistTracks(target, signal) {
+  const text = await playlistRequest(target.id,signal,'远程歌单','text');
+  const trimmed = text.trim();
+  if (!trimmed) throw Error('没有读到远程歌单的曲目');
+
+  const tracks = [];
+  if (trimmed.startsWith('[') || trimmed.startsWith('{') || /\.json$/i.test(new URL(target.id).pathname)) {
+    let parsed;
+    try { parsed = JSON.parse(trimmed); } catch { throw Error('远程歌单 JSON 格式无效'); }
+    const list = Array.isArray(parsed)
+      ? parsed
+      : (parsed?.tracks || parsed?.songs || parsed?.list || parsed?.data);
+    if (!Array.isArray(list)) throw Error('远程歌单 JSON 格式无效');
+    for (const item of list.slice(0, 100)) {
+      const rawUrl = item?.url ?? item?.src;
+      const url = mediaURL(rawUrl, target.id);
+      if (!url) continue;
+      const rawName = item?.name ?? item?.title;
+      const name = typeof rawName === 'string' && rawName.trim() ? rawName.trim() : filenameTitle(url);
+      const rawArtist = item?.artist ?? item?.author ?? item?.singer;
+      const artist = typeof rawArtist === 'string' ? rawArtist.trim() : '';
+      const rawLrc = typeof (item?.lrc ?? item?.lyrics) === 'string' ? (item.lrc ?? item.lyrics).trim() : '';
+      const isLink = !/\s/.test(rawLrc) && !rawLrc.startsWith('[') &&
+        (/^https?:\/\//i.test(rawLrc) ||
+         ((item.lrc != null || /^\.{0,2}\//.test(rawLrc)) && /^\S+\.lrc(?:[?#]\S*)?$/i.test(rawLrc)));
+      const resolvedLrc = isLink ? mediaURL(rawLrc, target.id)?.href || rawLrc : rawLrc;
+      tracks.push({
+        id: tracks.length + 1,
+        name,
+        artist,
+        url: url.href,
+        lrc: resolvedLrc.slice(0, 20000),
+        playable: true,
+      });
+    }
+  } else {
+    if (/^\s*#EXT-X-/im.test(trimmed)) throw Error('HLS 流媒体清单不支持作为歌曲列表');
+    let pendingTitle = '';
+    let pendingArtist = '';
+    for (const line of trimmed.split(/\r?\n/)) {
+      const row = line.trim();
+      if (!row) continue;
+      if (row.startsWith('#')) {
+        if (row.toUpperCase().startsWith('#EXTINF:')) {
+          const comma = row.indexOf(',');
+          if (comma >= 0) {
+            const info = row.slice(comma + 1).trim();
+            const dash = info.indexOf(' - ');
+            if (dash > 0) {
+              pendingArtist = info.slice(0, dash).trim();
+              pendingTitle = info.slice(dash + 3).trim();
+            } else {
+              pendingArtist = '';
+              pendingTitle = info;
+            }
+          }
+        }
+        continue;
+      }
+      const url = mediaURL(row, target.id);
+      if (url) {
+        tracks.push({
+          id: tracks.length + 1,
+          name: pendingTitle || filenameTitle(url),
+          artist: pendingArtist,
+          url: url.href,
+          lrc: '',
+          playable: true,
+        });
+        if (tracks.length >= 100) break;
+      }
+      pendingTitle = '';
+      pendingArtist = '';
+    }
   }
 
+  if (!tracks.length) throw Error('没有读到远程歌单的曲目');
+  return tracks;
+}
+
+async function fetchClassicTracks(target, apis, signal) {
   let rawTracks = null;
   let sawEmpty = false;
   let lastError = null;
@@ -182,7 +295,27 @@ async function loadPlaylistTracks(target, apis, signal) {
     .filter(track => track.name);
 
   if (!tracks.length) throw Error('没有读到公开歌单的曲目');
+  return tracks;
+}
 
+async function loadPlaylistTracks(target, apis, signal) {
+  signal?.throwIfAborted();
+  const now = Date.now();
+  for (const [key, entry] of playlistCache) {
+    if (entry.expiresAt <= now) playlistCache.delete(key);
+  }
+  const cacheKey = `${target.key}|${apis.join(',')}`;
+  const cached = playlistCache.get(cacheKey);
+  if (cached) {
+    playlistCache.delete(cacheKey);
+    playlistCache.set(cacheKey, cached);
+    return cached.tracks;
+  }
+
+  const tracks = target.server === 'remote' ? await fetchRemotePlaylistTracks(target,signal)
+    : target.server === 'audius' ? await fetchAudiusTracks(target,signal)
+    : await fetchClassicTracks(target,apis,signal);
+  signal?.throwIfAborted();
   playlistCache.set(cacheKey, { tracks, expiresAt: Date.now() + CACHE_TTL_MS });
   if (playlistCache.size > CACHE_LIMIT) playlistCache.delete(playlistCache.keys().next().value);
   return tracks;
@@ -250,7 +383,7 @@ export async function select(playlistID, last, direction = 0, options = {}) {
     artist: song.artist,
     url: song.url,
     ...lyricFields(song),
-    via: 'meting',
+    via: ['remote','audius'].includes(target.server) ? target.server : 'meting',
     server: target.server,
     tracks: tracks.length,
     playable: ready.length,
