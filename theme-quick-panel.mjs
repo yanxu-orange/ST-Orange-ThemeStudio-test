@@ -1,4 +1,4 @@
-import {quickPanelSkin,QUICK_SKIN_PREFERENCE} from './theme-quick-skin.mjs';
+import {createQuickPanelSkinController,bindQuickSkinPreferenceSelect} from './theme-quick-skin.mjs';
 import {localMusicSource} from './theme-local-music.mjs';
 import {normalizeQuickWallpaper,tavernBackgroundPath} from './theme-quick-wallpaper.mjs';
 import {normalizeWallpaperWeather,weatherDensityLabel,WEATHER_CONTROLS,QUICK_WEATHER_KINDS,DEFAULT_PETAL_COLORS,SNOW_STYLES,wallpaperWeatherImage} from './wallpaper-weather.mjs';
@@ -231,9 +231,8 @@ export function createThemeQuickPanel(document,_workbenchShadow,actions) {
   const status=panel.querySelector('[data-quick-live]'),buttons=new Map(),closeButton=panel.querySelector('.quick-close');
   let tab='text',theme,state,trigger,epoch=0,drag,settingsOpen=false;
   const settingsButton=panel.querySelector('.quick-settings'),footer=panel.querySelector('.quick-bottom');
-  let skinPreference='follow',versionRequest;
-  try{if(view.localStorage.getItem(QUICK_SKIN_PREFERENCE)==='original')skinPreference='original';}catch{}
-  function applySkin(){const skin=quickPanelSkin(theme,skinPreference);if(skin)panel.dataset.quickSkin=skin;else delete panel.dataset.quickSkin;const css=skin==='custom'?theme.quickSkinCss:'';if(authoredStyle.textContent!==css)authoredStyle.textContent=css;}
+  let versionRequest;
+  const skinController=createQuickPanelSkinController(panel,authoredStyle,()=>view.localStorage);
   settingsButton.hidden=false;
   let focusedEffect='',portraitRole='ai';
   const visibleTabs=()=>[...buttons.keys()].filter(id=>!(theme?.external&&id==='text')&&(id!=='portrait'||actions.portraitAvailable));
@@ -284,13 +283,9 @@ export function createThemeQuickPanel(document,_workbenchShadow,actions) {
     }
     const skinLabel=make(document,'label'),skinName=make(document,'span','快调外观'),skinSelect=make(document,'select');
     skinSelect.setAttribute('aria-label','快调外观');skinSelect.dataset.quickSkinPreference='';
-    for(const [value,name] of [['follow','跟随主题'],['original','绘境原版']]){
-      const option=make(document,'option',name);option.value=value;skinSelect.append(option);
-    }
-    skinSelect.value=skinPreference;
-    skinSelect.onchange=()=>{const chosen=skinSelect.value==='original'?'original':'follow';try{view.localStorage.setItem(QUICK_SKIN_PREFERENCE,chosen);}catch{skinSelect.value=skinPreference;result.textContent='未能保存快调外观。';return;}skinPreference=chosen;applySkin();result.textContent='已保存快调外观。';};
+    bindQuickSkinPreferenceSelect(document,skinSelect,skinController,saved=>{result.textContent=saved?'已保存快调外观。':'未能保存快调外观。';});
     skinLabel.append(skinName,skinSelect);
-    section.append(skinLabel,make(document,'p','主题提供专属皮肤时自动切换；未提供时显示绘境原版。'),result);
+    section.append(skinLabel,make(document,'p','跟随主题会自动使用主题提供的专属皮肤；绘境原版与纸间来信在切换主题后保持不变。'),result);
     const version=make(document,'p','版本读取中…','quick-plugin-version');version.dataset.pluginVersion='';
     section.append(version);
     content.append(section);
@@ -919,7 +914,7 @@ export function createThemeQuickPanel(document,_workbenchShadow,actions) {
   return {open,close,wallpaperChanged,visible:()=>!panel.hidden,present(next,nextState) {
     if(theme!==next)epoch++;
     if(theme?.name!==next?.name){closeMusicLinks();focusedEffect='';portraitRole='ai';if(theme?.external&&!next?.external)tab='text';}
-    theme=next;state=nextState;applySkin();
+    theme=next;state=nextState;skinController.present(theme);
     if(next?.external&&tab==='text')tab='effects';
     head.querySelector('p').textContent=next?'当前主题：'+next.name:'';
     if(!panel.hidden)syncTab();
