@@ -61,7 +61,19 @@ try{
     report.push({skin,compact,overlay:name,passed:true});
    }
    const small=document.createElement('div');small.className='small-floating';document.body.append(small);await wait();assert(!hidden(f.host),'small floating tool hid dock');small.remove();await wait();
-   if(compact){f.host.querySelector('[data-huijing-music-strip] button:first-of-type').click();assert(f.toggles()===1,'play control not responsive');}
+   if(compact){
+    const play=f.host.querySelector('[data-huijing-music-strip] button:first-of-type');
+    const icon=play.querySelector('svg[aria-hidden=true][focusable=false]'),path=icon?.querySelector('path');
+    assert(icon&&getComputedStyle(icon).pointerEvents==='none'&&getComputedStyle(path).fill===getComputedStyle(play).color,'strip icon');
+    assert(play.offsetWidth===28&&play.offsetHeight===25,'strip button size');
+    for(const [playing,busy] of [[true,true],[false,false],[true,false]]){
+     f.dock.setPlayback({track:'Example track',playing,available:true,busy});
+     assert(!play.disabled&&play.title===(playing?'暂停':'播放')&&play.getAttribute('aria-label')===play.title,'strip control');
+     assert(path.getAttribute('d')===(playing?'M8 6h3v12H8zM15 6h3v12h-3z':'M8 5v14l11-7Z'),'strip icon state');
+     if(busy)play.click();
+    }
+    assert(f.toggles()===1,'play control not responsive');
+   }
   }
   f.dispose();await wait();
  }

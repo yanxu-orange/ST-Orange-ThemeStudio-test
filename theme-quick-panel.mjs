@@ -808,7 +808,7 @@ export function createThemeQuickPanel(document,_workbenchShadow,actions) {
     orderButton.textContent=({random:'随机播放',single:'单曲循环',list:v.sequential?'顺序播放':'列表循环'})[v.order]||'播放模式';
     orderButton.title='切换播放模式，当前为'+orderButton.textContent;
     for(const b of [previous,next])b.disabled=!enabled||!v.available||v.busy||!list||v.playableCount===1;
-    play.disabled=!enabled||!v.available||v.busy;
+    play.disabled=!enabled||!v.available||v.busy&&!playing;
     play.setAttribute('aria-label',playing?'暂停':'播放');play.title=play.getAttribute('aria-label');
     play.querySelector('path').setAttribute('d',playing?pauseShape:playShape);show.disabled=!enabled;
     show.title=visible?'关闭播放器显示':'打开播放器显示';
